@@ -701,6 +701,9 @@ OFFICIAL_PORTAL_LINKS: dict[str, dict[str, str]] = {
     "CA": {"label": "CATSA What Can I Bring", "url": "https://www.catsa-acsta.gc.ca/en/what-can-bring"},
     "KR": {"label": "Korea MOLIT / Customs", "url": "https://www.customs.go.kr/english/main.do"},
     "AE": {"label": "UAE GCAA / Dubai Customs", "url": "https://www.dubaicustoms.gov.ae/en/Passengers/Pages/Restricted-and-Prohibited-Items.aspx"},
+    "CH": {"label": "Switzerland FOCA / Swissmedic", "url": "https://www.bazl.admin.ch/bazl/en/home/passagiere/flugreise-vorbereiten/handgepaeck.html"},
+    "TH": {"label": "Thailand CAAT / Thai Customs", "url": "https://www.customs.go.th/cont_strc_simple.php?ini_content=individual_F01_160930_01&lang=en"},
+    "QA": {"label": "Qatar General Authority of Customs", "url": "https://www.customs.gov.qa/English/Travellers/Pages/Restricted-and-Prohibited-Goods.aspx"},
     "SQ": {"label": "Singapore Airlines Baggage", "url": "https://www.singaporeair.com/en_UK/us/travel-info/baggage/"},
     "CA_AL": {"label": "Air China Baggage", "url": "https://www.airchina.com/"},
 }
@@ -708,11 +711,12 @@ OFFICIAL_PORTAL_LINKS: dict[str, dict[str, str]] = {
 AIRPORT_PORTAL_MAP: dict[str, str] = {
     "PEK": "CN", "PVG": "CN", "CAN": "CN", "PKX": "CN",
     "SIN": "SG", "LHR": "UK", "LGW": "UK",
-    "FRA": "EU", "CDG": "EU", "AMS": "EU", "MUC": "EU",
+    "FRA": "EU", "CDG": "EU", "AMS": "EU", "MUC": "EU", "MAD": "EU", "FCO": "EU",
     "JFK": "US", "LAX": "US", "SFO": "US", "ORD": "US",
     "NRT": "JP", "HND": "JP", "KIX": "JP",
     "SYD": "AU", "MEL": "AU", "YYZ": "CA", "YVR": "CA",
     "ICN": "KR", "DXB": "AE", "AUH": "AE",
+    "ZRH": "CH", "BKK": "TH", "DOH": "QA",
 }
 
 

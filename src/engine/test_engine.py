@@ -741,6 +741,18 @@ class TestPackSafeEngine(unittest.TestCase):
         self.assertEqual(u["missing_facts"]["airports"], ["LHR", "PEK", "SIN"])
         self.assertTrue(len(u["official_portals"]) >= 2)
 
+    def test_all_topology_airports_have_official_portals(self) -> None:
+        import json
+
+        from src.engine.engine import AIRPORT_PORTAL_MAP, OFFICIAL_PORTAL_LINKS
+
+        topology = json.loads(Path("data/rules/topology.json").read_text(encoding="utf-8"))
+        for ap in topology["airports"]:
+            code = ap["code"]
+            self.assertIn(code, AIRPORT_PORTAL_MAP, f"Missing {code} in AIRPORT_PORTAL_MAP")
+            portal_key = AIRPORT_PORTAL_MAP[code]
+            self.assertIn(portal_key, OFFICIAL_PORTAL_LINKS, f"Missing {portal_key} in OFFICIAL_PORTAL_LINKS")
+
 
 if __name__ == "__main__":
     unittest.main()
