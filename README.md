@@ -62,7 +62,7 @@ International multi-leg trips create overlapping baggage and customs rules that 
 - **Mode:** `single file` (`store/packsafe.rl` and `store/packsafe.seed.rl`)
 - **Why this mode:**
   - **Local privacy:** Personal itineraries, prescription medications, and bag contents stay 100% on-device and are never uploaded to a remote database.
-  - **Portable graph cartridge:** A single `.rl` file bundles baseline rules across 7 jurisdictions, auditable `(:Evidence)` nodes, and active packing state, running identically in Python `relate-db` and in-browser `@relate/relate-wasm`.
+  - **Portable graph cartridge:** A single `.rl` file (`2.6 MB`) bundles baseline rules across 17 countries, 20 airlines, 23 airports, 83 `RuleTier`s, 106 catalog items, auditable `(:Evidence)` nodes (`effective_date` provenance), and active packing state, running identically in Python `relate-db` and in-browser `@relate/relate-wasm`.
 - **What the graph models:**
   - **Interval-first dual-domain depth override:** Evaluates Aviation Security and Geography/Customs independently, filters half-open `RuleTier` intervals `(min_val, max_val]` first, then resolves specificity by path depth (`Airport/Airline > Country > Bloc/RegBody`) so an airline tightening `100–160Wh` never shadows IATA's `0–100Wh` baseline.
   - **Transit `ENFORCES.scope` matrix:** Origin triggers `security_airside`; transit triggers `security_airside` for carry-on, `security_airside` for checked only when `recheck_baggage = true`, and `customs_landside` when `mode = 'landside'`; destination triggers `customs_landside`.
@@ -169,7 +169,7 @@ On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fullt
 
 ## Where the data lives
 
-- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) — ready out of the box with all 7 jurisdictions (`IATA`, `CAAC`, `SG`, `JP`, `EU`, `UK`, `US`), 29 catalog items, 1 multi-leg itinerary (`PEK -> SIN -> LHR`), 1 `Split-Pack` (`SUB_UNIT_OF`) topology, and 2 `(:Evidence)`-backed learned rules. Rebuild deterministically via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl` (or `make reset-demo`).
+- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`2.6 MB`, `350` nodes / `446` relationships) — ready out of the box with 17 countries, 20 airlines, 23 airports, 83 `RuleTier`s, 106 catalog items, 1 multi-leg itinerary (`PEK -> SIN -> LHR`), 1 `Split-Pack` (`SUB_UNIT_OF`) topology, and 2 `(:Evidence)`-backed learned rules. Rebuild deterministically via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl` (or `make reset-demo`).
 - **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — contains only baseline rules, items, and official `Evidence` nodes (0 session nodes). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl` (or `make ingest`).
 - **Mutable working store:** `store/packsafe.work.rl` (`.gitignore`d) — auto-initialized from `store/packsafe.seed.rl` by `make demo`, `make eval`, and `make reset` so `store/packsafe.rl` is never mutated during local runs.
 - **Rule & item sources:** [data/rules/](./data/rules/), [data/items_catalog.json](./data/items_catalog.json), [data/eval_cases.json](./data/eval_cases.json).

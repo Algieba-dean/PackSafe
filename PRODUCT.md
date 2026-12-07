@@ -21,7 +21,7 @@ Unlike flat single-leg keyword checklists, PackSafe models dual-domain rules (Ai
 
 ## Operating Context
 
-- Runs 100% client-side in the browser on an in-memory WASM copy of `store/packsafe.rl` (`804 KB`, `145` seed nodes / `192` relationships; `157` nodes / `211` relationships in demo cartridge) with zero external paid API keys.
+- Runs 100% client-side in the browser on an in-memory WASM copy of `store/packsafe.rl` (`2.6 MB`, `338` seed nodes / `427` relationships; `350` nodes / `446` relationships in demo cartridge) with zero external paid API keys.
 - Core user tasks: (1) inspect multi-leg itinerary verdicts, (2) move/split removable components (`Split-Pack`) or build a 1–4 leg custom trip, (3) test verified vs. unverified evidence guardrails, (4) inspect minimal causal graph paths and Cypher console output.
 
 ## Capabilities and Constraints
@@ -31,7 +31,7 @@ Unlike flat single-leg keyword checklists, PackSafe models dual-domain rules (Ai
 
 ## Brand Commitments
 
-- **Pinned Direction**: Direction A —「国际登机牌与海关放行单 · Boarding Pass & Customs Manifest」 (Warm Chalk ticket paper `#F6F5F0`, Jet Ink `#121417`, IATA Alert Orange `#D95D1E`, Customs Cleared Emerald `#0E7C5B`, perforated dividers, monospace 3-letter IATA route codes `PEK → SIN → LHR`, stamp-style verdict badges).
+- **Pinned Direction**: Direction A —「国际登机牌与海关放行单 · Boarding Pass & Customs Manifest」 (Thermal ticket paper `#F2F4F7`, Jet Ink `#121417`, IATA Alert Orange `#D95D1E`, Customs Cleared Emerald `#0E7C5B`, perforated dividers, monospace 3-letter IATA route codes `PEK → SIN → LHR`, stamp-style verdict badges).
 
 ## Evidence on Hand
 
