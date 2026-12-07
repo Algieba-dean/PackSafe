@@ -16,9 +16,9 @@ import {
   registerRuleWithEvidence,
 } from "./engine.js";
 
-// Single source of truth for the active store path (switch to "/store/packsafe.rl" on Day 3).
-export const DEFAULT_DB_PATH = "/store/packsafe.seed.rl";
-export const DEFAULT_SEED_CYPHER_PATH = "./seed/packsafe.seed.cypher";
+// Single source of truth for the active store path (preloaded demo cartridge).
+export const DEFAULT_DB_PATH = "/store/packsafe.rl";
+export const DEFAULT_SEED_CYPHER_PATH = "./seed/packsafe.demo.cypher";
 export const SHARED_QUERIES_PATH = "/src/engine/queries.json";
 
 const PRESET_QUERIES = [

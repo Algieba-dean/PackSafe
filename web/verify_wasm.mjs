@@ -420,6 +420,32 @@ const seedSummary = {
 };
 seedDb.free();
 
+// --- Part 3: Preloaded Demo Cartridge Hydration (store/packsafe.rl) ---
+const demoCypherPath = path.join(__dirname, "seed/packsafe.demo.cypher");
+if (!fs.existsSync(demoCypherPath)) {
+  throw new Error(`Missing WASM demo seed at ${demoCypherPath}. Run 'make wasm-seed' first.`);
+}
+const demoDb = new RelateDb();
+const demoScript = fs.readFileSync(demoCypherPath, "utf8");
+for (const raw of demoDb.executeScript(demoScript, null)) {
+  const e = JSON.parse(raw);
+  if (e.error) throw new Error(`Demo seed error: ${e.error}`);
+}
+const demoNodes = runOn(demoDb, "MATCH (n) RETURN count(n) AS cnt").rows[0].cnt;
+const demoRels = runOn(demoDb, "MATCH ()-[r]->() RETURN count(r) AS cnt").rows[0].cnt;
+const demoItins = runOn(demoDb, "MATCH (i:Itinerary) RETURN i.id AS id").rows;
+const demoSplits = runOn(demoDb, "MATCH ()-[r:SUB_UNIT_OF]->() RETURN count(r) AS cnt").rows[0].cnt;
+const demoLearned = runOn(
+  demoDb,
+  "MATCH (r:RuleTier {source: 'agent_learned'}) RETURN count(r) AS cnt"
+).rows[0].cnt;
+if (demoItins.length < 1 || demoSplits < 1 || demoLearned < 2) {
+  throw new Error(
+    `Preloaded demo cartridge incomplete: itins=${demoItins.length}, splits=${demoSplits}, learned=${demoLearned}`
+  );
+}
+demoDb.free();
+
 console.log(
   JSON.stringify(
     {
@@ -432,6 +458,13 @@ console.log(
       "5_fulltext_index": r5.rows[0].id,
       "6_parameterized_writes": r6.rows[0],
       seed_parity: seedSummary,
+      demo_cartridge: {
+        nodes: demoNodes,
+        relationships: demoRels,
+        itineraries: demoItins.map((x) => x.id),
+        sub_units: demoSplits,
+        learned_rules: demoLearned,
+      },
     },
     null,
     2

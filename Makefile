@@ -41,6 +41,7 @@ ingest:
 
 wasm-seed:
 	$(PYTHON) -m web.export_wasm_seed --db $(SEED_DB) --out web/seed/packsafe.seed.cypher
+	$(PYTHON) -m web.export_wasm_seed --db $(DEMO_DB) --out web/seed/packsafe.demo.cypher
 
 web:
 	@echo "Serving PackSafe from repo root: http://localhost:$(PORT)/web/"
