@@ -8,13 +8,17 @@
 import initWasm, { RelateDb } from "./vendor/relate-wasm/relate.js";
 import { isWasmTrap } from "./vendor/relate-wasm/trap.js";
 import {
+  addItemToTravelerBag,
   applySplitPack,
   checkItineraryCompliance,
+  createCustomTrip,
+  getCatalogAndTopologyOptions,
   getTravelerInventory,
   hydrateDemoTrip,
   inspectSessionState,
   registerRuleWithEvidence,
 } from "./engine.js";
+import { GraphExplorer } from "./graph.js";
 
 // Single source of truth for the active store path (preloaded demo cartridge).
 export const DEFAULT_DB_PATH = "/store/packsafe.rl";
@@ -119,8 +123,10 @@ const dom = {
   presetList: document.getElementById("preset-list"),
 
   navCompliance: document.getElementById("nav-compliance"),
+  navGraph: document.getElementById("nav-graph"),
   navConsole: document.getElementById("nav-console"),
   panelCompliance: document.getElementById("panel-compliance"),
+  panelGraph: document.getElementById("panel-graph"),
   panelConsole: document.getElementById("panel-console"),
 
   btnExportJson: document.getElementById("btn-export-json"),
@@ -138,6 +144,15 @@ const dom = {
   statusDeltaPill: document.getElementById("status-delta-pill"),
   overallActionBadge: document.getElementById("overall-action-badge"),
   btnRefreshCompliance: document.getElementById("btn-refresh-compliance"),
+  btnToggleTripBuilder: document.getElementById("btn-toggle-trip-builder"),
+  customTripPanel: document.getElementById("custom-trip-panel"),
+  customTripForm: document.getElementById("custom-trip-form"),
+  ctName: document.getElementById("ct-name"),
+  ctTraveler: document.getElementById("ct-traveler"),
+  customLegsList: document.getElementById("custom-legs-list"),
+  btnAddLeg: document.getElementById("btn-add-leg"),
+  btnPresetEuTrip: document.getElementById("btn-preset-eu-trip"),
+  btnCancelTripBuilder: document.getElementById("btn-cancel-trip-builder"),
   btnHydrateDemo: document.getElementById("btn-hydrate-demo"),
   complianceError: document.getElementById("compliance-error"),
   complianceEmpty: document.getElementById("compliance-empty"),
@@ -163,6 +178,13 @@ const dom = {
   splitPackEmpty: document.getElementById("split-pack-empty"),
   splitPackControls: document.getElementById("split-pack-controls"),
   bagColumnsWrap: document.getElementById("bag-columns-wrap"),
+  addItemForm: document.getElementById("add-item-form"),
+  addItemSelect: document.getElementById("add-item-select"),
+  addCustomQueryField: document.getElementById("add-custom-query-field"),
+  addCustomQuery: document.getElementById("add-custom-query"),
+  addItemBag: document.getElementById("add-item-bag"),
+  addItemQty: document.getElementById("add-item-qty"),
+  addItemVal: document.getElementById("add-item-val"),
   splitPackForm: document.getElementById("split-pack-form"),
   spMode: document.getElementById("sp-mode"),
   spTargetBag: document.getElementById("sp-target-bag"),
@@ -195,6 +217,20 @@ const dom = {
   evQuote: document.getElementById("ev-quote"),
   btnSubmitEvidence: document.getElementById("btn-submit-evidence"),
 
+  // Graph Explorer
+  graphError: document.getElementById("graph-error"),
+  graphPresetSelect: document.getElementById("graph-preset-select"),
+  graphSearchInput: document.getElementById("graph-search-input"),
+  graphStats: document.getElementById("graph-stats"),
+  graphLegend: document.getElementById("graph-legend"),
+  graphCanvas: document.getElementById("graph-canvas"),
+  graphInspector: document.getElementById("graph-inspector"),
+  btnGraphRefresh: document.getElementById("btn-graph-refresh"),
+  btnGraphZoomIn: document.getElementById("btn-graph-zoom-in"),
+  btnGraphZoomOut: document.getElementById("btn-graph-zoom-out"),
+  btnGraphFit: document.getElementById("btn-graph-fit"),
+  btnGraphRelayout: document.getElementById("btn-graph-relayout"),
+
   // Cypher Console
   cypherInput: document.getElementById("cypher-input"),
   paramsInput: document.getElementById("params-input"),
@@ -215,8 +251,24 @@ let activePresetId = PRESET_QUERIES[0].id;
 let lastResult = null;
 let lastCompliance = null;
 let currentInventory = null;
+let catalogOptions = { airports: [], airlines: [], items: [] };
+let customLegs = [
+  { origin: "PEK", destination: "FRA", airline: "LH", flight_no: "LH721", transit_mode: "airside", recheck_baggage: false },
+  { origin: "FRA", destination: "JFK", airline: "LH", flight_no: "LH400", transit_mode: "airside", recheck_baggage: false },
+];
+let graphLoadedOnce = false;
 let decisionFilterMode = "risks";
 let lastSplitHighlightId = null;
+
+const graphExplorer = new GraphExplorer({
+  container: dom.graphCanvas,
+  inspector: dom.graphInspector,
+  legend: dom.graphLegend,
+  statsEl: dom.graphStats,
+  searchInput: dom.graphSearchInput,
+  presetSelect: dom.graphPresetSelect,
+  onError: (msg) => setAlert(dom.graphError, msg),
+});
 
 const ACTION_RANK = {
   allow: 1,
@@ -332,12 +384,29 @@ function formatBytes(bytes) {
 
 function setMainPane(pane) {
   const isComp = pane === "compliance";
+  const isGraph = pane === "graph";
+  const isConsole = pane === "console";
+
   dom.navCompliance.classList.toggle("is-active", isComp);
   dom.navCompliance.setAttribute("aria-selected", String(isComp));
-  dom.navConsole.classList.toggle("is-active", !isComp);
-  dom.navConsole.setAttribute("aria-selected", String(!isComp));
+  dom.navGraph.classList.toggle("is-active", isGraph);
+  dom.navGraph.setAttribute("aria-selected", String(isGraph));
+  dom.navConsole.classList.toggle("is-active", isConsole);
+  dom.navConsole.setAttribute("aria-selected", String(isConsole));
+
   dom.panelCompliance.hidden = !isComp;
-  dom.panelConsole.hidden = isComp;
+  dom.panelGraph.hidden = !isGraph;
+  dom.panelConsole.hidden = !isConsole;
+
+  if (isGraph && db) {
+    graphExplorer.setExecutor(executeCypher);
+    if (!graphLoadedOnce) {
+      graphLoadedOnce = true;
+      graphExplorer.loadPreset(graphExplorer.currentPreset);
+    } else {
+      graphExplorer.fitToView();
+    }
+  }
 }
 
 async function initStore() {
@@ -347,9 +416,12 @@ async function initStore() {
   dom.btnResetWasm.disabled = true;
   dom.btnExportJson.disabled = true;
   dom.btnRefreshCompliance.disabled = true;
+  dom.btnToggleTripBuilder.disabled = true;
   dom.btnSubmitEvidence.disabled = true;
+  graphLoadedOnce = false;
   setAlert(dom.errorBox, "");
   setAlert(dom.complianceError, "");
+  setAlert(dom.graphError, "");
   setAlert(dom.splitPackError, "");
   setAlert(dom.splitPackResult, "");
   setAlert(dom.evidenceError, "");
@@ -408,12 +480,20 @@ async function initStore() {
     setBannerState("ready", `${formatBytes(rlBuf.byteLength)} · Ready (${elapsedMs} ms)`);
 
     refreshGraphStats();
+    populateCatalogAndTopology();
     refreshComplianceAndInventory();
 
     dom.btnRunQuery.disabled = false;
     dom.btnResetWasm.disabled = false;
     dom.btnExportJson.disabled = false;
+    dom.btnToggleTripBuilder.disabled = false;
     dom.btnSubmitEvidence.disabled = false;
+
+    graphExplorer.setExecutor(executeCypher);
+    if (!dom.panelGraph.hidden) {
+      graphLoadedOnce = true;
+      graphExplorer.loadPreset(graphExplorer.currentPreset);
+    }
 
     runCurrentQuery();
   } catch (err) {
@@ -1218,11 +1298,17 @@ function renderInventoryAndSplitForm(inv) {
   }
 
   dom.spTargetBag.innerHTML = "";
+  dom.addItemBag.innerHTML = "";
   for (const b of inv.bags) {
     const opt = document.createElement("option");
     opt.value = b.bag_id;
     opt.textContent = `${b.bag_id} (${b.bag_type})`;
     dom.spTargetBag.appendChild(opt);
+
+    const opt2 = document.createElement("option");
+    opt2.value = b.bag_id;
+    opt2.textContent = `${b.bag_type} (${b.bag_id})`;
+    dom.addItemBag.appendChild(opt2);
   }
 
   syncSplitPackControls();
@@ -1271,9 +1357,17 @@ function handleHydrateDemo() {
   dom.statusDeltaPill.hidden = true;
   lastSplitHighlightId = null;
   try {
-    hydrateDemoTrip(executeCypher, sharedQueries);
+    const res = hydrateDemoTrip(executeCypher, sharedQueries);
     refreshGraphStats();
     refreshComplianceAndInventory();
+    if (res?.itineraryId && res?.travelerId) {
+      dom.selectItinerary.value = res.itineraryId;
+      dom.selectTraveler.value = res.travelerId;
+      evaluateSelectedTrip();
+    }
+    if (graphLoadedOnce) {
+      graphExplorer.loadPreset(graphExplorer.currentPreset);
+    }
   } catch (err) {
     setAlert(dom.complianceError, err instanceof Error ? err.message : String(err));
   }
@@ -1602,12 +1696,285 @@ function exportSnapshotJson() {
   URL.revokeObjectURL(url);
 }
 
+function populateCatalogAndTopology() {
+  if (!db) return;
+  catalogOptions = getCatalogAndTopologyOptions(executeCypher);
+
+  dom.addItemSelect.innerHTML = "";
+  const groups = new Map();
+  for (const item of catalogOptions.items) {
+    const cat = item.category || "other";
+    if (!groups.has(cat)) groups.set(cat, []);
+    groups.get(cat).push(item);
+  }
+  for (const [cat, items] of groups.entries()) {
+    const og = document.createElement("optgroup");
+    og.label = cat;
+    for (const item of items) {
+      const opt = document.createElement("option");
+      opt.value = item.id;
+      const valHint = item.default_unit_value != null ? ` (${item.default_unit_value})` : "";
+      opt.textContent = `${item.name}${valHint}`;
+      opt.dataset.defaultVal = item.default_unit_value ?? "";
+      og.appendChild(opt);
+    }
+    dom.addItemSelect.appendChild(og);
+  }
+  const unknownOpt = document.createElement("option");
+  unknownOpt.value = "__unknown__";
+  unknownOpt.textContent = "Other / Unknown Item (triggers VERIFY_OFFICIAL_PORTAL)";
+  dom.addItemSelect.appendChild(unknownOpt);
+
+  syncAddItemControls();
+  renderCustomLegsList();
+}
+
+function syncAddItemControls() {
+  const isUnknown = dom.addItemSelect.value === "__unknown__";
+  dom.addCustomQueryField.hidden = !isUnknown;
+  if (!isUnknown) {
+    const sel = dom.addItemSelect.selectedOptions[0];
+    const defVal = sel?.dataset?.defaultVal ?? "";
+    dom.addItemVal.placeholder = defVal ? String(defVal) : "auto";
+    dom.addItemVal.value = defVal;
+  } else {
+    dom.addItemVal.placeholder = "optional";
+    dom.addItemVal.value = "";
+  }
+}
+
+function renderCustomLegsList() {
+  dom.customLegsList.innerHTML = "";
+  const airports = catalogOptions.airports;
+  const airlines = catalogOptions.airlines;
+
+  customLegs.forEach((leg, idx) => {
+    const row = document.createElement("div");
+    row.className = "custom-leg-row";
+
+    const badge = document.createElement("span");
+    badge.className = "meta-pill";
+    badge.textContent = `Leg ${idx + 1}`;
+
+    const origSel = document.createElement("select");
+    origSel.className = "select-input";
+    origSel.setAttribute("aria-label", `Leg ${idx + 1} origin airport`);
+    for (const ap of airports) {
+      const opt = document.createElement("option");
+      opt.value = ap.code;
+      opt.textContent = `${ap.code} (${ap.country}${ap.bloc ? `/${ap.bloc}` : ""})`;
+      if (ap.code === leg.origin) opt.selected = true;
+      origSel.appendChild(opt);
+    }
+    origSel.addEventListener("change", () => {
+      leg.origin = origSel.value;
+    });
+
+    const destSel = document.createElement("select");
+    destSel.className = "select-input";
+    destSel.setAttribute("aria-label", `Leg ${idx + 1} destination airport`);
+    for (const ap of airports) {
+      const opt = document.createElement("option");
+      opt.value = ap.code;
+      opt.textContent = `${ap.code} (${ap.country}${ap.bloc ? `/${ap.bloc}` : ""})`;
+      if (ap.code === leg.destination) opt.selected = true;
+      destSel.appendChild(opt);
+    }
+    destSel.addEventListener("change", () => {
+      leg.destination = destSel.value;
+      if (idx + 1 < customLegs.length) {
+        customLegs[idx + 1].origin = leg.destination;
+        renderCustomLegsList();
+      }
+    });
+
+    const alSel = document.createElement("select");
+    alSel.className = "select-input";
+    alSel.setAttribute("aria-label", `Leg ${idx + 1} airline`);
+    for (const al of airlines) {
+      const opt = document.createElement("option");
+      opt.value = al.code;
+      opt.textContent = `${al.code} — ${al.name}`;
+      if (al.code === leg.airline) opt.selected = true;
+      alSel.appendChild(opt);
+    }
+    alSel.addEventListener("change", () => {
+      leg.airline = alSel.value;
+    });
+
+    const flightInput = document.createElement("input");
+    flightInput.className = "text-input custom-leg-flight";
+    flightInput.type = "text";
+    flightInput.value = leg.flight_no;
+    flightInput.placeholder = "Flight #";
+    flightInput.setAttribute("aria-label", `Leg ${idx + 1} flight number`);
+    flightInput.addEventListener("input", () => {
+      leg.flight_no = flightInput.value;
+    });
+
+    row.append(badge, origSel, destSel, alSel, flightInput);
+
+    if (idx < customLegs.length - 1) {
+      const transitSel = document.createElement("select");
+      transitSel.className = "select-input";
+      transitSel.setAttribute("aria-label", `Transit after leg ${idx + 1}`);
+      for (const m of ["airside", "landside"]) {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = `Transit: ${m}`;
+        if (leg.transit_mode === m) opt.selected = true;
+        transitSel.appendChild(opt);
+      }
+      transitSel.addEventListener("change", () => {
+        leg.transit_mode = transitSel.value;
+      });
+
+      const recheckLbl = document.createElement("label");
+      recheckLbl.className = "checkbox-label";
+      const recheckCb = document.createElement("input");
+      recheckCb.type = "checkbox";
+      recheckCb.checked = Boolean(leg.recheck_baggage);
+      recheckCb.addEventListener("change", () => {
+        leg.recheck_baggage = recheckCb.checked;
+      });
+      const recheckTxt = document.createElement("span");
+      recheckTxt.textContent = "Recheck";
+      recheckLbl.append(recheckCb, recheckTxt);
+
+      row.append(transitSel, recheckLbl);
+    }
+
+    if (customLegs.length > 1) {
+      const rmBtn = document.createElement("button");
+      rmBtn.type = "button";
+      rmBtn.className = "btn btn--secondary btn--compact";
+      rmBtn.textContent = "Remove";
+      rmBtn.addEventListener("click", () => {
+        customLegs.splice(idx, 1);
+        renderCustomLegsList();
+      });
+      row.appendChild(rmBtn);
+    }
+
+    dom.customLegsList.appendChild(row);
+  });
+
+  dom.btnAddLeg.disabled = customLegs.length >= 4;
+}
+
+function handleCreateCustomTrip(event) {
+  event.preventDefault();
+  if (!db || !sharedQueries) return;
+  setAlert(dom.complianceError, "");
+  for (let i = 0; i < customLegs.length; i++) {
+    if (customLegs[i].origin === customLegs[i].destination) {
+      setAlert(
+        dom.complianceError,
+        `Leg ${i + 1}: Origin and destination cannot be the same airport (${customLegs[i].origin}).`
+      );
+      return;
+    }
+  }
+  try {
+    const created = createCustomTrip(executeCypher, sharedQueries, {
+      itineraryName: dom.ctName.value,
+      travelerName: dom.ctTraveler.value.trim() || "Custom Traveler",
+      legs: customLegs,
+      items: [
+        { item_id: "power_bank_120wh", bag_type: "carry_on", qty: 1, unit_value: 120.0 },
+        { item_id: "shampoo_120ml", bag_type: "carry_on", qty: 1, unit_value: 120.0 },
+      ],
+    });
+    dom.customTripPanel.hidden = true;
+    refreshGraphStats();
+    refreshComplianceAndInventory();
+    dom.selectItinerary.value = created.itineraryId;
+    dom.selectTraveler.value = created.travelerId;
+    evaluateSelectedTrip();
+    if (graphLoadedOnce) {
+      graphExplorer.loadPreset(graphExplorer.currentPreset);
+    }
+  } catch (err) {
+    setAlert(dom.complianceError, err instanceof Error ? err.message : String(err));
+  }
+}
+
+function handleAddItemSubmit(event) {
+  event.preventDefault();
+  if (!db || !sharedQueries) return;
+  setAlert(dom.splitPackError, "");
+  setAlert(dom.splitPackResult, "");
+
+  const isUnknown = dom.addItemSelect.value === "__unknown__";
+  const beforeAction = lastCompliance?.overall_action || null;
+  try {
+    const res = addItemToTravelerBag(executeCypher, sharedQueries, {
+      bagId: dom.addItemBag.value,
+      itemId: isUnknown ? null : dom.addItemSelect.value,
+      unresolvedQuery: isUnknown ? dom.addCustomQuery.value : null,
+      qty: dom.addItemQty.value,
+      unitValue: dom.addItemVal.value,
+    });
+    lastSplitHighlightId = res.packed_unit_id;
+    dom.addCustomQuery.value = "";
+    refreshGraphStats();
+    evaluateSelectedTrip();
+    if (beforeAction && lastCompliance?.overall_action) {
+      showStatusDelta(beforeAction, lastCompliance.overall_action);
+    }
+    setAlert(dom.splitPackResult, `Added ${res.packed_unit_id} to bag and re-evaluated compliance.`);
+    if (graphLoadedOnce) {
+      graphExplorer.loadPreset(graphExplorer.currentPreset);
+    }
+  } catch (err) {
+    setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
+  }
+}
+
 dom.navCompliance.addEventListener("click", () => setMainPane("compliance"));
+dom.navGraph.addEventListener("click", () => setMainPane("graph"));
 dom.navConsole.addEventListener("click", () => setMainPane("console"));
 dom.btnRunQuery.addEventListener("click", runCurrentQuery);
 dom.btnResetWasm.addEventListener("click", initStore);
 dom.btnExportJson.addEventListener("click", exportSnapshotJson);
 dom.btnRefreshCompliance.addEventListener("click", evaluateSelectedTrip);
+dom.btnToggleTripBuilder.addEventListener("click", () => {
+  dom.customTripPanel.hidden = !dom.customTripPanel.hidden;
+});
+dom.btnCancelTripBuilder.addEventListener("click", () => {
+  dom.customTripPanel.hidden = true;
+});
+dom.btnAddLeg.addEventListener("click", () => {
+  if (customLegs.length >= 4) return;
+  const prev = customLegs[customLegs.length - 1];
+  customLegs.push({
+    origin: prev.destination,
+    destination: prev.destination === "LHR" ? "JFK" : "LHR",
+    airline: prev.airline,
+    flight_no: `${prev.airline}${200 + customLegs.length}`,
+    transit_mode: "airside",
+    recheck_baggage: false,
+  });
+  renderCustomLegsList();
+});
+dom.btnPresetEuTrip.addEventListener("click", () => {
+  customLegs = [
+    { origin: "PEK", destination: "FRA", airline: "LH", flight_no: "LH721", transit_mode: "landside", recheck_baggage: true },
+    { origin: "FRA", destination: "JFK", airline: "UA", flight_no: "UA961", transit_mode: "airside", recheck_baggage: false },
+  ];
+  dom.ctName.value = "EU 3-Hop Transit (PEK → FRA → JFK)";
+  renderCustomLegsList();
+});
+dom.customTripForm.addEventListener("submit", handleCreateCustomTrip);
+
+dom.addItemSelect.addEventListener("change", syncAddItemControls);
+dom.addItemForm.addEventListener("submit", handleAddItemSubmit);
+
+dom.btnGraphRefresh.addEventListener("click", () => graphExplorer.loadPreset(graphExplorer.currentPreset));
+dom.btnGraphZoomIn.addEventListener("click", () => graphExplorer.zoomBy(0.82));
+dom.btnGraphZoomOut.addEventListener("click", () => graphExplorer.zoomBy(1.22));
+dom.btnGraphFit.addEventListener("click", () => graphExplorer.fitToView());
+dom.btnGraphRelayout.addEventListener("click", () => graphExplorer.relayout());
 dom.btnHydrateDemo.addEventListener("click", handleHydrateDemo);
 dom.btnResetUnsplitTrip.addEventListener("click", handleHydrateDemo);
 dom.selectItinerary.addEventListener("change", evaluateSelectedTrip);

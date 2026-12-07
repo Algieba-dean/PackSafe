@@ -11,7 +11,7 @@
   "source_traceability_rate": 1.0,
   "scope_matched_cases": 20,
   "scope_match_rate": 1.0,
-  "elapsed_seconds": 0.91,
+  "elapsed_seconds": 0.5063,
   "meets_day1_gate": true,
   "meets_day2_gate": true,
   "results": [
@@ -25,7 +25,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 19.55
+      "duration_ms": 20.55
     },
     {
       "case_id": "CASE-02",
@@ -37,7 +37,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 164.11
+      "duration_ms": 14.5
     },
     {
       "case_id": "CASE-03",
@@ -49,7 +49,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 12.85
+      "duration_ms": 14.32
     },
     {
       "case_id": "CASE-04",
@@ -61,7 +61,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 12.95
+      "duration_ms": 14.37
     },
     {
       "case_id": "CASE-05",
@@ -73,7 +73,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 13.96
+      "duration_ms": 14.73
     },
     {
       "case_id": "CASE-06",
@@ -85,7 +85,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 13.71
+      "duration_ms": 13.29
     },
     {
       "case_id": "CASE-07",
@@ -97,7 +97,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 16.66
+      "duration_ms": 17.13
     },
     {
       "case_id": "CASE-08",
@@ -109,7 +109,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 15.58
+      "duration_ms": 17.34
     },
     {
       "case_id": "CASE-09",
@@ -121,7 +121,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 18.1
+      "duration_ms": 17.15
     },
     {
       "case_id": "CASE-10",
@@ -133,7 +133,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 17.67
+      "duration_ms": 13.53
     },
     {
       "case_id": "CASE-11",
@@ -145,7 +145,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 31.69
+      "duration_ms": 26.18
     },
     {
       "case_id": "CASE-12",
@@ -157,7 +157,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 30.33
+      "duration_ms": 25.88
     },
     {
       "case_id": "CASE-13",
@@ -169,7 +169,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 173.33
+      "duration_ms": 24.14
     },
     {
       "case_id": "CASE-14",
@@ -181,7 +181,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 19.46
+      "duration_ms": 20.56
     },
     {
       "case_id": "CASE-15",
@@ -193,7 +193,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 25.34
+      "duration_ms": 24.68
     },
     {
       "case_id": "CASE-16",
@@ -205,7 +205,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 26.93
+      "duration_ms": 24.55
     },
     {
       "case_id": "CASE-17",
@@ -217,7 +217,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 22.26
+      "duration_ms": 23.49
     },
     {
       "case_id": "CASE-18",
@@ -229,7 +229,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 18.18
+      "duration_ms": 19.7
     },
     {
       "case_id": "CASE-19",
@@ -241,7 +241,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 177.41
+      "duration_ms": 64.97
     },
     {
       "case_id": "CASE-20",
@@ -253,7 +253,7 @@
       "source_traceable": true,
       "scope_matched": true,
       "diagnostics": [],
-      "duration_ms": 25.62
+      "duration_ms": 32.98
     }
   ]
 }

@@ -32,7 +32,7 @@ def ensure_work_db(db_path: str | Path, seed_path: str | Path = "store/packsafe.
 
 def create_server(
     db_path: str | Path = DEFAULT_DB_PATH,
-    hybrid: bool = False,
+    hybrid: bool = True,
 ) -> MCPServer:
     """Create and configure the PackSafe MCPServer with all 5 compliance tools."""
     resolved_db = ensure_work_db(db_path)

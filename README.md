@@ -4,6 +4,33 @@
 
 PackSafe gives external coding and travel-assistant agents (Claude Code, Cursor, or any MCP client) deterministic baggage and customs compliance checks over a portable single-file Relate graph (`.rl`), with identical Cypher reasoning across Python CLI, MCP Server, and in-browser Relate WASM.
 
+![PackSafe Browser Relate WASM Workbench](./docs/workbench-preview.png)
+
+```mermaid
+flowchart LR
+  subgraph Client["Clients & Runtimes"]
+    MCP["External AI Agent (MCP Server)"]
+    CLI["Python CLI / Eval Suite"]
+    WASM["Browser Relate WASM Workbench"]
+  end
+
+  Q["Shared Cypher Contract (src/engine/queries.json)"]
+  RL[("Single-File Relate Graph (store/packsafe.rl)")]
+
+  MCP --> Q
+  CLI --> Q
+  WASM --> Q
+  Q --> RL
+
+  subgraph Graph["3-Layer Property Graph"]
+    L1["1. Itinerary & Transit\nTraveler -> Itinerary -> FlightLeg -> Transit"]
+    L2["2. Dual-Domain Rules\nAirline -> IATA | Airport -> Country -> Bloc -> RuleTier -> Evidence"]
+    L3["3. Physical Packing & Split-Pack\nTravelerBag -> PackedUnit -[:SUB_UNIT_OF]-> PackedUnit -> Item / Component"]
+  end
+
+  RL --- Graph
+```
+
 ---
 
 ## Use case
@@ -33,7 +60,7 @@ International multi-leg trips create overlapping baggage and customs rules that 
   - **Interval-first dual-domain depth override:** Evaluates Aviation Security and Geography/Customs independently, filters half-open `RuleTier` intervals `(min_val, max_val]` first, then resolves specificity by path depth (`Airport/Airline > Country > Bloc/RegBody`) so an airline tightening `100–160Wh` never shadows IATA's `0–100Wh` baseline.
   - **Transit `ENFORCES.scope` matrix:** Origin triggers `security_airside`; transit triggers `security_airside` for carry-on, `security_airside` for checked only when `recheck_baggage = true`, and `customs_landside` when `mode = 'landside'`; destination triggers `customs_landside`.
   - **Anti-ghost `Split-Pack`:** Detaching a removable drone battery into carry-on creates a child `(:PackedUnit)-[:SUB_UNIT_OF]->(parent)` and subtracts `COALESCE(SUM(child.qty), 0)` so the battery is never double-counted.
-  - **Hybrid retrieval + 0s cold start:** Defaults to Relate Fulltext + exact alias matching (0s cold start, zero model downloads), with optional `--hybrid` vector+Fulltext fusion via `fastembed` (`BAAI/bge-small-en-v1.5`).
+  - **Hybrid retrieval + fast exact-alias short-circuit:** Defaults to exact alias + Fulltext + `fastembed` (`BAAI/bge-small-en-v1.5`) vector fusion (`--no-hybrid` available for 0s cold-start Fulltext-only mode).
 
 ### Why Relate Graph vs. Multi-Table SQL + Recursive CTE
 
@@ -72,7 +99,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-*(Optional `--hybrid` vector retrieval support: `pip install -e ".[hybrid]"` to install `fastembed`.)*
+*(Hybrid `fastembed` vector retrieval is included in `requirements.txt` and enabled by default in `src.mcp_server`; pass `--no-hybrid` to disable it for 0s cold-start Fulltext-only mode.)*
 
 ### 2. Run the 3-act CLI compliance demo (0s cold start, no API keys)
 
@@ -108,9 +135,9 @@ python -m http.server 8765
 
 Then open **http://localhost:8765/web/** in your browser:
 
-- Click **Load Demo Trip** to inspect the preloaded `PEK -> SIN -> LHR` compliance report;
-- Run live **Split-Pack** (`split` / `move`) and **Register Rule & Evidence** writes on the in-browser WASM copy;
-- Run any preset or custom read-only Cypher query, **Export Snapshot JSON**, or **Reload Store**.
+- Inspect the preloaded `PEK -> SIN -> LHR` compliance report, or click **New Custom Trip** to assemble any multi-leg airport/airline/transit itinerary (including EU 3-hop `FRA -> DE -> EU`);
+- Run live **Split-Pack** (`split` / `move`), **Add Item to Bag** (catalog or unknown items), and **Evidence Guardrails** (`verify=false` advisory vs. `verify=true` exception) writes on the in-browser WASM copy;
+- Open **Graph Explorer** to visually pan, zoom, drag, filter, and inspect the live node-link property graph (`FRA -> DE -> EU`, `SUB_UNIT_OF`, `ENFORCES`, `BACKED_BY`), or run read-only Cypher queries in **Cypher Console**.
 
 ### 5. Connect an External Agent via MCP (`src/mcp_server`)
 
@@ -129,7 +156,7 @@ PackSafe exposes 5 MCP tools (`resolve_items`, `setup_trip_baggage`, `check_itin
 }
 ```
 
-On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Pass `--hybrid` in `"args"` to enable `fastembed` vector+Fulltext fusion in `resolve_items`.
+On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fulltext fusion (`fastembed`) is enabled by default; pass `--no-hybrid` in `"args"` to run Fulltext + exact matching only.
 
 ---
 
@@ -144,8 +171,8 @@ On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Pass `--hybrid` in 
 
 ## Evaluation, Disclosures & License
 
-- **Fixed-seed evaluation ([docs/eval_report.md](./docs/eval_report.md) · [docs/eval_report.json](./docs/eval_report.json)):** **20/20 (100.0%)** pass rate, **0/15 (0.0%)** false negatives on hazards/controlled meds, **0.0%** false positives, **100.0%** evidence traceability, **100.0%** scope matrix match in `0.91s`.
+- **Fixed-seed evaluation ([docs/eval_report.md](./docs/eval_report.md) · [docs/eval_report.json](./docs/eval_report.json)):** **20/20 (100.0%)** pass rate, **0/15 (0.0%)** false negatives on hazards/controlled meds, **0.0%** false positives, **100.0%** evidence traceability, **100.0%** scope matrix match in `0.51s`.
 - **Public data sources & snapshot date:** Rules were compiled on `2026-12-07` from public aviation and customs guidelines (`IATA DGR`, `CAAC`, `Singapore CAAS/HSA`, `Japan MLIT/MHLW`, `EU 2015/1998`, `UK CAA/Home Office`, `US FAA/TSA`).
 - **Synthetic/demonstration notice & disclaimer:** Demo itineraries, sample packing instances, and `agent_learned` example rules are synthetic demonstration data. Always verify final baggage and customs requirements with official airline and government portals before travel.
-- **AI & Third-Party Disclosure:** Built with **Antigravity (Gemini)** for code generation, refactoring, and test authoring. Third-party libraries: `relate-db==1.5.0`, `@relate/relate-wasm@1.5.0`, `mcp==2.3.0`, and optional `fastembed`.
+- **AI & Third-Party Disclosure:** Built with **Antigravity (Gemini)** for code generation, refactoring, and test authoring. Third-party libraries: `relate-db==1.5.0`, `@relate/relate-wasm@1.5.0`, `mcp==2.3.0`, and `fastembed`.
 - **License:** [MIT](./LICENSE)

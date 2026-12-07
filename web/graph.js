@@ -1,0 +1,793 @@
+/**
+ * Offline Interactive SVG Node-Link Graph Explorer for Relate WASM.
+ * Zero external dependencies — renders live property-graph nodes & relationships
+ * with force-directed layout, pan/zoom, node dragging, neighborhood expansion,
+ * label filtering, and property inspection.
+ */
+
+const LABEL_COLORS = {
+  Airport: { fill: "#0369a1", stroke: "#0c4a6e", text: "#ffffff" },
+  Country: { fill: "#0d9488", stroke: "#115e59", text: "#ffffff" },
+  Bloc: { fill: "#1d4ed8", stroke: "#1e3a8a", text: "#ffffff" },
+  Airline: { fill: "#4338ca", stroke: "#312e81", text: "#ffffff" },
+  RegBody: { fill: "#6d28d9", stroke: "#4c1d95", text: "#ffffff" },
+  Itinerary: { fill: "#0f172a", stroke: "#334155", text: "#ffffff" },
+  FlightLeg: { fill: "#0284c7", stroke: "#075985", text: "#ffffff" },
+  Transit: { fill: "#d97706", stroke: "#92400e", text: "#ffffff" },
+  Traveler: { fill: "#047857", stroke: "#064e3b", text: "#ffffff" },
+  TravelerBag: { fill: "#059669", stroke: "#065f46", text: "#ffffff" },
+  PackedUnit: { fill: "#ea580c", stroke: "#9a3412", text: "#ffffff" },
+  Item: { fill: "#2563eb", stroke: "#1e40af", text: "#ffffff" },
+  Component: { fill: "#dc2626", stroke: "#991b1b", text: "#ffffff" },
+  RegCategory: { fill: "#7c3aed", stroke: "#5b21b6", text: "#ffffff" },
+  RuleTier: { fill: "#b45309", stroke: "#78350f", text: "#ffffff" },
+  Evidence: { fill: "#15803d", stroke: "#14532d", text: "#ffffff" },
+};
+
+const DEFAULT_COLOR = { fill: "#475569", stroke: "#1e293b", text: "#ffffff" };
+
+const SUBGRAPH_PRESETS = {
+  jurisdictions: {
+    label: "Jurisdictions (FRA → DE → EU)",
+    description: "Dual-domain hierarchy: Airport → Country → Bloc and Airline → RegBody (IATA).",
+    cypher: `MATCH (a)-[r:IN_COUNTRY|IN_BLOC|FOLLOWS_BASELINE]->(b)
+RETURN id(a) AS src, labels(a) AS src_labels, properties(a) AS src_props,
+       id(r) AS rid, type(r) AS rtype, properties(r) AS rprops,
+       id(b) AS dst, labels(b) AS dst_labels, properties(b) AS dst_props`,
+  },
+  trip: {
+    label: "Packing & Split-Pack (SUB_UNIT_OF)",
+    description: "Traveler → Bags → PackedUnits → SUB_UNIT_OF / INSTANCE_OF → Item & Component.",
+    cypher: `MATCH (a)-[r:OWNS|HOLDS|SUB_UNIT_OF|INSTANCE_OF|CONTAINS_COMPONENT|TRIGGERS_CATEGORY]->(b)
+WHERE (a:Traveler OR a:TravelerBag OR a:PackedUnit OR a:Item OR a:Component)
+RETURN id(a) AS src, labels(a) AS src_labels, properties(a) AS src_props,
+       id(r) AS rid, type(r) AS rtype, properties(r) AS rprops,
+       id(b) AS dst, labels(b) AS dst_labels, properties(b) AS dst_props`,
+  },
+  itinerary: {
+    label: "Itinerary & Transit Topology",
+    description: "Itinerary → FlightLeg → Airport / Airline / Transit → NEXT_LEG.",
+    cypher: `MATCH (a)-[r:TAKES|HAS_LEG|DEPARTS|ARRIVES|OPERATED_BY|CONNECTS_VIA|NEXT_LEG]->(b)
+RETURN id(a) AS src, labels(a) AS src_labels, properties(a) AS src_props,
+       id(r) AS rid, type(r) AS rtype, properties(r) AS rprops,
+       id(b) AS dst, labels(b) AS dst_labels, properties(b) AS dst_props`,
+  },
+  rules: {
+    label: "Rules & Evidence",
+    description: "Jurisdiction -[:ENFORCES]-> RuleTier -[:APPLIES_TO]-> RegCategory & BACKED_BY Evidence.",
+    cypher: `MATCH (a)-[r:ENFORCES|APPLIES_TO|BACKED_BY]->(b)
+WHERE (a:Jurisdiction OR a:RuleTier)
+RETURN id(a) AS src, labels(a) AS src_labels, properties(a) AS src_props,
+       id(r) AS rid, type(r) AS rtype, properties(r) AS rprops,
+       id(b) AS dst, labels(b) AS dst_labels, properties(b) AS dst_props
+LIMIT 180`,
+  },
+  all: {
+    label: "Full Graph",
+    description: "All nodes and relationships in the active Relate WASM store.",
+    cypher: `MATCH (a)-[r]->(b)
+RETURN id(a) AS src, labels(a) AS src_labels, properties(a) AS src_props,
+       id(r) AS rid, type(r) AS rtype, properties(r) AS rprops,
+       id(b) AS dst, labels(b) AS dst_labels, properties(b) AS dst_props
+LIMIT 260`,
+  },
+};
+
+function primaryLabel(labels) {
+  if (!Array.isArray(labels) || labels.length === 0) return "Node";
+  const specific = labels.find((l) => l !== "Jurisdiction");
+  return specific || labels[0];
+}
+
+function nodeCaption(node) {
+  const p = node.props || {};
+  if (p.code) return String(p.code);
+  if (p.flight_no) return String(p.flight_no);
+  if (p.bag_type) return String(p.bag_type);
+  if (p.name) {
+    const s = String(p.name);
+    return s.length > 18 ? `${s.slice(0, 16)}…` : s;
+  }
+  if (p.unresolved_query) return `? ${String(p.unresolved_query).slice(0, 14)}`;
+  if (p.action && node.primary === "RuleTier") {
+    return `${p.placement || ""}:${p.action}`;
+  }
+  if (p.mode && node.primary === "Transit") {
+    return `${p.mode}${p.recheck_baggage ? " (recheck)" : ""}`;
+  }
+  if (p.id) {
+    const s = String(p.id);
+    return s.length > 18 ? `${s.slice(0, 16)}…` : s;
+  }
+  return `#${node.id}`;
+}
+
+export class GraphExplorer {
+  constructor({ container, inspector, legend, statsEl, searchInput, presetSelect, onError }) {
+    this.container = container;
+    this.inspector = inspector;
+    this.legend = legend;
+    this.statsEl = statsEl;
+    this.searchInput = searchInput;
+    this.presetSelect = presetSelect;
+    this.onError = onError || (() => {});
+
+    this.execCypher = null;
+    this.nodes = new Map();
+    this.edges = [];
+    this.hiddenLabels = new Set();
+    this.selectedId = null;
+    this.hoveredId = null;
+    this.searchQuery = "";
+    this.currentPreset = "jurisdictions";
+
+    this.viewBox = { x: -450, y: -280, w: 900, h: 560 };
+    this.dragState = null;
+
+    this._buildSvg();
+    this._bindEvents();
+    this._populatePresets();
+  }
+
+  _populatePresets() {
+    if (!this.presetSelect) return;
+    this.presetSelect.innerHTML = "";
+    for (const [key, cfg] of Object.entries(SUBGRAPH_PRESETS)) {
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = cfg.label;
+      if (key === this.currentPreset) opt.selected = true;
+      this.presetSelect.appendChild(opt);
+    }
+  }
+
+  _buildSvg() {
+    this.container.innerHTML = "";
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "graph-svg");
+    svg.setAttribute("viewBox", `${this.viewBox.x} ${this.viewBox.y} ${this.viewBox.w} ${this.viewBox.h}`);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Interactive Relate property graph visualization");
+
+    const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+    defs.innerHTML = `
+      <marker id="arrow-normal" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+      <marker id="arrow-highlight" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0369a1" />
+      </marker>
+    `;
+    svg.appendChild(defs);
+
+    this.edgeLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    this.nodeLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    svg.append(this.edgeLayer, this.nodeLayer);
+
+    this.svg = svg;
+    this.container.appendChild(svg);
+  }
+
+  _clientToSvg(clientX, clientY) {
+    const rect = this.svg.getBoundingClientRect();
+    const rx = (clientX - rect.left) / Math.max(1, rect.width);
+    const ry = (clientY - rect.top) / Math.max(1, rect.height);
+    return {
+      x: this.viewBox.x + rx * this.viewBox.w,
+      y: this.viewBox.y + ry * this.viewBox.h,
+    };
+  }
+
+  _updateViewBox() {
+    this.svg.setAttribute(
+      "viewBox",
+      `${this.viewBox.x.toFixed(1)} ${this.viewBox.y.toFixed(1)} ${this.viewBox.w.toFixed(1)} ${this.viewBox.h.toFixed(1)}`
+    );
+  }
+
+  _bindEvents() {
+    this.svg.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const factor = e.deltaY > 0 ? 1.12 : 0.89;
+      const pt = this._clientToSvg(e.clientX, e.clientY);
+      const newW = Math.min(2600, Math.max(220, this.viewBox.w * factor));
+      const newH = Math.min(1800, Math.max(140, this.viewBox.h * factor));
+      const rx = (pt.x - this.viewBox.x) / this.viewBox.w;
+      const ry = (pt.y - this.viewBox.y) / this.viewBox.h;
+      this.viewBox.x = pt.x - rx * newW;
+      this.viewBox.y = pt.y - ry * newH;
+      this.viewBox.w = newW;
+      this.viewBox.h = newH;
+      this._updateViewBox();
+    }, { passive: false });
+
+    this.svg.addEventListener("pointerdown", (e) => {
+      const nodeEl = e.target.closest("[data-node-id]");
+      if (nodeEl) {
+        const nid = nodeEl.dataset.nodeId;
+        const pt = this._clientToSvg(e.clientX, e.clientY);
+        const node = this.nodes.get(nid);
+        if (node) {
+          this.dragState = {
+            type: "node",
+            nodeId: nid,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            offsetX: node.x - pt.x,
+            offsetY: node.y - pt.y,
+            moved: false,
+          };
+          this.svg.setPointerCapture(e.pointerId);
+        }
+        return;
+      }
+      this.dragState = {
+        type: "pan",
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startVbX: this.viewBox.x,
+        startVbY: this.viewBox.y,
+        moved: false,
+      };
+      this.svg.setPointerCapture(e.pointerId);
+    });
+
+    this.svg.addEventListener("pointermove", (e) => {
+      if (!this.dragState) return;
+      const dxPx = e.clientX - this.dragState.startClientX;
+      const dyPx = e.clientY - this.dragState.startClientY;
+      if (Math.hypot(dxPx, dyPx) > 3) {
+        this.dragState.moved = true;
+      }
+      if (this.dragState.type === "node") {
+        const node = this.nodes.get(this.dragState.nodeId);
+        if (node) {
+          const pt = this._clientToSvg(e.clientX, e.clientY);
+          node.x = pt.x + this.dragState.offsetX;
+          node.y = pt.y + this.dragState.offsetY;
+          this._renderPositionsOnly();
+        }
+      } else if (this.dragState.type === "pan") {
+        const rect = this.svg.getBoundingClientRect();
+        const scaleX = this.viewBox.w / Math.max(1, rect.width);
+        const scaleY = this.viewBox.h / Math.max(1, rect.height);
+        this.viewBox.x = this.dragState.startVbX - dxPx * scaleX;
+        this.viewBox.y = this.dragState.startVbY - dyPx * scaleY;
+        this._updateViewBox();
+      }
+    });
+
+    this.svg.addEventListener("pointerup", (e) => {
+      if (!this.dragState) return;
+      if (this.dragState.type === "node" && !this.dragState.moved) {
+        this.selectNode(this.dragState.nodeId);
+      } else if (this.dragState.type === "pan" && !this.dragState.moved) {
+        this.selectNode(null);
+      }
+      try {
+        this.svg.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore if not captured
+      }
+      this.dragState = null;
+    });
+
+    if (this.searchInput) {
+      this.searchInput.addEventListener("input", () => {
+        this.searchQuery = this.searchInput.value.trim().toLowerCase();
+        this._applyHighlights();
+      });
+    }
+
+    if (this.presetSelect) {
+      this.presetSelect.addEventListener("change", () => {
+        this.loadPreset(this.presetSelect.value);
+      });
+    }
+  }
+
+  setExecutor(execCypher) {
+    this.execCypher = execCypher;
+  }
+
+  zoomBy(factor) {
+    const cx = this.viewBox.x + this.viewBox.w / 2;
+    const cy = this.viewBox.y + this.viewBox.h / 2;
+    this.viewBox.w = Math.min(2600, Math.max(220, this.viewBox.w * factor));
+    this.viewBox.h = Math.min(1800, Math.max(140, this.viewBox.h * factor));
+    this.viewBox.x = cx - this.viewBox.w / 2;
+    this.viewBox.y = cy - this.viewBox.h / 2;
+    this._updateViewBox();
+  }
+
+  fitToView() {
+    const visible = [...this.nodes.values()].filter((n) => !this.hiddenLabels.has(n.primary));
+    if (visible.length === 0) return;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const n of visible) {
+      if (n.x < minX) minX = n.x;
+      if (n.x > maxX) maxX = n.x;
+      if (n.y < minY) minY = n.y;
+      if (n.y > maxY) maxY = n.y;
+    }
+    const pad = 95;
+    const w = Math.max(420, maxX - minX + pad * 2);
+    const h = Math.max(300, maxY - minY + pad * 2);
+    this.viewBox = {
+      x: minX - pad - (w - (maxX - minX + pad * 2)) / 2,
+      y: minY - pad - (h - (maxY - minY + pad * 2)) / 2,
+      w,
+      h,
+    };
+    this._updateViewBox();
+  }
+
+  loadPreset(presetKey = this.currentPreset) {
+    if (!this.execCypher) return;
+    this.currentPreset = presetKey in SUBGRAPH_PRESETS ? presetKey : "jurisdictions";
+    if (this.presetSelect && this.presetSelect.value !== this.currentPreset) {
+      this.presetSelect.value = this.currentPreset;
+    }
+    const cfg = SUBGRAPH_PRESETS[this.currentPreset];
+    try {
+      const res = this.execCypher(cfg.cypher, {});
+      this._ingestRows(res.rows || [], false);
+      this.selectedId = null;
+      this.hiddenLabels.clear();
+      this._runForceLayout();
+      this.render();
+      this.fitToView();
+      this._renderInspector();
+    } catch (err) {
+      this.onError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  expandNode(nodeId) {
+    if (!this.execCypher || nodeId == null) return;
+    const node = this.nodes.get(String(nodeId));
+    if (!node) return;
+    const nid = Number(node.rawId);
+    if (!Number.isFinite(nid)) return;
+
+    try {
+      const outRes = this.execCypher(
+        `MATCH (a)-[r]->(b) WHERE id(a) = $nid
+         RETURN id(a) AS src, labels(a) AS src_labels, properties(a) AS src_props,
+                id(r) AS rid, type(r) AS rtype, properties(r) AS rprops,
+                id(b) AS dst, labels(b) AS dst_labels, properties(b) AS dst_props`,
+        { nid }
+      );
+      const inRes = this.execCypher(
+        `MATCH (a)-[r]->(b) WHERE id(b) = $nid
+         RETURN id(a) AS src, labels(a) AS src_labels, properties(a) AS src_props,
+                id(r) AS rid, type(r) AS rtype, properties(r) AS rprops,
+                id(b) AS dst, labels(b) AS dst_labels, properties(b) AS dst_props`,
+        { nid }
+      );
+      this._ingestRows([...(outRes.rows || []), ...(inRes.rows || [])], true, {
+        x: node.x,
+        y: node.y,
+      });
+      this._runForceLayout(120, true);
+      this.render();
+      this._renderInspector();
+    } catch (err) {
+      this.onError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  _ingestRows(rows, merge = false, anchor = null) {
+    if (!merge) {
+      this.nodes.clear();
+      this.edges = [];
+    }
+    const edgeKeys = new Set(this.edges.map((e) => e.key));
+    const ax = anchor ? anchor.x : 0;
+    const ay = anchor ? anchor.y : 0;
+
+    const ensureNode = (rawId, labels, props) => {
+      const id = String(rawId);
+      if (!this.nodes.has(id)) {
+        const primary = primaryLabel(labels);
+        const angle = (this.nodes.size * 2.39996) % (Math.PI * 2);
+        const rad = anchor ? 90 + (this.nodes.size % 4) * 30 : 80 + (this.nodes.size % 6) * 45;
+        this.nodes.set(id, {
+          id,
+          rawId,
+          labels: labels || [],
+          primary,
+          props: props || {},
+          caption: nodeCaption({ id, primary, props: props || {} }),
+          x: ax + Math.cos(angle) * rad,
+          y: ay + Math.sin(angle) * rad,
+        });
+      }
+      return this.nodes.get(id);
+    };
+
+    for (const row of rows) {
+      const srcNode = ensureNode(row.src, row.src_labels, row.src_props);
+      const dstNode = ensureNode(row.dst, row.dst_labels, row.dst_props);
+      const key = `${row.rid ?? ""}:${srcNode.id}->${row.rtype}->${dstNode.id}`;
+      if (!edgeKeys.has(key)) {
+        edgeKeys.add(key);
+        this.edges.push({
+          key,
+          id: String(row.rid ?? key),
+          src: srcNode.id,
+          dst: dstNode.id,
+          type: String(row.rtype),
+          props: row.rprops || {},
+        });
+      }
+    }
+  }
+
+  _runForceLayout(iterations = 200, keepExisting = false) {
+    const nodeList = [...this.nodes.values()];
+    const n = nodeList.length;
+    if (n === 0) return;
+
+    if (!keepExisting) {
+      nodeList.forEach((node, idx) => {
+        const angle = (idx / Math.max(1, n)) * Math.PI * 2;
+        const r = 140 + (idx % 4) * 55;
+        node.x = Math.cos(angle) * r;
+        node.y = Math.sin(angle) * r;
+      });
+    }
+
+    const repulsion = n > 80 ? 4800 : 7200;
+    const springLen = n > 80 ? 115 : 135;
+    const kSpring = 0.045;
+    const damping = 0.82;
+    const vx = new Map(nodeList.map((nd) => [nd.id, 0]));
+    const vy = new Map(nodeList.map((nd) => [nd.id, 0]));
+
+    for (let it = 0; it < iterations; it++) {
+      const fx = new Map(nodeList.map((nd) => [nd.id, 0]));
+      const fy = new Map(nodeList.map((nd) => [nd.id, 0]));
+
+      for (let i = 0; i < n; i++) {
+        const a = nodeList[i];
+        for (let j = i + 1; j < n; j++) {
+          const b = nodeList[j];
+          let dx = a.x - b.x;
+          let dy = a.y - b.y;
+          let dist2 = dx * dx + dy * dy;
+          if (dist2 < 16) {
+            dx = (i % 2 === 0 ? 1 : -1) * 4;
+            dy = (j % 2 === 0 ? 1 : -1) * 4;
+            dist2 = dx * dx + dy * dy;
+          }
+          const dist = Math.sqrt(dist2);
+          const f = repulsion / dist2;
+          const ux = (dx / dist) * f;
+          const uy = (dy / dist) * f;
+          fx.set(a.id, fx.get(a.id) + ux);
+          fy.set(a.id, fy.get(a.id) + uy);
+          fx.set(b.id, fx.get(b.id) - ux);
+          fy.set(b.id, fy.get(b.id) - uy);
+        }
+      }
+
+      for (const e of this.edges) {
+        const s = this.nodes.get(e.src);
+        const t = this.nodes.get(e.dst);
+        if (!s || !t) continue;
+        const dx = t.x - s.x;
+        const dy = t.y - s.y;
+        const dist = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+        const f = (dist - springLen) * kSpring;
+        const ux = (dx / dist) * f;
+        const uy = (dy / dist) * f;
+        fx.set(s.id, fx.get(s.id) + ux);
+        fy.set(s.id, fy.get(s.id) + uy);
+        fx.set(t.id, fx.get(t.id) - ux);
+        fy.set(t.id, fy.get(t.id) - uy);
+      }
+
+      for (const nd of nodeList) {
+        // Gentle gravity toward origin
+        fx.set(nd.id, fx.get(nd.id) - nd.x * 0.015);
+        fy.set(nd.id, fy.get(nd.id) - nd.y * 0.015);
+
+        const nvx = (vx.get(nd.id) + fx.get(nd.id)) * damping;
+        const nvy = (vy.get(nd.id) + fy.get(nd.id)) * damping;
+        vx.set(nd.id, nvx);
+        vy.set(nd.id, nvy);
+        nd.x += Math.max(-28, Math.min(28, nvx));
+        nd.y += Math.max(-28, Math.min(28, nvy));
+      }
+    }
+  }
+
+  relayout() {
+    this._runForceLayout(220, false);
+    this.render();
+    this.fitToView();
+  }
+
+  selectNode(nodeId) {
+    this.selectedId = nodeId ? String(nodeId) : null;
+    this._applyHighlights();
+    this._renderInspector();
+  }
+
+  render() {
+    this.edgeLayer.innerHTML = "";
+    this.nodeLayer.innerHTML = "";
+    this._edgeEls = [];
+    this._nodeEls = new Map();
+
+    const visibleNodes = new Set();
+    for (const node of this.nodes.values()) {
+      if (!this.hiddenLabels.has(node.primary)) {
+        visibleNodes.add(node.id);
+      }
+    }
+
+    for (const edge of this.edges) {
+      if (!visibleNodes.has(edge.src) || !visibleNodes.has(edge.dst)) continue;
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "graph-edge");
+
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("class", "graph-edge__line");
+      line.setAttribute("marker-end", "url(#arrow-normal)");
+
+      const labelBg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      labelBg.setAttribute("class", "graph-edge__label-bg");
+      labelBg.setAttribute("rx", "3");
+
+      const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      label.setAttribute("class", "graph-edge__label");
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("dominant-baseline", "central");
+      label.textContent = edge.type;
+
+      g.append(line, labelBg, label);
+      this.edgeLayer.appendChild(g);
+      this._edgeEls.push({ edge, g, line, labelBg, label });
+    }
+
+    for (const node of this.nodes.values()) {
+      if (!visibleNodes.has(node.id)) continue;
+      const palette = LABEL_COLORS[node.primary] || DEFAULT_COLOR;
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "graph-node");
+      g.setAttribute("data-node-id", node.id);
+
+      const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      circle.setAttribute("class", "graph-node__circle");
+      circle.setAttribute("r", "20");
+      circle.setAttribute("fill", palette.fill);
+      circle.setAttribute("stroke", palette.stroke);
+      circle.setAttribute("stroke-width", "2");
+
+      const badge = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      badge.setAttribute("class", "graph-node__type");
+      badge.setAttribute("text-anchor", "middle");
+      badge.setAttribute("dominant-baseline", "central");
+      badge.setAttribute("fill", palette.text);
+      badge.textContent = node.primary.slice(0, 3).toUpperCase();
+
+      const caption = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      caption.setAttribute("class", "graph-node__caption");
+      caption.setAttribute("y", "31");
+      caption.setAttribute("text-anchor", "middle");
+      caption.textContent = node.caption;
+
+      g.append(circle, badge, caption);
+      g.addEventListener("mouseenter", () => {
+        this.hoveredId = node.id;
+        this._applyHighlights();
+      });
+      g.addEventListener("mouseleave", () => {
+        if (this.hoveredId === node.id) {
+          this.hoveredId = null;
+          this._applyHighlights();
+        }
+      });
+
+      this.nodeLayer.appendChild(g);
+      this._nodeEls.set(node.id, g);
+    }
+
+    this._renderPositionsOnly();
+    this._renderLegend();
+    this._applyHighlights();
+    if (this.statsEl) {
+      this.statsEl.textContent = `${visibleNodes.size} nodes · ${this._edgeEls.length} edges`;
+    }
+  }
+
+  _renderPositionsOnly() {
+    for (const item of this._edgeEls) {
+      const s = this.nodes.get(item.edge.src);
+      const t = this.nodes.get(item.edge.dst);
+      if (!s || !t) continue;
+      item.line.setAttribute("x1", s.x.toFixed(1));
+      item.line.setAttribute("y1", s.y.toFixed(1));
+      item.line.setAttribute("x2", t.x.toFixed(1));
+      item.line.setAttribute("y2", t.y.toFixed(1));
+
+      const mx = (s.x + t.x) / 2;
+      const my = (s.y + t.y) / 2;
+      item.label.setAttribute("x", mx.toFixed(1));
+      item.label.setAttribute("y", my.toFixed(1));
+
+      const w = item.edge.type.length * 5.2 + 8;
+      item.labelBg.setAttribute("x", (mx - w / 2).toFixed(1));
+      item.labelBg.setAttribute("y", (my - 7).toFixed(1));
+      item.labelBg.setAttribute("width", w.toFixed(1));
+      item.labelBg.setAttribute("height", "14");
+    }
+
+    for (const [id, g] of this._nodeEls.entries()) {
+      const node = this.nodes.get(id);
+      if (!node) continue;
+      g.setAttribute("transform", `translate(${node.x.toFixed(1)}, ${node.y.toFixed(1)})`);
+    }
+  }
+
+  _applyHighlights() {
+    const focusId = this.hoveredId || this.selectedId;
+    const neighborIds = new Set();
+    if (focusId) {
+      neighborIds.add(focusId);
+      for (const e of this.edges) {
+        if (e.src === focusId) neighborIds.add(e.dst);
+        if (e.dst === focusId) neighborIds.add(e.src);
+      }
+    }
+
+    const q = this.searchQuery;
+    const matchingIds = new Set();
+    if (q) {
+      for (const nd of this.nodes.values()) {
+        const hay = `${nd.primary} ${nd.labels.join(" ")} ${nd.caption} ${JSON.stringify(nd.props)}`.toLowerCase();
+        if (hay.includes(q)) matchingIds.add(nd.id);
+      }
+    }
+
+    for (const [id, g] of this._nodeEls.entries()) {
+      g.classList.toggle("is-selected", id === this.selectedId);
+      const dimmed =
+        (focusId && !neighborIds.has(id)) ||
+        (!focusId && q && !matchingIds.has(id));
+      g.classList.toggle("is-dimmed", Boolean(dimmed));
+      g.classList.toggle("is-match", Boolean(q && matchingIds.has(id)));
+    }
+
+    for (const item of this._edgeEls) {
+      const active = focusId && (item.edge.src === focusId || item.edge.dst === focusId);
+      const dimmed = focusId && !active;
+      item.g.classList.toggle("is-highlighted", Boolean(active));
+      item.g.classList.toggle("is-dimmed", Boolean(dimmed));
+      item.line.setAttribute("marker-end", active ? "url(#arrow-highlight)" : "url(#arrow-normal)");
+    }
+  }
+
+  _renderLegend() {
+    if (!this.legend) return;
+    this.legend.innerHTML = "";
+    const counts = new Map();
+    for (const nd of this.nodes.values()) {
+      counts.set(nd.primary, (counts.get(nd.primary) || 0) + 1);
+    }
+
+    for (const [label, count] of [...counts.entries()].sort((a, b) => b[1] - a[1])) {
+      const palette = LABEL_COLORS[label] || DEFAULT_COLOR;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "graph-legend-chip";
+      const hidden = this.hiddenLabels.has(label);
+      btn.classList.toggle("is-off", hidden);
+      btn.title = hidden ? `Show ${label} nodes` : `Hide ${label} nodes`;
+
+      const dot = document.createElement("span");
+      dot.className = "graph-legend-dot";
+      dot.style.background = palette.fill;
+
+      const text = document.createElement("span");
+      text.textContent = `${label} (${count})`;
+
+      btn.append(dot, text);
+      btn.addEventListener("click", () => {
+        if (this.hiddenLabels.has(label)) {
+          this.hiddenLabels.delete(label);
+        } else {
+          this.hiddenLabels.add(label);
+        }
+        this.render();
+      });
+      this.legend.appendChild(btn);
+    }
+  }
+
+  _renderInspector() {
+    if (!this.inspector) return;
+    this.inspector.innerHTML = "";
+    if (!this.selectedId || !this.nodes.has(this.selectedId)) {
+      const empty = document.createElement("div");
+      empty.className = "graph-inspector__empty";
+      empty.textContent = "Click any node to inspect its labels, properties, and relationships, or drag nodes to rearrange the graph.";
+      this.inspector.appendChild(empty);
+      return;
+    }
+
+    const node = this.nodes.get(this.selectedId);
+    const header = document.createElement("div");
+    header.className = "graph-inspector__header";
+
+    const titleWrap = document.createElement("div");
+    const labelsRow = document.createElement("div");
+    labelsRow.className = "graph-inspector__labels";
+    for (const lbl of node.labels) {
+      const span = document.createElement("span");
+      span.className = "badge badge--neutral";
+      span.textContent = `:${lbl}`;
+      labelsRow.appendChild(span);
+    }
+    const title = document.createElement("h3");
+    title.className = "graph-inspector__title";
+    title.textContent = node.caption;
+    titleWrap.append(labelsRow, title);
+
+    const expandBtn = document.createElement("button");
+    expandBtn.type = "button";
+    expandBtn.className = "btn btn--secondary btn--sm";
+    expandBtn.textContent = "Expand 1-Hop";
+    expandBtn.addEventListener("click", () => this.expandNode(node.id));
+
+    header.append(titleWrap, expandBtn);
+    this.inspector.appendChild(header);
+
+    // Properties table
+    const propKeys = Object.keys(node.props || {}).sort();
+    if (propKeys.length > 0) {
+      const propTitle = document.createElement("div");
+      propTitle.className = "graph-inspector__sub";
+      propTitle.textContent = "Properties";
+      const dl = document.createElement("dl");
+      dl.className = "graph-prop-list";
+      for (const k of propKeys) {
+        const dt = document.createElement("dt");
+        dt.textContent = k;
+        const dd = document.createElement("dd");
+        const val = node.props[k];
+        dd.textContent = typeof val === "object" ? JSON.stringify(val) : String(val);
+        dl.append(dt, dd);
+      }
+      this.inspector.append(propTitle, dl);
+    }
+
+    // Connected relationships
+    const connected = this.edges.filter((e) => e.src === node.id || e.dst === node.id);
+    if (connected.length > 0) {
+      const relTitle = document.createElement("div");
+      relTitle.className = "graph-inspector__sub";
+      relTitle.textContent = `Relationships (${connected.length})`;
+      const ul = document.createElement("ul");
+      ul.className = "graph-rel-list";
+      for (const e of connected) {
+        const isOut = e.src === node.id;
+        const otherId = isOut ? e.dst : e.src;
+        const other = this.nodes.get(otherId);
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "graph-rel-btn";
+        btn.textContent = isOut
+          ? `─[:${e.type}]→ ${other ? `${other.primary} (${other.caption})` : otherId}`
+          : `←[:${e.type}]─ ${other ? `${other.primary} (${other.caption})` : otherId}`;
+        btn.addEventListener("click", () => this.selectNode(otherId));
+        li.appendChild(btn);
+        ul.appendChild(li);
+      }
+      this.inspector.append(relTitle, ul);
+    }
+  }
+}

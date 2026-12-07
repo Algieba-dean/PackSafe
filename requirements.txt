@@ -1,4 +1,3 @@
 relate-db==1.5.0
 mcp==2.3.0
-# Optional Day 2 hybrid search:
-# fastembed>=0.4.0
+fastembed>=0.4.0

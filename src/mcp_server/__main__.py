@@ -18,8 +18,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--hybrid",
+        dest="hybrid",
         action="store_true",
-        help="Enable fastembed vector + Fulltext fusion in resolve_items.",
+        default=True,
+        help="Enable fastembed vector + Fulltext fusion in resolve_items (enabled by default).",
+    )
+    parser.add_argument(
+        "--no-hybrid",
+        dest="hybrid",
+        action="store_false",
+        help="Disable fastembed vector retrieval and use 0s cold-start Fulltext + exact matching only.",
     )
     parser.add_argument(
         "--transport",

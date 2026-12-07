@@ -7,8 +7,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import init, { RelateDb } from "./vendor/relate-wasm/relate.js";
 import {
+  addItemToTravelerBag,
   applySplitPack,
   checkItineraryCompliance,
+  createCustomTrip,
+  getCatalogAndTopologyOptions,
   getTravelerInventory,
   hydrateDemoTrip,
   registerRuleWithEvidence,
@@ -395,6 +398,30 @@ if (sharedQueries) {
     throw new Error("Expected verified exception rule to take precedence in compliance decisions.");
   }
 
+  // Custom trip builder + add catalog/unknown item checks
+  const opts = getCatalogAndTopologyOptions(execSeed);
+  if (opts.airports.length < 9 || opts.airlines.length < 7 || opts.items.length < 29) {
+    throw new Error(`Unexpected catalog/topology counts: ${JSON.stringify({ airports: opts.airports.length, airlines: opts.airlines.length, items: opts.items.length })}`);
+  }
+  const customTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "EU Custom Test",
+    travelerName: "Custom EU Traveler",
+    legs: [
+      { origin: "PEK", destination: "FRA", airline: "LH", flight_no: "LH721", transit_mode: "landside", recheck_baggage: true },
+      { origin: "FRA", destination: "JFK", airline: "UA", flight_no: "UA961", transit_mode: "airside", recheck_baggage: false },
+    ],
+    items: [{ item_id: "shampoo_120ml", bag_type: "carry_on", qty: 1, unit_value: 120.0 }],
+  });
+  addItemToTravelerBag(execSeed, sharedQueries, {
+    bagId: customTrip.carryBagId,
+    unresolvedQuery: "vintage camping stove",
+    qty: 1,
+  });
+  const customComp = checkItineraryCompliance(execSeed, sharedQueries, customTrip.itineraryId, customTrip.travelerId);
+  if (customComp.overall_action !== "VERIFY_OFFICIAL_PORTAL") {
+    throw new Error(`Expected custom trip with unknown item to return VERIFY_OFFICIAL_PORTAL, got ${customComp.overall_action}`);
+  }
+
   engineParityChecks = {
     before_overall: before.overall_action,
     after_overall: after.overall_action,
@@ -403,6 +430,7 @@ if (sharedQueries) {
     verified_rule_id: verifiedRes.created_rule_id,
     sub_units_count: subUnits.length,
     sq_exception_applied: hasSqException,
+    custom_trip_overall: customComp.overall_action,
   };
 }
 

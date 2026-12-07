@@ -1003,3 +1003,173 @@ export function hydrateDemoTrip(execCypher, queries) {
 
   return { itineraryId, travelerId };
 }
+
+/**
+ * Query available Airports (with Country/Bloc), Airlines, and Catalog Items from WASM.
+ */
+export function getCatalogAndTopologyOptions(execCypher) {
+  const airports = execCypher(
+    `MATCH (a:Airport)-[:IN_COUNTRY]->(co:Country)
+     OPTIONAL MATCH (co)-[:IN_BLOC]->(bl:Bloc)
+     RETURN a.code AS code, a.name AS name, co.code AS country, bl.code AS bloc
+     ORDER BY a.code`
+  ).rows;
+
+  const airlines = execCypher(
+    `MATCH (al:Airline)
+     RETURN al.code AS code, al.name AS name
+     ORDER BY al.code`
+  ).rows;
+
+  const items = execCypher(
+    `MATCH (i:Item)
+     OPTIONAL MATCH (i)-[:CONTAINS_COMPONENT]->(c:Component)
+     RETURN i.id AS id,
+            i.name AS name,
+            i.category AS category,
+            i.default_unit_value AS default_unit_value,
+            count(c) AS component_count
+     ORDER BY i.category, i.name`
+  ).rows;
+
+  return { airports, airlines, items };
+}
+
+/**
+ * Create a custom multi-leg Itinerary, Traveler, Bags, and optional initial PackedUnits.
+ */
+export function createCustomTrip(
+  execCypher,
+  queries,
+  { itineraryName, travelerName = "Custom Traveler", legs, items = [] }
+) {
+  if (!Array.isArray(legs) || legs.length === 0) {
+    throw new Error("At least one flight leg is required.");
+  }
+
+  const routeLabel = [legs[0].origin, ...legs.map((l) => l.destination)].join(" -> ");
+  const finalName = String(itineraryName || "").trim() || `Custom (${routeLabel})`;
+  const itineraryId = newId("itin_custom");
+  const travelerId = newId("trav_custom");
+
+  runNamed(execCypher, queries, "upsert_itinerary_and_traveler", {
+    itinerary_id: itineraryId,
+    itinerary_name: finalName,
+    traveler_id: travelerId,
+    traveler_name: travelerName,
+  });
+
+  for (let idx = 0; idx < legs.length; idx++) {
+    const leg = legs[idx];
+    const legId = `${itineraryId}_leg_${idx + 1}`;
+    runNamed(execCypher, queries, "create_flight_leg", {
+      itinerary_id: itineraryId,
+      leg_id: legId,
+      leg_order: idx + 1,
+      flight_no: String(leg.flight_no || `${leg.airline}${100 + idx + 1}`).trim(),
+      origin: String(leg.origin),
+      destination: String(leg.destination),
+      airline: String(leg.airline),
+    });
+
+    if (idx > 0) {
+      const prevLeg = legs[idx - 1];
+      runNamed(execCypher, queries, "create_transit", {
+        from_leg_id: `${itineraryId}_leg_${idx}`,
+        to_leg_id: legId,
+        transit_id: `${itineraryId}_tr_${idx}`,
+        mode: prevLeg.transit_mode === "landside" ? "landside" : "airside",
+        recheck_baggage: Boolean(prevLeg.recheck_baggage),
+      });
+    }
+  }
+
+  const carryBagId = `${travelerId}_bag_carry`;
+  const checkedBagId = `${travelerId}_bag_checked`;
+  runNamed(execCypher, queries, "create_bag", {
+    traveler_id: travelerId,
+    bag_id: carryBagId,
+    bag_type: "carry_on",
+  });
+  runNamed(execCypher, queries, "create_bag", {
+    traveler_id: travelerId,
+    bag_id: checkedBagId,
+    bag_type: "checked",
+  });
+
+  for (const item of items) {
+    const targetBagId = item.bag_type === "checked" ? checkedBagId : carryBagId;
+    const puId = newId(`${travelerId}_pu`);
+    if (item.item_id) {
+      runNamed(execCypher, queries, "create_packed_unit_item", {
+        bag_id: targetBagId,
+        item_id: String(item.item_id),
+        packed_unit_id: puId,
+        qty: Number(item.qty || 1),
+        unit_value: item.unit_value ?? null,
+      });
+    } else if (item.unresolved_query) {
+      runNamed(execCypher, queries, "create_packed_unit_unresolved", {
+        bag_id: targetBagId,
+        packed_unit_id: puId,
+        qty: Number(item.qty || 1),
+        unit_value: item.unit_value ?? null,
+        unresolved_query: String(item.unresolved_query),
+      });
+    }
+  }
+
+  return {
+    itineraryId,
+    travelerId,
+    carryBagId,
+    checkedBagId,
+  };
+}
+
+/**
+ * Add a catalog Item or unresolved custom item into an existing TravelerBag.
+ */
+export function addItemToTravelerBag(
+  execCypher,
+  queries,
+  { bagId, itemId = null, unresolvedQuery = null, qty = 1, unitValue = null }
+) {
+  if (!bagId) {
+    throw new Error("Target bag is required.");
+  }
+  const qtyNum = Number(qty);
+  if (!Number.isInteger(qtyNum) || qtyNum < 1) {
+    throw new Error("Quantity must be an integer >= 1.");
+  }
+
+  const puId = newId("pu_added");
+  const parsedVal =
+    unitValue === null || unitValue === undefined || unitValue === ""
+      ? null
+      : Number(unitValue);
+
+  if (itemId) {
+    runNamed(execCypher, queries, "create_packed_unit_item", {
+      bag_id: String(bagId),
+      item_id: String(itemId),
+      packed_unit_id: puId,
+      qty: qtyNum,
+      unit_value: Number.isFinite(parsedVal) ? parsedVal : null,
+    });
+  } else {
+    const qStr = String(unresolvedQuery || "").trim();
+    if (!qStr) {
+      throw new Error("Select a catalog item or enter a custom item name.");
+    }
+    runNamed(execCypher, queries, "create_packed_unit_unresolved", {
+      bag_id: String(bagId),
+      packed_unit_id: puId,
+      qty: qtyNum,
+      unit_value: Number.isFinite(parsedVal) ? parsedVal : null,
+      unresolved_query: qStr,
+    });
+  }
+
+  return { status: "ok", packed_unit_id: puId };
+}

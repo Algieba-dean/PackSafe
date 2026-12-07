@@ -37,7 +37,7 @@ help:
 	@echo "  make test-smoke  Run T0.1 Python + WASM smoke tests"
 
 ingest:
-	$(PYTHON) -m src.ingest --output $(SEED_DB)
+	$(PYTHON) -m src.ingest --hybrid --output $(SEED_DB)
 
 wasm-seed:
 	$(PYTHON) -m web.export_wasm_seed --db $(SEED_DB) --out web/seed/packsafe.seed.cypher

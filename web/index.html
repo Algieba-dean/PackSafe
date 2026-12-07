@@ -128,6 +128,9 @@
           <button id="nav-compliance" class="tab-btn is-active" type="button" role="tab" aria-selected="true">
             Compliance &amp; Live Actions
           </button>
+          <button id="nav-graph" class="tab-btn" type="button" role="tab" aria-selected="false">
+            Graph Explorer
+          </button>
           <button id="nav-console" class="tab-btn" type="button" role="tab" aria-selected="false">
             Cypher Console
           </button>
@@ -146,6 +149,9 @@
             <div class="section-controls">
               <div id="status-delta-pill" class="delta-pill" hidden></div>
               <span id="overall-action-badge" class="badge badge--neutral">--</span>
+              <button id="btn-toggle-trip-builder" class="btn btn--secondary" type="button" disabled>
+                New Custom Trip
+              </button>
               <button id="btn-refresh-compliance" class="btn btn--secondary" type="button" disabled>
                 Re-evaluate
               </button>
@@ -153,6 +159,44 @@
                 Load Demo Trip (PEK → SIN → LHR)
               </button>
             </div>
+          </div>
+
+          <div id="custom-trip-panel" class="custom-trip-panel" hidden>
+            <div class="custom-trip-panel__header">
+              <div>
+                <h3 class="sub-heading">Custom Multi-Leg Trip Builder</h3>
+                <p class="section-desc">Assemble any airport, airline, and transit sequence in Relate WASM (including EU 3-hop <code>FRA → DE → EU</code>).</p>
+              </div>
+              <div class="custom-trip-panel__presets">
+                <button id="btn-preset-eu-trip" class="btn btn--secondary btn--sm" type="button">
+                  Load EU Transit Preset (PEK → FRA → JFK)
+                </button>
+              </div>
+            </div>
+
+            <form id="custom-trip-form" class="action-form">
+              <div class="form-row">
+                <div class="form-field">
+                  <label class="field-label" for="ct-name">Itinerary Name (optional)</label>
+                  <input id="ct-name" class="text-input" type="text" placeholder="Auto-generated from route (e.g. PEK → FRA → JFK)" />
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="ct-traveler">Traveler Name</label>
+                  <input id="ct-traveler" class="text-input" type="text" value="Custom Traveler" required />
+                </div>
+              </div>
+
+              <div class="trip-legs-header">
+                <span class="field-label">Flight Legs (1–4 legs)</span>
+                <button id="btn-add-leg" class="btn btn--secondary btn--sm" type="button">+ Add Connecting Leg</button>
+              </div>
+              <div id="custom-legs-list" class="custom-legs-list"></div>
+
+              <div class="form-actions">
+                <button id="btn-cancel-trip-builder" class="btn btn--secondary" type="button">Cancel</button>
+                <button id="btn-create-custom-trip" class="btn btn--primary" type="submit">Create &amp; Evaluate Trip</button>
+              </div>
+            </form>
           </div>
 
           <div id="compliance-error" class="alert alert--error" hidden role="alert"></div>
@@ -245,6 +289,35 @@
 
           <div id="split-pack-controls" hidden>
             <div id="bag-columns-wrap" class="bag-columns"></div>
+
+            <form id="add-item-form" class="add-item-bar">
+              <div class="add-item-bar__title">Add Item to Bag</div>
+              <div class="add-item-bar__fields">
+                <div class="form-field">
+                  <label class="field-label" for="add-item-select">Catalog Item (or Unknown)</label>
+                  <select id="add-item-select" class="select-input"></select>
+                </div>
+                <div id="add-custom-query-field" class="form-field" hidden>
+                  <label class="field-label" for="add-custom-query">Unknown Item Name</label>
+                  <input id="add-custom-query" class="text-input" type="text" placeholder="e.g. vintage camping stove" />
+                </div>
+                <div class="form-field add-item-bar__bag">
+                  <label class="field-label" for="add-item-bag">Target Bag</label>
+                  <select id="add-item-bag" class="select-input"></select>
+                </div>
+                <div class="form-field add-item-bar__num">
+                  <label class="field-label" for="add-item-qty">Qty</label>
+                  <input id="add-item-qty" class="text-input" type="number" min="1" step="1" value="1" />
+                </div>
+                <div class="form-field add-item-bar__num">
+                  <label class="field-label" for="add-item-val">Unit Val</label>
+                  <input id="add-item-val" class="text-input" type="number" step="any" placeholder="auto" />
+                </div>
+                <div class="add-item-bar__action">
+                  <button id="btn-add-item" class="btn btn--primary" type="submit">Add to Bag</button>
+                </div>
+              </div>
+            </form>
 
             <details class="advanced-disclosure">
               <summary class="advanced-disclosure__summary">Advanced: Manual Split-Pack Parameters</summary>
@@ -446,7 +519,50 @@
         </section>
       </div>
 
-      <!-- Panel 2: Read-Only Cypher Console -->
+      <!-- Panel 2: Interactive Node-Link Graph Explorer -->
+      <div id="panel-graph" class="pane-content" hidden>
+        <section class="workbench-section graph-section">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Interactive Node-Link Graph Explorer</h2>
+              <p class="section-desc">
+                Inspect live Relate WASM property-graph topology: <code>FRA → DE → EU</code> jurisdiction chains, <code>SUB_UNIT_OF</code> splits, and <code>Evidence</code> links.
+              </p>
+            </div>
+            <div class="section-controls">
+              <span id="graph-stats" class="meta-pill">0 nodes · 0 edges</span>
+              <button id="btn-graph-refresh" class="btn btn--secondary btn--sm" type="button">Sync Live Graph</button>
+            </div>
+          </div>
+
+          <div class="graph-toolbar">
+            <div class="graph-toolbar__group">
+              <label class="field-label" for="graph-preset-select">Subgraph View</label>
+              <select id="graph-preset-select" class="select-input"></select>
+            </div>
+            <div class="graph-toolbar__group graph-toolbar__search">
+              <label class="field-label" for="graph-search-input">Find Node</label>
+              <input id="graph-search-input" class="text-input" type="search" placeholder="Filter by code, name, label (e.g. FRA, EU, SUB_UNIT)..." />
+            </div>
+            <div class="graph-toolbar__controls" aria-label="Graph viewport controls">
+              <button id="btn-graph-zoom-in" class="btn btn--secondary btn--sm" type="button" title="Zoom in">+</button>
+              <button id="btn-graph-zoom-out" class="btn btn--secondary btn--sm" type="button" title="Zoom out">−</button>
+              <button id="btn-graph-fit" class="btn btn--secondary btn--sm" type="button">Fit</button>
+              <button id="btn-graph-relayout" class="btn btn--secondary btn--sm" type="button">Re-layout</button>
+            </div>
+          </div>
+
+          <div id="graph-error" class="alert alert--error" hidden role="alert"></div>
+          <div id="graph-legend" class="graph-legend" aria-label="Node label filters"></div>
+
+          <div class="graph-stage">
+            <div id="graph-canvas" class="graph-canvas"></div>
+            <aside id="graph-inspector" class="graph-inspector" aria-label="Selected node properties"></aside>
+          </div>
+        </section>
+      </div>
+
+      <!-- Panel 3: Read-Only Cypher Console -->
       <div id="panel-console" class="pane-content" hidden>
         <div class="workbench-section">
           <div class="section-header">
