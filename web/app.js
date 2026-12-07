@@ -1,15 +1,20 @@
 /**
- * PackSafe Browser Relate WASM Loader & Read-Only Query Shell.
+ * PackSafe Browser Relate WASM Workbench & Read-Only Query Console.
  *
- * Uses @relate/relate-wasm@1.5.0 vendored under ./vendor/relate-wasm/.
- * Note (T0.1): @relate/relate-wasm@1.5.0 supports in-memory RelateDb() and OPFS
- * RelateDb.open('opfs://...'), but does not expose a direct binary .rl mount API.
- * Per the T0.1 WASM Fallback Plan, we verify and fetch DEFAULT_DB_PATH over HTTP
- * and hydrate the in-memory RelateDb from the deterministic Cypher export.
+ * Uses @relate/relate-wasm@1.5.0 vendored under ./vendor/relate-wasm/ and
+ * shares parameterized Cypher queries from /src/engine/queries.json.
  */
 
 import initWasm, { RelateDb } from "./vendor/relate-wasm/relate.js";
 import { isWasmTrap } from "./vendor/relate-wasm/trap.js";
+import {
+  applySplitPack,
+  checkItineraryCompliance,
+  getTravelerInventory,
+  hydrateDemoTrip,
+  inspectSessionState,
+  registerRuleWithEvidence,
+} from "./engine.js";
 
 // Single source of truth for the active store path (switch to "/store/packsafe.rl" on Day 3).
 export const DEFAULT_DB_PATH = "/store/packsafe.seed.rl";
@@ -51,6 +56,8 @@ RETURN j.code AS jurisdiction,
        r.is_catch_all AS catch_all,
        r.action AS action,
        r.agg_scope AS agg_scope,
+       r.verified AS verified,
+       r.override_mode AS override_mode,
        r.source AS source
 ORDER BY jurisdiction, category, placement, min_val`,
     params: {},
@@ -103,18 +110,81 @@ function hasWriteKeyword(query) {
 
 const dom = {
   runtimeDot: document.getElementById("runtime-dot"),
-  runtimeBannerText: document.getElementById("runtime-banner-text"),
   storeMeta: document.getElementById("store-meta"),
+  globalStatusPill: document.getElementById("global-status-pill"),
   loadTiming: document.getElementById("load-timing"),
   statNodes: document.getElementById("stat-nodes"),
   statRels: document.getElementById("stat-rels"),
   labelList: document.getElementById("label-list"),
   presetList: document.getElementById("preset-list"),
+
+  navCompliance: document.getElementById("nav-compliance"),
+  navConsole: document.getElementById("nav-console"),
+  panelCompliance: document.getElementById("panel-compliance"),
+  panelConsole: document.getElementById("panel-console"),
+
+  btnExportJson: document.getElementById("btn-export-json"),
+  btnResetWasm: document.getElementById("btn-reset-wasm"),
+
+  // Compliance View
+  overallActionBadge: document.getElementById("overall-action-badge"),
+  btnRefreshCompliance: document.getElementById("btn-refresh-compliance"),
+  btnHydrateDemo: document.getElementById("btn-hydrate-demo"),
+  complianceError: document.getElementById("compliance-error"),
+  complianceEmpty: document.getElementById("compliance-empty"),
+  complianceContent: document.getElementById("compliance-content"),
+  selectItinerary: document.getElementById("select-itinerary"),
+  selectTraveler: document.getElementById("select-traveler"),
+  complianceTiming: document.getElementById("compliance-timing"),
+  legsTableWrap: document.getElementById("legs-table-wrap"),
+  aggViolationsWrap: document.getElementById("agg-violations-wrap"),
+  aggViolationsList: document.getElementById("agg-violations-list"),
+  advisoriesWrap: document.getElementById("advisories-wrap"),
+  advisoriesList: document.getElementById("advisories-list"),
+  decisionsTableWrap: document.getElementById("decisions-table-wrap"),
+
+  // Split-Pack
+  splitPackError: document.getElementById("split-pack-error"),
+  splitPackResult: document.getElementById("split-pack-result"),
+  splitPackEmpty: document.getElementById("split-pack-empty"),
+  splitPackControls: document.getElementById("split-pack-controls"),
+  inventoryTableWrap: document.getElementById("inventory-table-wrap"),
+  splitPackForm: document.getElementById("split-pack-form"),
+  spMode: document.getElementById("sp-mode"),
+  spTargetBag: document.getElementById("sp-target-bag"),
+  spUnit: document.getElementById("sp-unit"),
+  spCompField: document.getElementById("sp-comp-field"),
+  spComponent: document.getElementById("sp-component"),
+  spQtyField: document.getElementById("sp-qty-field"),
+  spQty: document.getElementById("sp-qty"),
+  spRemainingHint: document.getElementById("sp-remaining-hint"),
+  btnApplySplit: document.getElementById("btn-apply-split"),
+
+  // Evidence Form
+  btnPresetUnverified: document.getElementById("btn-preset-unverified"),
+  btnPresetVerified: document.getElementById("btn-preset-verified"),
+  evidenceError: document.getElementById("evidence-error"),
+  evidenceResult: document.getElementById("evidence-result"),
+  evidenceForm: document.getElementById("evidence-form"),
+  evJurisdiction: document.getElementById("ev-jurisdiction"),
+  evCategory: document.getElementById("ev-category"),
+  evPlacement: document.getElementById("ev-placement"),
+  evEnforcesScope: document.getElementById("ev-enforces-scope"),
+  evAggScope: document.getElementById("ev-agg-scope"),
+  evAction: document.getElementById("ev-action"),
+  evMinVal: document.getElementById("ev-min-val"),
+  evMaxVal: document.getElementById("ev-max-val"),
+  evCatchAll: document.getElementById("ev-catch-all"),
+  evVerify: document.getElementById("ev-verify"),
+  evUrl: document.getElementById("ev-url"),
+  evNotes: document.getElementById("ev-notes"),
+  evQuote: document.getElementById("ev-quote"),
+  btnSubmitEvidence: document.getElementById("btn-submit-evidence"),
+
+  // Cypher Console
   cypherInput: document.getElementById("cypher-input"),
   paramsInput: document.getElementById("params-input"),
   btnRunQuery: document.getElementById("btn-run-query"),
-  btnResetWasm: document.getElementById("btn-reset-wasm"),
-  btnExportJson: document.getElementById("btn-export-json"),
   queryTiming: document.getElementById("query-timing"),
   errorBox: document.getElementById("error-box"),
   rowCountBadge: document.getElementById("row-count-badge"),
@@ -126,23 +196,39 @@ const dom = {
 
 let db = null;
 let wasmInitialized = false;
+let sharedQueries = null;
 let activePresetId = PRESET_QUERIES[0].id;
 let lastResult = null;
-let viewMode = "table";
+let lastCompliance = null;
+let currentInventory = null;
 
 function setBannerState(state, metaText) {
   dom.runtimeDot.className = `status-dot status-dot--${state}`;
   dom.storeMeta.textContent = metaText;
 }
 
-function showError(message) {
-  dom.errorBox.textContent = message;
-  dom.errorBox.hidden = false;
+function setAlert(el, message) {
+  if (!message) {
+    el.textContent = "";
+    el.hidden = true;
+  } else {
+    el.textContent = message;
+    el.hidden = false;
+  }
 }
 
-function clearError() {
-  dom.errorBox.textContent = "";
-  dom.errorBox.hidden = true;
+function actionBadgeClass(action) {
+  if (action === "allow") return "badge--allow";
+  if (action === "ban" || action === "VERIFY_OFFICIAL_PORTAL") return "badge--ban";
+  if (action === "ADVISORY") return "badge--advisory";
+  return "badge--approval";
+}
+
+function makeBadge(text, cls) {
+  const span = document.createElement("span");
+  span.className = `badge ${cls || actionBadgeClass(text)}`;
+  span.textContent = text;
+  return span;
 }
 
 function executeCypher(query, params = null) {
@@ -173,13 +259,30 @@ function formatBytes(bytes) {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
+function setMainPane(pane) {
+  const isComp = pane === "compliance";
+  dom.navCompliance.classList.toggle("is-active", isComp);
+  dom.navCompliance.setAttribute("aria-selected", String(isComp));
+  dom.navConsole.classList.toggle("is-active", !isComp);
+  dom.navConsole.setAttribute("aria-selected", String(!isComp));
+  dom.panelCompliance.hidden = !isComp;
+  dom.panelConsole.hidden = isComp;
+}
+
 async function initStore() {
   const t0 = performance.now();
   setBannerState("loading", "Loading Relate WASM...");
   dom.btnRunQuery.disabled = true;
   dom.btnResetWasm.disabled = true;
   dom.btnExportJson.disabled = true;
-  clearError();
+  dom.btnRefreshCompliance.disabled = true;
+  dom.btnSubmitEvidence.disabled = true;
+  setAlert(dom.errorBox, "");
+  setAlert(dom.complianceError, "");
+  setAlert(dom.splitPackError, "");
+  setAlert(dom.splitPackResult, "");
+  setAlert(dom.evidenceError, "");
+  setAlert(dom.evidenceResult, "");
 
   try {
     if (!wasmInitialized) {
@@ -187,10 +290,10 @@ async function initStore() {
       wasmInitialized = true;
     }
 
-    // Fetch both the canonical .rl file (verifying zero 404/CORS) and the deterministic Cypher hydration script.
-    const [rlRes, cypherRes] = await Promise.all([
+    const [rlRes, cypherRes, queriesRes] = await Promise.all([
       fetch(DEFAULT_DB_PATH),
       fetch(DEFAULT_SEED_CYPHER_PATH),
+      fetch(SHARED_QUERIES_PATH),
     ]);
 
     if (!rlRes.ok) {
@@ -199,8 +302,17 @@ async function initStore() {
     if (!cypherRes.ok) {
       throw new Error(`Failed to fetch ${DEFAULT_SEED_CYPHER_PATH} (HTTP ${cypherRes.status}).`);
     }
+    if (!queriesRes.ok) {
+      throw new Error(`Failed to fetch ${SHARED_QUERIES_PATH} (HTTP ${queriesRes.status}).`);
+    }
 
-    const [rlBuf, seedScript] = await Promise.all([rlRes.arrayBuffer(), cypherRes.text()]);
+    const [rlBuf, seedScript, queriesJson] = await Promise.all([
+      rlRes.arrayBuffer(),
+      cypherRes.text(),
+      queriesRes.json(),
+    ]);
+    sharedQueries = queriesJson;
+    dom.globalStatusPill.textContent = `queries.json (${Object.keys(sharedQueries).length} queries)`;
 
     if (db) {
       db.free();
@@ -219,15 +331,19 @@ async function initStore() {
     setBannerState("ready", `${formatBytes(rlBuf.byteLength)} · Ready (${elapsedMs} ms)`);
 
     refreshGraphStats();
+    refreshComplianceAndInventory();
+
     dom.btnRunQuery.disabled = false;
     dom.btnResetWasm.disabled = false;
     dom.btnExportJson.disabled = false;
+    dom.btnSubmitEvidence.disabled = false;
 
-    // Run the currently selected preset query immediately
     runCurrentQuery();
   } catch (err) {
     setBannerState("error", "Load failed");
-    showError(err instanceof Error ? err.message : String(err));
+    const msg = err instanceof Error ? err.message : String(err);
+    setAlert(dom.errorBox, msg);
+    setAlert(dom.complianceError, msg);
   }
 }
 
@@ -261,6 +377,507 @@ function refreshGraphStats() {
   }
 }
 
+function refreshComplianceAndInventory() {
+  if (!db || !sharedQueries) return;
+  const session = inspectSessionState(executeCypher);
+
+  if (!session.hasActiveTrip) {
+    lastCompliance = null;
+    currentInventory = null;
+    dom.complianceEmpty.hidden = false;
+    dom.complianceContent.hidden = true;
+    dom.btnHydrateDemo.hidden = false;
+    dom.btnRefreshCompliance.disabled = true;
+    dom.overallActionBadge.className = "badge badge--neutral";
+    dom.overallActionBadge.textContent = "No active trip";
+    dom.splitPackEmpty.hidden = false;
+    dom.splitPackControls.hidden = true;
+    return;
+  }
+
+  dom.complianceEmpty.hidden = true;
+  dom.complianceContent.hidden = false;
+  dom.btnHydrateDemo.hidden = true;
+  dom.btnRefreshCompliance.disabled = false;
+  dom.splitPackEmpty.hidden = true;
+  dom.splitPackControls.hidden = false;
+
+  const prevItin = dom.selectItinerary.value;
+  const prevTrav = dom.selectTraveler.value;
+
+  dom.selectItinerary.innerHTML = "";
+  for (const it of session.itineraries) {
+    const opt = document.createElement("option");
+    opt.value = it.id;
+    opt.textContent = `${it.id} — ${it.name || it.id}`;
+    dom.selectItinerary.appendChild(opt);
+  }
+  if (prevItin && session.itineraries.some((i) => i.id === prevItin)) {
+    dom.selectItinerary.value = prevItin;
+  }
+
+  dom.selectTraveler.innerHTML = "";
+  for (const t of session.travelers) {
+    const opt = document.createElement("option");
+    opt.value = t.id;
+    opt.textContent = `${t.id} — ${t.name || t.id}`;
+    dom.selectTraveler.appendChild(opt);
+  }
+  if (prevTrav && session.travelers.some((t) => t.id === prevTrav)) {
+    dom.selectTraveler.value = prevTrav;
+  }
+
+  evaluateSelectedTrip();
+}
+
+function evaluateSelectedTrip() {
+  const itineraryId = dom.selectItinerary.value;
+  const travelerId = dom.selectTraveler.value;
+  if (!itineraryId || !travelerId) return;
+
+  setAlert(dom.complianceError, "");
+  try {
+    const compliance = checkItineraryCompliance(
+      executeCypher,
+      sharedQueries,
+      itineraryId,
+      travelerId
+    );
+    lastCompliance = compliance;
+    renderComplianceView(compliance);
+
+    currentInventory = getTravelerInventory(executeCypher, sharedQueries, travelerId);
+    renderInventoryAndSplitForm(currentInventory);
+  } catch (err) {
+    setAlert(dom.complianceError, err instanceof Error ? err.message : String(err));
+  }
+}
+
+function renderComplianceView(compliance) {
+  dom.overallActionBadge.className = `badge ${actionBadgeClass(compliance.overall_action)}`;
+  dom.overallActionBadge.textContent = `Overall: ${compliance.overall_action}`;
+  dom.complianceTiming.textContent = `${compliance.elapsed_ms} ms`;
+
+  // 1. Legs & triggered scopes
+  const scopesByLeg = new Map();
+  for (const entry of compliance.triggered_scopes) {
+    const key = `${entry.leg_order}|${entry.airport}`;
+    if (!scopesByLeg.has(key)) scopesByLeg.set(key, []);
+    scopesByLeg.get(key).push(`${entry.bag_type}: ${entry.scopes.join(", ") || "none"}`);
+  }
+
+  dom.legsTableWrap.innerHTML = "";
+  const legTable = document.createElement("table");
+  legTable.className = "data-table";
+  legTable.innerHTML = `
+    <thead>
+      <tr>
+        <th>Leg</th>
+        <th>Flight</th>
+        <th>Route</th>
+        <th>Airline</th>
+        <th>Transit</th>
+        <th>Triggered ENFORCES.scope</th>
+      </tr>
+    </thead>
+  `;
+  const legBody = document.createElement("tbody");
+  for (const leg of compliance.legs) {
+    const tr = document.createElement("tr");
+    const origScopes = (scopesByLeg.get(`${leg.leg_order}|${leg.origin}`) || []).join(" · ");
+    const destScopes = (scopesByLeg.get(`${leg.leg_order}|${leg.destination}`) || []).join(" · ");
+    const transitText = leg.transit_mode
+      ? `${leg.transit_mode} (recheck=${Boolean(leg.recheck_baggage)})`
+      : "Final arrival";
+
+    const tdOrder = document.createElement("td");
+    tdOrder.className = "cell-mono";
+    tdOrder.textContent = String(leg.leg_order);
+
+    const tdFlight = document.createElement("td");
+    tdFlight.className = "cell-mono";
+    tdFlight.textContent = String(leg.flight_no);
+
+    const tdRoute = document.createElement("td");
+    tdRoute.className = "cell-mono";
+    tdRoute.textContent = `${leg.origin} → ${leg.destination}`;
+
+    const tdAirline = document.createElement("td");
+    tdAirline.className = "cell-mono";
+    tdAirline.textContent = String(leg.airline);
+
+    const tdTransit = document.createElement("td");
+    tdTransit.textContent = transitText;
+
+    const tdScopes = document.createElement("td");
+    tdScopes.className = "cell-mono cell-wrap";
+    tdScopes.textContent = `${leg.origin} [${origScopes}] → ${leg.destination} [${destScopes}]`;
+
+    tr.append(tdOrder, tdFlight, tdRoute, tdAirline, tdTransit, tdScopes);
+    legBody.appendChild(tr);
+  }
+  legTable.appendChild(legBody);
+  dom.legsTableWrap.appendChild(legTable);
+
+  // 2. Aggregation violations
+  if (compliance.aggregation_violations.length > 0) {
+    dom.aggViolationsWrap.hidden = false;
+    dom.aggViolationsList.innerHTML = "";
+    for (const v of compliance.aggregation_violations) {
+      const div = document.createElement("div");
+      div.className = "alert alert--error";
+      div.textContent = `[${v.agg_scope}] ${v.reg_category} (${v.placement}): ${v.notes} (rule=${v.rule_id})`;
+      dom.aggViolationsList.appendChild(div);
+    }
+  } else {
+    dom.aggViolationsWrap.hidden = true;
+  }
+
+  // 3. Advisories (unverified rules)
+  const uniqueAdv = new Map();
+  for (const a of compliance.advisories) {
+    if (!uniqueAdv.has(a.rule_id)) uniqueAdv.set(a.rule_id, a);
+  }
+  if (uniqueAdv.size > 0) {
+    dom.advisoriesWrap.hidden = false;
+    dom.advisoriesList.innerHTML = "";
+    for (const a of uniqueAdv.values()) {
+      const div = document.createElement("div");
+      div.className = "alert alert--warn";
+      const quote = a.evidence?.quote ? ` Quote: "${a.evidence.quote}"` : "";
+      const url = a.evidence?.source_url ? ` (${a.evidence.source_url})` : "";
+      div.textContent = `ADVISORY [${a.jurisdiction_code} · ${a.rule_id}]: ${a.notes || "Unverified claim"}${quote}${url}`;
+      dom.advisoriesList.appendChild(div);
+    }
+  } else {
+    dom.advisoriesWrap.hidden = true;
+  }
+
+  // 4. Decisions table
+  dom.decisionsTableWrap.innerHTML = "";
+  if (compliance.decisions.length === 0 && compliance.unresolved_items.length === 0) {
+    dom.decisionsTableWrap.innerHTML = '<div class="empty-state">No compliance decisions generated.</div>';
+    return;
+  }
+
+  const decTable = document.createElement("table");
+  decTable.className = "data-table";
+  decTable.innerHTML = `
+    <thead>
+      <tr>
+        <th>Item / Component</th>
+        <th>Bag</th>
+        <th>Leg / Point</th>
+        <th>Domain</th>
+        <th>Action</th>
+        <th>Rule &amp; Override</th>
+        <th>Notes &amp; Evidence</th>
+      </tr>
+    </thead>
+  `;
+  const decBody = document.createElement("tbody");
+
+  for (const d of compliance.decisions) {
+    const tr = document.createElement("tr");
+    const tdItem = document.createElement("td");
+    tdItem.textContent = d.name;
+
+    const tdBag = document.createElement("td");
+    tdBag.className = "cell-mono";
+    tdBag.textContent = `${d.placement} (${d.bag_id})`;
+
+    const tdLeg = document.createElement("td");
+    tdLeg.className = "cell-mono";
+    tdLeg.textContent = d.leg_order ? `L${d.leg_order} ${d.airport}/${d.airline}` : "Itinerary";
+
+    const tdDom = document.createElement("td");
+    tdDom.className = "cell-mono";
+    tdDom.textContent = `${d.domain} (${d.enforces_scope})`;
+
+    const tdAction = document.createElement("td");
+    tdAction.appendChild(makeBadge(d.action));
+
+    const tdRule = document.createElement("td");
+    tdRule.className = "cell-mono";
+    tdRule.textContent = d.rule_id
+      ? `${d.rule_id} [${d.source}${d.override_mode ? ` · ${d.override_mode}` : ""}]`
+      : "—";
+
+    const tdNotes = document.createElement("td");
+    const evText =
+      d.evidence && d.evidence.length > 0
+        ? ` | Evidence: "${d.evidence[0].quote}"`
+        : "";
+    tdNotes.textContent = `${d.notes || ""}${evText}`;
+
+    tr.append(tdItem, tdBag, tdLeg, tdDom, tdAction, tdRule, tdNotes);
+    decBody.appendChild(tr);
+  }
+
+  for (const u of compliance.unresolved_items) {
+    const tr = document.createElement("tr");
+    const tdName = document.createElement("td");
+    tdName.textContent = `Unresolved: ${u.unresolved_query}`;
+
+    const tdBag = document.createElement("td");
+    tdBag.className = "cell-mono";
+    tdBag.textContent = `${u.placement} (${u.bag_id})`;
+
+    const tdLeg = document.createElement("td");
+    tdLeg.className = "cell-mono";
+    tdLeg.textContent = "Itinerary";
+
+    const tdDom = document.createElement("td");
+    tdDom.className = "cell-mono";
+    tdDom.textContent = "none";
+
+    const tdAction = document.createElement("td");
+    tdAction.appendChild(makeBadge(u.action));
+
+    const tdRule = document.createElement("td");
+    tdRule.className = "cell-mono";
+    tdRule.textContent = "—";
+
+    const tdNotes = document.createElement("td");
+    tdNotes.textContent = "Unresolved item requires manual verification.";
+
+    tr.append(tdName, tdBag, tdLeg, tdDom, tdAction, tdRule, tdNotes);
+    decBody.appendChild(tr);
+  }
+
+  decTable.appendChild(decBody);
+  dom.decisionsTableWrap.appendChild(decTable);
+}
+
+function renderInventoryAndSplitForm(inv) {
+  dom.inventoryTableWrap.innerHTML = "";
+  const table = document.createElement("table");
+  table.className = "data-table";
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th>Unit ID</th>
+        <th>Bag</th>
+        <th>Target</th>
+        <th>Qty / Val</th>
+        <th>Attached Components</th>
+      </tr>
+    </thead>
+  `;
+  const tbody = document.createElement("tbody");
+  for (const u of inv.units) {
+    const tr = document.createElement("tr");
+    const compText =
+      u.components.length > 0
+        ? u.components
+            .map(
+              (c) =>
+                `${c.component_name} (rem=${c.remaining_qty}/${c.base_qty}, removable=${c.removable}, val=${c.unit_value ?? "—"})`
+            )
+            .join("; ")
+        : u.parent_unit_id
+        ? `Sub-unit of ${u.parent_unit_id}`
+        : "Atomic";
+
+    const tdId = document.createElement("td");
+    tdId.className = "cell-mono";
+    tdId.textContent = String(u.packed_unit_id);
+
+    const tdBag = document.createElement("td");
+    tdBag.className = "cell-mono";
+    tdBag.textContent = `${u.bag_type} (${u.bag_id})`;
+
+    const tdTarget = document.createElement("td");
+    tdTarget.textContent = String(u.target_name || u.unresolved_query || "—");
+
+    const tdQtyVal = document.createElement("td");
+    tdQtyVal.className = "cell-mono";
+    tdQtyVal.textContent = `${u.qty} / ${u.unit_value ?? "—"}`;
+
+    const tdComp = document.createElement("td");
+    tdComp.className = "cell-wrap";
+    tdComp.textContent = compText;
+
+    tr.append(tdId, tdBag, tdTarget, tdQtyVal, tdComp);
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  dom.inventoryTableWrap.appendChild(table);
+
+  // Populate Split-Pack selects
+  const prevUnit = dom.spUnit.value;
+  dom.spUnit.innerHTML = "";
+  for (const u of inv.units) {
+    const opt = document.createElement("option");
+    opt.value = u.packed_unit_id;
+    opt.textContent = `${u.packed_unit_id} — ${u.target_name || u.unresolved_query} [${u.bag_type}]`;
+    dom.spUnit.appendChild(opt);
+  }
+  if (prevUnit && inv.units.some((u) => u.packed_unit_id === prevUnit)) {
+    dom.spUnit.value = prevUnit;
+  }
+
+  dom.spTargetBag.innerHTML = "";
+  for (const b of inv.bags) {
+    const opt = document.createElement("option");
+    opt.value = b.bag_id;
+    opt.textContent = `${b.bag_id} (${b.bag_type})`;
+    dom.spTargetBag.appendChild(opt);
+  }
+
+  syncSplitPackControls();
+}
+
+function syncSplitPackControls() {
+  if (!currentInventory) return;
+  const mode = dom.spMode.value;
+  const isSplit = mode === "split";
+  dom.spCompField.hidden = !isSplit;
+  dom.spQtyField.hidden = !isSplit;
+
+  const unit = currentInventory.units.find((u) => u.packed_unit_id === dom.spUnit.value);
+  if (!unit) return;
+
+  // Default target bag to a different bag if available
+  const otherBag = currentInventory.bags.find((b) => b.bag_id !== unit.bag_id);
+  if (otherBag && dom.spTargetBag.value === unit.bag_id) {
+    dom.spTargetBag.value = otherBag.bag_id;
+  }
+
+  dom.spComponent.innerHTML = "";
+  if (unit.components.length === 0) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "(No attached components — use mode='move')";
+    dom.spComponent.appendChild(opt);
+    dom.spRemainingHint.textContent = "0";
+  } else {
+    for (const c of unit.components) {
+      const opt = document.createElement("option");
+      opt.value = c.component_id;
+      opt.textContent = `${c.component_name} (rem=${c.remaining_qty}, removable=${c.removable})`;
+      dom.spComponent.appendChild(opt);
+    }
+    const selComp = unit.components.find((c) => c.component_id === dom.spComponent.value) || unit.components[0];
+    dom.spRemainingHint.textContent = `${selComp.remaining_qty} (removable=${selComp.removable})`;
+  }
+}
+
+function handleHydrateDemo() {
+  if (!db || !sharedQueries) return;
+  setAlert(dom.complianceError, "");
+  try {
+    hydrateDemoTrip(executeCypher, sharedQueries);
+    refreshGraphStats();
+    refreshComplianceAndInventory();
+  } catch (err) {
+    setAlert(dom.complianceError, err instanceof Error ? err.message : String(err));
+  }
+}
+
+function handleSplitPackSubmit(e) {
+  e.preventDefault();
+  setAlert(dom.splitPackError, "");
+  setAlert(dom.splitPackResult, "");
+
+  try {
+    const mode = dom.spMode.value;
+    const packedUnitId = dom.spUnit.value;
+    const targetBagId = dom.spTargetBag.value;
+    const componentId = mode === "split" ? dom.spComponent.value || null : null;
+    const splitQty = mode === "split" ? Number(dom.spQty.value) : null;
+
+    const res = applySplitPack(executeCypher, sharedQueries, {
+      mode,
+      packedUnitId,
+      targetBagId,
+      componentId,
+      splitQty,
+    });
+
+    if (res.status === "error") {
+      setAlert(dom.splitPackError, res.error || "Split-Pack transaction rejected.");
+      return;
+    }
+
+    setAlert(dom.splitPackResult, `Transaction committed: ${JSON.stringify(res)}`);
+    refreshGraphStats();
+    evaluateSelectedTrip();
+  } catch (err) {
+    setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
+  }
+}
+
+function fillEvidencePreset(kind) {
+  setAlert(dom.evidenceError, "");
+  setAlert(dom.evidenceResult, "");
+  if (kind === "unverified") {
+    dom.evJurisdiction.value = "CA";
+    dom.evCategory.value = "liquid_aerosol_gel";
+    dom.evPlacement.value = "carry_on";
+    dom.evEnforcesScope.value = "security_airside";
+    dom.evAggScope.value = "per_leg_bag";
+    dom.evAction.value = "allow";
+    dom.evMinVal.value = "";
+    dom.evMaxVal.value = "";
+    dom.evCatchAll.checked = true;
+    dom.evVerify.checked = false;
+    dom.evUrl.value = "https://forum.example.com/carry-on-liquids-rumor";
+    dom.evNotes.value = "Unverified forum claim; must surface only as ADVISORY.";
+    dom.evQuote.value = "Traveler reported 120ml bottle passed security without inspection.";
+  } else {
+    dom.evJurisdiction.value = "SQ";
+    dom.evCategory.value = "lithium_battery";
+    dom.evPlacement.value = "carry_on";
+    dom.evEnforcesScope.value = "security_airside";
+    dom.evAggScope.value = "per_leg_bag";
+    dom.evAction.value = "airline_approval";
+    dom.evMinVal.value = "0";
+    dom.evMaxVal.value = "100";
+    dom.evCatchAll.checked = false;
+    dom.evVerify.checked = true;
+    dom.evUrl.value = "https://www.singaporeair.com/en_uk/us/travel-info/baggage/baggage-restrictions/";
+    dom.evNotes.value = "Verified carrier exception requiring airline approval.";
+    dom.evQuote.value = "Carrier notice: spare lithium batteries require prior carrier notification on select routes.";
+  }
+}
+
+function handleEvidenceSubmit(e) {
+  e.preventDefault();
+  setAlert(dom.evidenceError, "");
+  setAlert(dom.evidenceResult, "");
+
+  try {
+    const minRaw = dom.evMinVal.value.trim();
+    const maxRaw = dom.evMaxVal.value.trim();
+    const res = registerRuleWithEvidence(executeCypher, sharedQueries, {
+      verify: dom.evVerify.checked,
+      evidence: {
+        source_url: dom.evUrl.value.trim(),
+        quote: dom.evQuote.value.trim(),
+      },
+      ruleSpec: {
+        jurisdiction_code: dom.evJurisdiction.value.trim(),
+        reg_category: dom.evCategory.value,
+        placement: dom.evPlacement.value,
+        enforces_scope: dom.evEnforcesScope.value,
+        agg_scope: dom.evAggScope.value,
+        action: dom.evAction.value,
+        min_val: minRaw === "" ? null : Number(minRaw),
+        max_val: maxRaw === "" ? null : Number(maxRaw),
+        is_catch_all: dom.evCatchAll.checked,
+        notes: dom.evNotes.value.trim() || null,
+      },
+    });
+
+    setAlert(dom.evidenceResult, `Committed to WASM graph: ${JSON.stringify(res)}`);
+    refreshGraphStats();
+    evaluateSelectedTrip();
+  } catch (err) {
+    setAlert(dom.evidenceError, err instanceof Error ? err.message : String(err));
+  }
+}
+
 function renderCellValue(colName, val) {
   if (val === null || val === undefined) {
     const span = document.createElement("span");
@@ -269,16 +886,7 @@ function renderCellValue(colName, val) {
     return span;
   }
   if (colName === "action" && typeof val === "string") {
-    const badge = document.createElement("span");
-    const cls =
-      val === "allow"
-        ? "badge--allow"
-        : val === "ban"
-        ? "badge--ban"
-        : "badge--approval";
-    badge.className = `badge ${cls}`;
-    badge.textContent = val;
-    return badge;
+    return makeBadge(val);
   }
   if (Array.isArray(val) || typeof val === "object") {
     const span = document.createElement("span");
@@ -342,14 +950,14 @@ function renderResults(result) {
 }
 
 function runCurrentQuery() {
-  clearError();
+  setAlert(dom.errorBox, "");
   const query = dom.cypherInput.value.trim();
   if (!query) {
-    showError("Enter a Cypher query to execute.");
+    setAlert(dom.errorBox, "Enter a Cypher query to execute.");
     return;
   }
   if (hasWriteKeyword(query)) {
-    showError("Read-only shell: write clauses (CREATE, MERGE, DELETE, SET, REMOVE, DROP) are disabled.");
+    setAlert(dom.errorBox, "Read-only console: write clauses (CREATE, MERGE, DELETE, SET, REMOVE, DROP) are disabled here. Use the Live Actions panel for controlled writes.");
     return;
   }
 
@@ -362,7 +970,7 @@ function runCurrentQuery() {
         throw new Error("Parameters must be a JSON object.");
       }
     } catch (err) {
-      showError(`Invalid parameters JSON: ${err instanceof Error ? err.message : String(err)}`);
+      setAlert(dom.errorBox, `Invalid parameters JSON: ${err instanceof Error ? err.message : String(err)}`);
       return;
     }
   }
@@ -374,7 +982,7 @@ function runCurrentQuery() {
     dom.queryTiming.textContent = `${ms} ms`;
     renderResults(res);
   } catch (err) {
-    showError(err instanceof Error ? err.message : String(err));
+    setAlert(dom.errorBox, err instanceof Error ? err.message : String(err));
   }
 }
 
@@ -385,6 +993,7 @@ function selectPreset(preset) {
   for (const btn of dom.presetList.querySelectorAll(".preset-btn")) {
     btn.classList.toggle("is-active", btn.dataset.presetId === preset.id);
   }
+  setMainPane("console");
   if (db) {
     runCurrentQuery();
   }
@@ -419,7 +1028,6 @@ function renderPresets() {
 }
 
 function setViewMode(mode) {
-  viewMode = mode;
   const isTable = mode === "table";
   dom.tabTable.classList.toggle("is-active", isTable);
   dom.tabTable.setAttribute("aria-selected", String(isTable));
@@ -440,6 +1048,7 @@ function exportSnapshotJson() {
     source_store: DEFAULT_DB_PATH,
     nodes: nodes.rows,
     relationships: rels.rows,
+    compliance_snapshot: lastCompliance,
     last_query_result: lastResult,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -451,9 +1060,25 @@ function exportSnapshotJson() {
   URL.revokeObjectURL(url);
 }
 
+dom.navCompliance.addEventListener("click", () => setMainPane("compliance"));
+dom.navConsole.addEventListener("click", () => setMainPane("console"));
 dom.btnRunQuery.addEventListener("click", runCurrentQuery);
 dom.btnResetWasm.addEventListener("click", initStore);
 dom.btnExportJson.addEventListener("click", exportSnapshotJson);
+dom.btnRefreshCompliance.addEventListener("click", evaluateSelectedTrip);
+dom.btnHydrateDemo.addEventListener("click", handleHydrateDemo);
+dom.selectItinerary.addEventListener("change", evaluateSelectedTrip);
+dom.selectTraveler.addEventListener("change", evaluateSelectedTrip);
+
+dom.spMode.addEventListener("change", syncSplitPackControls);
+dom.spUnit.addEventListener("change", syncSplitPackControls);
+dom.spComponent.addEventListener("change", syncSplitPackControls);
+dom.splitPackForm.addEventListener("submit", handleSplitPackSubmit);
+
+dom.btnPresetUnverified.addEventListener("click", () => fillEvidencePreset("unverified"));
+dom.btnPresetVerified.addEventListener("click", () => fillEvidencePreset("verified"));
+dom.evidenceForm.addEventListener("submit", handleEvidenceSubmit);
+
 dom.tabTable.addEventListener("click", () => setViewMode("table"));
 dom.tabJson.addEventListener("click", () => setViewMode("json"));
 dom.cypherInput.addEventListener("keydown", (e) => {

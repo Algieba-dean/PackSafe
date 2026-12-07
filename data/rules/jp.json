@@ -1,0 +1,125 @@
+{
+  "jurisdiction_source": "JP",
+  "rules": [
+    {
+      "id": "jl_li_carry_100_160",
+      "jurisdiction_label": "Airline",
+      "jurisdiction_code": "JL",
+      "scope": "security_airside",
+      "reg_category": "lithium_battery",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_person",
+      "min_val": 100.0,
+      "max_val": 160.0,
+      "is_catch_all": false,
+      "action": "airline_approval",
+      "max_qty_per_person": 2,
+      "max_agg_val": null,
+      "source": "JP",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Japan Airlines (JL) / MLIT: Spare lithium-ion batteries 100-160Wh require airline approval, max 2 per passenger in carry-on.",
+      "evidence": {
+        "id": "ev_jp_jl_li_100_160",
+        "source_url": "https://www.jal.co.jp/jp/en/inter/baggage/limit/",
+        "quote": "Spare lithium-ion batteries exceeding 100Wh up to 160Wh are limited to 2 pieces in carry-on baggage with prior airline approval."
+      }
+    },
+    {
+      "id": "jp_lag_carry_0_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "JP",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 0.0,
+      "max_val": 100.0,
+      "is_catch_all": false,
+      "action": "allow",
+      "max_qty_per_person": null,
+      "max_agg_val": 1000.0,
+      "source": "JP",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Japan MLIT: Liquids, aerosols, and gels in international carry-on must be <=100ml per container in a 1-liter resealable bag.",
+      "evidence": {
+        "id": "ev_jp_mlit_lags_limit",
+        "source_url": "https://www.mlit.go.jp/koku/15_bf_000333.html",
+        "quote": "Liquids on international flights must be in containers of 100ml or less placed inside a single transparent resealable bag up to 1 liter."
+      }
+    },
+    {
+      "id": "jp_lag_carry_gt_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "JP",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 100.0,
+      "max_val": null,
+      "is_catch_all": false,
+      "action": "ban",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "JP",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Japan MLIT: Liquid containers >100ml are prohibited in international carry-on baggage.",
+      "evidence": {
+        "id": "ev_jp_mlit_lags_ban",
+        "source_url": "https://www.mlit.go.jp/koku/15_bf_000333.html",
+        "quote": "Containers exceeding 100ml are not permitted in carry-on baggage on international flights departing Japan."
+      }
+    },
+    {
+      "id": "jp_med_carry",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "JP",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "carry_on",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "JP",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Japan MHLW / Customs: Controlled or restricted prescription medications require a Yunyu Kakunin-sho (Yakkan Shoumei) import certificate prior to arrival.",
+      "evidence": {
+        "id": "ev_jp_mhlw_yakkan",
+        "source_url": "https://www.mhlw.go.jp/english/policy/health-medical/pharmaceuticals/01.html",
+        "quote": "Bringing controlled or prescription medications into Japan requires prior approval via a Yunyu Kakunin-sho (formerly Yakkan Shoumei) certificate."
+      }
+    },
+    {
+      "id": "jp_med_checked",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "JP",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "checked",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "JP",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Japan MHLW / Customs: Controlled or restricted prescription medications in checked baggage require a Yunyu Kakunin-sho (Yakkan Shoumei) import certificate.",
+      "evidence": {
+        "id": "ev_jp_mhlw_yakkan",
+        "source_url": "https://www.mhlw.go.jp/english/policy/health-medical/pharmaceuticals/01.html",
+        "quote": "Bringing controlled or prescription medications into Japan requires prior approval via a Yunyu Kakunin-sho (formerly Yakkan Shoumei) certificate."
+      }
+    }
+  ]
+}

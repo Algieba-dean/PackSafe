@@ -434,13 +434,17 @@ class TestPackSafeEngine(unittest.TestCase):
             ],
         )
 
-        # Split 1 of 2 drone batteries -> remaining_qty = 1
+        # Split 1 of 2 drone batteries (default split_qty=1) -> remaining_qty = 1, compliance_delta present
         s1 = apply_split_pack(
             self.conn, mode="split", packed_unit_id="pu_drone", target_bag_id="bag_co",
-            component_id="comp_drone_bat", split_qty=1,
+            component_id="comp_drone_bat",
         )
         self.assertEqual(s1["status"], "ok")
+        self.assertEqual(s1["split_qty"], 1)
         self.assertEqual(s1["remaining_qty"], 1)
+        self.assertEqual(s1["source_bag_id"], "bag_ch")
+        self.assertIsNotNone(s1["compliance_delta"])
+        self.assertEqual(s1["compliance_delta"]["before_overall_action"], ACTION_BAN)
 
         # Splitting 2 when remaining_qty=1 must fail
         s_bad_qty = apply_split_pack(
@@ -584,6 +588,109 @@ class TestPackSafeEngine(unittest.TestCase):
         self.assertEqual(sin_checked[0]["scopes"], [])
 
         pkg_engine.reset_session(db_path=str(db_file))
+
+    def test_split_pack_qty_invariant_and_hybrid_retrieval_and_item_spec(self) -> None:
+        # 1. Enforce qty = 1 invariant on split
+        setup_trip_baggage(
+            self.conn,
+            _base_itinerary(),
+            {"id": "tr_inv", "name": "Invariant Traveler"},
+            [
+                {"id": "bag_co_inv", "bag_type": "carry_on"},
+                {"id": "bag_ch_inv", "bag_type": "checked"},
+            ],
+            [],
+        )
+        self.conn.execute(
+            "MATCH (b:TravelerBag {id: 'bag_ch_inv'}), (i:Item {id: 'item_drone'}) "
+            "CREATE (u:PackedUnit {id: 'pu_bad_qty', qty: 2, unit_value: null}), "
+            "(b)-[:HOLDS]->(u), (u)-[:INSTANCE_OF]->(i)"
+        )
+        self.conn.commit()
+        bad_split = apply_split_pack(
+            self.conn,
+            mode="split",
+            packed_unit_id="pu_bad_qty",
+            target_bag_id="bag_co_inv",
+            component_id="comp_drone_bat",
+            split_qty=1,
+        )
+        self.assertEqual(bad_split["status"], "error")
+        self.assertIn("qty = 1", bad_split["error"])
+
+        # 2. Hybrid retrieval with Item.embedding + threshold for unknown queries
+        import src.engine.engine as eng_mod
+
+        self.conn.execute(
+            "MATCH (i:Item {id: 'item_powerbank'}) SET i.embedding = [1.0, 0.0, 0.0]"
+        )
+        self.conn.execute(
+            "MATCH (i:Item {id: 'item_liquid'}) SET i.embedding = [0.0, 1.0, 0.0]"
+        )
+        self.conn.commit()
+
+        orig_embed = eng_mod._embed_query
+        try:
+            # 0.78 Relate vector.similarity.cosine score ((1 + cos) / 2) represents realistic bge-small-en-v1.5 noise
+            eng_mod._embed_query = lambda q: (
+                [0.98, 0.05, 0.0] if "portable charger" in q.lower() else [0.56, 0.0, 0.828]
+            )
+            res_hyb = resolve_items(
+                self.conn,
+                [
+                    {"item_query": "portable charger", "qty": None, "unit_value": 50.0},
+                    {"item_query": "alien artifact xyz", "qty": 1},
+                ],
+                hybrid=True,
+            )
+            self.assertEqual(len(res_hyb["resolved"]), 1)
+            self.assertEqual(res_hyb["resolved"][0]["item_id"], "item_powerbank")
+            self.assertEqual(res_hyb["resolved"][0]["qty"], 1)
+            self.assertEqual(res_hyb["resolved"][0]["match_method"], "hybrid")
+            self.assertEqual(len(res_hyb["unresolved"]), 1)
+            self.assertEqual(res_hyb["unresolved"][0]["item_query"], "alien artifact xyz")
+        finally:
+            eng_mod._embed_query = orig_embed
+
+        with self.assertRaises(ValueError):
+            setup_trip_baggage(
+                self.conn,
+                _base_itinerary(),
+                {"id": "tr_bad_item", "name": "Bad Item Traveler"},
+                [{"id": "bag_co_bad", "bag_type": "carry_on"}],
+                [{"bag_id": "bag_co_bad", "item_id": "nonexistent_item_id", "qty": 1}],
+            )
+
+        # 3. register_rule_with_evidence with item_spec and invalid jurisdiction guard
+        reg_item = register_rule_with_evidence(
+            self.conn,
+            evidence={"source_url": "https://example.org/med", "quote": "Listed controlled med"},
+            verify=True,
+            item_spec={
+                "id": "item_learned_oxy",
+                "name": "Oxycodone Tablet",
+                "reg_category": "CONTROLLED_MED",
+                "aliases": ["oxycodone"],
+            },
+        )
+        self.assertEqual(reg_item["created_item_id"], "item_learned_oxy")
+        self.assertIsNone(reg_item["created_rule_id"])
+
+        with self.assertRaises(ValueError):
+            register_rule_with_evidence(
+                self.conn,
+                evidence={"source_url": "https://example.org", "quote": "Invalid"},
+                verify=False,
+                rule_spec={
+                    "jurisdiction_code": "NONEXISTENT",
+                    "enforces_scope": "customs_landside",
+                    "reg_category": "CONTROLLED_MED",
+                    "placement": "carry_on",
+                    "agg_scope": "per_customs_entry",
+                    "is_catch_all": True,
+                    "action": "allow",
+                },
+            )
 
 
 if __name__ == "__main__":

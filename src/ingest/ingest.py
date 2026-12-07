@@ -17,6 +17,7 @@ SCHEMA_STATEMENTS = [
     "CREATE CONSTRAINT reg_body_code IF NOT EXISTS FOR (n:RegBody) REQUIRE n.code IS UNIQUE",
     "CREATE CONSTRAINT airline_code IF NOT EXISTS FOR (n:Airline) REQUIRE n.code IS UNIQUE",
     "CREATE CONSTRAINT country_code IF NOT EXISTS FOR (n:Country) REQUIRE n.code IS UNIQUE",
+    "CREATE CONSTRAINT bloc_code IF NOT EXISTS FOR (n:Bloc) REQUIRE n.code IS UNIQUE",
     "CREATE CONSTRAINT airport_code IF NOT EXISTS FOR (n:Airport) REQUIRE n.code IS UNIQUE",
     "CREATE CONSTRAINT rule_tier_id IF NOT EXISTS FOR (n:RuleTier) REQUIRE n.id IS UNIQUE",
     "CREATE CONSTRAINT evidence_id IF NOT EXISTS FOR (n:Evidence) REQUIRE n.id IS UNIQUE",
@@ -65,14 +66,32 @@ def ingest_topology(db: relate.connection.Connection, topology: dict[str, Any]) 
             al,
         )
 
+    for bl in topology.get("blocs", []):
+        db.execute(
+            """
+            MERGE (b:Bloc:Jurisdiction {code: $code})
+            SET b.name = $name
+            """,
+            bl,
+        )
+
     for ct in topology["countries"]:
         db.execute(
             """
             MERGE (c:Country:Jurisdiction {code: $code})
             SET c.name = $name
             """,
-            ct,
+            {"code": ct["code"], "name": ct["name"]},
         )
+        if ct.get("bloc_code"):
+            db.execute(
+                """
+                MATCH (c:Country:Jurisdiction {code: $country_code})
+                MATCH (b:Bloc:Jurisdiction {code: $bloc_code})
+                MERGE (c)-[:IN_BLOC]->(b)
+                """,
+                {"country_code": ct["code"], "bloc_code": ct["bloc_code"]},
+            )
 
     for ap in topology["airports"]:
         db.execute(
@@ -284,10 +303,48 @@ def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) 
     return len(items)
 
 
+def ingest_item_embeddings(
+    db: relate.connection.Connection,
+    items: list[dict[str, Any]],
+    model_name: str = "BAAI/bge-small-en-v1.5",
+) -> int:
+    """Compute and store fastembed embeddings on :Item nodes and create vector index."""
+    if not items:
+        return 0
+
+    from fastembed import TextEmbedding
+
+    model = TextEmbedding(model_name=model_name)
+    texts = [
+        f"{item['name']} | {', '.join(item.get('aliases', []))} | {item['description']}"
+        for item in items
+    ]
+    embeddings = [vec.tolist() for vec in model.embed(texts)]
+    dim = len(embeddings[0])
+
+    for item, emb in zip(items, embeddings):
+        db.execute(
+            """
+            MATCH (i:Item {id: $id})
+            SET i.embedding = $embedding
+            """,
+            {"id": item["id"], "embedding": emb},
+        )
+
+    db.execute(
+        f"CREATE VECTOR INDEX item_vec IF NOT EXISTS FOR (n:Item) ON (n.embedding) "
+        f"OPTIONS {{indexConfig: {{`vector.dimensions`: {dim}, `vector.similarity_function`: 'cosine'}}}}"
+    )
+    return dim
+
+
 def run_ingest(
     rules_dir: Path,
     catalog_path: Path,
     output_db_path: Path,
+    *,
+    hybrid: bool = False,
+    embedding_model: str = "BAAI/bge-small-en-v1.5",
 ) -> dict[str, Any]:
     """Validate and ingest rules + items into a Relate .rl database."""
     t0 = time.perf_counter()
@@ -302,11 +359,14 @@ def run_ingest(
 
     output_db_path.parent.mkdir(parents=True, exist_ok=True)
     db = relate.connect(str(output_db_path))
+    embedding_dim: int | None = None
     try:
         ensure_schema(db)
         ingest_topology(db, topology)
         rule_count = ingest_rules(db, rules)
         item_count = ingest_items(db, items)
+        if hybrid:
+            embedding_dim = ingest_item_embeddings(db, items, model_name=embedding_model)
         db.commit()
 
         node_count = list(db.execute("MATCH (n) RETURN count(n) AS cnt"))[0]["cnt"]
@@ -318,6 +378,8 @@ def run_ingest(
     return {
         "db_path": str(output_db_path),
         "elapsed_ms": elapsed_ms,
+        "hybrid": hybrid,
+        "embedding_dim": embedding_dim,
         "rules_ingested": rule_count,
         "items_ingested": item_count,
         "node_count": node_count,

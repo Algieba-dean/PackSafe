@@ -35,6 +35,11 @@ def main() -> None:
         action="store_true",
         help="Run rule interval and catalog validation without writing to .rl",
     )
+    parser.add_argument(
+        "--hybrid",
+        action="store_true",
+        help="Compute and store fastembed vector embeddings on :Item nodes and create item_vec vector index.",
+    )
     args = parser.parse_args()
 
     if args.validate_only:
@@ -49,6 +54,7 @@ def main() -> None:
         rules_dir=args.rules_dir,
         catalog_path=args.catalog,
         output_db_path=args.output,
+        hybrid=args.hybrid,
     )
     print(json.dumps(summary, indent=2))
 

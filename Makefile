@@ -33,7 +33,7 @@ help:
 	@echo "  make eval        Run automated evaluation suite against $(WORK_DB)"
 	@echo "  make reset       Delete session nodes in $(WORK_DB) while keeping learned rules"
 	@echo "  make reset-all   Re-initialize $(WORK_DB) from $(SEED_DB)"
-	@echo "  make reset-demo  Re-initialize $(WORK_DB) from $(DEMO_DB)"
+	@echo "  make reset-demo  Rebuild $(DEMO_DB) via deterministic preload script"
 	@echo "  make test-smoke  Run T0.1 Python + WASM smoke tests"
 
 ingest:
@@ -63,8 +63,8 @@ reset-all:
 	@echo "Restored $(WORK_DB) from $(SEED_DB)."
 
 reset-demo:
-	$(CP) $(DEMO_DB) $(WORK_DB)
-	@echo "Restored $(WORK_DB) from $(DEMO_DB)."
+	$(PYTHON) -m src.ingest.preload_demo --seed $(SEED_DB) --output $(DEMO_DB)
+	@echo "Rebuilt $(DEMO_DB) from $(SEED_DB)."
 
 test-smoke:
 	$(PYTHON) -m src.engine.smoke_test

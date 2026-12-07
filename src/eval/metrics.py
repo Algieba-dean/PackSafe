@@ -94,6 +94,15 @@ class EvalMetrics:
             and self.pass_rate >= 0.80
         )
 
+    @property
+    def meets_day2_gate(self) -> bool:
+        return (
+            self.total_cases > 0
+            and self.false_negatives == 0
+            and self.pass_rate >= 0.90
+            and self.source_traceability_rate == 1.0
+        )
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "total_cases": self.total_cases,
@@ -110,6 +119,7 @@ class EvalMetrics:
             "scope_match_rate": round(self.scope_match_rate, 4),
             "elapsed_seconds": round(self.elapsed_seconds, 4),
             "meets_day1_gate": self.meets_day1_gate,
+            "meets_day2_gate": self.meets_day2_gate,
             "results": [r.to_dict() for r in self.results],
         }
 
@@ -124,11 +134,15 @@ def _decision_matches_query(
     if dec_bag != bag_type:
         return False
 
+    if alias_item_ids and dec.get("item_id") is not None:
+        return dec.get("item_id") in alias_item_ids
+
     candidates = [
         dec.get("item_query"),
         dec.get("unresolved_query"),
         dec.get("name"),
         dec.get("item_id"),
+        dec.get("component_id"),
     ]
     for raw in candidates:
         if not raw:
@@ -137,8 +151,6 @@ def _decision_matches_query(
         if val == q_norm or q_norm in val or val in q_norm:
             return True
 
-    if alias_item_ids and dec.get("item_id") in alias_item_ids:
-        return True
     return False
 
 
@@ -196,12 +208,13 @@ def evaluate_case_output(
     compliance_output: dict[str, Any],
     duration_ms: float = 0.0,
     query_item_ids: dict[str, set[str]] | None = None,
+    action_errors: list[str] | None = None,
 ) -> CaseResult:
     """Compare actual compliance output against a case's expected outcomes."""
     case_id = case["case_id"]
     title = case.get("title", case_id)
     is_hazard = bool(case.get("is_hazard_or_controlled", False))
-    diagnostics: list[str] = []
+    diagnostics: list[str] = list(action_errors or [])
 
     actual_decisions: list[dict[str, Any]] = list(compliance_output.get("decisions", []))
     # Normalize unresolved_items from T0.2 CheckItineraryComplianceOutput if not already in decisions
@@ -254,6 +267,15 @@ def evaluate_case_output(
                 false_negative = True
             elif exp_action == "allow" and act_sev > exp_sev:
                 false_positive = True
+
+        exp_agg_scope = exp.get("agg_scope")
+        if exp_agg_scope is not None:
+            act_agg_scope = matched.get("agg_scope")
+            if act_agg_scope != exp_agg_scope:
+                diagnostics.append(
+                    f"agg_scope mismatch for item='{exp_query}' bag_type='{exp_bag}': "
+                    f"expected '{exp_agg_scope}', got '{act_agg_scope}'"
+                )
 
         for kw in exp.get("reason_contains", []):
             reason_text = " ".join(
@@ -319,6 +341,79 @@ def evaluate_case_output(
             f"Expected sources {sorted(expected_sources)} not all present in "
             f"observed sources {sorted(observed_sources)}"
         )
+
+    # 4. Absent decision checks (e.g., bag cleared after Split-Pack)
+    for absent in case.get("expected_absent_decisions", []):
+        ab_bag = absent["bag_type"]
+        ab_action = absent["action"]
+        for dec in actual_decisions:
+            dec_bag = dec.get("bag_type") or dec.get("placement")
+            if dec_bag == ab_bag and dec.get("action") == ab_action:
+                diagnostics.append(
+                    f"Unexpected decision with action='{ab_action}' still present in bag_type='{ab_bag}' "
+                    f"(item='{dec.get('name') or dec.get('item_id') or dec.get('component_id')}')"
+                )
+
+    # 5. Advisory checks (e.g., verify=false produces ADVISORY without overriding)
+    actual_advisories = [
+        a for a in compliance_output.get("advisories", []) if isinstance(a, dict)
+    ]
+    for exp_adv in case.get("expected_advisories", []):
+        exp_act = exp_adv["action"]
+        quote_kw = exp_adv.get("quote_contains")
+        matched_adv = False
+        for adv in actual_advisories:
+            if adv.get("action") != exp_act:
+                continue
+            if quote_kw:
+                ev = adv.get("evidence") or {}
+                haystack = f"{ev.get('quote', '')} {adv.get('notes', '')}".lower()
+                if quote_kw.lower() not in haystack:
+                    continue
+            matched_adv = True
+            break
+        if not matched_adv:
+            diagnostics.append(
+                f"Expected advisory action='{exp_act}'"
+                + (f" with quote containing '{quote_kw}'" if quote_kw else "")
+                + " not found in compliance advisories"
+            )
+
+    # 6. Evidence traceability check on decisions (e.g., verify=true exception)
+    if case.get("expected_evidence_present"):
+        has_ev = any(
+            isinstance(d.get("evidence"), list) and len(d["evidence"]) > 0
+            for d in actual_decisions
+        )
+        if not has_ev:
+            source_traceable = False
+            diagnostics.append(
+                "Expected at least one decision with attached Evidence node, but none found"
+            )
+
+    # 7. Aggregation scope checks (e.g., per_trip, per_leg_bag)
+    expected_agg_scopes = case.get("expected_agg_scopes", [])
+    if expected_agg_scopes:
+        observed_agg_scopes = {
+            v.get("agg_scope")
+            for v in compliance_output.get("aggregation_violations", [])
+            if isinstance(v, dict) and v.get("agg_scope")
+        }
+        for agg_sc in expected_agg_scopes:
+            if agg_sc not in observed_agg_scopes:
+                diagnostics.append(
+                    f"Expected aggregation violation with agg_scope='{agg_sc}' not found "
+                    f"(observed: {sorted(observed_agg_scopes)})"
+                )
+
+    # 8. Overall action check (optional)
+    exp_overall = case.get("expected_overall_action")
+    if exp_overall is not None:
+        act_overall = compliance_output.get("overall_action")
+        if act_overall != exp_overall:
+            diagnostics.append(
+                f"Overall action mismatch: expected '{exp_overall}', got '{act_overall}'"
+            )
 
     passed = len(diagnostics) == 0
     return CaseResult(

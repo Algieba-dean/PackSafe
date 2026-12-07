@@ -1,0 +1,125 @@
+{
+  "jurisdiction_source": "US",
+  "rules": [
+    {
+      "id": "ua_li_carry_100_160",
+      "jurisdiction_label": "Airline",
+      "jurisdiction_code": "UA",
+      "scope": "security_airside",
+      "reg_category": "lithium_battery",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_person",
+      "min_val": 100.0,
+      "max_val": 160.0,
+      "is_catch_all": false,
+      "action": "airline_approval",
+      "max_qty_per_person": 2,
+      "max_agg_val": null,
+      "source": "US",
+      "verified": true,
+      "override_mode": null,
+      "notes": "United Airlines (UA) / FAA: Spare lithium-ion batteries 100-160Wh require airline approval, max 2 per passenger in carry-on.",
+      "evidence": {
+        "id": "ev_us_ua_li_100_160",
+        "source_url": "https://www.faa.gov/hazmat/packsafe/lithium-batteries",
+        "quote": "With airline approval, passengers may carry up to two spare larger lithium-ion batteries (101-160 Wh) in carry-on baggage."
+      }
+    },
+    {
+      "id": "us_lag_carry_0_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "US",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 0.0,
+      "max_val": 100.0,
+      "is_catch_all": false,
+      "action": "allow",
+      "max_qty_per_person": null,
+      "max_agg_val": 1000.0,
+      "source": "US",
+      "verified": true,
+      "override_mode": null,
+      "notes": "US TSA 3-1-1 Liquids Rule: Liquids, aerosols, and gels in carry-on must be <=3.4 oz (100ml) per container in a 1-quart clear bag.",
+      "evidence": {
+        "id": "ev_us_tsa_lags_limit",
+        "source_url": "https://www.tsa.gov/travel/security-screening/liquids-aerosols-gels-rule",
+        "quote": "Passengers may bring liquids, aerosols, gels, creams and pastes in travel-sized containers of 3.4 ounces (100 milliliters) or less per item."
+      }
+    },
+    {
+      "id": "us_lag_carry_gt_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "US",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 100.0,
+      "max_val": null,
+      "is_catch_all": false,
+      "action": "ban",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "US",
+      "verified": true,
+      "override_mode": null,
+      "notes": "US TSA: Liquid, aerosol, and gel containers >100ml (3.4 oz) are not permitted in carry-on baggage.",
+      "evidence": {
+        "id": "ev_us_tsa_lags_ban",
+        "source_url": "https://www.tsa.gov/travel/security-screening/liquids-aerosols-gels-rule",
+        "quote": "Containers larger than 3.4 ounces (100 milliliters) must be packed in checked baggage."
+      }
+    },
+    {
+      "id": "us_med_carry",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "US",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "carry_on",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "US",
+      "verified": true,
+      "override_mode": null,
+      "notes": "US CBP / DEA / FDA: Controlled prescription medications require original pharmacy labeling, valid prescription documentation, and declaration at entry.",
+      "evidence": {
+        "id": "ev_us_cbp_controlled_med",
+        "source_url": "https://www.cbp.gov/travel/us-citizens/know-before-you-go/prohibited-and-restricted-items",
+        "quote": "Prescription medications containing controlled substances must be in original containers with a valid prescription or doctor letter and declared to CBP."
+      }
+    },
+    {
+      "id": "us_med_checked",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "US",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "checked",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "US",
+      "verified": true,
+      "override_mode": null,
+      "notes": "US CBP / DEA / FDA: Controlled prescription medications in checked baggage require original pharmacy labeling, valid prescription documentation, and declaration.",
+      "evidence": {
+        "id": "ev_us_cbp_controlled_med",
+        "source_url": "https://www.cbp.gov/travel/us-citizens/know-before-you-go/prohibited-and-restricted-items",
+        "quote": "Prescription medications containing controlled substances must be in original containers with a valid prescription or doctor letter and declared to CBP."
+      }
+    }
+  ]
+}

@@ -198,11 +198,13 @@ class ApplySplitPackOutput(TypedDict, total=False):
     status: Literal["ok", "error"]
     mode: Literal["split", "move"]
     packed_unit_id: str
+    source_bag_id: str | None
     target_bag_id: str
     child_packed_unit_id: str | None
     component_id: str | None
     split_qty: int | None
     remaining_qty: int | None
+    compliance_delta: dict[str, Any] | None
     error: str | None
 
 
@@ -266,6 +268,17 @@ def validate_enforces_scope(scope: str) -> None:
         raise ValueError(f"Invalid enforces_scope '{scope}'. Expected one of {ENFORCES_SCOPE_VALUES}.")
 
 
+def validate_rule_action(action: str) -> None:
+    valid_actions = (
+        ACTION_ALLOW,
+        ACTION_AIRLINE_APPROVAL,
+        ACTION_PRE_APPROVAL_REQUIRED,
+        ACTION_BAN,
+    )
+    if action not in valid_actions:
+        raise ValueError(f"Invalid rule action '{action}'. Expected one of {valid_actions}.")
+
+
 def validate_split_pack_request(
     mode: str,
     packed_unit_id: str,
@@ -282,7 +295,12 @@ def validate_split_pack_request(
     if mode == "split":
         if not component_id:
             raise ValueError("component_id is required when mode='split'.")
-        if split_qty is None or not isinstance(split_qty, int) or split_qty < 1:
+        if (
+            split_qty is None
+            or isinstance(split_qty, bool)
+            or not isinstance(split_qty, int)
+            or split_qty < 1
+        ):
             raise ValueError("split_qty must be an integer >= 1 when mode='split'.")
 
 

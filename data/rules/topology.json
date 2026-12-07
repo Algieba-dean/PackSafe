@@ -42,6 +42,32 @@
       "code": "BA",
       "name": "British Airways",
       "baseline": "IATA"
+    },
+    {
+      "code": "JL",
+      "name": "Japan Airlines",
+      "baseline": "IATA"
+    },
+    {
+      "code": "NH",
+      "name": "All Nippon Airways",
+      "baseline": "IATA"
+    },
+    {
+      "code": "LH",
+      "name": "Lufthansa",
+      "baseline": "IATA"
+    },
+    {
+      "code": "UA",
+      "name": "United Airlines",
+      "baseline": "IATA"
+    }
+  ],
+  "blocs": [
+    {
+      "code": "EU",
+      "name": "European Union"
     }
   ],
   "countries": [
@@ -56,6 +82,24 @@
     {
       "code": "UK",
       "name": "United Kingdom"
+    },
+    {
+      "code": "JP",
+      "name": "Japan"
+    },
+    {
+      "code": "DE",
+      "name": "Germany",
+      "bloc_code": "EU"
+    },
+    {
+      "code": "FR",
+      "name": "France",
+      "bloc_code": "EU"
+    },
+    {
+      "code": "US",
+      "name": "United States"
     }
   ],
   "airports": [
@@ -73,6 +117,36 @@
       "code": "LHR",
       "name": "London Heathrow Airport",
       "country_code": "UK"
+    },
+    {
+      "code": "NRT",
+      "name": "Tokyo Narita International Airport",
+      "country_code": "JP"
+    },
+    {
+      "code": "HND",
+      "name": "Tokyo Haneda Airport",
+      "country_code": "JP"
+    },
+    {
+      "code": "FRA",
+      "name": "Frankfurt Airport",
+      "country_code": "DE"
+    },
+    {
+      "code": "CDG",
+      "name": "Paris Charles de Gaulle Airport",
+      "country_code": "FR"
+    },
+    {
+      "code": "JFK",
+      "name": "John F. Kennedy International Airport",
+      "country_code": "US"
+    },
+    {
+      "code": "LAX",
+      "name": "Los Angeles International Airport",
+      "country_code": "US"
     }
   ],
   "seed_itinerary": {

@@ -6,6 +6,7 @@ import re
 import time
 import uuid
 from datetime import datetime, timezone
+from functools import lru_cache
 from typing import Any
 
 import relate
@@ -29,6 +30,7 @@ from src.engine.contracts import (
     validate_enforces_scope,
     validate_evidence,
     validate_placement,
+    validate_rule_action,
     validate_split_pack_request,
 )
 from src.engine.db import run_query
@@ -53,21 +55,47 @@ def _max_action(actions: list[str]) -> str:
     return max(actions, key=lambda a: ACTION_SEVERITY.get(a, 0))
 
 
+_HYBRID_VECTOR_MIN_SCORE = 0.81
+
+
+@lru_cache(maxsize=1)
+def _get_embedding_model() -> Any:
+    """Lazy-load fastembed TextEmbedding model only when hybrid mode is requested."""
+    from fastembed import TextEmbedding
+
+    return TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
+
+
+def _embed_query(text: str) -> list[float] | None:
+    """Compute a normalized query embedding vector, returning None if unavailable/offline."""
+    try:
+        model = _get_embedding_model()
+        vec = next(iter(model.embed([text])), None)
+        if vec is None:
+            return None
+        return [float(x) for x in vec]
+    except Exception:
+        return None
+
+
 # ---------------------------------------------------------------------------
 # Tool 1: resolve_items
 # ---------------------------------------------------------------------------
 
 
 def resolve_items(
-    conn: relate.Connection, items: list[dict[str, Any]]
+    conn: relate.Connection,
+    items: list[dict[str, Any]],
+    hybrid: bool = False,
 ) -> ResolveItemsOutput:
-    """Resolve structured item queries using exact/alias match then Relate Fulltext."""
+    """Resolve structured item queries using exact/alias match then Fulltext (or hybrid)."""
     resolved: list[dict[str, Any]] = []
     unresolved: list[dict[str, Any]] = []
 
     for entry in items:
         query_str = str(entry.get("item_query", "")).strip()
-        qty = int(entry.get("qty", 1))
+        raw_qty = entry.get("qty")
+        qty = int(raw_qty) if raw_qty is not None else 1
         unit_value = entry.get("unit_value")
 
         if not query_str:
@@ -98,18 +126,83 @@ def resolve_items(
             match_method = str(match_row["match_method"])
             score = 1.0
         else:
+            ft_rows: list[dict[str, Any]] = []
             ft_query = _sanitize_fulltext_query(query_str)
             if ft_query:
                 try:
                     ft_rows = run_query(
-                        conn, "resolve_item_fulltext", {"query": ft_query, "limit": 1}
+                        conn,
+                        "resolve_item_fulltext",
+                        {"query": ft_query, "limit": 5 if hybrid else 1},
                     )
-                    if ft_rows:
-                        match_row = ft_rows[0]
-                        match_method = "fulltext"
-                        score = float(match_row.get("score", 0.0))
                 except relate.RelateError:
-                    match_row = None
+                    ft_rows = []
+
+            vec_rows: list[dict[str, Any]] = []
+            if hybrid:
+                q_vec = _embed_query(query_str)
+                if q_vec is not None:
+                    try:
+                        vec_rows = run_query(
+                            conn,
+                            "resolve_item_vector",
+                            {"embedding": q_vec, "limit": 5},
+                        )
+                    except relate.RelateError:
+                        vec_rows = []
+
+            if hybrid and vec_rows:
+                candidates: dict[str, dict[str, Any]] = {}
+                max_ft = max((float(r.get("score", 0.0)) for r in ft_rows), default=0.0)
+                for rank, r in enumerate(ft_rows):
+                    iid = str(r["item_id"])
+                    ft_s = float(r.get("score", 0.0))
+                    candidates[iid] = {
+                        "row": r,
+                        "ft_rank": rank,
+                        "ft_norm": (ft_s / max_ft) if max_ft > 0 else 0.0,
+                        "vec_rank": None,
+                        "vec_score": 0.0,
+                    }
+                for rank, r in enumerate(vec_rows):
+                    iid = str(r["item_id"])
+                    v_s = float(r.get("score", 0.0))
+                    if iid not in candidates:
+                        candidates[iid] = {
+                            "row": r,
+                            "ft_rank": None,
+                            "ft_norm": 0.0,
+                            "vec_rank": rank,
+                            "vec_score": v_s,
+                        }
+                    else:
+                        candidates[iid]["vec_rank"] = rank
+                        candidates[iid]["vec_score"] = v_s
+
+                best_item: dict[str, Any] | None = None
+                best_fused = -1.0
+                for cand in candidates.values():
+                    has_ft = cand["ft_rank"] is not None
+                    v_s = float(cand["vec_score"])
+                    if not has_ft and v_s < _HYBRID_VECTOR_MIN_SCORE:
+                        continue
+                    fused = 0.4 * float(cand["ft_norm"]) + 0.6 * max(0.0, v_s)
+                    if fused > best_fused:
+                        best_fused = fused
+                        best_item = cand
+
+                if best_item is not None:
+                    match_row = best_item["row"]
+                    match_method = (
+                        "hybrid"
+                        if best_item["vec_rank"] is not None and best_item["vec_score"] > 0.0
+                        else "fulltext"
+                    )
+                    score = round(best_fused, 4)
+            elif ft_rows:
+                match_row = ft_rows[0]
+                match_method = "fulltext"
+                score = float(match_row.get("score", 0.0))
 
         if match_row is not None:
             comp_rows = run_query(
@@ -193,7 +286,7 @@ def setup_trip_baggage(
         for leg in legs:
             leg_order = int(leg["leg_order"])
             leg_id = f"{itinerary_id}_leg_{leg_order}"
-            run_query(
+            leg_rows = run_query(
                 conn,
                 "create_flight_leg",
                 {
@@ -206,6 +299,11 @@ def setup_trip_baggage(
                     "airline": str(leg["airline"]),
                 },
             )
+            if not leg_rows:
+                raise ValueError(
+                    f"Failed to create FlightLeg {leg_order}: unknown airport or airline "
+                    f"({leg['origin']} -> {leg['destination']} on {leg['airline']})."
+                )
             leg_ids.append(leg_id)
 
         for idx, leg in enumerate(legs[:-1]):
@@ -243,7 +341,8 @@ def setup_trip_baggage(
         unit_seq = 0
         for item in items:
             bag_id = str(item["bag_id"])
-            qty = int(item.get("qty", 1))
+            raw_qty = item.get("qty")
+            qty = int(raw_qty) if raw_qty is not None else 1
             unit_value = item.get("unit_value")
             item_id = item.get("item_id")
             unresolved_query = item.get("unresolved_query")
@@ -252,7 +351,7 @@ def setup_trip_baggage(
             if unresolved_query or not item_id:
                 unit_seq += 1
                 pu_id = str(explicit_unit_id or f"{traveler_id}_pu_{unit_seq}")
-                run_query(
+                pu_rows = run_query(
                     conn,
                     "create_packed_unit_unresolved",
                     {
@@ -263,6 +362,8 @@ def setup_trip_baggage(
                         "unresolved_query": str(unresolved_query or item.get("item_query", "unknown")),
                     },
                 )
+                if not pu_rows:
+                    raise ValueError(f"Unknown bag_id '{bag_id}' for unresolved item.")
                 packed_units_created.append(
                     {"packed_unit_id": pu_id, "bag_id": bag_id, "qty": qty, "unresolved": True}
                 )
@@ -283,7 +384,7 @@ def setup_trip_baggage(
                         if explicit_unit_id and qty > 1
                         else str(explicit_unit_id or f"{traveler_id}_pu_{unit_seq}")
                     )
-                    run_query(
+                    pu_rows = run_query(
                         conn,
                         "create_packed_unit_item",
                         {
@@ -294,13 +395,17 @@ def setup_trip_baggage(
                             "unit_value": None,
                         },
                     )
+                    if not pu_rows:
+                        raise ValueError(
+                            f"Failed to pack item '{item_id_str}' into bag '{bag_id}'."
+                        )
                     packed_units_created.append(
                         {"packed_unit_id": pu_id, "bag_id": bag_id, "item_id": item_id, "qty": 1}
                     )
             else:
                 unit_seq += 1
                 pu_id = str(explicit_unit_id or f"{traveler_id}_pu_{unit_seq}")
-                run_query(
+                pu_rows = run_query(
                     conn,
                     "create_packed_unit_item",
                     {
@@ -311,6 +416,10 @@ def setup_trip_baggage(
                         "unit_value": unit_value,
                     },
                 )
+                if not pu_rows:
+                    raise ValueError(
+                        f"Failed to pack item '{item_id_str}' into bag '{bag_id}'."
+                    )
                 packed_units_created.append(
                     {"packed_unit_id": pu_id, "bag_id": bag_id, "item_id": item_id, "qty": qty}
                 )
@@ -888,6 +997,8 @@ def apply_split_pack(
     split_qty: int | None = None,
 ) -> ApplySplitPackOutput:
     """Split a removable component or move a whole PackedUnit across traveler bags."""
+    if mode == "split" and split_qty is None:
+        split_qty = 1
     validate_split_pack_request(mode, packed_unit_id, target_bag_id, component_id, split_qty)
 
     ctx_rows = run_query(
@@ -904,21 +1015,81 @@ def apply_split_pack(
             "error": "packed_unit_id or target_bag_id not found for the same traveler.",
         }
 
+    ctx = ctx_rows[0]
+    traveler_id = str(ctx["traveler_id"])
+    source_bag_id = str(ctx["source_bag_id"])
+    unit_qty = int(ctx["unit_qty"])
+
+    itin_rows = run_query(conn, "get_traveler_itinerary_id", {"traveler_id": traveler_id})
+    itinerary_id = str(itin_rows[0]["itinerary_id"]) if itin_rows else None
+    before_rep = (
+        check_itinerary_compliance(conn, itinerary_id, traveler_id)
+        if itinerary_id is not None
+        else None
+    )
+
+    def _build_delta(after_rep: dict[str, Any] | None) -> dict[str, Any] | None:
+        if before_rep is None or after_rep is None or itinerary_id is None:
+            return None
+        return {
+            "itinerary_id": itinerary_id,
+            "before_overall_action": before_rep["overall_action"],
+            "after_overall_action": after_rep["overall_action"],
+            "improved": (
+                ACTION_SEVERITY.get(after_rep["overall_action"], 0)
+                < ACTION_SEVERITY.get(before_rep["overall_action"], 0)
+            ),
+            "before_decisions_count": len(before_rep["decisions"]),
+            "after_decisions_count": len(after_rep["decisions"]),
+            "before_aggregation_violations": len(before_rep["aggregation_violations"]),
+            "after_aggregation_violations": len(after_rep["aggregation_violations"]),
+        }
+
     if mode == "move":
-        run_query(
-            conn,
-            "execute_move_packed_unit",
-            {"packed_unit_id": packed_unit_id, "target_bag_id": target_bag_id},
+        prev_autocommit = bool(getattr(conn, "autocommit", True))
+        if prev_autocommit:
+            conn.autocommit = False
+        try:
+            run_query(
+                conn,
+                "execute_move_packed_unit",
+                {"packed_unit_id": packed_unit_id, "target_bag_id": target_bag_id},
+            )
+            conn.commit()
+        except Exception:
+            if prev_autocommit:
+                conn.rollback()
+            raise
+        finally:
+            if prev_autocommit:
+                conn.autocommit = True
+
+        after_rep = (
+            check_itinerary_compliance(conn, itinerary_id, traveler_id)
+            if itinerary_id is not None
+            else None
         )
-        conn.commit()
         return {
             "status": "ok",
             "mode": "move",
             "packed_unit_id": packed_unit_id,
+            "source_bag_id": source_bag_id,
             "target_bag_id": target_bag_id,
+            "compliance_delta": _build_delta(after_rep),
         }
 
     # mode == "split"
+    if unit_qty != 1:
+        return {
+            "status": "error",
+            "mode": "split",
+            "packed_unit_id": packed_unit_id,
+            "source_bag_id": source_bag_id,
+            "target_bag_id": target_bag_id,
+            "component_id": component_id,
+            "error": f"split mode requires PackedUnit qty = 1; found qty={unit_qty}.",
+        }
+
     assert component_id is not None and split_qty is not None
     comp_rows = run_query(
         conn,
@@ -930,6 +1101,7 @@ def apply_split_pack(
             "status": "error",
             "mode": "split",
             "packed_unit_id": packed_unit_id,
+            "source_bag_id": source_bag_id,
             "target_bag_id": target_bag_id,
             "component_id": component_id,
             "error": f"Component '{component_id}' not found on packed_unit '{packed_unit_id}'.",
@@ -941,6 +1113,7 @@ def apply_split_pack(
             "status": "error",
             "mode": "split",
             "packed_unit_id": packed_unit_id,
+            "source_bag_id": source_bag_id,
             "target_bag_id": target_bag_id,
             "component_id": component_id,
             "error": f"Component '{component_id}' is not removable; use mode='move' instead.",
@@ -952,34 +1125,54 @@ def apply_split_pack(
             "status": "error",
             "mode": "split",
             "packed_unit_id": packed_unit_id,
+            "source_bag_id": source_bag_id,
             "target_bag_id": target_bag_id,
             "component_id": component_id,
             "error": f"split_qty ({split_qty}) must be between 1 and remaining_qty ({remaining_qty}).",
         }
 
     child_id = _new_id(f"{packed_unit_id}_sub")
-    run_query(
-        conn,
-        "execute_split_component",
-        {
-            "packed_unit_id": packed_unit_id,
-            "component_id": component_id,
-            "target_bag_id": target_bag_id,
-            "child_id": child_id,
-            "split_qty": split_qty,
-            "unit_value": comp.get("unit_value"),
-        },
+    prev_autocommit = bool(getattr(conn, "autocommit", True))
+    if prev_autocommit:
+        conn.autocommit = False
+    try:
+        run_query(
+            conn,
+            "execute_split_component",
+            {
+                "packed_unit_id": packed_unit_id,
+                "component_id": component_id,
+                "target_bag_id": target_bag_id,
+                "child_id": child_id,
+                "split_qty": split_qty,
+                "unit_value": comp.get("unit_value"),
+            },
+        )
+        conn.commit()
+    except Exception:
+        if prev_autocommit:
+            conn.rollback()
+        raise
+    finally:
+        if prev_autocommit:
+            conn.autocommit = True
+
+    after_rep = (
+        check_itinerary_compliance(conn, itinerary_id, traveler_id)
+        if itinerary_id is not None
+        else None
     )
-    conn.commit()
     return {
         "status": "ok",
         "mode": "split",
         "packed_unit_id": packed_unit_id,
+        "source_bag_id": source_bag_id,
         "target_bag_id": target_bag_id,
         "child_packed_unit_id": child_id,
         "component_id": component_id,
         "split_qty": split_qty,
         "remaining_qty": remaining_qty - split_qty,
+        "compliance_delta": _build_delta(after_rep),
     }
 
 
@@ -1025,12 +1218,14 @@ def register_rule_with_evidence(
             placement = str(rule_spec["placement"])
             agg_scope = str(rule_spec["agg_scope"])
             enforces_scope = str(rule_spec["enforces_scope"])
+            action = str(rule_spec["action"])
             validate_placement(placement)
             validate_agg_scope(agg_scope)
             validate_enforces_scope(enforces_scope)
+            validate_rule_action(action)
 
             created_rule_id = str(rule_spec.get("id") or _new_id("rule_learned"))
-            run_query(
+            rule_rows = run_query(
                 conn,
                 "create_learned_rule",
                 {
@@ -1043,7 +1238,7 @@ def register_rule_with_evidence(
                     "min_val": rule_spec.get("min_val"),
                     "max_val": rule_spec.get("max_val"),
                     "is_catch_all": bool(rule_spec.get("is_catch_all", False)),
-                    "action": str(rule_spec["action"]),
+                    "action": action,
                     "max_qty_per_person": rule_spec.get("max_qty_per_person"),
                     "max_agg_val": rule_spec.get("max_agg_val"),
                     "source": AGENT_LEARNED_SOURCE,
@@ -1053,10 +1248,15 @@ def register_rule_with_evidence(
                     "enforces_scope": enforces_scope,
                 },
             )
+            if not rule_rows:
+                raise ValueError(
+                    f"Jurisdiction '{rule_spec['jurisdiction_code']}' or RegCategory "
+                    f"'{rule_spec['reg_category']}' not found."
+                )
 
         if item_spec is not None:
             created_item_id = str(item_spec.get("id") or _new_id("item_learned"))
-            run_query(
+            item_rows = run_query(
                 conn,
                 "create_learned_item",
                 {
@@ -1071,6 +1271,10 @@ def register_rule_with_evidence(
                     "verified": bool(verify),
                 },
             )
+            if not item_rows:
+                raise ValueError(
+                    f"RegCategory '{item_spec['reg_category']}' not found for item_spec."
+                )
 
         conn.commit()
     except Exception:

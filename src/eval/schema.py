@@ -18,6 +18,14 @@ VALID_ACTIONS = frozenset(
     }
 )
 VALID_SCOPES = frozenset({"security_airside", "customs_landside"})
+VALID_ACTION_TYPES = frozenset(
+    {"apply_split_pack", "register_rule_with_evidence", "reset_session"}
+)
+VALID_SPLIT_MODES = frozenset({"split", "move"})
+VALID_ENFORCES_SCOPES = frozenset({"security_airside", "customs_landside", "all"})
+VALID_AGG_SCOPES = frozenset(
+    {"per_leg_bag", "per_leg_person", "per_customs_entry", "per_trip"}
+)
 
 
 class EvalSchemaError(ValueError):
@@ -36,33 +44,7 @@ def _validate_non_empty_str(val: Any, ctx: str) -> str:
     return val
 
 
-def validate_case(case: Any, index: int) -> None:
-    """Validate a single evaluation case dictionary."""
-    ctx = f"cases[{index}]"
-    if not isinstance(case, dict):
-        raise EvalSchemaError(f"{ctx}: must be an object")
-
-    _require_keys(
-        case,
-        (
-            "case_id",
-            "description",
-            "itinerary",
-            "bags",
-            "items",
-            "expected_decisions",
-            "expected_triggered_scopes",
-            "expected_source",
-        ),
-        ctx,
-    )
-
-    case_id = _validate_non_empty_str(case["case_id"], f"{ctx}.case_id")
-    ctx = f"cases[{index}]({case_id})"
-    _validate_non_empty_str(case["description"], f"{ctx}.description")
-
-    # Validate itinerary
-    itinerary = case["itinerary"]
+def _validate_itinerary(itinerary: Any, ctx: str) -> None:
     if not isinstance(itinerary, dict):
         raise EvalSchemaError(f"{ctx}.itinerary: must be an object")
     _require_keys(itinerary, ("id", "name", "legs"), f"{ctx}.itinerary")
@@ -101,8 +83,8 @@ def validate_case(case: Any, index: int) -> None:
                     f"{lctx}.transit_to_next.recheck_baggage: must be a boolean"
                 )
 
-    # Validate bags
-    bags = case["bags"]
+
+def _validate_bags(bags: Any, ctx: str) -> set[str]:
     if not isinstance(bags, list) or not bags:
         raise EvalSchemaError(f"{ctx}.bags: must be a non-empty list")
     bag_ids: set[str] = set()
@@ -119,9 +101,10 @@ def validate_case(case: Any, index: int) -> None:
             raise EvalSchemaError(
                 f"{bctx}.bag_type: invalid '{bag['bag_type']}'"
             )
+    return bag_ids
 
-    # Validate items
-    items = case["items"]
+
+def _validate_items(items: Any, bag_ids: set[str], ctx: str) -> None:
     if not isinstance(items, list) or not items:
         raise EvalSchemaError(f"{ctx}.items: must be a non-empty list")
     for item_idx, item in enumerate(items):
@@ -141,6 +124,36 @@ def validate_case(case: Any, index: int) -> None:
                 f"{ictx}.bag_id: '{item['bag_id']}' does not match any bag in bags"
             )
 
+
+def validate_case(case: Any, index: int) -> None:
+    """Validate a single evaluation case dictionary."""
+    ctx = f"cases[{index}]"
+    if not isinstance(case, dict):
+        raise EvalSchemaError(f"{ctx}: must be an object")
+
+    _require_keys(
+        case,
+        (
+            "case_id",
+            "description",
+            "itinerary",
+            "bags",
+            "items",
+            "expected_decisions",
+            "expected_triggered_scopes",
+            "expected_source",
+        ),
+        ctx,
+    )
+
+    case_id = _validate_non_empty_str(case["case_id"], f"{ctx}.case_id")
+    ctx = f"cases[{index}]({case_id})"
+    _validate_non_empty_str(case["description"], f"{ctx}.description")
+
+    _validate_itinerary(case["itinerary"], ctx)
+    bag_ids = _validate_bags(case["bags"], ctx)
+    _validate_items(case["items"], bag_ids, ctx)
+
     # Validate expected_decisions
     decisions = case["expected_decisions"]
     if not isinstance(decisions, list) or not decisions:
@@ -155,6 +168,11 @@ def validate_case(case: Any, index: int) -> None:
             raise EvalSchemaError(f"{dctx}.bag_type: invalid '{dec['bag_type']}'")
         if dec["action"] not in VALID_ACTIONS:
             raise EvalSchemaError(f"{dctx}.action: invalid '{dec['action']}'")
+        if "agg_scope" in dec and dec["agg_scope"] is not None:
+            if dec["agg_scope"] not in VALID_AGG_SCOPES:
+                raise EvalSchemaError(
+                    f"{dctx}.agg_scope: invalid '{dec['agg_scope']}'"
+                )
 
     # Validate expected_triggered_scopes
     scopes = case["expected_triggered_scopes"]
@@ -182,6 +200,138 @@ def validate_case(case: Any, index: int) -> None:
         raise EvalSchemaError(f"{ctx}.expected_source: must be a list")
     for src_idx, src in enumerate(expected_source):
         _validate_non_empty_str(src, f"{ctx}.expected_source[{src_idx}]")
+
+    # Validate optional Day 2 multi-step actions
+    if "actions" in case and case["actions"] is not None:
+        actions = case["actions"]
+        if not isinstance(actions, list):
+            raise EvalSchemaError(f"{ctx}.actions: must be a list")
+        for act_idx, act in enumerate(actions):
+            actx = f"{ctx}.actions[{act_idx}]"
+            if not isinstance(act, dict):
+                raise EvalSchemaError(f"{actx}: must be an object")
+            _require_keys(act, ("type",), actx)
+            atype = act["type"]
+            if atype not in VALID_ACTION_TYPES:
+                raise EvalSchemaError(f"{actx}.type: invalid '{atype}'")
+            if atype == "apply_split_pack":
+                _require_keys(act, ("mode", "item_query", "target_bag_id"), actx)
+                if act["mode"] not in VALID_SPLIT_MODES:
+                    raise EvalSchemaError(f"{actx}.mode: invalid '{act['mode']}'")
+                _validate_non_empty_str(act["item_query"], f"{actx}.item_query")
+                _validate_non_empty_str(act["target_bag_id"], f"{actx}.target_bag_id")
+                if act["mode"] == "split":
+                    _require_keys(act, ("component_id",), actx)
+                    _validate_non_empty_str(
+                        act["component_id"], f"{actx}.component_id"
+                    )
+                    sq = act.get("split_qty", 1)
+                    if not isinstance(sq, int) or sq < 1:
+                        raise EvalSchemaError(
+                            f"{actx}.split_qty: must be an integer >= 1"
+                        )
+            elif atype == "register_rule_with_evidence":
+                _require_keys(act, ("evidence", "verify"), actx)
+                if not isinstance(act["verify"], bool):
+                    raise EvalSchemaError(f"{actx}.verify: must be a boolean")
+                ev = act["evidence"]
+                if not isinstance(ev, dict):
+                    raise EvalSchemaError(f"{actx}.evidence: must be an object")
+                _require_keys(ev, ("source_url", "quote"), f"{actx}.evidence")
+                _validate_non_empty_str(ev["source_url"], f"{actx}.evidence.source_url")
+                _validate_non_empty_str(ev["quote"], f"{actx}.evidence.quote")
+                if act.get("rule_spec") is None and act.get("item_spec") is None:
+                    raise EvalSchemaError(
+                        f"{actx}: must provide at least one of 'rule_spec' or 'item_spec'"
+                    )
+                if act.get("rule_spec") is not None:
+                    rs = act["rule_spec"]
+                    rctx = f"{actx}.rule_spec"
+                    if not isinstance(rs, dict):
+                        raise EvalSchemaError(f"{rctx}: must be an object")
+                    _require_keys(
+                        rs,
+                        (
+                            "jurisdiction_code",
+                            "enforces_scope",
+                            "reg_category",
+                            "placement",
+                            "agg_scope",
+                            "action",
+                        ),
+                        rctx,
+                    )
+                    if rs["enforces_scope"] not in VALID_ENFORCES_SCOPES:
+                        raise EvalSchemaError(
+                            f"{rctx}.enforces_scope: invalid '{rs['enforces_scope']}'"
+                        )
+                    if rs["placement"] not in VALID_BAG_TYPES:
+                        raise EvalSchemaError(
+                            f"{rctx}.placement: invalid '{rs['placement']}'"
+                        )
+                    if rs["agg_scope"] not in VALID_AGG_SCOPES:
+                        raise EvalSchemaError(
+                            f"{rctx}.agg_scope: invalid '{rs['agg_scope']}'"
+                        )
+                    if rs["action"] not in VALID_ACTIONS:
+                        raise EvalSchemaError(
+                            f"{rctx}.action: invalid '{rs['action']}'"
+                        )
+            elif atype == "reset_session":
+                if "then_setup" in act and act["then_setup"] is not None:
+                    ts = act["then_setup"]
+                    tctx = f"{actx}.then_setup"
+                    if not isinstance(ts, dict):
+                        raise EvalSchemaError(f"{tctx}: must be an object")
+                    _require_keys(ts, ("itinerary", "bags", "items"), tctx)
+                    _validate_itinerary(ts["itinerary"], tctx)
+                    ts_bag_ids = _validate_bags(ts["bags"], tctx)
+                    _validate_items(ts["items"], ts_bag_ids, tctx)
+
+    # Validate optional expected_absent_decisions
+    if "expected_absent_decisions" in case and case["expected_absent_decisions"] is not None:
+        absent = case["expected_absent_decisions"]
+        if not isinstance(absent, list):
+            raise EvalSchemaError(f"{ctx}.expected_absent_decisions: must be a list")
+        for idx_a, ab in enumerate(absent):
+            actx = f"{ctx}.expected_absent_decisions[{idx_a}]"
+            if not isinstance(ab, dict):
+                raise EvalSchemaError(f"{actx}: must be an object")
+            _require_keys(ab, ("bag_type", "action"), actx)
+            if ab["bag_type"] not in VALID_BAG_TYPES:
+                raise EvalSchemaError(f"{actx}.bag_type: invalid '{ab['bag_type']}'")
+            if ab["action"] not in VALID_ACTIONS:
+                raise EvalSchemaError(f"{actx}.action: invalid '{ab['action']}'")
+
+    # Validate optional expected_advisories
+    if "expected_advisories" in case and case["expected_advisories"] is not None:
+        advs = case["expected_advisories"]
+        if not isinstance(advs, list):
+            raise EvalSchemaError(f"{ctx}.expected_advisories: must be a list")
+        for idx_v, adv in enumerate(advs):
+            vctx = f"{ctx}.expected_advisories[{idx_v}]"
+            if not isinstance(adv, dict):
+                raise EvalSchemaError(f"{vctx}: must be an object")
+            _require_keys(adv, ("action",), vctx)
+            _validate_non_empty_str(adv["action"], f"{vctx}.action")
+
+    # Validate optional expected_agg_scopes
+    if "expected_agg_scopes" in case and case["expected_agg_scopes"] is not None:
+        aggs = case["expected_agg_scopes"]
+        if not isinstance(aggs, list):
+            raise EvalSchemaError(f"{ctx}.expected_agg_scopes: must be a list")
+        for ag_idx, ag in enumerate(aggs):
+            if ag not in VALID_AGG_SCOPES:
+                raise EvalSchemaError(
+                    f"{ctx}.expected_agg_scopes[{ag_idx}]: invalid '{ag}'"
+                )
+
+    # Validate optional expected_overall_action
+    if "expected_overall_action" in case and case["expected_overall_action"] is not None:
+        if case["expected_overall_action"] not in VALID_ACTIONS:
+            raise EvalSchemaError(
+                f"{ctx}.expected_overall_action: invalid '{case['expected_overall_action']}'"
+            )
 
 
 def load_and_validate_cases(path: str | Path) -> list[dict[str, Any]]:

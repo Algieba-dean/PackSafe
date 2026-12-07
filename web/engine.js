@@ -1,0 +1,998 @@
+/**
+ * PackSafe Browser WASM Reasoning & Write-Transaction Engine.
+ *
+ * Parity implementation of src/engine/engine.py for @relate/relate-wasm@1.5.0,
+ * consuming the single-source-of-truth Cypher queries from /src/engine/queries.json.
+ */
+
+export const PLACEMENT_VALUES = ["carry_on", "checked"];
+export const AGG_SCOPE_VALUES = [
+  "per_leg_bag",
+  "per_leg_person",
+  "per_customs_entry",
+  "per_trip",
+];
+export const ENFORCES_SCOPE_VALUES = ["security_airside", "customs_landside", "all"];
+export const SPLIT_PACK_MODES = ["split", "move"];
+export const RULE_ACTION_VALUES = ["allow", "airline_approval", "pre_approval_required", "ban"];
+
+export const ACTION_ALLOW = "allow";
+export const ACTION_AIRLINE_APPROVAL = "airline_approval";
+export const ACTION_PRE_APPROVAL_REQUIRED = "pre_approval_required";
+export const ACTION_BAN = "ban";
+export const ACTION_VERIFY_OFFICIAL_PORTAL = "VERIFY_OFFICIAL_PORTAL";
+export const ACTION_ADVISORY = "ADVISORY";
+export const AGENT_LEARNED_SOURCE = "agent_learned";
+export const OVERRIDE_MODE_EXCEPTION = "exception";
+
+export const ACTION_SEVERITY = {
+  [ACTION_ALLOW]: 1,
+  [ACTION_AIRLINE_APPROVAL]: 2,
+  [ACTION_PRE_APPROVAL_REQUIRED]: 3,
+  [ACTION_BAN]: 4,
+  [ACTION_VERIFY_OFFICIAL_PORTAL]: 5,
+};
+
+function newId(prefix) {
+  const hex = Math.random().toString(16).slice(2, 12).padEnd(10, "0");
+  return `${prefix}_${hex}`;
+}
+
+function maxAction(actions) {
+  if (!actions || actions.length === 0) return ACTION_ALLOW;
+  let best = actions[0];
+  let bestScore = ACTION_SEVERITY[best] ?? 0;
+  for (const a of actions) {
+    const score = ACTION_SEVERITY[a] ?? 0;
+    if (score > bestScore) {
+      best = a;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+function runNamed(execCypher, queries, name, params = {}) {
+  const cypher = queries[name];
+  if (!cypher) {
+    throw new Error(`Unknown query '${name}' in queries.json.`);
+  }
+  return execCypher(cypher, params).rows || [];
+}
+
+/**
+ * Inspect active itineraries, travelers, bags, and packed unit counts in the store.
+ */
+export function inspectSessionState(execCypher) {
+  const itineraries = execCypher(
+    "MATCH (it:Itinerary) RETURN it.id AS id, it.name AS name ORDER BY it.id"
+  ).rows;
+  const travelers = execCypher(
+    "MATCH (t:Traveler) RETURN t.id AS id, t.name AS name ORDER BY t.id"
+  ).rows;
+  const unitCountRows = execCypher("MATCH (u:PackedUnit) RETURN count(u) AS cnt").rows;
+  const unitCount = Number(unitCountRows[0]?.cnt ?? 0);
+
+  return {
+    itineraries,
+    travelers,
+    unitCount,
+    hasActiveTrip: itineraries.length > 0 && travelers.length > 0 && unitCount > 0,
+  };
+}
+
+/**
+ * List traveler bags and packed units (including attached component remaining_qty).
+ */
+export function getTravelerInventory(execCypher, queries, travelerId) {
+  const bags = execCypher(
+    `MATCH (t:Traveler {id: $traveler_id})-[:OWNS]->(b:TravelerBag)
+     RETURN b.id AS bag_id, b.bag_type AS bag_type
+     ORDER BY b.bag_type, b.id`,
+    { traveler_id: travelerId }
+  ).rows;
+
+  const units = execCypher(
+    `MATCH (t:Traveler {id: $traveler_id})-[:OWNS]->(b:TravelerBag)-[:HOLDS]->(u:PackedUnit)
+     OPTIONAL MATCH (u)-[:INSTANCE_OF]->(target)
+     OPTIONAL MATCH (u)-[:SUB_UNIT_OF]->(parent:PackedUnit)
+     RETURN u.id AS packed_unit_id,
+            b.id AS bag_id,
+            b.bag_type AS bag_type,
+            u.qty AS qty,
+            u.unit_value AS unit_value,
+            u.unresolved_query AS unresolved_query,
+            target.id AS target_id,
+            target.name AS target_name,
+            labels(target) AS target_labels,
+            parent.id AS parent_unit_id
+     ORDER BY b.bag_type, u.id`,
+    { traveler_id: travelerId }
+  ).rows;
+
+  const compRows = execCypher(
+    `MATCH (t:Traveler {id: $traveler_id})-[:OWNS]->(:TravelerBag)-[:HOLDS]->(u:PackedUnit)-[:INSTANCE_OF]->(i:Item)-[rel:CONTAINS_COMPONENT]->(c:Component)
+     OPTIONAL MATCH (u)<-[:SUB_UNIT_OF]-(child:PackedUnit)-[:INSTANCE_OF]->(c)
+     RETURN u.id AS packed_unit_id,
+            c.id AS component_id,
+            c.name AS component_name,
+            c.unit_type AS unit_type,
+            rel.removable AS removable,
+            rel.qty AS base_qty,
+            rel.unit_value AS unit_value,
+            rel.qty - COALESCE(SUM(child.qty), 0) AS remaining_qty
+     ORDER BY u.id, c.id`,
+    { traveler_id: travelerId }
+  ).rows;
+
+  const compsByUnit = new Map();
+  for (const c of compRows) {
+    if (!compsByUnit.has(c.packed_unit_id)) {
+      compsByUnit.set(c.packed_unit_id, []);
+    }
+    compsByUnit.get(c.packed_unit_id).push({
+      component_id: c.component_id,
+      component_name: c.component_name,
+      unit_type: c.unit_type,
+      removable: Boolean(c.removable),
+      base_qty: Number(c.base_qty),
+      unit_value: c.unit_value,
+      remaining_qty: Number(c.remaining_qty),
+    });
+  }
+
+  return {
+    bags,
+    units: units.map((u) => ({
+      ...u,
+      qty: Number(u.qty),
+      components: compsByUnit.get(u.packed_unit_id) || [],
+    })),
+  };
+}
+
+function pickDomainWinner(rows) {
+  const advisories = [];
+  const verifiedRows = [];
+
+  for (const row of rows) {
+    if (row.verified) {
+      verifiedRows.push(row);
+    } else {
+      advisories.push({
+        action: ACTION_ADVISORY,
+        rule_id: row.rule_id,
+        jurisdiction_code: row.jurisdiction_code,
+        source: row.source,
+        notes: row.notes,
+        evidence: row.evidence_id
+          ? {
+              evidence_id: row.evidence_id,
+              source_url: row.source_url,
+              quote: row.quote,
+            }
+          : null,
+      });
+    }
+  }
+
+  if (verifiedRows.length === 0) {
+    return { winner: null, advisories };
+  }
+
+  verifiedRows.sort((a, b) => {
+    const depthDiff = Number(a.depth) - Number(b.depth);
+    if (depthDiff !== 0) return depthDiff;
+    const aExc = a.override_mode === OVERRIDE_MODE_EXCEPTION ? 0 : 1;
+    const bExc = b.override_mode === OVERRIDE_MODE_EXCEPTION ? 0 : 1;
+    return aExc - bExc;
+  });
+
+  return { winner: verifiedRows[0], advisories };
+}
+
+function collectExposures(execCypher, queries, travelerId) {
+  const exposures = [];
+
+  for (const row of runNamed(execCypher, queries, "get_atomic_and_detached_exposures", {
+    traveler_id: travelerId,
+  })) {
+    const labels = new Set(row.target_labels || []);
+    const isComponent = labels.has("Component");
+    exposures.push({
+      packed_unit_id: row.packed_unit_id,
+      bag_id: row.bag_id,
+      placement: row.placement,
+      item_id: isComponent ? null : row.target_id,
+      component_id: isComponent ? row.target_id : null,
+      name: row.name,
+      reg_category: row.reg_category,
+      qty: Number(row.qty),
+      unit_value: row.unit_value,
+    });
+  }
+
+  for (const row of runNamed(execCypher, queries, "get_attached_component_exposures", {
+    traveler_id: travelerId,
+  })) {
+    exposures.push({
+      packed_unit_id: row.packed_unit_id,
+      bag_id: row.bag_id,
+      placement: row.placement,
+      item_id: row.item_id,
+      component_id: row.component_id,
+      name: `${row.item_name} -> ${row.component_name}`,
+      reg_category: row.reg_category,
+      qty: Number(row.qty),
+      unit_value: row.unit_value,
+    });
+  }
+
+  return exposures;
+}
+
+function buildTriggerCheckpoints(legs) {
+  const checkpoints = [];
+  for (let idx = 0; idx < legs.length; idx++) {
+    const leg = legs[idx];
+    const legOrder = Number(leg.leg_order);
+    const airline = String(leg.airline);
+    const origin = String(leg.origin);
+    const dest = String(leg.destination);
+
+    for (const placement of PLACEMENT_VALUES) {
+      checkpoints.push({
+        leg_order: legOrder,
+        airport: origin,
+        airline,
+        placement,
+        enforces_scopes: ["security_airside", "all"],
+        checkpoint_type: "origin_security",
+        customs_entry_airport: null,
+      });
+    }
+
+    const transitMode = leg.transit_mode;
+    if (transitMode !== null && transitMode !== undefined) {
+      const recheck = Boolean(leg.recheck_baggage);
+      const nextAirline = idx + 1 < legs.length ? String(legs[idx + 1].airline) : airline;
+
+      checkpoints.push({
+        leg_order: legOrder,
+        airport: dest,
+        airline: nextAirline,
+        placement: "carry_on",
+        enforces_scopes: ["security_airside", "all"],
+        checkpoint_type: "transit_security",
+        customs_entry_airport: null,
+      });
+
+      if (recheck) {
+        checkpoints.push({
+          leg_order: legOrder,
+          airport: dest,
+          airline: nextAirline,
+          placement: "checked",
+          enforces_scopes: ["security_airside", "all"],
+          checkpoint_type: "transit_security",
+          customs_entry_airport: null,
+        });
+      }
+
+      if (transitMode === "landside") {
+        for (const placement of PLACEMENT_VALUES) {
+          checkpoints.push({
+            leg_order: legOrder,
+            airport: dest,
+            airline: nextAirline,
+            placement,
+            enforces_scopes: ["customs_landside", "all"],
+            checkpoint_type: "transit_customs",
+            customs_entry_airport: dest,
+          });
+        }
+      }
+    }
+
+    if (idx === legs.length - 1) {
+      for (const placement of PLACEMENT_VALUES) {
+        checkpoints.push({
+          leg_order: legOrder,
+          airport: dest,
+          airline,
+          placement,
+          enforces_scopes: ["customs_landside", "all"],
+          checkpoint_type: "destination_customs",
+          customs_entry_airport: dest,
+        });
+      }
+    }
+  }
+  return checkpoints;
+}
+
+function buildTriggeredScopes(legs, bagTypes) {
+  const entries = [];
+  for (let idx = 0; idx < legs.length; idx++) {
+    const leg = legs[idx];
+    const legOrder = Number(leg.leg_order);
+    const origin = String(leg.origin);
+    const dest = String(leg.destination);
+
+    for (const bt of bagTypes) {
+      entries.push({
+        leg_order: legOrder,
+        airport: origin,
+        bag_type: bt,
+        scopes: ["security_airside"],
+      });
+    }
+
+    const transitMode = leg.transit_mode;
+    if (transitMode !== null && transitMode !== undefined) {
+      const recheck = Boolean(leg.recheck_baggage);
+      for (const bt of bagTypes) {
+        const scopes = [];
+        if (bt === "carry_on" || recheck) {
+          scopes.push("security_airside");
+        }
+        if (transitMode === "landside") {
+          scopes.push("customs_landside");
+        }
+        entries.push({
+          leg_order: legOrder,
+          airport: dest,
+          bag_type: bt,
+          scopes,
+        });
+      }
+    }
+
+    if (idx === legs.length - 1) {
+      for (const bt of bagTypes) {
+        entries.push({
+          leg_order: legOrder,
+          airport: dest,
+          bag_type: bt,
+          scopes: ["customs_landside"],
+        });
+      }
+    }
+  }
+  return entries;
+}
+
+function ruleMatches(row, enforcesScopes, val) {
+  if (!enforcesScopes.includes(row.enforces_scope)) return false;
+  if (row.is_catch_all) return true;
+  if (val === null || val === undefined) return false;
+  const valF = Number(val);
+  if (row.min_val !== null && row.min_val !== undefined && !(valF > Number(row.min_val))) {
+    return false;
+  }
+  if (row.max_val !== null && row.max_val !== undefined && !(valF <= Number(row.max_val))) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Evaluate dual-domain compliance, depth override, transit matrix, and 4 agg_scopes.
+ */
+export function checkItineraryCompliance(execCypher, queries, itineraryId, travelerId) {
+  const t0 = performance.now();
+
+  const legs = runNamed(execCypher, queries, "get_itinerary_legs", {
+    itinerary_id: itineraryId,
+  });
+  const bagTypes = runNamed(execCypher, queries, "get_traveler_bag_types", {
+    traveler_id: travelerId,
+  }).map((r) => String(r.bag_type));
+
+  const exposures = collectExposures(execCypher, queries, travelerId);
+  const unresolvedItems = runNamed(execCypher, queries, "get_unresolved_units", {
+    traveler_id: travelerId,
+  }).map((r) => ({
+    packed_unit_id: r.packed_unit_id,
+    bag_id: r.bag_id,
+    placement: r.placement,
+    unresolved_query: r.unresolved_query,
+    qty: Number(r.qty),
+    unit_value: r.unit_value,
+    action: ACTION_VERIFY_OFFICIAL_PORTAL,
+  }));
+
+  const checkpoints = buildTriggerCheckpoints(legs);
+  const triggeredScopes = buildTriggeredScopes(legs, bagTypes);
+  const decisions = [];
+  const allAdvisories = [];
+  const coveredExposures = new Set();
+  const aggBuckets = new Map();
+
+  const avIndex = new Map();
+  const geoIndex = new Map();
+
+  if (checkpoints.length > 0 && exposures.length > 0) {
+    const airlineCodes = [...new Set(checkpoints.map((cp) => cp.airline))].sort();
+    const airportCodes = [...new Set(checkpoints.map((cp) => cp.airport))].sort();
+    const regCategories = [
+      ...new Set(exposures.map((e) => e.reg_category).filter(Boolean)),
+    ].sort();
+
+    if (regCategories.length > 0) {
+      if (airlineCodes.length > 0) {
+        for (const row of runNamed(execCypher, queries, "match_aviation_rules_batch", {
+          airline_codes: airlineCodes,
+          reg_categories: regCategories,
+        })) {
+          const key = `${row.airline_code}|${row.reg_category}|${row.placement}`;
+          if (!avIndex.has(key)) avIndex.set(key, []);
+          avIndex.get(key).push(row);
+        }
+      }
+      if (airportCodes.length > 0) {
+        for (const row of runNamed(execCypher, queries, "match_geography_rules_batch", {
+          airport_codes: airportCodes,
+          reg_categories: regCategories,
+        })) {
+          const key = `${row.airport_code}|${row.reg_category}|${row.placement}`;
+          if (!geoIndex.has(key)) geoIndex.set(key, []);
+          geoIndex.get(key).push(row);
+        }
+      }
+    }
+  }
+
+  for (const cp of checkpoints) {
+    const cpPlacement = cp.placement;
+    const cpScopes = cp.enforces_scopes;
+
+    for (const exp of exposures) {
+      if (exp.placement !== cpPlacement) continue;
+
+      const val = exp.unit_value;
+      const avKey = `${cp.airline}|${exp.reg_category}|${cpPlacement}`;
+      const geoKey = `${cp.airport}|${exp.reg_category}|${cpPlacement}`;
+
+      const avRows = (avIndex.get(avKey) || []).filter((r) =>
+        ruleMatches(r, cpScopes, val)
+      );
+      const geoRows = (geoIndex.get(geoKey) || []).filter((r) =>
+        ruleMatches(r, cpScopes, val)
+      );
+
+      const { winner: avWin, advisories: avAdv } = pickDomainWinner(avRows);
+      const { winner: geoWin, advisories: geoAdv } = pickDomainWinner(geoRows);
+      const cpAdvisories = [...avAdv, ...geoAdv];
+      allAdvisories.push(...cpAdvisories);
+
+      const candidates = [avWin, geoWin].filter(Boolean);
+      if (candidates.length === 0) continue;
+
+      coveredExposures.add(
+        `${exp.packed_unit_id}|${exp.component_id ?? ""}|${exp.reg_category}`
+      );
+
+      let winner = candidates[0];
+      for (const c of candidates) {
+        if ((ACTION_SEVERITY[c.action] ?? 0) > (ACTION_SEVERITY[winner.action] ?? 0)) {
+          winner = c;
+        }
+      }
+      const winnerDomain = winner === avWin ? "aviation" : "geography";
+      const evidenceList = winner.evidence_id
+        ? [
+            {
+              evidence_id: winner.evidence_id,
+              source_url: winner.source_url,
+              quote: winner.quote,
+            },
+          ]
+        : [];
+
+      const decIdx = decisions.length;
+      decisions.push({
+        packed_unit_id: exp.packed_unit_id,
+        item_id: exp.item_id,
+        component_id: exp.component_id,
+        name: exp.name,
+        bag_id: exp.bag_id,
+        placement: cpPlacement,
+        reg_category: exp.reg_category,
+        leg_order: cp.leg_order,
+        airport: cp.airport,
+        airline: cp.airline,
+        enforces_scope: String(winner.enforces_scope),
+        domain: winnerDomain,
+        agg_scope: String(winner.agg_scope),
+        action: String(winner.action),
+        rule_id: String(winner.rule_id),
+        source: String(winner.source),
+        override_mode: winner.override_mode ?? null,
+        notes: winner.notes ?? null,
+        evidence: evidenceList,
+        advisories: cpAdvisories,
+      });
+
+      for (const domWin of candidates) {
+        const maxAggVal = domWin.max_agg_val;
+        const maxQty = domWin.max_qty_per_person;
+        if (
+          (maxAggVal === null || maxAggVal === undefined) &&
+          (maxQty === null || maxQty === undefined)
+        ) {
+          continue;
+        }
+
+        const aggScope = String(domWin.agg_scope);
+        let gkey;
+        if (aggScope === "per_leg_bag") {
+          gkey = [cp.leg_order, exp.bag_id, exp.reg_category, cpPlacement];
+        } else if (aggScope === "per_leg_person") {
+          gkey = [cp.leg_order, travelerId, exp.reg_category, cpPlacement];
+        } else if (aggScope === "per_customs_entry") {
+          const entryAp = cp.customs_entry_airport || cp.airport;
+          gkey = [entryAp, travelerId, exp.reg_category, cpPlacement];
+        } else {
+          gkey = [itineraryId, travelerId, exp.reg_category, cpPlacement];
+        }
+
+        const ruleIdStr = String(domWin.rule_id);
+        const bkey = `${aggScope}|${JSON.stringify(gkey)}|${ruleIdStr}`;
+        if (!aggBuckets.has(bkey)) {
+          aggBuckets.set(bkey, {
+            agg_scope: aggScope,
+            group_key: gkey,
+            reg_category: exp.reg_category,
+            placement: cpPlacement,
+            rule_id: ruleIdStr,
+            source: domWin.source,
+            max_agg_val: maxAggVal,
+            max_qty_per_person: maxQty,
+            seen_units: new Set(),
+            decision_indices: [],
+            total_qty: 0,
+            total_val: 0.0,
+          });
+        }
+
+        const bucket = aggBuckets.get(bkey);
+        bucket.decision_indices.push(decIdx);
+        const unitSig = `${exp.packed_unit_id}|${exp.component_id ?? ""}`;
+        if (!bucket.seen_units.has(unitSig)) {
+          bucket.seen_units.add(unitSig);
+          bucket.total_qty += exp.qty;
+          if (exp.unit_value !== null && exp.unit_value !== undefined) {
+            bucket.total_val += exp.qty * Number(exp.unit_value);
+          }
+        }
+      }
+    }
+  }
+
+  for (const exp of exposures) {
+    const expKey = `${exp.packed_unit_id}|${exp.component_id ?? ""}|${exp.reg_category}`;
+    if (!coveredExposures.has(expKey)) {
+      decisions.push({
+        packed_unit_id: exp.packed_unit_id,
+        item_id: exp.item_id,
+        component_id: exp.component_id,
+        name: exp.name,
+        bag_id: exp.bag_id,
+        placement: exp.placement,
+        reg_category: exp.reg_category,
+        leg_order: null,
+        airport: null,
+        airline: null,
+        enforces_scope: "all",
+        domain: "none",
+        agg_scope: "per_leg_bag",
+        action: ACTION_VERIFY_OFFICIAL_PORTAL,
+        rule_id: null,
+        source: null,
+        override_mode: null,
+        notes: "No verified rule covers this item/category/placement across the itinerary.",
+        evidence: [],
+        advisories: [],
+      });
+    }
+  }
+
+  const aggregationViolations = [];
+  for (const bucket of aggBuckets.values()) {
+    const maxQty = bucket.max_qty_per_person;
+    const maxVal = bucket.max_agg_val;
+    const qtyExceeded =
+      maxQty !== null && maxQty !== undefined && bucket.total_qty > Number(maxQty);
+    const valExceeded =
+      maxVal !== null && maxVal !== undefined && bucket.total_val > Number(maxVal);
+
+    if (qtyExceeded || valExceeded) {
+      const parts = [];
+      if (valExceeded) {
+        parts.push(
+          `Aggregate ${bucket.reg_category} value ${bucket.total_val} exceeds ${bucket.agg_scope} limit ${maxVal}.`
+        );
+      }
+      if (qtyExceeded) {
+        parts.push(
+          `Aggregate ${bucket.reg_category} quantity ${bucket.total_qty} exceeds ${bucket.agg_scope} limit ${maxQty}.`
+        );
+      }
+      const violationNote = parts.join(" ");
+
+      for (const idx of bucket.decision_indices) {
+        const dec = decisions[idx];
+        if (ACTION_SEVERITY[ACTION_BAN] > (ACTION_SEVERITY[dec.action] ?? 0)) {
+          dec.action = ACTION_BAN;
+        }
+        dec.notes = dec.notes ? `${dec.notes} ${violationNote}`.trim() : violationNote;
+      }
+
+      aggregationViolations.push({
+        agg_scope: bucket.agg_scope,
+        group_key: bucket.group_key,
+        reg_category: bucket.reg_category,
+        placement: bucket.placement,
+        rule_id: bucket.rule_id,
+        source: bucket.source,
+        total_qty: bucket.total_qty,
+        max_qty_per_person: maxQty,
+        total_val: bucket.total_val,
+        max_agg_val: maxVal,
+        action: ACTION_BAN,
+        notes: violationNote,
+      });
+    }
+  }
+
+  const allActions = [
+    ...decisions.map((d) => d.action),
+    ...aggregationViolations.map((v) => v.action),
+    ...unresolvedItems.map((u) => u.action),
+  ];
+
+  return {
+    itinerary_id: itineraryId,
+    traveler_id: travelerId,
+    overall_action: maxAction(allActions),
+    legs,
+    decisions,
+    triggered_scopes: triggeredScopes,
+    aggregation_violations: aggregationViolations,
+    advisories: allAdvisories,
+    unresolved_items: unresolvedItems,
+    elapsed_ms: Math.round((performance.now() - t0) * 100) / 100,
+  };
+}
+
+/**
+ * Split a removable component or move a whole PackedUnit across traveler bags.
+ * Enforces identical validation guards as Python src/engine/engine.py.
+ */
+export function applySplitPack(
+  execCypher,
+  queries,
+  { mode, packedUnitId, targetBagId, componentId = null, splitQty = null }
+) {
+  if (!SPLIT_PACK_MODES.includes(mode)) {
+    throw new Error(`Invalid Split-Pack mode '${mode}'. Expected one of: split, move.`);
+  }
+  if (!packedUnitId || !targetBagId) {
+    throw new Error("Both packed_unit_id and target_bag_id are required.");
+  }
+
+  const ctxRows = runNamed(execCypher, queries, "check_split_pack_context", {
+    packed_unit_id: packedUnitId,
+    target_bag_id: targetBagId,
+  });
+  if (ctxRows.length === 0) {
+    return {
+      status: "error",
+      mode,
+      packed_unit_id: packedUnitId,
+      target_bag_id: targetBagId,
+      error: "packed_unit_id or target_bag_id not found for the same traveler.",
+    };
+  }
+
+  const ctx = ctxRows[0];
+  const sourceBagId = String(ctx.source_bag_id);
+  const unitQty = Number(ctx.unit_qty);
+
+  if (mode === "move") {
+    runNamed(execCypher, queries, "execute_move_packed_unit", {
+      packed_unit_id: packedUnitId,
+      target_bag_id: targetBagId,
+    });
+    return {
+      status: "ok",
+      mode: "move",
+      packed_unit_id: packedUnitId,
+      source_bag_id: sourceBagId,
+      target_bag_id: targetBagId,
+    };
+  }
+
+  if (unitQty !== 1) {
+    return {
+      status: "error",
+      mode: "split",
+      packed_unit_id: packedUnitId,
+      source_bag_id: sourceBagId,
+      target_bag_id: targetBagId,
+      component_id: componentId,
+      error: `split mode requires PackedUnit qty = 1; found qty=${unitQty}.`,
+    };
+  }
+
+  if (!componentId) {
+    throw new Error("component_id is required when mode='split'.");
+  }
+  const qtyNum = Number(splitQty ?? 1);
+  if (!Number.isInteger(qtyNum) || qtyNum < 1) {
+    return {
+      status: "error",
+      mode: "split",
+      packed_unit_id: packedUnitId,
+      target_bag_id: targetBagId,
+      component_id: componentId,
+      error: `split_qty (${splitQty}) must be an integer >= 1.`,
+    };
+  }
+
+  const compRows = runNamed(execCypher, queries, "get_component_for_split", {
+    packed_unit_id: packedUnitId,
+    component_id: componentId,
+  });
+  if (compRows.length === 0) {
+    return {
+      status: "error",
+      mode: "split",
+      packed_unit_id: packedUnitId,
+      target_bag_id: targetBagId,
+      component_id: componentId,
+      error: `Component '${componentId}' not found on packed_unit '${packedUnitId}'.`,
+    };
+  }
+
+  const comp = compRows[0];
+  if (!comp.removable) {
+    return {
+      status: "error",
+      mode: "split",
+      packed_unit_id: packedUnitId,
+      target_bag_id: targetBagId,
+      component_id: componentId,
+      error: `Component '${componentId}' is not removable; use mode='move' instead.`,
+    };
+  }
+
+  const remainingQty = Number(comp.remaining_qty);
+  if (qtyNum < 1 || qtyNum > remainingQty) {
+    return {
+      status: "error",
+      mode: "split",
+      packed_unit_id: packedUnitId,
+      target_bag_id: targetBagId,
+      component_id: componentId,
+      error: `split_qty (${qtyNum}) must be between 1 and remaining_qty (${remainingQty}).`,
+    };
+  }
+
+  const childId = newId(`${packedUnitId}_sub`);
+  runNamed(execCypher, queries, "execute_split_component", {
+    packed_unit_id: packedUnitId,
+    component_id: componentId,
+    target_bag_id: targetBagId,
+    child_id: childId,
+    split_qty: qtyNum,
+    unit_value: comp.unit_value ?? null,
+  });
+
+  return {
+    status: "ok",
+    mode: "split",
+    packed_unit_id: packedUnitId,
+    source_bag_id: sourceBagId,
+    target_bag_id: targetBagId,
+    child_packed_unit_id: childId,
+    component_id: componentId,
+    split_qty: qtyNum,
+    remaining_qty: remainingQty - qtyNum,
+  };
+}
+
+/**
+ * Register a learned RuleTier and/or Item backed by an Evidence node.
+ */
+export function registerRuleWithEvidence(
+  execCypher,
+  queries,
+  { evidence, verify = false, ruleSpec = null, itemSpec = null }
+) {
+  if (!evidence || typeof evidence !== "object") {
+    throw new Error("evidence object is required.");
+  }
+  const sourceUrl = String(evidence.source_url ?? "").trim();
+  const quote = String(evidence.quote ?? "").trim();
+  if (!sourceUrl || !quote) {
+    throw new Error("evidence.source_url and evidence.quote must be non-empty strings.");
+  }
+  if (!ruleSpec && !itemSpec) {
+    throw new Error("At least one of rule_spec or item_spec must be provided.");
+  }
+
+  if (ruleSpec) {
+    if (!PLACEMENT_VALUES.includes(ruleSpec.placement)) {
+      throw new Error(`Invalid placement '${ruleSpec.placement}'.`);
+    }
+    if (!AGG_SCOPE_VALUES.includes(ruleSpec.agg_scope)) {
+      throw new Error(`Invalid agg_scope '${ruleSpec.agg_scope}'.`);
+    }
+    if (!ENFORCES_SCOPE_VALUES.includes(ruleSpec.enforces_scope)) {
+      throw new Error(`Invalid enforces_scope '${ruleSpec.enforces_scope}'.`);
+    }
+    if (!RULE_ACTION_VALUES.includes(ruleSpec.action)) {
+      throw new Error(`Invalid rule action '${ruleSpec.action}'.`);
+    }
+    const jRows = execCypher("MATCH (j:Jurisdiction {code: $code}) RETURN j.code AS code", {
+      code: String(ruleSpec.jurisdiction_code),
+    }).rows;
+    if (jRows.length === 0) {
+      throw new Error(`Jurisdiction '${ruleSpec.jurisdiction_code}' not found in graph.`);
+    }
+    const rcRows = execCypher("MATCH (rc:RegCategory {code: $code}) RETURN rc.code AS code", {
+      code: String(ruleSpec.reg_category),
+    }).rows;
+    if (rcRows.length === 0) {
+      throw new Error(`RegCategory '${ruleSpec.reg_category}' not found in graph.`);
+    }
+  }
+
+  const evidenceId = newId("ev");
+  const learnedAt = new Date().toISOString();
+  const overrideMode = verify ? OVERRIDE_MODE_EXCEPTION : null;
+  let createdRuleId = null;
+  let createdItemId = null;
+
+  runNamed(execCypher, queries, "create_evidence", {
+    evidence_id: evidenceId,
+    source_url: sourceUrl,
+    quote,
+    learned_at: learnedAt,
+  });
+
+  if (ruleSpec) {
+    createdRuleId = String(ruleSpec.id || newId("rule_learned"));
+    runNamed(execCypher, queries, "create_learned_rule", {
+      jurisdiction_code: String(ruleSpec.jurisdiction_code),
+      reg_category: String(ruleSpec.reg_category),
+      evidence_id: evidenceId,
+      rule_id: createdRuleId,
+      placement: String(ruleSpec.placement),
+      agg_scope: String(ruleSpec.agg_scope),
+      min_val: ruleSpec.min_val ?? null,
+      max_val: ruleSpec.max_val ?? null,
+      is_catch_all: Boolean(ruleSpec.is_catch_all),
+      action: String(ruleSpec.action),
+      max_qty_per_person: ruleSpec.max_qty_per_person ?? null,
+      max_agg_val: ruleSpec.max_agg_val ?? null,
+      source: AGENT_LEARNED_SOURCE,
+      verified: Boolean(verify),
+      override_mode: overrideMode,
+      notes: ruleSpec.notes ?? null,
+      enforces_scope: String(ruleSpec.enforces_scope),
+    });
+  }
+
+  if (itemSpec) {
+    createdItemId = String(itemSpec.id || newId("item_learned"));
+    runNamed(execCypher, queries, "create_learned_item", {
+      reg_category: String(itemSpec.reg_category),
+      evidence_id: evidenceId,
+      item_id: createdItemId,
+      name: String(itemSpec.name),
+      category: String(itemSpec.category || "learned"),
+      description: String(itemSpec.description || itemSpec.name),
+      aliases: Array.isArray(itemSpec.aliases) ? itemSpec.aliases : [],
+      source: AGENT_LEARNED_SOURCE,
+      verified: Boolean(verify),
+    });
+  }
+
+  return {
+    status: "ok",
+    evidence_id: evidenceId,
+    verified: Boolean(verify),
+    override_mode: overrideMode,
+    created_rule_id: createdRuleId,
+    created_item_id: createdItemId,
+  };
+}
+
+/**
+ * Hydrate the canonical demo trip (PEK -> SIN recheck -> LHR) using queries.json
+ * when the loaded .rl seed contains no Traveler / PackedUnit session nodes.
+ */
+export function hydrateDemoTrip(execCypher, queries) {
+  const resolveOne = (q) => {
+    const exact = runNamed(execCypher, queries, "resolve_item_exact", { query: q });
+    if (exact.length > 0) return exact[0].item_id;
+    const ft = runNamed(execCypher, queries, "resolve_item_fulltext", { query: q, limit: 1 });
+    if (ft.length > 0) return ft[0].item_id;
+    return null;
+  };
+
+  const itineraryId = "itin_pek_sin_lhr";
+  const travelerId = "trav_demo";
+
+  runNamed(execCypher, queries, "cleanup_itinerary_legs", { itinerary_id: itineraryId });
+  runNamed(execCypher, queries, "cleanup_traveler_scope", { traveler_id: travelerId });
+
+  runNamed(execCypher, queries, "upsert_itinerary_and_traveler", {
+    itinerary_id: itineraryId,
+    itinerary_name: "Beijing (PEK) -> Singapore (SIN Recheck) -> London (LHR)",
+    traveler_id: travelerId,
+    traveler_name: "Demo Traveler",
+  });
+
+  runNamed(execCypher, queries, "create_flight_leg", {
+    itinerary_id: itineraryId,
+    leg_id: `${itineraryId}_leg_1`,
+    leg_order: 1,
+    flight_no: "CA975",
+    origin: "PEK",
+    destination: "SIN",
+    airline: "CA",
+  });
+  runNamed(execCypher, queries, "create_flight_leg", {
+    itinerary_id: itineraryId,
+    leg_id: `${itineraryId}_leg_2`,
+    leg_order: 2,
+    flight_no: "SQ322",
+    origin: "SIN",
+    destination: "LHR",
+    airline: "SQ",
+  });
+  runNamed(execCypher, queries, "create_transit", {
+    from_leg_id: `${itineraryId}_leg_1`,
+    to_leg_id: `${itineraryId}_leg_2`,
+    transit_id: `${itineraryId}_tr_1`,
+    mode: "airside",
+    recheck_baggage: true,
+  });
+
+  runNamed(execCypher, queries, "create_bag", {
+    traveler_id: travelerId,
+    bag_id: "bag_demo_carry",
+    bag_type: "carry_on",
+  });
+  runNamed(execCypher, queries, "create_bag", {
+    traveler_id: travelerId,
+    bag_id: "bag_demo_checked",
+    bag_type: "checked",
+  });
+
+  const demoItems = [
+    { query: "drone", bag_id: "bag_demo_checked", qty: 1, unit_value: null, id: "trav_demo_pu_drone" },
+    { query: "120ml liquid", bag_id: "bag_demo_carry", qty: 1, unit_value: 120.0, id: "trav_demo_pu_liquid" },
+    { query: "power bank", bag_id: "bag_demo_carry", qty: 1, unit_value: 74.0, id: "trav_demo_pu_pbank" },
+    { query: "prescription painkiller", bag_id: "bag_demo_carry", qty: 1, unit_value: null, id: "trav_demo_pu_meds" },
+  ];
+
+  for (const item of demoItems) {
+    const itemId = resolveOne(item.query);
+    if (itemId) {
+      runNamed(execCypher, queries, "create_packed_unit_item", {
+        bag_id: item.bag_id,
+        item_id: itemId,
+        packed_unit_id: item.id,
+        qty: item.qty,
+        unit_value: item.unit_value,
+      });
+    }
+  }
+
+  return { itineraryId, travelerId };
+}

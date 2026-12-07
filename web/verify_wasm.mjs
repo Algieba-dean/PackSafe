@@ -6,6 +6,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import init, { RelateDb } from "./vendor/relate-wasm/relate.js";
+import {
+  applySplitPack,
+  checkItineraryCompliance,
+  getTravelerInventory,
+  hydrateDemoTrip,
+  registerRuleWithEvidence,
+} from "./engine.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const wasmBytes = fs.readFileSync(path.join(__dirname, "vendor/relate-wasm/relate_bg.wasm"));
@@ -117,8 +124,8 @@ for (const raw of seedDb.executeScript(script, null)) {
 }
 const nodes = runOn(seedDb, "MATCH (n) RETURN count(n) AS cnt").rows[0].cnt;
 const rels = runOn(seedDb, "MATCH ()-[r]->() RETURN count(r) AS cnt").rows[0].cnt;
-if (nodes !== 88 || rels !== 120) {
-  throw new Error(`Unexpected seed graph counts: nodes=${nodes}, rels=${rels} (expected exactly 88 nodes, 120 rels)`);
+if (nodes !== 145 || rels !== 192) {
+  throw new Error(`Unexpected seed graph counts: nodes=${nodes}, rels=${rels} (expected 145 nodes, 192 rels)`);
 }
 
 const preset1 = runOn(
@@ -210,6 +217,195 @@ if (sharedQueries) {
   };
 }
 
+// --- Part 3: Live WASM Engine Parity (Compliance, Split-Pack, Evidence) ---
+let engineParityChecks = null;
+if (sharedQueries) {
+  const execSeed = (q, p = null) => runOn(seedDb, q, p);
+  const { itineraryId, travelerId } = hydrateDemoTrip(execSeed, sharedQueries);
+
+  const before = checkItineraryCompliance(execSeed, sharedQueries, itineraryId, travelerId);
+  if (before.overall_action !== "ban") {
+    throw new Error(`Expected initial demo trip overall_action='ban', got '${before.overall_action}'`);
+  }
+
+  // Guardrail checks: split_qty=0 and split_qty > remaining_qty must be rejected
+  const badZero = applySplitPack(execSeed, sharedQueries, {
+    mode: "split",
+    packedUnitId: "trav_demo_pu_drone",
+    targetBagId: "bag_demo_carry",
+    componentId: "comp_drone_mini_battery_18wh",
+    splitQty: 0,
+  });
+  if (badZero.status !== "error") {
+    throw new Error("Expected splitQty=0 to be rejected.");
+  }
+
+  const badOver = applySplitPack(execSeed, sharedQueries, {
+    mode: "split",
+    packedUnitId: "trav_demo_pu_drone",
+    targetBagId: "bag_demo_carry",
+    componentId: "comp_drone_mini_battery_18wh",
+    splitQty: 2,
+  });
+  if (badOver.status !== "error") {
+    throw new Error("Expected splitQty > remaining_qty to be rejected.");
+  }
+
+  // Guardrail check: split on removable=false component must be rejected
+  execSeed(sharedQueries.create_packed_unit_item, {
+    bag_id: "bag_demo_checked",
+    item_id: "laptop_workstation_99wh",
+    packed_unit_id: "trav_demo_pu_laptop",
+    qty: 1,
+    unit_value: null,
+  });
+  const badNonRemovable = applySplitPack(execSeed, sharedQueries, {
+    mode: "split",
+    packedUnitId: "trav_demo_pu_laptop",
+    targetBagId: "bag_demo_carry",
+    componentId: "comp_laptop_battery_99wh",
+    splitQty: 1,
+  });
+  if (badNonRemovable.status !== "error" || !badNonRemovable.error.includes("not removable")) {
+    throw new Error(`Expected non-removable split rejection, got: ${JSON.stringify(badNonRemovable)}`);
+  }
+
+  // Guardrail check: split on PackedUnit with qty != 1 must be rejected
+  execSeed(sharedQueries.create_packed_unit_item, {
+    bag_id: "bag_demo_checked",
+    item_id: "drone_dji_mini",
+    packed_unit_id: "trav_demo_pu_drone_qty2",
+    qty: 2,
+    unit_value: null,
+  });
+  const badUnitQty = applySplitPack(execSeed, sharedQueries, {
+    mode: "split",
+    packedUnitId: "trav_demo_pu_drone_qty2",
+    targetBagId: "bag_demo_carry",
+    componentId: "comp_drone_mini_battery_18wh",
+    splitQty: 1,
+  });
+  if (badUnitQty.status !== "error" || !badUnitQty.error.includes("qty = 1")) {
+    throw new Error(`Expected unit_qty != 1 split rejection, got: ${JSON.stringify(badUnitQty)}`);
+  }
+  // Clean up temporary test units before running compliance delta
+  execSeed("MATCH (u:PackedUnit) WHERE u.id IN ['trav_demo_pu_laptop', 'trav_demo_pu_drone_qty2'] DETACH DELETE u");
+
+  // Guardrail check: invalid rule action must throw
+  let invalidActionThrew = false;
+  try {
+    registerRuleWithEvidence(execSeed, sharedQueries, {
+      verify: false,
+      evidence: { source_url: "https://example.com", quote: "test" },
+      ruleSpec: {
+        jurisdiction_code: "CA",
+        reg_category: "lithium_battery",
+        placement: "carry_on",
+        enforces_scope: "security_airside",
+        agg_scope: "per_leg_bag",
+        action: "invalid_action",
+        is_catch_all: true,
+      },
+    });
+  } catch {
+    invalidActionThrew = true;
+  }
+  if (!invalidActionThrew) {
+    throw new Error("Expected invalid rule action to throw.");
+  }
+
+  // Valid split: detach drone battery to carry_on
+  const splitRes = applySplitPack(execSeed, sharedQueries, {
+    mode: "split",
+    packedUnitId: "trav_demo_pu_drone",
+    targetBagId: "bag_demo_carry",
+    componentId: "comp_drone_mini_battery_18wh",
+    splitQty: 1,
+  });
+  if (splitRes.status !== "ok" || splitRes.remaining_qty !== 0 || splitRes.source_bag_id !== "bag_demo_checked") {
+    throw new Error(`Expected splitRes ok with remaining_qty=0 and source_bag_id, got ${JSON.stringify(splitRes)}`);
+  }
+
+  // Valid move: move 120ml liquid to checked
+  const moveRes = applySplitPack(execSeed, sharedQueries, {
+    mode: "move",
+    packedUnitId: "trav_demo_pu_liquid",
+    targetBagId: "bag_demo_checked",
+  });
+  if (moveRes.status !== "ok") {
+    throw new Error(`Expected moveRes ok, got ${JSON.stringify(moveRes)}`);
+  }
+
+  // Unverified rule (verify=false) must surface as ADVISORY and NEVER override ban
+  const unverifiedRes = registerRuleWithEvidence(execSeed, sharedQueries, {
+    verify: false,
+    evidence: {
+      source_url: "https://forum.example.com/carry-on-liquids-rumor",
+      quote: "Traveler reported 120ml bottle passed security.",
+    },
+    ruleSpec: {
+      jurisdiction_code: "CA",
+      reg_category: "liquid_aerosol_gel",
+      placement: "carry_on",
+      enforces_scope: "security_airside",
+      agg_scope: "per_leg_bag",
+      action: "allow",
+      is_catch_all: true,
+      notes: "Unverified forum claim",
+    },
+  });
+  if (unverifiedRes.verified !== false || unverifiedRes.override_mode !== null) {
+    throw new Error(`Unexpected unverified rule result: ${JSON.stringify(unverifiedRes)}`);
+  }
+
+  // Verified exception (verify=true) on SQ carry_on lithium_battery -> airline_approval
+  const verifiedRes = registerRuleWithEvidence(execSeed, sharedQueries, {
+    verify: true,
+    evidence: {
+      source_url: "https://www.singaporeair.com/baggage-restrictions",
+      quote: "Carrier notice: spare lithium batteries require prior carrier approval.",
+    },
+    ruleSpec: {
+      jurisdiction_code: "SQ",
+      reg_category: "lithium_battery",
+      placement: "carry_on",
+      enforces_scope: "security_airside",
+      agg_scope: "per_leg_bag",
+      action: "airline_approval",
+      min_val: 0,
+      max_val: 100,
+      is_catch_all: false,
+      notes: "Verified SQ exception",
+    },
+  });
+  if (verifiedRes.verified !== true || verifiedRes.override_mode !== "exception") {
+    throw new Error(`Unexpected verified rule result: ${JSON.stringify(verifiedRes)}`);
+  }
+
+  const after = checkItineraryCompliance(execSeed, sharedQueries, itineraryId, travelerId);
+  const invAfter = getTravelerInventory(execSeed, sharedQueries, travelerId);
+  const subUnits = invAfter.units.filter((u) => u.parent_unit_id === "trav_demo_pu_drone");
+  if (subUnits.length !== 1) {
+    throw new Error(`Expected 1 SUB_UNIT_OF child unit, got ${subUnits.length}`);
+  }
+  const hasSqException = after.decisions.some(
+    (d) => d.rule_id === verifiedRes.created_rule_id && d.override_mode === "exception"
+  );
+  if (!hasSqException) {
+    throw new Error("Expected verified exception rule to take precedence in compliance decisions.");
+  }
+
+  engineParityChecks = {
+    before_overall: before.overall_action,
+    after_overall: after.overall_action,
+    split_child_id: splitRes.child_packed_unit_id,
+    unverified_rule_id: unverifiedRes.created_rule_id,
+    verified_rule_id: verifiedRes.created_rule_id,
+    sub_units_count: subUnits.length,
+    sq_exception_applied: hasSqException,
+  };
+}
+
 const seedSummary = {
   nodes,
   relationships: rels,
@@ -220,6 +416,7 @@ const seedSummary = {
     fulltext_search_drone: preset4.rows.length,
   },
   shared_queries_wasm_ok: sharedQueryChecks,
+  engine_parity_ok: engineParityChecks,
 };
 seedDb.free();
 

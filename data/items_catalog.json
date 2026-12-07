@@ -231,6 +231,165 @@
           "reg_category": "lithium_battery"
         }
       ]
+    },
+    {
+      "id": "drone_fpv_cinewhoop",
+      "name": "FPV Cinewhoop Drone (22.2Wh)",
+      "aliases": ["fpv drone", "cinewhoop", "racing drone", "mini fpv"],
+      "category": "electronics",
+      "description": "Compact FPV cinewhoop drone with a removable 22.2Wh 4S LiPo flight battery.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "components": [
+        {
+          "id": "comp_fpv_battery_22wh",
+          "name": "FPV 4S LiPo Battery (22.2Wh)",
+          "unit_type": "Wh",
+          "removable": true,
+          "qty": 1,
+          "unit_value": 22.2,
+          "reg_category": "lithium_battery"
+        }
+      ]
+    },
+    {
+      "id": "camera_action_gopro",
+      "name": "Action Camera with Removable Battery",
+      "aliases": ["action camera", "gopro", "action cam", "helmet camera"],
+      "category": "electronics",
+      "description": "Waterproof 4K action camera with a removable 6.6Wh lithium-ion battery.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "components": [
+        {
+          "id": "comp_action_cam_battery_7wh",
+          "name": "Action Camera Lithium Battery (6.6Wh)",
+          "unit_type": "Wh",
+          "removable": true,
+          "qty": 1,
+          "unit_value": 6.6,
+          "reg_category": "lithium_battery"
+        }
+      ]
+    },
+    {
+      "id": "spare_camera_battery_16wh",
+      "name": "Spare Camera Lithium-Ion Battery (16Wh)",
+      "aliases": ["spare camera battery", "dslr battery", "camera battery", "16wh battery"],
+      "category": "electronics",
+      "description": "Standalone spare 16Wh lithium-ion battery pack for mirrorless or DSLR cameras.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 16.0
+    },
+    {
+      "id": "laptop_workstation_99wh",
+      "name": "16-Inch Workstation Laptop (99.6Wh)",
+      "aliases": ["laptop", "macbook pro", "notebook computer", "workstation laptop"],
+      "category": "electronics",
+      "description": "Portable workstation laptop with a non-removable 99.6Wh internal lithium-polymer battery.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "components": [
+        {
+          "id": "comp_laptop_battery_99wh",
+          "name": "Internal Laptop Battery (99.6Wh)",
+          "unit_type": "Wh",
+          "removable": false,
+          "qty": 1,
+          "unit_value": 99.6,
+          "reg_category": "lithium_battery"
+        }
+      ]
+    },
+    {
+      "id": "power_bank_10000",
+      "name": "10000mAh Slim Power Bank (37Wh)",
+      "aliases": ["slim power bank", "10000mah charger", "37wh power bank", "pocket charger"],
+      "category": "electronics",
+      "description": "Compact 10000mAh portable USB-C battery bank rated at 37Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 37.0
+    },
+    {
+      "id": "vape_pod_kit",
+      "name": "Refillable Pod Vape Kit",
+      "aliases": ["pod vape", "nicotine vape", "vape mod", "ecig pod"],
+      "category": "electronics",
+      "description": "Compact refillable pod-based electronic cigarette with integrated lithium cell.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "e_cigarette",
+      "default_unit_value": null
+    },
+    {
+      "id": "heated_tobacco_device",
+      "name": "Heated Tobacco Electronic Device",
+      "aliases": ["heated tobacco", "iqos", "heat-not-burn", "tobacco vaporizer"],
+      "category": "electronics",
+      "description": "Battery-powered heat-not-burn electronic tobacco delivery device.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "e_cigarette",
+      "default_unit_value": null
+    },
+    {
+      "id": "hairspray_aerosol_200ml",
+      "name": "Aerosol Hairspray (200ml)",
+      "aliases": ["hairspray", "200ml aerosol", "styling spray", "aerosol hairspray"],
+      "category": "toiletries",
+      "description": "Pressurized 200ml toiletry aerosol hairspray canister.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 200.0
+    },
+    {
+      "id": "contact_lens_solution_120ml",
+      "name": "Contact Lens Solution (120ml)",
+      "aliases": ["contact lens solution", "lens solution", "saline solution 120ml"],
+      "category": "toiletries",
+      "description": "Sterile multipurpose contact lens cleaning liquid in a 120ml bottle.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 120.0
+    },
+    {
+      "id": "hand_sanitizer_60ml",
+      "name": "Hand Sanitizer Gel (60ml)",
+      "aliases": ["hand sanitizer", "sanitizer gel", "60ml sanitizer", "travel sanitizer"],
+      "category": "toiletries",
+      "description": "Alcohol-based hand sanitizer gel in a 60ml travel squeeze bottle.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 60.0
+    },
+    {
+      "id": "pseudoephedrine_cold_med",
+      "name": "Pseudoephedrine Decongestant Tablets",
+      "aliases": ["pseudoephedrine", "cold medicine", "sinus decongestant", "sudafed"],
+      "category": "medication",
+      "description": "Over-the-counter or prescription nasal decongestant containing pseudoephedrine (restricted in Japan).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "morphine_prescription_med",
+      "name": "Morphine Sulfate Prescription Tablets",
+      "aliases": ["morphine", "narcotic painkiller", "opioid medication", "controlled opioid"],
+      "category": "medication",
+      "description": "Controlled narcotic opioid analgesic prescribed for severe pain management.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
     }
   ]
 }

@@ -1,0 +1,125 @@
+{
+  "jurisdiction_source": "EU",
+  "rules": [
+    {
+      "id": "lh_li_carry_100_160",
+      "jurisdiction_label": "Airline",
+      "jurisdiction_code": "LH",
+      "scope": "security_airside",
+      "reg_category": "lithium_battery",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_person",
+      "min_val": 100.0,
+      "max_val": 160.0,
+      "is_catch_all": false,
+      "action": "airline_approval",
+      "max_qty_per_person": 2,
+      "max_agg_val": null,
+      "source": "EU",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Lufthansa (LH): Spare lithium-ion batteries 100-160Wh require prior airline approval, max 2 per passenger in carry-on.",
+      "evidence": {
+        "id": "ev_eu_lh_li_100_160",
+        "source_url": "https://www.lufthansa.com/de/en/dangerous-goods",
+        "quote": "Lithium-ion batteries with a watt-hour rating exceeding 100Wh up to 160Wh require Lufthansa approval and are limited to 2 spare batteries in carry-on."
+      }
+    },
+    {
+      "id": "eu_lag_carry_0_100",
+      "jurisdiction_label": "Bloc",
+      "jurisdiction_code": "EU",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 0.0,
+      "max_val": 100.0,
+      "is_catch_all": false,
+      "action": "allow",
+      "max_qty_per_person": null,
+      "max_agg_val": 1000.0,
+      "source": "EU",
+      "verified": true,
+      "override_mode": null,
+      "notes": "EU Commission Regulation 2015/1998: Liquids, aerosols, and gels in carry-on must be <=100ml per container in a 1-liter transparent bag.",
+      "evidence": {
+        "id": "ev_eu_lags_limit",
+        "source_url": "https://transport.ec.europa.eu/transport-modes/air/aviation-security/information-air-travellers_en",
+        "quote": "Liquids, aerosols and gels must be in individual containers with a capacity no greater than 100ml placed in a transparent 1-litre bag."
+      }
+    },
+    {
+      "id": "eu_lag_carry_gt_100",
+      "jurisdiction_label": "Bloc",
+      "jurisdiction_code": "EU",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 100.0,
+      "max_val": null,
+      "is_catch_all": false,
+      "action": "ban",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "EU",
+      "verified": true,
+      "override_mode": null,
+      "notes": "EU Commission Regulation 2015/1998: Liquid containers >100ml are prohibited in cabin baggage at EU airports.",
+      "evidence": {
+        "id": "ev_eu_lags_ban",
+        "source_url": "https://transport.ec.europa.eu/transport-modes/air/aviation-security/information-air-travellers_en",
+        "quote": "Containers larger than 100ml are not permitted in hand luggage through EU aviation security."
+      }
+    },
+    {
+      "id": "eu_med_carry",
+      "jurisdiction_label": "Bloc",
+      "jurisdiction_code": "EU",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "carry_on",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "EU",
+      "verified": true,
+      "override_mode": null,
+      "notes": "EU / Schengen Article 75: Controlled narcotic or psychotropic medications require an authenticated medical certificate or official import authorization.",
+      "evidence": {
+        "id": "ev_eu_controlled_med",
+        "source_url": "https://europa.eu/youreurope/citizens/travel/carry/index_en.htm",
+        "quote": "Travellers carrying narcotic or psychotropic medicines into EU member states must present an authenticated medical certificate or prior authorization."
+      }
+    },
+    {
+      "id": "eu_med_checked",
+      "jurisdiction_label": "Bloc",
+      "jurisdiction_code": "EU",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "checked",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "EU",
+      "verified": true,
+      "override_mode": null,
+      "notes": "EU / Schengen Article 75: Controlled narcotic or psychotropic medications in checked baggage require an authenticated medical certificate or prior authorization.",
+      "evidence": {
+        "id": "ev_eu_controlled_med",
+        "source_url": "https://europa.eu/youreurope/citizens/travel/carry/index_en.htm",
+        "quote": "Travellers carrying narcotic or psychotropic medicines into EU member states must present an authenticated medical certificate or prior authorization."
+      }
+    }
+  ]
+}

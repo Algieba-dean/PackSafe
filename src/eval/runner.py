@@ -41,6 +41,25 @@ class EngineAdapter(Protocol):
     ) -> dict[str, Any]:
         """Run dual-domain compliance and transit scope evaluation."""
 
+    def apply_split_pack(
+        self,
+        mode: str,
+        packed_unit_id: str,
+        target_bag_id: str,
+        component_id: str | None = None,
+        split_qty: int | None = None,
+    ) -> dict[str, Any]:
+        """Split a removable component or move a PackedUnit across bags."""
+
+    def register_rule_with_evidence(
+        self,
+        evidence: dict[str, Any],
+        verify: bool = False,
+        rule_spec: dict[str, Any] | None = None,
+        item_spec: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Register a learned rule and/or item backed by Evidence."""
+
 
 class RealEngineAdapter:
     """Adapter that delegates to Role 2's src.engine implementation."""
@@ -134,6 +153,102 @@ class RealEngineAdapter:
             db_path=str(self.db_path),
         )
 
+    def apply_split_pack(
+        self,
+        mode: str,
+        packed_unit_id: str,
+        target_bag_id: str,
+        component_id: str | None = None,
+        split_qty: int | None = None,
+    ) -> dict[str, Any]:
+        if self._conn is not None:
+            return self._engine.apply_split_pack(
+                self._conn,
+                mode=mode,
+                packed_unit_id=packed_unit_id,
+                target_bag_id=target_bag_id,
+                component_id=component_id,
+                split_qty=split_qty,
+            )
+        return self._engine.apply_split_pack(
+            mode=mode,
+            packed_unit_id=packed_unit_id,
+            target_bag_id=target_bag_id,
+            component_id=component_id,
+            split_qty=split_qty,
+            db_path=str(self.db_path),
+        )
+
+    def register_rule_with_evidence(
+        self,
+        evidence: dict[str, Any],
+        verify: bool = False,
+        rule_spec: dict[str, Any] | None = None,
+        item_spec: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        if self._conn is not None:
+            return self._engine.register_rule_with_evidence(
+                self._conn,
+                evidence=evidence,
+                verify=verify,
+                rule_spec=rule_spec,
+                item_spec=item_spec,
+            )
+        return self._engine.register_rule_with_evidence(
+            evidence=evidence,
+            verify=verify,
+            rule_spec=rule_spec,
+            item_spec=item_spec,
+            db_path=str(self.db_path),
+        )
+
+    def cleanup_learned_rules(self) -> None:
+        """Remove agent_learned RuleTier/Item/Evidence nodes for case isolation."""
+        if self._conn is None:
+            return
+        self._conn.execute(
+            "MATCH (r:RuleTier {source: 'agent_learned'}) "
+            "OPTIONAL MATCH (r)-[:BACKED_BY]->(ev:Evidence) "
+            "DETACH DELETE r, ev"
+        )
+        self._conn.execute(
+            "MATCH (i:Item {source: 'agent_learned'}) "
+            "OPTIONAL MATCH (i)-[:BACKED_BY]->(ev:Evidence) "
+            "DETACH DELETE i, ev"
+        )
+        self._conn.commit()
+
+    def verify_session_reset(self, expect_learned: bool = True) -> list[str]:
+        """Verify session nodes are 0 while agent_learned rules + Evidence persist."""
+        if self._conn is None:
+            return []
+        errors: list[str] = []
+        sess_rows = list(
+            self._conn.execute(
+                "MATCH (n) WHERE n:Itinerary OR n:FlightLeg OR n:Transit "
+                "OR n:Traveler OR n:TravelerBag OR n:PackedUnit "
+                "RETURN count(n) AS c"
+            )
+        )
+        sess_count = int(sess_rows[0]["c"]) if sess_rows else 0
+        if sess_count != 0:
+            errors.append(
+                f"Expected 0 session nodes after reset_session, found {sess_count}"
+            )
+        if expect_learned:
+            learned_rows = list(
+                self._conn.execute(
+                    "MATCH (r:RuleTier {source: 'agent_learned'})-[:BACKED_BY]->(ev:Evidence) "
+                    "RETURN count(r) AS c"
+                )
+            )
+            learned_count = int(learned_rows[0]["c"]) if learned_rows else 0
+            if learned_count < 1:
+                errors.append(
+                    "Expected >= 1 agent_learned RuleTier with Evidence preserved after reset_session"
+                )
+        return errors
+
 
 class MockEngineAdapter:
     """Deterministic in-memory mock implementing the frozen Day 1 MCP contract.
@@ -142,30 +257,58 @@ class MockEngineAdapter:
     when the live Relate graph engine is not mounted.
     """
 
-    _AIRPORT_COUNTRY = {"PEK": "CN", "SIN": "SG", "LHR": "UK"}
+    _AIRPORT_COUNTRY = {"PEK": "CN", "SIN": "SG", "LHR": "UK", "FRA": "DE"}
+    _COUNTRY_BLOC = {"DE": "EU"}
     _KNOWN_ITEMS = {
         "120ml liquid": "shampoo_120ml",
         "shampoo": "shampoo_120ml",
         "travel liquid": "facial_cleanser_80ml",
         "80ml liquid": "facial_cleanser_80ml",
         "power bank": "power_bank_20000",
+        "120wh power bank": "power_bank_120wh",
         "prescription painkiller": "controlled_painkiller",
         "painkiller": "controlled_painkiller",
         "drone": "drone_dji_mini",
+        "vape": "vape_device",
+        "e-cigarette": "vape_device",
     }
     _LIQUID_IDS = {"shampoo_120ml", "facial_cleanser_80ml"}
-    _POWER_BANK_IDS = {"power_bank_20000"}
+    _POWER_BANK_IDS = {"power_bank_20000", "power_bank_120wh"}
     _MED_IDS = {"controlled_painkiller"}
+    _VAPE_IDS = {"vape_device"}
+    _DRONE_COMPONENTS = {
+        "drone_dji_mini": {
+            "component_id": "comp_drone_mini_battery_18wh",
+            "name": "Drone Intelligent Flight Battery (18.9Wh)",
+            "reg_category": "lithium_battery",
+            "qty": 1,
+            "unit_value": 18.9,
+            "removable": True,
+        }
+    }
 
     def __init__(self) -> None:
         self._itinerary: dict[str, Any] = {}
         self._bags: dict[str, dict[str, Any]] = {}
         self._packed: list[dict[str, Any]] = []
+        self._learned_rules: list[dict[str, Any]] = []
+        self._unit_seq = 0
 
     def reset_session(self) -> None:
         self._itinerary = {}
         self._bags = {}
         self._packed = []
+        self._unit_seq = 0
+
+    def cleanup_learned_rules(self) -> None:
+        self._learned_rules = []
+
+    def verify_session_reset(self, expect_learned: bool = True) -> list[str]:
+        if self._itinerary or self._bags or self._packed:
+            return ["Expected mock session state to be cleared after reset_session"]
+        if expect_learned and not self._learned_rules:
+            return ["Expected learned rules to be preserved after reset_session"]
+        return []
 
     def resolve_items(
         self, items: list[dict[str, Any]]
@@ -212,11 +355,147 @@ class MockEngineAdapter:
     ) -> dict[str, Any]:
         self._itinerary = itinerary
         self._bags = {b["id"]: b for b in bags}
-        self._packed = items
+        self._packed = []
+        created: list[dict[str, Any]] = []
+        for item in items:
+            item_id = item.get("item_id")
+            qty = int(item.get("qty", 1))
+            if item_id in self._DRONE_COMPONENTS:
+                for _ in range(qty):
+                    self._unit_seq += 1
+                    pu_id = f"{traveler['id']}_pu_{self._unit_seq}"
+                    comp = dict(self._DRONE_COMPONENTS[item_id])
+                    self._packed.append(
+                        {
+                            "packed_unit_id": pu_id,
+                            "bag_id": item["bag_id"],
+                            "item_id": item_id,
+                            "unresolved_query": None,
+                            "qty": 1,
+                            "unit_value": None,
+                            "attached_components": [comp],
+                        }
+                    )
+                    created.append(
+                        {
+                            "packed_unit_id": pu_id,
+                            "bag_id": item["bag_id"],
+                            "item_id": item_id,
+                            "qty": 1,
+                        }
+                    )
+            else:
+                self._unit_seq += 1
+                pu_id = f"{traveler['id']}_pu_{self._unit_seq}"
+                entry = dict(item)
+                entry["packed_unit_id"] = pu_id
+                self._packed.append(entry)
+                created.append(
+                    {
+                        "packed_unit_id": pu_id,
+                        "bag_id": item["bag_id"],
+                        "item_id": item_id,
+                        "qty": qty,
+                    }
+                )
         return {
+            "status": "ok",
             "itinerary_id": itinerary["id"],
             "traveler_id": traveler["id"],
-            "packed_count": len(items),
+            "bags_created": len(bags),
+            "packed_units_created": created,
+        }
+
+    def apply_split_pack(
+        self,
+        mode: str,
+        packed_unit_id: str,
+        target_bag_id: str,
+        component_id: str | None = None,
+        split_qty: int | None = None,
+    ) -> dict[str, Any]:
+        if target_bag_id not in self._bags:
+            return {"status": "error", "error": f"Unknown target_bag_id {target_bag_id}"}
+        target_unit = next(
+            (u for u in self._packed if u.get("packed_unit_id") == packed_unit_id),
+            None,
+        )
+        if target_unit is None:
+            return {"status": "error", "error": f"Unknown packed_unit_id {packed_unit_id}"}
+
+        if mode == "move":
+            target_unit["bag_id"] = target_bag_id
+            return {
+                "status": "ok",
+                "mode": "move",
+                "packed_unit_id": packed_unit_id,
+                "target_bag_id": target_bag_id,
+            }
+
+        sq = int(split_qty or 1)
+        for comp in target_unit.get("attached_components", []):
+            if comp["component_id"] == component_id:
+                if not comp.get("removable", True):
+                    return {"status": "error", "error": "Component not removable"}
+                if sq < 1 or sq > comp["qty"]:
+                    return {"status": "error", "error": "Invalid split_qty"}
+                comp["qty"] -= sq
+                self._unit_seq += 1
+                child_id = f"{packed_unit_id}_sub_{self._unit_seq}"
+                self._packed.append(
+                    {
+                        "packed_unit_id": child_id,
+                        "bag_id": target_bag_id,
+                        "item_id": None,
+                        "component_id": component_id,
+                        "name": comp["name"],
+                        "reg_category": comp["reg_category"],
+                        "qty": sq,
+                        "unit_value": comp["unit_value"],
+                    }
+                )
+                return {
+                    "status": "ok",
+                    "mode": "split",
+                    "packed_unit_id": packed_unit_id,
+                    "target_bag_id": target_bag_id,
+                    "child_packed_unit_id": child_id,
+                    "component_id": component_id,
+                    "split_qty": sq,
+                    "remaining_qty": comp["qty"],
+                }
+        return {"status": "error", "error": f"Component {component_id} not found"}
+
+    def register_rule_with_evidence(
+        self,
+        evidence: dict[str, Any],
+        verify: bool = False,
+        rule_spec: dict[str, Any] | None = None,
+        item_spec: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        ev_id = f"ev_mock_{len(self._learned_rules) + 1}"
+        rule_id = f"rule_mock_{len(self._learned_rules) + 1}"
+        if rule_spec is not None:
+            self._learned_rules.append(
+                {
+                    "rule_id": rule_id,
+                    "verify": bool(verify),
+                    "override_mode": "exception" if verify else None,
+                    "evidence": {
+                        "evidence_id": ev_id,
+                        "source_url": evidence["source_url"],
+                        "quote": evidence["quote"],
+                    },
+                    "rule_spec": dict(rule_spec),
+                }
+            )
+        return {
+            "status": "ok",
+            "evidence_id": ev_id,
+            "verified": bool(verify),
+            "override_mode": "exception" if verify else None,
+            "created_rule_id": rule_id if rule_spec else None,
+            "created_item_id": None,
         }
 
     def check_itinerary_compliance(
@@ -277,25 +556,129 @@ class MockEngineAdapter:
                         }
                     )
 
-        # Aggregate carry-on liquids
-        carry_on_liquid_totals: dict[str, float] = defaultdict(float)
+        # Collect exposures (atomic + detached components + remaining attached components)
+        exposures: list[dict[str, Any]] = []
         for item in self._packed:
             bag_type = self._bags[item["bag_id"]]["bag_type"]
-            item_id = item.get("item_id")
-            if item_id in self._LIQUID_IDS and bag_type == "carry_on":
-                carry_on_liquid_totals[item["bag_id"]] += (
-                    float(item["qty"]) * float(item.get("unit_value") or 0)
+            if item.get("attached_components") is not None:
+                for comp in item["attached_components"]:
+                    if comp["qty"] > 0:
+                        exposures.append(
+                            {
+                                "packed_unit_id": item["packed_unit_id"],
+                                "bag_id": item["bag_id"],
+                                "bag_type": bag_type,
+                                "item_id": item.get("item_id"),
+                                "component_id": comp["component_id"],
+                                "name": comp["name"],
+                                "reg_category": comp["reg_category"],
+                                "qty": comp["qty"],
+                                "unit_value": comp["unit_value"],
+                                "unresolved_query": None,
+                            }
+                        )
+            else:
+                item_id = item.get("item_id")
+                reg_cat = item.get("reg_category")
+                if not reg_cat:
+                    if item_id in self._LIQUID_IDS:
+                        reg_cat = "liquid_aerosol_gel"
+                    elif item_id in self._POWER_BANK_IDS:
+                        reg_cat = "lithium_battery"
+                    elif item_id in self._MED_IDS:
+                        reg_cat = "controlled_medication"
+                    elif item_id in self._VAPE_IDS:
+                        reg_cat = "e_cigarette"
+                exposures.append(
+                    {
+                        "packed_unit_id": item.get("packed_unit_id"),
+                        "bag_id": item["bag_id"],
+                        "bag_type": bag_type,
+                        "item_id": item_id,
+                        "component_id": item.get("component_id"),
+                        "name": item.get("name"),
+                        "reg_category": reg_cat,
+                        "qty": int(item.get("qty", 1)),
+                        "unit_value": item.get("unit_value"),
+                        "unresolved_query": item.get("unresolved_query"),
+                    }
+                )
+
+        # Aggregate carry-on liquids
+        carry_on_liquid_totals: dict[str, float] = defaultdict(float)
+        for exp in exposures:
+            if exp["reg_category"] == "liquid_aerosol_gel" and exp["bag_type"] == "carry_on":
+                carry_on_liquid_totals[exp["bag_id"]] += (
+                    float(exp["qty"]) * float(exp.get("unit_value") or 0)
                 )
 
         airlines = {leg.get("airline") for leg in legs if leg.get("airline")}
-        decisions: list[dict[str, Any]] = []
-        for item in self._packed:
-            bag_type = self._bags[item["bag_id"]]["bag_type"]
-            item_id = item.get("item_id")
-            unresolved_q = item.get("unresolved_query")
-            val = item.get("unit_value")
+        airports = {leg.get("origin") for leg in legs} | {leg.get("destination") for leg in legs}
+        countries = {self._AIRPORT_COUNTRY.get(ap, ap) for ap in airports}
+        blocs = {self._COUNTRY_BLOC[c] for c in countries if c in self._COUNTRY_BLOC}
+        all_jurisdictions = airlines | airports | countries | blocs
 
-            if unresolved_q or not item_id:
+        advisories: list[dict[str, Any]] = []
+        for lr in self._learned_rules:
+            if not lr["verify"]:
+                advisories.append(
+                    {
+                        "action": "ADVISORY",
+                        "rule_id": lr["rule_id"],
+                        "source": "agent_learned",
+                        "notes": lr["rule_spec"].get("notes"),
+                        "evidence": lr["evidence"],
+                    }
+                )
+
+        aggregation_violations: list[dict[str, Any]] = []
+        for bag_id, total_ml in carry_on_liquid_totals.items():
+            if total_ml > 1000.0:
+                aggregation_violations.append(
+                    {
+                        "agg_scope": "per_leg_bag",
+                        "reg_category": "liquid_aerosol_gel",
+                        "placement": "carry_on",
+                        "bag_id": bag_id,
+                        "total_val": total_ml,
+                        "max_agg_val": 1000.0,
+                        "action": "ban",
+                        "notes": f"Aggregate liquid_aerosol_gel value {total_ml:g} exceeds per_leg_bag limit 1000.0.",
+                    }
+                )
+        for lr in self._learned_rules:
+            if lr["verify"]:
+                rs = lr["rule_spec"]
+                if rs.get("agg_scope") == "per_trip" and rs.get("max_agg_val") is not None:
+                    total_val = sum(
+                        float(e["qty"]) * float(e.get("unit_value") or 0)
+                        for e in exposures
+                        if e["reg_category"] == rs["reg_category"]
+                        and e["bag_type"] == rs["placement"]
+                    )
+                    if total_val > float(rs["max_agg_val"]):
+                        aggregation_violations.append(
+                            {
+                                "agg_scope": "per_trip",
+                                "reg_category": rs["reg_category"],
+                                "placement": rs["placement"],
+                                "total_val": total_val,
+                                "max_agg_val": rs["max_agg_val"],
+                                "action": "ban",
+                                "notes": f"Aggregate value {total_val:g} exceeds per_trip limit {rs['max_agg_val']}.",
+                            }
+                        )
+
+        decisions: list[dict[str, Any]] = []
+        for exp in exposures:
+            bag_type = exp["bag_type"]
+            item_id = exp["item_id"]
+            component_id = exp["component_id"]
+            reg_cat = exp["reg_category"]
+            unresolved_q = exp["unresolved_query"]
+            val = exp["unit_value"]
+
+            if unresolved_q or (not item_id and not component_id):
                 decisions.append(
                     {
                         "item_id": None,
@@ -306,9 +689,56 @@ class MockEngineAdapter:
                         "action": "VERIFY_OFFICIAL_PORTAL",
                         "source": None,
                         "reason": "Unresolved item requires official portal verification.",
+                        "evidence": [],
                     }
                 )
-            elif item_id in self._LIQUID_IDS:
+                continue
+
+            # Check verified learned exception rules first
+            matched_exception = None
+            for lr in self._learned_rules:
+                if not lr["verify"]:
+                    continue
+                rs = lr["rule_spec"]
+                if (
+                    rs["jurisdiction_code"] in all_jurisdictions
+                    and rs["reg_category"] == reg_cat
+                    and rs["placement"] == bag_type
+                ):
+                    if rs.get("is_catch_all") or (
+                        val is not None
+                        and (rs.get("min_val") is None or float(val) > float(rs["min_val"]))
+                        and (rs.get("max_val") is None or float(val) <= float(rs["max_val"]))
+                    ):
+                        matched_exception = lr
+                        break
+
+            if matched_exception is not None:
+                rs = matched_exception["rule_spec"]
+                act = rs["action"]
+                if any(
+                    v["reg_category"] == reg_cat and v["placement"] == bag_type
+                    for v in aggregation_violations
+                ):
+                    act = "ban"
+                decisions.append(
+                    {
+                        "item_id": item_id,
+                        "component_id": component_id,
+                        "name": exp.get("name"),
+                        "bag_type": bag_type,
+                        "placement": bag_type,
+                        "action": act,
+                        "source": "agent_learned",
+                        "agg_scope": rs.get("agg_scope"),
+                        "override_mode": "exception",
+                        "reason": rs.get("notes") or "Matched verified learned exception.",
+                        "evidence": [matched_exception["evidence"]],
+                    }
+                )
+                continue
+
+            if reg_cat == "liquid_aerosol_gel":
                 if bag_type == "carry_on":
                     if val is not None and val > 100:
                         decisions.append(
@@ -318,10 +748,12 @@ class MockEngineAdapter:
                                 "placement": bag_type,
                                 "action": "ban",
                                 "source": "IATA",
+                                "agg_scope": "per_leg_bag",
                                 "reason": "Carry-on liquid container exceeds 100ml limit.",
+                                "evidence": [],
                             }
                         )
-                    elif carry_on_liquid_totals[item["bag_id"]] > 1000:
+                    elif carry_on_liquid_totals[exp["bag_id"]] > 1000:
                         decisions.append(
                             {
                                 "item_id": item_id,
@@ -329,7 +761,9 @@ class MockEngineAdapter:
                                 "placement": bag_type,
                                 "action": "ban",
                                 "source": "IATA",
+                                "agg_scope": "per_leg_bag",
                                 "reason": "Total carry-on liquids exceed 1000ml per_leg_bag limit.",
+                                "evidence": [],
                             }
                         )
                     else:
@@ -340,7 +774,9 @@ class MockEngineAdapter:
                                 "placement": bag_type,
                                 "action": "allow",
                                 "source": "IATA",
+                                "agg_scope": "per_leg_bag",
                                 "reason": "Within carry-on liquid limits.",
+                                "evidence": [],
                             }
                         )
                 else:
@@ -351,20 +787,41 @@ class MockEngineAdapter:
                             "placement": bag_type,
                             "action": "allow",
                             "source": "IATA",
+                            "agg_scope": "per_leg_bag",
                             "reason": "Liquids allowed in checked baggage.",
+                            "evidence": [],
                         }
                     )
-            elif item_id in self._POWER_BANK_IDS:
+            elif reg_cat == "lithium_battery":
                 wh = float(val or 0)
-                if wh <= 100:
+                if bag_type == "checked":
                     decisions.append(
                         {
                             "item_id": item_id,
+                            "component_id": component_id,
+                            "name": exp.get("name"),
+                            "bag_type": bag_type,
+                            "placement": bag_type,
+                            "action": "ban",
+                            "source": "IATA",
+                            "agg_scope": "per_leg_bag",
+                            "reason": "Spare lithium batteries banned in checked baggage.",
+                            "evidence": [],
+                        }
+                    )
+                elif wh <= 100:
+                    decisions.append(
+                        {
+                            "item_id": item_id,
+                            "component_id": component_id,
+                            "name": exp.get("name"),
                             "bag_type": bag_type,
                             "placement": bag_type,
                             "action": "allow",
                             "source": "IATA",
+                            "agg_scope": "per_leg_person",
                             "reason": "Lithium battery <=100Wh allowed via IATA baseline.",
+                            "evidence": [],
                         }
                     )
                 elif wh <= 160:
@@ -372,11 +829,66 @@ class MockEngineAdapter:
                     decisions.append(
                         {
                             "item_id": item_id,
+                            "component_id": component_id,
+                            "name": exp.get("name"),
                             "bag_type": bag_type,
                             "placement": bag_type,
                             "action": "airline_approval",
                             "source": src,
+                            "agg_scope": "per_leg_person",
                             "reason": "Lithium battery 100-160Wh requires airline approval.",
+                            "evidence": [],
+                        }
+                    )
+                else:
+                    decisions.append(
+                        {
+                            "item_id": item_id,
+                            "component_id": component_id,
+                            "name": exp.get("name"),
+                            "bag_type": bag_type,
+                            "placement": bag_type,
+                            "action": "ban",
+                            "source": "IATA",
+                            "agg_scope": "per_leg_person",
+                            "reason": "Lithium battery >160Wh is banned.",
+                            "evidence": [],
+                        }
+                    )
+            elif reg_cat == "controlled_medication":
+                if "EU" in blocs:
+                    src = "EU"
+                elif "SG" in customs_countries:
+                    src = "SG"
+                elif "UK" in customs_countries:
+                    src = "UK"
+                else:
+                    src = "IATA"
+                decisions.append(
+                    {
+                        "item_id": item_id,
+                        "bag_type": bag_type,
+                        "placement": bag_type,
+                        "action": "pre_approval_required",
+                        "source": src,
+                        "agg_scope": "per_customs_entry",
+                        "reason": f"Controlled medication requires pre-approval for {src} customs.",
+                        "evidence": [],
+                    }
+                )
+            elif reg_cat == "e_cigarette":
+                if bag_type == "checked" or "SG" in customs_countries:
+                    src = "SG" if "SG" in customs_countries else "IATA"
+                    decisions.append(
+                        {
+                            "item_id": item_id,
+                            "bag_type": bag_type,
+                            "placement": bag_type,
+                            "action": "ban",
+                            "source": src,
+                            "agg_scope": "per_leg_person",
+                            "reason": "E-cigarettes prohibited.",
+                            "evidence": [],
                         }
                     )
                 else:
@@ -385,29 +897,35 @@ class MockEngineAdapter:
                             "item_id": item_id,
                             "bag_type": bag_type,
                             "placement": bag_type,
-                            "action": "ban",
+                            "action": "allow",
                             "source": "IATA",
-                            "reason": "Lithium battery >160Wh is banned.",
+                            "agg_scope": "per_leg_person",
+                            "reason": "E-cigarettes allowed in carry-on.",
+                            "evidence": [],
                         }
                     )
-            elif item_id in self._MED_IDS:
-                src = "SG" if "SG" in customs_countries else ("UK" if "UK" in customs_countries else "IATA")
-                decisions.append(
-                    {
-                        "item_id": item_id,
-                        "bag_type": bag_type,
-                        "placement": bag_type,
-                        "action": "pre_approval_required",
-                        "source": src,
-                        "reason": f"Controlled medication requires pre-approval for {src} customs.",
-                    }
-                )
+
+        all_actions = [d["action"] for d in decisions]
+        all_actions.extend(v["action"] for v in aggregation_violations)
+        severity = {
+            "allow": 1,
+            "airline_approval": 2,
+            "pre_approval_required": 3,
+            "ban": 4,
+            "VERIFY_OFFICIAL_PORTAL": 5,
+        }
+        overall_action = (
+            max(all_actions, key=lambda a: severity.get(a, 0)) if all_actions else "allow"
+        )
 
         return {
             "itinerary_id": itinerary_id,
             "traveler_id": traveler_id,
+            "overall_action": overall_action,
             "decisions": decisions,
             "triggered_scopes": triggered_scopes,
+            "aggregation_violations": aggregation_violations,
+            "advisories": advisories,
         }
 
 
@@ -476,13 +994,72 @@ def _build_packed_items(
     return packed, dict(query_item_ids)
 
 
+def _setup_case_trip(
+    adapter: EngineAdapter,
+    itinerary: dict[str, Any],
+    traveler: dict[str, Any],
+    bags: list[dict[str, Any]],
+    items: list[dict[str, Any]],
+) -> tuple[str, str, list[dict[str, Any]], dict[str, set[str]]]:
+    raw_items = [
+        {
+            "item_query": item["item_query"],
+            "qty": item["qty"],
+            "unit_value": item["unit_value"],
+            "bag_id": item["bag_id"],
+        }
+        for item in items
+    ]
+    resolve_queries = [
+        {
+            "item_query": item["item_query"],
+            "qty": item["qty"],
+            "unit_value": item["unit_value"],
+        }
+        for item in raw_items
+    ]
+    resolve_output = adapter.resolve_items(resolve_queries)
+    packed_items, query_item_ids = _build_packed_items(raw_items, resolve_output)
+    setup_out = adapter.setup_trip_baggage(
+        itinerary=itinerary,
+        traveler=traveler,
+        bags=bags,
+        items=packed_items,
+    )
+    packed_units_created = list(setup_out.get("packed_units_created", []))
+    return (
+        str(itinerary["id"]),
+        str(traveler["id"]),
+        packed_units_created,
+        query_item_ids,
+    )
+
+
+def _find_packed_unit_id(
+    packed_units_created: list[dict[str, Any]],
+    query_item_ids: dict[str, set[str]],
+    item_query: str,
+    item_index: int = 0,
+) -> str | None:
+    q_norm = item_query.strip().lower()
+    target_ids = query_item_ids.get(q_norm, set())
+    matches = [
+        pu
+        for pu in packed_units_created
+        if pu.get("item_id") in target_ids
+    ]
+    if 0 <= item_index < len(matches):
+        return str(matches[item_index]["packed_unit_id"])
+    return None
+
+
 def run_eval(
     cases_path: str | Path = "data/eval_cases.json",
     adapter: EngineAdapter | None = None,
     db_path: str | Path | None = None,
     use_mock: bool = False,
 ) -> EvalMetrics:
-    """Load cases, run the 3-step pipeline per case, and compute aggregate metrics."""
+    """Load cases, run the compliance & mutation pipeline per case, and compute metrics."""
     cases = load_and_validate_cases(cases_path)
     own_adapter = adapter is None
     if adapter is None:
@@ -495,41 +1072,83 @@ def run_eval(
         for case in cases:
             case_start = time.perf_counter()
             adapter.reset_session()
-
-            raw_items = [
-                {
-                    "item_query": item["item_query"],
-                    "qty": item["qty"],
-                    "unit_value": item["unit_value"],
-                    "bag_id": item["bag_id"],
-                }
-                for item in case["items"]
-            ]
-            resolve_queries = [
-                {
-                    "item_query": item["item_query"],
-                    "qty": item["qty"],
-                    "unit_value": item["unit_value"],
-                }
-                for item in raw_items
-            ]
-            resolve_output = adapter.resolve_items(resolve_queries)
-            packed_items, query_item_ids = _build_packed_items(raw_items, resolve_output)
+            if hasattr(adapter, "cleanup_learned_rules"):
+                adapter.cleanup_learned_rules()
 
             traveler = case.get(
                 "traveler",
                 {"id": f"traveler_{case['case_id']}", "name": "Eval Traveler"},
             )
-            adapter.setup_trip_baggage(
-                itinerary=case["itinerary"],
-                traveler=traveler,
-                bags=case["bags"],
-                items=packed_items,
-            )
-            compliance = adapter.check_itinerary_compliance(
-                itinerary_id=case["itinerary"]["id"],
-                traveler_id=traveler["id"],
-            )
+            action_errors: list[str] = []
+            has_learned_rule = False
+            query_item_ids: dict[str, set[str]] = {}
+            try:
+                itin_id, trav_id, packed_units, query_item_ids = _setup_case_trip(
+                    adapter,
+                    itinerary=case["itinerary"],
+                    traveler=traveler,
+                    bags=case["bags"],
+                    items=case["items"],
+                )
+
+                for act in case.get("actions", []):
+                    atype = act["type"]
+                    if atype == "apply_split_pack":
+                        pu_id = act.get("packed_unit_id") or _find_packed_unit_id(
+                            packed_units,
+                            query_item_ids,
+                            act["item_query"],
+                            int(act.get("item_index", 0)),
+                        )
+                        if not pu_id:
+                            action_errors.append(
+                                f"Could not resolve packed_unit_id for item_query='{act['item_query']}' index={act.get('item_index', 0)}"
+                            )
+                            continue
+                        sp_out = adapter.apply_split_pack(
+                            mode=act["mode"],
+                            packed_unit_id=pu_id,
+                            target_bag_id=act["target_bag_id"],
+                            component_id=act.get("component_id"),
+                            split_qty=act.get("split_qty"),
+                        )
+                        if sp_out.get("status") != "ok":
+                            action_errors.append(
+                                f"apply_split_pack({act['mode']}) failed: {sp_out.get('error', sp_out)}"
+                            )
+                    elif atype == "register_rule_with_evidence":
+                        adapter.register_rule_with_evidence(
+                            evidence=act["evidence"],
+                            verify=bool(act["verify"]),
+                            rule_spec=act.get("rule_spec"),
+                            item_spec=act.get("item_spec"),
+                        )
+                        has_learned_rule = True
+                    elif atype == "reset_session":
+                        adapter.reset_session()
+                        query_item_ids = {}
+                        if hasattr(adapter, "verify_session_reset"):
+                            action_errors.extend(
+                                adapter.verify_session_reset(expect_learned=has_learned_rule)
+                            )
+                        then_setup = act.get("then_setup")
+                        if then_setup:
+                            next_traveler = then_setup.get("traveler", traveler)
+                            itin_id, trav_id, packed_units, query_item_ids = _setup_case_trip(
+                                adapter,
+                                itinerary=then_setup["itinerary"],
+                                traveler=next_traveler,
+                                bags=then_setup["bags"],
+                                items=then_setup["items"],
+                            )
+
+                compliance = adapter.check_itinerary_compliance(
+                    itinerary_id=itin_id,
+                    traveler_id=trav_id,
+                )
+            except Exception as exc:
+                action_errors.append(f"Case execution error: {exc}")
+                compliance = {"decisions": [], "triggered_scopes": []}
 
             duration_ms = (time.perf_counter() - case_start) * 1000.0
             results.append(
@@ -538,9 +1157,12 @@ def run_eval(
                     compliance,
                     duration_ms=duration_ms,
                     query_item_ids=query_item_ids,
+                    action_errors=action_errors,
                 )
             )
     finally:
+        if hasattr(adapter, "cleanup_learned_rules"):
+            adapter.cleanup_learned_rules()
         if own_adapter and hasattr(adapter, "close"):
             adapter.close()
 
@@ -550,6 +1172,11 @@ def run_eval(
 
 def format_report(metrics: EvalMetrics) -> str:
     """Format a human-readable structured summary and failure diagnostics."""
+    gate_label = (
+        f"Day 2 Gate Status  : {'PASS' if metrics.meets_day2_gate else 'FAIL'}"
+        if metrics.total_cases >= 20
+        else f"Day 1 Gate Status  : {'PASS' if metrics.meets_day1_gate else 'FAIL'}"
+    )
     lines = [
         "=== PackSafe Evaluation Report ===",
         f"Cases Passed       : {metrics.passed_cases}/{metrics.total_cases} ({metrics.pass_rate * 100:.1f}%)",
@@ -558,7 +1185,7 @@ def format_report(metrics: EvalMetrics) -> str:
         f"Source Traceability: {metrics.source_traceable_cases}/{metrics.total_cases} ({metrics.source_traceability_rate * 100:.1f}%)",
         f"Scope Matrix Match : {metrics.scope_matched_cases}/{metrics.total_cases} ({metrics.scope_match_rate * 100:.1f}%)",
         f"Elapsed Time       : {metrics.elapsed_seconds:.3f}s",
-        f"Day 1 Gate Status  : {'PASS' if metrics.meets_day1_gate else 'FAIL'}",
+        gate_label,
         "",
         "--- Per-Case Breakdown ---",
     ]

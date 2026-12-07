@@ -64,6 +64,10 @@ def _valid_jurisdictions_from_topology(topology: dict[str, Any], errors: list[st
         if al.get("baseline") not in reg_bodies:
             errors.append(f"Airline {al.get('code')} references unknown baseline RegBody: {al.get('baseline')}")
 
+    for ct in topology.get("countries", []):
+        if ct.get("bloc_code") and ct.get("bloc_code") not in blocs:
+            errors.append(f"Country {ct.get('code')} references unknown bloc_code: {ct.get('bloc_code')}")
+
     for ap in topology.get("airports", []):
         if ap.get("country_code") not in countries:
             errors.append(f"Airport {ap.get('code')} references unknown country_code: {ap.get('country_code')}")

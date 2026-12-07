@@ -58,7 +58,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(format_report(metrics))
 
-    if not args.no_gate and not metrics.meets_day1_gate:
+    gate_passed = (
+        metrics.meets_day2_gate if metrics.total_cases >= 20 else metrics.meets_day1_gate
+    )
+    if not args.no_gate and not gate_passed:
         return 1
     return 0
 

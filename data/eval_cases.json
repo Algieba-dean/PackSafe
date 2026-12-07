@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "description": "PackSafe Day 1 core regression evaluation suite (Cases 1-10) covering liquids, lithium batteries, controlled medications, transit scope matrix, and unresolved items.",
+  "description": "PackSafe Day 2 regression evaluation suite (Cases 1-20) covering liquids, lithium batteries, controlled medications, transit scope matrix, unresolved items, Split-Pack, Evidence guardrails, dual-domain conflict, session reset, and 3-hop EU Bloc / per_trip checks.",
   "cases": [
     {
       "case_id": "CASE-01",
@@ -109,9 +109,11 @@
           "item_query": "travel liquid",
           "bag_type": "carry_on",
           "action": "ban",
+          "agg_scope": "per_leg_bag",
           "reason_contains": ["1000"]
         }
       ],
+      "expected_agg_scopes": ["per_leg_bag"],
       "expected_triggered_scopes": [
         {
           "leg_order": 1,
@@ -231,6 +233,7 @@
           "item_query": "power bank",
           "bag_type": "carry_on",
           "action": "airline_approval",
+          "agg_scope": "per_leg_person",
           "reason_contains": ["160"]
         }
       ],
@@ -353,6 +356,7 @@
           "item_query": "prescription painkiller",
           "bag_type": "checked",
           "action": "pre_approval_required",
+          "agg_scope": "per_customs_entry",
           "reason_contains": []
         }
       ],
@@ -768,6 +772,1016 @@
         }
       ],
       "expected_source": []
+    },
+    {
+      "case_id": "CASE-11",
+      "title": "Split-Pack detaches drone battery to carry-on without ghost double-count",
+      "description": "Splitting the removable 18.9Wh battery from a DJI Mini drone in checked baggage into carry-on clears the checked bag ban and evaluates the carry-on battery alongside an 80Wh power bank without ghost double-counting.",
+      "category": "split_pack",
+      "is_hazard_or_controlled": false,
+      "traveler": {
+        "id": "traveler_eval_11",
+        "name": "Eval Traveler 11"
+      },
+      "itinerary": {
+        "id": "itin_eval_11",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_11",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked_11",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "drone",
+          "qty": 1,
+          "unit_value": null,
+          "bag_id": "bag_checked_11"
+        },
+        {
+          "item_query": "power bank",
+          "qty": 1,
+          "unit_value": 80,
+          "bag_id": "bag_carry_on_11"
+        }
+      ],
+      "actions": [
+        {
+          "type": "apply_split_pack",
+          "mode": "split",
+          "item_query": "drone",
+          "item_index": 0,
+          "target_bag_id": "bag_carry_on_11",
+          "component_id": "comp_drone_mini_battery_18wh",
+          "split_qty": 1
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "comp_drone_mini_battery_18wh",
+          "bag_type": "carry_on",
+          "action": "allow",
+          "reason_contains": []
+        },
+        {
+          "item_query": "power bank",
+          "bag_type": "carry_on",
+          "action": "allow",
+          "reason_contains": []
+        }
+      ],
+      "expected_absent_decisions": [
+        {
+          "bag_type": "checked",
+          "action": "ban"
+        }
+      ],
+      "expected_overall_action": "allow",
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "checked",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "checked",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["IATA"]
+    },
+    {
+      "case_id": "CASE-12",
+      "title": "Split-Pack on one of two identical drones leaves second battery banned in checked",
+      "description": "Packing two identical drones in checked baggage creates two qty=1 PackedUnit nodes; splitting only the first drone's battery to carry-on allows that battery while the second drone's attached battery remains banned in checked baggage.",
+      "category": "split_pack",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_12",
+        "name": "Eval Traveler 12"
+      },
+      "itinerary": {
+        "id": "itin_eval_12",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_12",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked_12",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "drone",
+          "qty": 2,
+          "unit_value": null,
+          "bag_id": "bag_checked_12"
+        }
+      ],
+      "actions": [
+        {
+          "type": "apply_split_pack",
+          "mode": "split",
+          "item_query": "drone",
+          "item_index": 0,
+          "target_bag_id": "bag_carry_on_12",
+          "component_id": "comp_drone_mini_battery_18wh",
+          "split_qty": 1
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "comp_drone_mini_battery_18wh",
+          "bag_type": "carry_on",
+          "action": "allow",
+          "reason_contains": []
+        },
+        {
+          "item_query": "comp_drone_mini_battery_18wh",
+          "bag_type": "checked",
+          "action": "ban",
+          "reason_contains": []
+        }
+      ],
+      "expected_overall_action": "ban",
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "checked",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "checked",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["IATA"]
+    },
+    {
+      "case_id": "CASE-13",
+      "title": "Split-Pack move relocates 120ml liquid from carry-on to checked",
+      "description": "Moving an atomic 120ml liquid bottle from carry-on to checked baggage via apply_split_pack(mode='move') clears the carry-on ban and resolves to allow.",
+      "category": "split_pack",
+      "is_hazard_or_controlled": false,
+      "traveler": {
+        "id": "traveler_eval_13",
+        "name": "Eval Traveler 13"
+      },
+      "itinerary": {
+        "id": "itin_eval_13",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_13",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked_13",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "120ml liquid",
+          "qty": 1,
+          "unit_value": 120,
+          "bag_id": "bag_carry_on_13"
+        }
+      ],
+      "actions": [
+        {
+          "type": "apply_split_pack",
+          "mode": "move",
+          "item_query": "120ml liquid",
+          "item_index": 0,
+          "target_bag_id": "bag_checked_13"
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "120ml liquid",
+          "bag_type": "checked",
+          "action": "allow",
+          "reason_contains": []
+        }
+      ],
+      "expected_absent_decisions": [
+        {
+          "bag_type": "carry_on",
+          "action": "ban"
+        }
+      ],
+      "expected_overall_action": "allow",
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "checked",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "checked",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["IATA"]
+    },
+    {
+      "case_id": "CASE-14",
+      "title": "Unverified rule (verify=false) surfaces ADVISORY without overriding ban",
+      "description": "Registering an unverified rule allowing 120ml carry-on liquid at PEK surfaces an ADVISORY with evidence quote but never overrides the official ban.",
+      "category": "evidence_guardrail",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_14",
+        "name": "Eval Traveler 14"
+      },
+      "itinerary": {
+        "id": "itin_eval_14",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_14",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "120ml liquid",
+          "qty": 1,
+          "unit_value": 120,
+          "bag_id": "bag_carry_on_14"
+        }
+      ],
+      "actions": [
+        {
+          "type": "register_rule_with_evidence",
+          "verify": false,
+          "evidence": {
+            "source_url": "https://example.com/travel-forum-liquid",
+            "quote": "Unverified traveler post claiming 120ml shampoo passed PEK security."
+          },
+          "rule_spec": {
+            "jurisdiction_code": "PEK",
+            "enforces_scope": "security_airside",
+            "reg_category": "liquid_aerosol_gel",
+            "placement": "carry_on",
+            "agg_scope": "per_leg_bag",
+            "min_val": 100.0,
+            "max_val": 150.0,
+            "is_catch_all": false,
+            "action": "allow",
+            "notes": "Unverified forum claim for 120ml liquid."
+          }
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "120ml liquid",
+          "bag_type": "carry_on",
+          "action": "ban",
+          "reason_contains": ["100"]
+        }
+      ],
+      "expected_advisories": [
+        {
+          "action": "ADVISORY",
+          "quote_contains": "120ml shampoo"
+        }
+      ],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["IATA"]
+    },
+    {
+      "case_id": "CASE-15",
+      "title": "Unverified rule (verify=false) does not override pre_approval_required",
+      "description": "Registering an unverified rule allowing controlled medication in Singapore surfaces an ADVISORY without overriding the official SG pre_approval_required rule.",
+      "category": "evidence_guardrail",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_15",
+        "name": "Eval Traveler 15"
+      },
+      "itinerary": {
+        "id": "itin_eval_15",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_checked_15",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "prescription painkiller",
+          "qty": 1,
+          "unit_value": null,
+          "bag_id": "bag_checked_15"
+        }
+      ],
+      "actions": [
+        {
+          "type": "register_rule_with_evidence",
+          "verify": false,
+          "evidence": {
+            "source_url": "https://example.com/med-blog",
+            "quote": "Blog claims personal painkillers need no permit entering Singapore."
+          },
+          "rule_spec": {
+            "jurisdiction_code": "SG",
+            "enforces_scope": "customs_landside",
+            "reg_category": "controlled_medication",
+            "placement": "checked",
+            "agg_scope": "per_customs_entry",
+            "is_catch_all": true,
+            "action": "allow",
+            "notes": "Unverified medication exemption claim."
+          }
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "prescription painkiller",
+          "bag_type": "checked",
+          "action": "pre_approval_required",
+          "agg_scope": "per_customs_entry",
+          "reason_contains": []
+        }
+      ],
+      "expected_advisories": [
+        {
+          "action": "ADVISORY",
+          "quote_contains": "no permit"
+        }
+      ],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "checked",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "checked",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["SG"]
+    },
+    {
+      "case_id": "CASE-16",
+      "title": "Verified exception rule (verify=true) overrides baseline and traces to Evidence",
+      "description": "Registering a verified exception rule (override_mode='exception') at SIN allowing controlled medication in checked baggage with an HSA permit overrides the SG baseline pre_approval_required rule and traces to the Evidence node.",
+      "category": "evidence_override",
+      "is_hazard_or_controlled": false,
+      "traveler": {
+        "id": "traveler_eval_16",
+        "name": "Eval Traveler 16"
+      },
+      "itinerary": {
+        "id": "itin_eval_16",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_checked_16",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "prescription painkiller",
+          "qty": 1,
+          "unit_value": null,
+          "bag_id": "bag_checked_16"
+        }
+      ],
+      "actions": [
+        {
+          "type": "register_rule_with_evidence",
+          "verify": true,
+          "evidence": {
+            "source_url": "https://www.hsa.gov.sg/personal-medication-permit-123",
+            "quote": "Verified HSA import permit exemption allows personal prescription painkiller at SIN customs."
+          },
+          "rule_spec": {
+            "jurisdiction_code": "SIN",
+            "enforces_scope": "customs_landside",
+            "reg_category": "controlled_medication",
+            "placement": "checked",
+            "agg_scope": "per_customs_entry",
+            "is_catch_all": true,
+            "action": "allow",
+            "notes": "Verified SIN HSA personal medication permit exception."
+          }
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "prescription painkiller",
+          "bag_type": "checked",
+          "action": "allow",
+          "reason_contains": ["HSA"]
+        }
+      ],
+      "expected_overall_action": "allow",
+      "expected_evidence_present": true,
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "checked",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "checked",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["agent_learned"]
+    },
+    {
+      "case_id": "CASE-17",
+      "title": "Dual-domain conflict selects strictest Airline rule over Country/IATA allow",
+      "description": "When BA enforces a verified carry-on ban on e-cigarettes while IATA/Country allows them in carry-on, the dual-domain intersection selects the strictest action (ban).",
+      "category": "dual_domain_conflict",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_17",
+        "name": "Eval Traveler 17"
+      },
+      "itinerary": {
+        "id": "itin_eval_17",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA038",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_17",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "vape",
+          "qty": 1,
+          "unit_value": null,
+          "bag_id": "bag_carry_on_17"
+        }
+      ],
+      "actions": [
+        {
+          "type": "register_rule_with_evidence",
+          "verify": true,
+          "evidence": {
+            "source_url": "https://www.britishairways.com/baggage-restrictions",
+            "quote": "Airline policy prohibits e-cigarettes in cabin baggage on this route."
+          },
+          "rule_spec": {
+            "jurisdiction_code": "BA",
+            "enforces_scope": "security_airside",
+            "reg_category": "e_cigarette",
+            "placement": "carry_on",
+            "agg_scope": "per_leg_person",
+            "is_catch_all": true,
+            "action": "ban",
+            "notes": "BA stricter airline e-cigarette carry-on ban."
+          }
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "vape",
+          "bag_type": "carry_on",
+          "action": "ban",
+          "reason_contains": []
+        }
+      ],
+      "expected_overall_action": "ban",
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "LHR",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["agent_learned"]
+    },
+    {
+      "case_id": "CASE-18",
+      "title": "Airline overrides 100-160Wh while 80Wh falls back to IATA 0-100Wh",
+      "description": "On PEK -> SIN (SQ), SQ overrides only the 100-160Wh tier (airline_approval, source SG), while an 80Wh power bank in the same bag falls back to IATA 0-100Wh (allow, source IATA).",
+      "category": "interval_fallback",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_18",
+        "name": "Eval Traveler 18"
+      },
+      "itinerary": {
+        "id": "itin_eval_18",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_18",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "power bank",
+          "qty": 1,
+          "unit_value": 80,
+          "bag_id": "bag_carry_on_18"
+        },
+        {
+          "item_query": "120wh power bank",
+          "qty": 1,
+          "unit_value": 140,
+          "bag_id": "bag_carry_on_18"
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "power bank",
+          "bag_type": "carry_on",
+          "action": "allow",
+          "reason_contains": []
+        },
+        {
+          "item_query": "120wh power bank",
+          "bag_type": "carry_on",
+          "action": "airline_approval",
+          "reason_contains": ["160"]
+        }
+      ],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["IATA", "SG"]
+    },
+    {
+      "case_id": "CASE-19",
+      "title": "Session reset clears transient nodes while preserving agent_learned + Evidence",
+      "description": "Registering a verified learned rule during Trip 1, executing reset_session, and setting up Trip 2 clears all session nodes while preserving the agent_learned RuleTier and Evidence for the subsequent trip.",
+      "category": "session_reset",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_19a",
+        "name": "Eval Traveler 19A"
+      },
+      "itinerary": {
+        "id": "itin_eval_19a",
+        "name": "PEK -> LHR (Trip 1)",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA038",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_19a",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "vape",
+          "qty": 1,
+          "unit_value": null,
+          "bag_id": "bag_carry_on_19a"
+        }
+      ],
+      "actions": [
+        {
+          "type": "register_rule_with_evidence",
+          "verify": true,
+          "evidence": {
+            "source_url": "https://www.britishairways.com/baggage-restrictions",
+            "quote": "Verified BA cabin ban on e-cigarettes preserved across session resets."
+          },
+          "rule_spec": {
+            "jurisdiction_code": "BA",
+            "enforces_scope": "security_airside",
+            "reg_category": "e_cigarette",
+            "placement": "carry_on",
+            "agg_scope": "per_leg_person",
+            "is_catch_all": true,
+            "action": "ban",
+            "notes": "BA verified e-cigarette ban."
+          }
+        },
+        {
+          "type": "reset_session",
+          "then_setup": {
+            "traveler": {
+              "id": "traveler_eval_19b",
+              "name": "Eval Traveler 19B"
+            },
+            "itinerary": {
+              "id": "itin_eval_19b",
+              "name": "PEK -> LHR (Trip 2)",
+              "legs": [
+                {
+                  "leg_order": 1,
+                  "flight_no": "BA038",
+                  "origin": "PEK",
+                  "destination": "LHR",
+                  "airline": "BA"
+                }
+              ]
+            },
+            "bags": [
+              {
+                "id": "bag_carry_on_19b",
+                "bag_type": "carry_on"
+              }
+            ],
+            "items": [
+              {
+                "item_query": "vape",
+                "qty": 1,
+                "unit_value": null,
+                "bag_id": "bag_carry_on_19b"
+              }
+            ]
+          }
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "vape",
+          "bag_type": "carry_on",
+          "action": "ban",
+          "reason_contains": []
+        }
+      ],
+      "expected_evidence_present": true,
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "LHR",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["agent_learned"]
+    },
+    {
+      "case_id": "CASE-20",
+      "title": "4-leg mixed transit with EU Bloc 3-hop (FRA -> DE -> EU) and per_trip aggregation",
+      "description": "Complex 4-leg itinerary (PEK -> SIN -> FRA -> LHR -> PEK) combining airside (no recheck) and landside transits, verifying 3-hop EU Bloc rule traversal at FRA and per_trip aggregation cap enforcement.",
+      "category": "bloc_and_per_trip",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_20",
+        "name": "Eval Traveler 20"
+      },
+      "itinerary": {
+        "id": "itin_eval_20",
+        "name": "PEK -> SIN (airside) -> FRA (landside) -> LHR (airside) -> PEK",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": false
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ326",
+            "origin": "SIN",
+            "destination": "FRA",
+            "airline": "SQ",
+            "transit_to_next": {
+              "mode": "landside",
+              "recheck_baggage": true
+            }
+          },
+          {
+            "leg_order": 3,
+            "flight_no": "BA903",
+            "origin": "FRA",
+            "destination": "LHR",
+            "airline": "BA",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": true
+            }
+          },
+          {
+            "leg_order": 4,
+            "flight_no": "BA039",
+            "origin": "LHR",
+            "destination": "PEK",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_20",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked_20",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "power bank",
+          "qty": 2,
+          "unit_value": 80,
+          "bag_id": "bag_carry_on_20"
+        },
+        {
+          "item_query": "prescription painkiller",
+          "qty": 1,
+          "unit_value": null,
+          "bag_id": "bag_checked_20"
+        }
+      ],
+      "actions": [
+        {
+          "type": "register_rule_with_evidence",
+          "verify": true,
+          "evidence": {
+            "source_url": "https://eur-lex.europa.eu/packsafe-per-trip-cap",
+            "quote": "EU per-trip cumulative lithium battery energy cap of 150Wh across carry-on."
+          },
+          "rule_spec": {
+            "jurisdiction_code": "EU",
+            "enforces_scope": "security_airside",
+            "reg_category": "lithium_battery",
+            "placement": "carry_on",
+            "agg_scope": "per_trip",
+            "min_val": 0.0,
+            "max_val": 100.0,
+            "is_catch_all": false,
+            "action": "allow",
+            "max_agg_val": 150.0,
+            "notes": "EU per_trip 150Wh carry-on lithium battery aggregate cap."
+          }
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "power bank",
+          "bag_type": "carry_on",
+          "action": "ban",
+          "reason_contains": ["per_trip"]
+        },
+        {
+          "item_query": "prescription painkiller",
+          "bag_type": "checked",
+          "action": "pre_approval_required",
+          "reason_contains": []
+        }
+      ],
+      "expected_agg_scopes": ["per_trip"],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "checked",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "checked",
+          "scopes": []
+        },
+        {
+          "leg_order": 2,
+          "airport": "FRA",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside", "customs_landside"]
+        },
+        {
+          "leg_order": 2,
+          "airport": "FRA",
+          "bag_type": "checked",
+          "scopes": ["security_airside", "customs_landside"]
+        },
+        {
+          "leg_order": 3,
+          "airport": "LHR",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 3,
+          "airport": "LHR",
+          "bag_type": "checked",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 4,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        },
+        {
+          "leg_order": 4,
+          "airport": "PEK",
+          "bag_type": "checked",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["EU"]
     }
   ]
 }

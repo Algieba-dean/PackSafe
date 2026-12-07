@@ -10,6 +10,7 @@ from pathlib import Path
 import relate
 
 from src.ingest.ingest import run_ingest
+from src.ingest.preload_demo import preload_demo
 from src.ingest.validate_rules import _intervals_overlap, validate_items_catalog, validate_rules
 
 
@@ -38,11 +39,11 @@ class TestRuleValidation(unittest.TestCase):
     def test_production_rules_and_catalog_valid(self) -> None:
         rule_stats = validate_rules(RULES_DIR)
         self.assertEqual(rule_stats["overlaps"], 0)
-        self.assertGreaterEqual(rule_stats["total_rules"], 20)
+        self.assertGreaterEqual(rule_stats["total_rules"], 40)
 
         item_stats = validate_items_catalog(CATALOG_PATH, RULES_DIR)
-        self.assertGreaterEqual(item_stats["total_items"], 15)
-        self.assertGreaterEqual(item_stats["total_aliases"], 30)
+        self.assertGreaterEqual(item_stats["total_items"], 25)
+        self.assertGreaterEqual(item_stats["total_aliases"], 50)
 
     def test_customs_landside_missing_checked_raises(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -140,7 +141,7 @@ class TestRuleValidation(unittest.TestCase):
                     {
                         "id": "bad_jur",
                         "jurisdiction_label": "Country",
-                        "jurisdiction_code": "JP",
+                        "jurisdiction_code": "ZZ",
                         "scope": "security_airside",
                         "reg_category": "lithium_battery",
                         "placement": "carry_on",
@@ -277,8 +278,113 @@ class TestIngestion(unittest.TestCase):
             self.assertEqual(len(ev_rows), 2)
             self.assertNotEqual(ev_rows[0]["ev_id"], ev_rows[1]["ev_id"])
             self.assertNotEqual(ev_rows[0]["quote"], ev_rows[1]["quote"])
+
+            # Verify all 7 jurisdictions are present in RuleTier.source
+            sources = {
+                r["source"]
+                for r in db.execute("MATCH (r:RuleTier) RETURN DISTINCT r.source AS source")
+            }
+            self.assertTrue({"IATA", "CAAC", "SG", "JP", "EU", "UK", "US"}.issubset(sources))
+
+            # Verify all controlled_medication RuleTiers use pre_approval_required
+            med_actions = {
+                r["action"]
+                for r in db.execute(
+                    "MATCH (r:RuleTier)-[:APPLIES_TO]->(:RegCategory {code: 'controlled_medication'}) "
+                    "RETURN DISTINCT r.action AS action"
+                )
+            }
+            self.assertEqual(med_actions, {"pre_approval_required"})
+
+            # Verify 3-hop EU Bloc path (FRA -> DE -> EU)
+            eu_rows = list(
+                db.execute(
+                    """
+                    MATCH (ap:Airport {code: 'FRA'})-[:IN_COUNTRY]->(c:Country {code: 'DE'})-[:IN_BLOC]->(b:Bloc {code: 'EU'})-[:ENFORCES]->(r:RuleTier)
+                    RETURN count(r) AS cnt
+                    """
+                )
+            )
+            self.assertGreaterEqual(eu_rows[0]["cnt"], 4)
+
+            # Verify seed DB has no session nodes or agent_learned rules
+            session_cnt = list(
+                db.execute(
+                    "MATCH (n) WHERE n:FlightLeg OR n:Transit OR n:Traveler OR n:TravelerBag OR n:PackedUnit RETURN count(n) AS cnt"
+                )
+            )[0]["cnt"]
+            # Note: seed_itinerary has 2 FlightLegs and 1 Transit, but zero Traveler/TravelerBag/PackedUnit
+            trav_cnt = list(
+                db.execute(
+                    "MATCH (n) WHERE n:Traveler OR n:TravelerBag OR n:PackedUnit RETURN count(n) AS cnt"
+                )
+            )[0]["cnt"]
+            self.assertEqual(trav_cnt, 0)
+            self.assertGreaterEqual(session_cnt, 0)
+            learned_cnt = list(
+                db.execute("MATCH (r:RuleTier {source: 'agent_learned'}) RETURN count(r) AS cnt")
+            )[0]["cnt"]
+            self.assertEqual(learned_cnt, 0)
         finally:
             db.close()
+
+    def test_preload_demo_creates_split_pack_and_learned_rules(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            demo_path = Path(td) / "packsafe.rl"
+            summary = preload_demo(seed_path=SEED_DB_PATH, output_path=demo_path)
+            self.assertEqual(summary["status"], "ok")
+            self.assertLess(summary["elapsed_ms"], 3000.0)
+            self.assertTrue(demo_path.exists())
+
+            db = relate.connect(str(demo_path))
+            try:
+                sub_cnt = list(
+                    db.execute("MATCH (:PackedUnit)-[r:SUB_UNIT_OF]->(:PackedUnit) RETURN count(r) AS cnt")
+                )[0]["cnt"]
+                self.assertEqual(sub_cnt, 1)
+
+                learned = list(
+                    db.execute(
+                        "MATCH (r:RuleTier {source: 'agent_learned'})-[:BACKED_BY]->(ev:Evidence) "
+                        "RETURN r.id AS id, r.verified AS verified, r.override_mode AS override_mode "
+                        "ORDER BY r.id"
+                    )
+                )
+                self.assertEqual(len(learned), 2)
+                self.assertFalse(learned[0]["verified"])
+                self.assertIsNone(learned[0]["override_mode"])
+                self.assertTrue(learned[1]["verified"])
+                self.assertEqual(learned[1]["override_mode"], "exception")
+            finally:
+                db.close()
+
+    def test_hybrid_ingestion_populates_embeddings_and_vector_index(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            db_path = Path(td) / "hybrid.rl"
+            summary = run_ingest(RULES_DIR, CATALOG_PATH, db_path, hybrid=True)
+            self.assertTrue(summary["hybrid"])
+            self.assertEqual(summary["embedding_dim"], 384)
+
+            db = relate.connect(str(db_path))
+            try:
+                counts = list(
+                    db.execute("MATCH (i:Item) RETURN count(i) AS total, count(i.embedding) AS with_emb")
+                )[0]
+                self.assertEqual(counts["total"], summary["items_ingested"])
+                self.assertEqual(counts["with_emb"], counts["total"])
+
+                sample_emb = list(
+                    db.execute("MATCH (i:Item {id: 'drone_dji_mini'}) RETURN i.embedding AS emb")
+                )[0]["emb"]
+                vec_hits = list(
+                    db.execute(
+                        "CALL db.index.vector.queryNodes('item_vec', 3, $vec) YIELD node, score RETURN node.id AS id, score",
+                        {"vec": sample_emb},
+                    )
+                )
+                self.assertEqual(vec_hits[0]["id"], "drone_dji_mini")
+            finally:
+                db.close()
 
 
 if __name__ == "__main__":

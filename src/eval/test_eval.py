@@ -14,13 +14,13 @@ from src.eval.schema import EvalSchemaError, load_and_validate_cases, validate_c
 
 
 class EvalSchemaTests(unittest.TestCase):
-    def test_day1_eval_cases_validates_and_has_10_cases(self) -> None:
+    def test_day2_eval_cases_validates_and_has_20_cases(self) -> None:
         cases = load_and_validate_cases("data/eval_cases.json")
-        self.assertEqual(len(cases), 10)
+        self.assertEqual(len(cases), 20)
         case_ids = [c["case_id"] for c in cases]
         self.assertEqual(
             case_ids,
-            [f"CASE-{i:02d}" for i in range(1, 11)],
+            [f"CASE-{i:02d}" for i in range(1, 21)],
         )
 
     def test_invalid_action_rejected(self) -> None:
@@ -52,6 +52,27 @@ class EvalSchemaTests(unittest.TestCase):
             p.write_text(json.dumps(dup_payload), encoding="utf-8")
             with self.assertRaises(EvalSchemaError):
                 load_and_validate_cases(p)
+
+    def test_split_pack_without_component_id_rejected(self) -> None:
+        cases = load_and_validate_cases("data/eval_cases.json")
+        bad = json.loads(json.dumps(cases[10]))  # CASE-11
+        del bad["actions"][0]["component_id"]
+        with self.assertRaises(EvalSchemaError):
+            validate_case(bad, 0)
+
+    def test_register_rule_without_spec_rejected(self) -> None:
+        cases = load_and_validate_cases("data/eval_cases.json")
+        bad = json.loads(json.dumps(cases[13]))  # CASE-14
+        del bad["actions"][0]["rule_spec"]
+        with self.assertRaises(EvalSchemaError):
+            validate_case(bad, 0)
+
+    def test_reset_session_then_setup_nested_validation(self) -> None:
+        cases = load_and_validate_cases("data/eval_cases.json")
+        bad = json.loads(json.dumps(cases[18]))  # CASE-19
+        bad["actions"][1]["then_setup"]["bags"][0]["bag_type"] = "overhead_bin"
+        with self.assertRaises(EvalSchemaError):
+            validate_case(bad, 0)
 
 
 class EvalMetricsTests(unittest.TestCase):
@@ -256,20 +277,165 @@ class EvalMetricsTests(unittest.TestCase):
         self.assertTrue(res.passed, msg=f"Diagnostics: {res.diagnostics}")
         self.assertTrue(res.source_traceable)
 
+    def test_item_id_disambiguation_prevents_substring_collision(self) -> None:
+        case = self.cases[17]  # CASE-18: power bank (80Wh) vs 120wh power bank (140Wh)
+        output = {
+            "decisions": [
+                {
+                    "item_id": "power_bank_20000",
+                    "name": "20000mAh Power Bank (74Wh)",
+                    "placement": "carry_on",
+                    "action": "allow",
+                    "source": "IATA",
+                    "notes": "Allowed <=100Wh.",
+                },
+                {
+                    "item_id": "power_bank_120wh",
+                    "name": "High-Capacity Laptop Power Bank (120Wh)",
+                    "placement": "carry_on",
+                    "action": "airline_approval",
+                    "source": "SG",
+                    "notes": "100-160Wh requires airline approval.",
+                },
+            ],
+            "triggered_scopes": case["expected_triggered_scopes"],
+        }
+        res = evaluate_case_output(
+            case,
+            output,
+            query_item_ids={
+                "power bank": {"power_bank_20000"},
+                "120wh power bank": {"power_bank_120wh"},
+            },
+        )
+        self.assertTrue(res.passed, msg=f"Diagnostics: {res.diagnostics}")
+
+    def test_day2_absent_decision_advisory_evidence_and_agg_scope_checks(self) -> None:
+        case_11 = self.cases[10]  # CASE-11: absent ban in checked
+        bad_11 = {
+            "overall_action": "ban",
+            "decisions": [
+                {
+                    "component_id": "comp_drone_mini_battery_18wh",
+                    "bag_type": "carry_on",
+                    "action": "allow",
+                    "source": "IATA",
+                },
+                {
+                    "item_id": "power_bank_20000",
+                    "bag_type": "carry_on",
+                    "action": "allow",
+                    "source": "IATA",
+                },
+                {
+                    "component_id": "comp_drone_mini_battery_18wh",
+                    "bag_type": "checked",
+                    "action": "ban",
+                    "source": "IATA",
+                },
+            ],
+            "triggered_scopes": case_11["expected_triggered_scopes"],
+        }
+        res_11 = evaluate_case_output(case_11, bad_11)
+        self.assertFalse(res_11.passed)
+        self.assertTrue(any("Unexpected decision" in d for d in res_11.diagnostics))
+
+        case_14 = self.cases[13]  # CASE-14: expects ADVISORY
+        bad_14 = {
+            "decisions": [
+                {
+                    "item_query": "120ml liquid",
+                    "bag_type": "carry_on",
+                    "action": "ban",
+                    "source": "IATA",
+                    "notes": "Exceeds 100ml limit.",
+                }
+            ],
+            "advisories": [],
+            "triggered_scopes": case_14["expected_triggered_scopes"],
+        }
+        res_14 = evaluate_case_output(case_14, bad_14)
+        self.assertFalse(res_14.passed)
+        self.assertTrue(any("ADVISORY" in d for d in res_14.diagnostics))
+
+        case_16 = self.cases[15]  # CASE-16: expects evidence attached
+        bad_16 = {
+            "overall_action": "allow",
+            "decisions": [
+                {
+                    "item_query": "prescription painkiller",
+                    "bag_type": "checked",
+                    "action": "allow",
+                    "source": "agent_learned",
+                    "notes": "Verified HSA permit.",
+                    "evidence": [],
+                }
+            ],
+            "triggered_scopes": case_16["expected_triggered_scopes"],
+        }
+        res_16 = evaluate_case_output(case_16, bad_16)
+        self.assertFalse(res_16.passed)
+        self.assertFalse(res_16.source_traceable)
+
+        case_20 = self.cases[19]  # CASE-20: expects per_trip agg_scope
+        bad_20 = {
+            "decisions": [
+                {
+                    "item_query": "power bank",
+                    "bag_type": "carry_on",
+                    "action": "ban",
+                    "source": "EU",
+                    "notes": "Exceeds per_trip limit.",
+                },
+                {
+                    "item_query": "prescription painkiller",
+                    "bag_type": "checked",
+                    "action": "pre_approval_required",
+                    "source": "EU",
+                    "notes": "Pre-approval required.",
+                },
+            ],
+            "aggregation_violations": [],
+            "triggered_scopes": case_20["expected_triggered_scopes"],
+        }
+        res_20 = evaluate_case_output(case_20, bad_20)
+        self.assertFalse(res_20.passed)
+        self.assertTrue(any("per_trip" in d for d in res_20.diagnostics))
+
+    def test_decision_agg_scope_mismatch_detected(self) -> None:
+        case_04 = self.cases[3]  # CASE-04: expects per_leg_person
+        bad_04 = {
+            "decisions": [
+                {
+                    "item_query": "power bank",
+                    "bag_type": "carry_on",
+                    "action": "airline_approval",
+                    "agg_scope": "per_trip",
+                    "source": "SG",
+                    "notes": "Requires approval up to 160Wh.",
+                }
+            ],
+            "triggered_scopes": case_04["expected_triggered_scopes"],
+        }
+        res_04 = evaluate_case_output(case_04, bad_04)
+        self.assertFalse(res_04.passed)
+        self.assertTrue(any("agg_scope mismatch" in d for d in res_04.diagnostics))
+
 
 class EvalRunnerTests(unittest.TestCase):
-    def test_mock_eval_passes_all_10_cases_within_budget(self) -> None:
+    def test_mock_eval_passes_all_20_cases_within_budget(self) -> None:
         metrics = run_eval("data/eval_cases.json", use_mock=True)
-        self.assertEqual(metrics.total_cases, 10)
-        self.assertEqual(metrics.passed_cases, 10)
+        self.assertEqual(metrics.total_cases, 20)
+        self.assertEqual(metrics.passed_cases, 20)
         self.assertEqual(metrics.false_negatives, 0)
         self.assertEqual(metrics.false_positives, 0)
         self.assertEqual(metrics.source_traceability_rate, 1.0)
         self.assertEqual(metrics.scope_match_rate, 1.0)
         self.assertTrue(metrics.meets_day1_gate)
+        self.assertTrue(metrics.meets_day2_gate)
         self.assertLess(metrics.elapsed_seconds, 10.0)
         report = format_report(metrics)
-        self.assertIn("Day 1 Gate Status  : PASS", report)
+        self.assertIn("Day 2 Gate Status  : PASS", report)
 
     def test_cli_mock_json_returns_zero(self) -> None:
         rc = main(["--mock", "--json"])
