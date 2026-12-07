@@ -2581,3 +2581,86 @@ input.code-input {
     max-height: 320px;
   }
 }
+
+/* Priority 2: Decisive Edges & Transparent Refusal Cards */
+.decision-row__decisive-edges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 8px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: var(--radius-sm);
+}
+
+.decisive-edges__label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #9a3412;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.decisive-edge-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffedd5;
+  border: 1px solid #fb923c;
+  color: #7c2d12;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.decision-row--refusal {
+  border-left: 3px solid var(--status-err);
+  background: #fffafa;
+}
+
+.refusal-card {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--status-err-bg);
+  border: 1px solid #fecaca;
+}
+
+.refusal-card__title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--status-err);
+  margin-bottom: 6px;
+}
+
+.refusal-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.refusal-chip {
+  background: #ffffff;
+  border-color: #fca5a5;
+  color: #7f1d1d;
+}
+
+.refusal-card__portals {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.refusal-card__portals-label {
+  font-weight: 600;
+  color: var(--status-err);
+}
+
+.refusal-card__portals a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+}

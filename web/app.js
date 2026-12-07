@@ -876,8 +876,11 @@ function renderDecisionsList(compliance) {
       unit_value: u.unit_value ?? null,
       jurisdiction_code: null,
       depth: null,
-      notes: "Unresolved item requires manual verification.",
+      notes: u.missing_facts?.reason || "Unresolved item requires manual verification.",
       evidence: [],
+      decisive_edges: [],
+      missing_facts: u.missing_facts || null,
+      official_portals: u.official_portals || [],
     })),
   ];
 
@@ -907,7 +910,8 @@ function renderDecisionsList(compliance) {
 
   for (const d of visibleRows) {
     const row = document.createElement("div");
-    row.className = "decision-row";
+    const isRefusal = d.action === "VERIFY_OFFICIAL_PORTAL";
+    row.className = isRefusal ? "decision-row decision-row--refusal" : "decision-row";
 
     const top = document.createElement("div");
     top.className = "decision-row__top";
@@ -942,11 +946,77 @@ function renderDecisionsList(compliance) {
     top.append(titleGroup, meta);
     row.appendChild(top);
 
+    if (d.decisive_edges && d.decisive_edges.length > 0 && d.action !== "allow") {
+      const edgeBar = document.createElement("div");
+      edgeBar.className = "decision-row__decisive-edges";
+      const edgeLabel = document.createElement("span");
+      edgeLabel.className = "decisive-edges__label";
+      edgeLabel.textContent = "Decisive Edges:";
+      edgeBar.appendChild(edgeLabel);
+      for (const edge of d.decisive_edges) {
+        const pill = document.createElement("span");
+        pill.className = "decisive-edge-pill";
+        pill.textContent = `${edge.edge_type}: ${edge.label}`;
+        edgeBar.appendChild(pill);
+      }
+      row.appendChild(edgeBar);
+    }
+
     if (d.notes) {
       const notes = document.createElement("p");
       notes.className = "decision-row__notes";
       notes.textContent = d.notes;
       row.appendChild(notes);
+    }
+
+    if (isRefusal && d.missing_facts) {
+      const refusalCard = document.createElement("div");
+      refusalCard.className = "refusal-card";
+
+      const mfTitle = document.createElement("div");
+      mfTitle.className = "refusal-card__title";
+      mfTitle.textContent = "Missing Facts Preventing Verified Decision";
+      refusalCard.appendChild(mfTitle);
+
+      const mfChips = document.createElement("div");
+      mfChips.className = "refusal-card__chips";
+      const mf = d.missing_facts;
+      const factEntries = [
+        ["Missing", (mf.missing_fields || []).join(", ") || "unknown"],
+        ["Category", mf.reg_category || "unresolved"],
+        ["Placement", mf.placement || d.placement],
+        ["Unit Value", mf.unit_value !== null && mf.unit_value !== undefined ? String(mf.unit_value) : "missing"],
+        ["Airports", (mf.airports || []).join(" → ") || "none"],
+        ["Airlines", (mf.airlines || []).join(", ") || "none"],
+      ];
+      for (const [k, v] of factEntries) {
+        const chip = document.createElement("span");
+        chip.className = "meta-chip refusal-chip";
+        chip.textContent = `${k}: ${v}`;
+        mfChips.appendChild(chip);
+      }
+      refusalCard.appendChild(mfChips);
+
+      if (d.official_portals && d.official_portals.length > 0) {
+        const portalsWrap = document.createElement("div");
+        portalsWrap.className = "refusal-card__portals";
+        const pLabel = document.createElement("span");
+        pLabel.className = "refusal-card__portals-label";
+        pLabel.textContent = "Official Query Portals: ";
+        portalsWrap.appendChild(pLabel);
+        d.official_portals.forEach((p, idx) => {
+          if (idx > 0) portalsWrap.appendChild(document.createTextNode(" · "));
+          const a = document.createElement("a");
+          a.href = p.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = p.label;
+          portalsWrap.appendChild(a);
+        });
+        refusalCard.appendChild(portalsWrap);
+      }
+
+      row.appendChild(refusalCard);
     }
 
     if (d.evidence && d.evidence.length > 0) {

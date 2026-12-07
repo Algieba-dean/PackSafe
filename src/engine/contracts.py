@@ -167,11 +167,18 @@ class ComplianceDecision(TypedDict, total=False):
     bag_id: str
     placement: Literal["carry_on", "checked"]
     reg_category: str | None
+    unit_value: float | None
     leg_order: int | None
     airport: str | None
     airline: str | None
+    flight_no: str | None
+    checkpoint_type: str | None
+    transit_mode: str | None
+    recheck_baggage: bool | None
     enforces_scope: str
     domain: str
+    jurisdiction_code: str | None
+    depth: int | None
     agg_scope: str
     action: str
     rule_id: str | None
@@ -180,13 +187,17 @@ class ComplianceDecision(TypedDict, total=False):
     notes: str | None
     evidence: list[dict[str, Any]]
     advisories: list[dict[str, Any]]
+    decisive_edges: list[dict[str, Any]]
+    missing_facts: dict[str, Any] | None
+    official_portals: list[dict[str, str]]
 
 
-class CheckItineraryComplianceOutput(TypedDict):
+class CheckItineraryComplianceOutput(TypedDict, total=False):
     itinerary_id: str
     traveler_id: str
     overall_action: str
     decisions: list[ComplianceDecision]
+    decisive_edges: list[dict[str, Any]]
     triggered_scopes: list[dict[str, Any]]
     aggregation_violations: list[dict[str, Any]]
     advisories: list[dict[str, Any]]

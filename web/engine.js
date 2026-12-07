@@ -237,6 +237,7 @@ function buildTriggerCheckpoints(legs) {
     const leg = legs[idx];
     const legOrder = Number(leg.leg_order);
     const airline = String(leg.airline);
+    const flightNo = String(leg.flight_no || airline);
     const origin = String(leg.origin);
     const dest = String(leg.destination);
 
@@ -245,9 +246,12 @@ function buildTriggerCheckpoints(legs) {
         leg_order: legOrder,
         airport: origin,
         airline,
+        flight_no: flightNo,
         placement,
         enforces_scopes: ["security_airside", "all"],
         checkpoint_type: "origin_security",
+        transit_mode: null,
+        recheck_baggage: false,
         customs_entry_airport: null,
       });
     }
@@ -255,15 +259,20 @@ function buildTriggerCheckpoints(legs) {
     const transitMode = leg.transit_mode;
     if (transitMode !== null && transitMode !== undefined) {
       const recheck = Boolean(leg.recheck_baggage);
-      const nextAirline = idx + 1 < legs.length ? String(legs[idx + 1].airline) : airline;
+      const nextLeg = idx + 1 < legs.length ? legs[idx + 1] : leg;
+      const nextAirline = String(nextLeg.airline);
+      const nextFlightNo = String(nextLeg.flight_no || nextAirline);
 
       checkpoints.push({
         leg_order: legOrder,
         airport: dest,
         airline: nextAirline,
+        flight_no: nextFlightNo,
         placement: "carry_on",
         enforces_scopes: ["security_airside", "all"],
         checkpoint_type: "transit_security",
+        transit_mode: String(transitMode),
+        recheck_baggage: recheck,
         customs_entry_airport: null,
       });
 
@@ -272,9 +281,12 @@ function buildTriggerCheckpoints(legs) {
           leg_order: legOrder,
           airport: dest,
           airline: nextAirline,
+          flight_no: nextFlightNo,
           placement: "checked",
           enforces_scopes: ["security_airside", "all"],
           checkpoint_type: "transit_security",
+          transit_mode: String(transitMode),
+          recheck_baggage: true,
           customs_entry_airport: null,
         });
       }
@@ -285,9 +297,12 @@ function buildTriggerCheckpoints(legs) {
             leg_order: legOrder,
             airport: dest,
             airline: nextAirline,
+            flight_no: nextFlightNo,
             placement,
             enforces_scopes: ["customs_landside", "all"],
             checkpoint_type: "transit_customs",
+            transit_mode: String(transitMode),
+            recheck_baggage: recheck,
             customs_entry_airport: dest,
           });
         }
@@ -300,9 +315,12 @@ function buildTriggerCheckpoints(legs) {
           leg_order: legOrder,
           airport: dest,
           airline,
+          flight_no: flightNo,
           placement,
           enforces_scopes: ["customs_landside", "all"],
           checkpoint_type: "destination_customs",
+          transit_mode: null,
+          recheck_baggage: false,
           customs_entry_airport: dest,
         });
       }
@@ -376,6 +394,108 @@ function ruleMatches(row, enforcesScopes, val) {
   return true;
 }
 
+const OFFICIAL_PORTAL_LINKS = {
+  IATA: { label: "IATA Dangerous Goods & Travel Centre", url: "https://www.iata.org/en/programs/cargo/dgr/" },
+  US: { label: "TSA What Can I Bring / FAA PackSafe", url: "https://www.tsa.gov/travel/security-screening/whatcanibring/all" },
+  CN: { label: "CAAC Aviation Security", url: "https://www.caac.gov.cn/" },
+  SG: { label: "Singapore ICA / CAAS", url: "https://www.ica.gov.sg/enter-transit-depart/entering-singapore/what-you-can-bring" },
+  UK: { label: "UK Gov Hand Luggage & Customs", url: "https://www.gov.uk/hand-luggage-restrictions" },
+  EU: { label: "EU Air Passenger Security", url: "https://transport.ec.europa.eu/transport-modes/air/aviation-security_en" },
+  JP: { label: "Japan MLIT & Customs", url: "https://www.mlit.go.jp/en/koku/index.html" },
+  AU: { label: "Australia Home Affairs / CASA", url: "https://www.abf.gov.au/entering-and-leaving-australia/can-you-bring-it-in" },
+  CA: { label: "CATSA What Can I Bring", url: "https://www.catsa-acsta.gc.ca/en/what-can-bring" },
+  KR: { label: "Korea MOLIT / Customs", url: "https://www.customs.go.kr/english/main.do" },
+  AE: { label: "UAE GCAA / Dubai Customs", url: "https://www.dubaicustoms.gov.ae/en/Passengers/Pages/Restricted-and-Prohibited-Items.aspx" },
+  SQ: { label: "Singapore Airlines Baggage", url: "https://www.singaporeair.com/en_UK/us/travel-info/baggage/" },
+  CA_AL: { label: "Air China Baggage", url: "https://www.airchina.com/" },
+};
+
+const AIRPORT_PORTAL_MAP = {
+  PEK: "CN", PVG: "CN", CAN: "CN", PKX: "CN",
+  SIN: "SG", LHR: "UK", LGW: "UK",
+  FRA: "EU", CDG: "EU", AMS: "EU", MUC: "EU",
+  JFK: "US", LAX: "US", SFO: "US", ORD: "US",
+  NRT: "JP", HND: "JP", KIX: "JP",
+  SYD: "AU", MEL: "AU", YYZ: "CA", YVR: "CA",
+  ICN: "KR", DXB: "AE", AUH: "AE",
+};
+
+function buildOfficialPortals(airports, airlines) {
+  const portals = [OFFICIAL_PORTAL_LINKS.IATA];
+  const seenUrls = new Set([OFFICIAL_PORTAL_LINKS.IATA.url]);
+  for (const ap of airports) {
+    const code = AIRPORT_PORTAL_MAP[ap];
+    if (code && OFFICIAL_PORTAL_LINKS[code]) {
+      const entry = OFFICIAL_PORTAL_LINKS[code];
+      if (!seenUrls.has(entry.url)) {
+        seenUrls.add(entry.url);
+        portals.push(entry);
+      }
+    }
+  }
+  for (const al of airlines) {
+    const key = al === "CA" ? "CA_AL" : al;
+    if (OFFICIAL_PORTAL_LINKS[key]) {
+      const entry = OFFICIAL_PORTAL_LINKS[key];
+      if (!seenUrls.has(entry.url)) {
+        seenUrls.add(entry.url);
+        portals.push(entry);
+      }
+    }
+  }
+  return portals;
+}
+
+function buildDecisiveEdges(cp, winner, winnerDomain) {
+  const edges = [];
+  const cpType = String(cp.checkpoint_type || "");
+  const recheck = Boolean(cp.recheck_baggage);
+  const transitMode = cp.transit_mode ?? null;
+
+  if (cpType === "transit_security" || cpType === "transit_customs") {
+    const recheckStr = recheck ? "Recheck=True" : "Recheck=False";
+    const modeStr = transitMode === "landside" ? ", Landside" : "";
+    edges.push({
+      edge_type: "CONNECTS_VIA",
+      label: `${cp.airport} (${recheckStr}${modeStr})`,
+      airport: cp.airport,
+      transit_mode: transitMode,
+      recheck_baggage: recheck,
+    });
+  } else {
+    const edgeType = cpType === "origin_security" ? "DEPARTS" : "ARRIVES";
+    edges.push({
+      edge_type: edgeType,
+      label: `${cp.airport} (${cpType.replace(/_/g, " ")})`,
+      airport: cp.airport,
+      checkpoint_type: cpType,
+    });
+  }
+
+  const jCode = winner.jurisdiction_code ? String(winner.jurisdiction_code) : "";
+  if (winnerDomain === "aviation") {
+    const flightLabel = String(cp.flight_no || cp.airline);
+    edges.push({
+      edge_type: "OPERATED_BY+ENFORCES",
+      label: jCode ? `${flightLabel} (${jCode})` : flightLabel,
+      airline: cp.airline,
+      flight_no: cp.flight_no ?? null,
+      jurisdiction_code: jCode || null,
+      rule_id: String(winner.rule_id || ""),
+      domain: winnerDomain,
+    });
+  } else {
+    edges.push({
+      edge_type: "ENFORCES",
+      label: `${jCode} (${winner.enforces_scope || "all"})`,
+      jurisdiction_code: jCode || null,
+      rule_id: String(winner.rule_id || ""),
+      domain: winnerDomain,
+    });
+  }
+  return edges;
+}
+
 /**
  * Evaluate dual-domain compliance, depth override, transit matrix, and 4 agg_scopes.
  */
@@ -389,18 +509,38 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
     traveler_id: travelerId,
   }).map((r) => String(r.bag_type));
 
+  const itineraryAirports = [...new Set(legs.flatMap((l) => [String(l.origin), String(l.destination)]))].sort();
+  const itineraryAirlines = [...new Set(legs.map((l) => String(l.airline)))].sort();
+  const portalsForTrip = buildOfficialPortals(itineraryAirports, itineraryAirlines);
+
   const exposures = collectExposures(execCypher, queries, travelerId);
   const unresolvedItems = runNamed(execCypher, queries, "get_unresolved_units", {
     traveler_id: travelerId,
-  }).map((r) => ({
-    packed_unit_id: r.packed_unit_id,
-    bag_id: r.bag_id,
-    placement: r.placement,
-    unresolved_query: r.unresolved_query,
-    qty: Number(r.qty),
-    unit_value: r.unit_value,
-    action: ACTION_VERIFY_OFFICIAL_PORTAL,
-  }));
+  }).map((r) => {
+    const missingFields = ["catalog_item_match", "reg_category"];
+    if (r.unit_value === null || r.unit_value === undefined) {
+      missingFields.push("unit_value");
+    }
+    return {
+      packed_unit_id: r.packed_unit_id,
+      bag_id: r.bag_id,
+      placement: r.placement,
+      unresolved_query: r.unresolved_query,
+      qty: Number(r.qty),
+      unit_value: r.unit_value,
+      action: ACTION_VERIFY_OFFICIAL_PORTAL,
+      missing_facts: {
+        missing_fields: missingFields,
+        airports: itineraryAirports,
+        airlines: itineraryAirlines,
+        reg_category: null,
+        placement: r.placement,
+        unit_value: r.unit_value ?? null,
+        reason: `Item query '${r.unresolved_query}' is not mapped to any catalog Item or RegCategory in the PackSafe graph.`,
+      },
+      official_portals: portalsForTrip,
+    };
+  });
 
   const checkpoints = buildTriggerCheckpoints(legs);
   const triggeredScopes = buildTriggeredScopes(legs, bagTypes);
@@ -491,6 +631,9 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         : [];
 
       const decIdx = decisions.length;
+      const actionStr = String(winner.action);
+      const decisiveEdges =
+        actionStr !== ACTION_ALLOW ? buildDecisiveEdges(cp, winner, winnerDomain) : [];
       decisions.push({
         packed_unit_id: exp.packed_unit_id,
         item_id: exp.item_id,
@@ -503,6 +646,10 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         leg_order: cp.leg_order,
         airport: cp.airport,
         airline: cp.airline,
+        flight_no: cp.flight_no ?? null,
+        checkpoint_type: cp.checkpoint_type ?? null,
+        transit_mode: cp.transit_mode ?? null,
+        recheck_baggage: cp.recheck_baggage ?? false,
         enforces_scope: String(winner.enforces_scope),
         domain: winnerDomain,
         jurisdiction_code: winner.jurisdiction_code ? String(winner.jurisdiction_code) : null,
@@ -512,13 +659,16 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         depth:
           winner.depth !== null && winner.depth !== undefined ? Number(winner.depth) : null,
         agg_scope: String(winner.agg_scope),
-        action: String(winner.action),
+        action: actionStr,
         rule_id: String(winner.rule_id),
         source: String(winner.source),
         override_mode: winner.override_mode ?? null,
         notes: winner.notes ?? null,
         evidence: evidenceList,
         advisories: cpAdvisories,
+        decisive_edges: decisiveEdges,
+        _cp: cp,
+        _winner: winner,
       });
 
       for (const domWin of candidates) {
@@ -580,6 +730,10 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
   for (const exp of exposures) {
     const expKey = `${exp.packed_unit_id}|${exp.component_id ?? ""}|${exp.reg_category}`;
     if (!coveredExposures.has(expKey)) {
+      const missingFields = ["verified_rule_tier", "country_or_airline_rule"];
+      if (exp.unit_value === null || exp.unit_value === undefined) {
+        missingFields.push("unit_value");
+      }
       decisions.push({
         packed_unit_id: exp.packed_unit_id,
         item_id: exp.item_id,
@@ -588,11 +742,18 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         bag_id: exp.bag_id,
         placement: exp.placement,
         reg_category: exp.reg_category,
+        unit_value: exp.unit_value ?? null,
         leg_order: null,
         airport: null,
         airline: null,
+        flight_no: null,
+        checkpoint_type: null,
+        transit_mode: null,
+        recheck_baggage: null,
         enforces_scope: "all",
         domain: "none",
+        jurisdiction_code: null,
+        depth: null,
         agg_scope: "per_leg_bag",
         action: ACTION_VERIFY_OFFICIAL_PORTAL,
         rule_id: null,
@@ -601,6 +762,17 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         notes: "No verified rule covers this item/category/placement across the itinerary.",
         evidence: [],
         advisories: [],
+        decisive_edges: [],
+        missing_facts: {
+          missing_fields: missingFields,
+          airports: itineraryAirports,
+          airlines: itineraryAirlines,
+          reg_category: exp.reg_category,
+          placement: exp.placement,
+          unit_value: exp.unit_value ?? null,
+          reason: `No verified RuleTier covers category=${exp.reg_category}, placement=${exp.placement}, unit_value=${exp.unit_value ?? "null"} across airports=${itineraryAirports.join(",") || "none"} / airlines=${itineraryAirlines.join(",") || "none"}.`,
+        },
+        official_portals: portalsForTrip,
       });
     }
   }
@@ -632,6 +804,9 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         const dec = decisions[idx];
         if (ACTION_SEVERITY[ACTION_BAN] > (ACTION_SEVERITY[dec.action] ?? 0)) {
           dec.action = ACTION_BAN;
+          if ((!dec.decisive_edges || dec.decisive_edges.length === 0) && dec._cp && dec._winner) {
+            dec.decisive_edges = buildDecisiveEdges(dec._cp, dec._winner, String(dec.domain));
+          }
         }
         dec.notes = dec.notes ? `${dec.notes} ${violationNote}`.trim() : violationNote;
       }
@@ -653,6 +828,20 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
     }
   }
 
+  const topDecisiveEdges = [];
+  const seenEdgeKeys = new Set();
+  for (const dec of decisions) {
+    delete dec._cp;
+    delete dec._winner;
+    for (const edge of dec.decisive_edges || []) {
+      const ek = `${edge.edge_type || ""}|${edge.label || ""}`;
+      if (!seenEdgeKeys.has(ek)) {
+        seenEdgeKeys.add(ek);
+        topDecisiveEdges.push(edge);
+      }
+    }
+  }
+
   const allActions = [
     ...decisions.map((d) => d.action),
     ...aggregationViolations.map((v) => v.action),
@@ -665,6 +854,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
     overall_action: maxAction(allActions),
     legs,
     decisions,
+    decisive_edges: topDecisiveEdges,
     triggered_scopes: triggeredScopes,
     aggregation_violations: aggregationViolations,
     advisories: allAdvisories,

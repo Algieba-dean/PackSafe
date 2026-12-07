@@ -421,6 +421,31 @@ if (sharedQueries) {
   if (customComp.overall_action !== "VERIFY_OFFICIAL_PORTAL") {
     throw new Error(`Expected custom trip with unknown item to return VERIFY_OFFICIAL_PORTAL, got ${customComp.overall_action}`);
   }
+  if (!Array.isArray(before.decisive_edges) || before.decisive_edges.length === 0) {
+    throw new Error("Expected before.decisive_edges to be non-empty for ban outcome.");
+  }
+  const banDec = before.decisions.find((d) => d.action === "ban");
+  if (
+    !banDec ||
+    !("checkpoint_type" in banDec) ||
+    !("recheck_baggage" in banDec) ||
+    !("jurisdiction_code" in banDec) ||
+    !("depth" in banDec) ||
+    !("unit_value" in banDec) ||
+    !Array.isArray(banDec.decisive_edges) ||
+    banDec.decisive_edges.length === 0
+  ) {
+    throw new Error(`Aligned decision fields or decisive_edges missing on ban decision: ${JSON.stringify(banDec)}`);
+  }
+  const unresolvedItem = customComp.unresolved_items[0];
+  if (
+    !unresolvedItem ||
+    !unresolvedItem.missing_facts ||
+    !Array.isArray(unresolvedItem.official_portals) ||
+    unresolvedItem.official_portals.length < 2
+  ) {
+    throw new Error(`Expected missing_facts and official_portals on unresolved item: ${JSON.stringify(unresolvedItem)}`);
+  }
 
   engineParityChecks = {
     before_overall: before.overall_action,
@@ -431,6 +456,8 @@ if (sharedQueries) {
     sub_units_count: subUnits.length,
     sq_exception_applied: hasSqException,
     custom_trip_overall: customComp.overall_action,
+    decisive_edges_count: before.decisive_edges.length,
+    refusal_portals_count: unresolvedItem.official_portals.length,
   };
 }
 

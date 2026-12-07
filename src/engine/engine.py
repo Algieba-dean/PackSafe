@@ -539,6 +539,7 @@ def _build_trigger_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any
     for idx, leg in enumerate(legs):
         leg_order = int(leg["leg_order"])
         airline = str(leg["airline"])
+        flight_no = str(leg.get("flight_no") or airline)
         origin = str(leg["origin"])
         dest = str(leg["destination"])
 
@@ -549,9 +550,12 @@ def _build_trigger_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any
                     "leg_order": leg_order,
                     "airport": origin,
                     "airline": airline,
+                    "flight_no": flight_no,
                     "placement": placement,
                     "enforces_scopes": ["security_airside", "all"],
                     "checkpoint_type": "origin_security",
+                    "transit_mode": None,
+                    "recheck_baggage": False,
                     "customs_entry_airport": None,
                 }
             )
@@ -560,18 +564,21 @@ def _build_trigger_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any
         transit_mode = leg.get("transit_mode")
         if transit_mode is not None:
             recheck = bool(leg.get("recheck_baggage"))
-            next_airline = (
-                str(legs[idx + 1]["airline"]) if idx + 1 < len(legs) else airline
-            )
+            next_leg = legs[idx + 1] if idx + 1 < len(legs) else leg
+            next_airline = str(next_leg["airline"])
+            next_flight_no = str(next_leg.get("flight_no") or next_airline)
             # carry_on always triggers transit security_airside
             checkpoints.append(
                 {
                     "leg_order": leg_order,
                     "airport": dest,
                     "airline": next_airline,
+                    "flight_no": next_flight_no,
                     "placement": "carry_on",
                     "enforces_scopes": ["security_airside", "all"],
                     "checkpoint_type": "transit_security",
+                    "transit_mode": str(transit_mode),
+                    "recheck_baggage": recheck,
                     "customs_entry_airport": None,
                 }
             )
@@ -582,9 +589,12 @@ def _build_trigger_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any
                         "leg_order": leg_order,
                         "airport": dest,
                         "airline": next_airline,
+                        "flight_no": next_flight_no,
                         "placement": "checked",
                         "enforces_scopes": ["security_airside", "all"],
                         "checkpoint_type": "transit_security",
+                        "transit_mode": str(transit_mode),
+                        "recheck_baggage": True,
                         "customs_entry_airport": None,
                     }
                 )
@@ -596,9 +606,12 @@ def _build_trigger_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any
                             "leg_order": leg_order,
                             "airport": dest,
                             "airline": next_airline,
+                            "flight_no": next_flight_no,
                             "placement": placement,
                             "enforces_scopes": ["customs_landside", "all"],
                             "checkpoint_type": "transit_customs",
+                            "transit_mode": str(transit_mode),
+                            "recheck_baggage": recheck,
                             "customs_entry_airport": dest,
                         }
                     )
@@ -611,9 +624,12 @@ def _build_trigger_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any
                         "leg_order": leg_order,
                         "airport": dest,
                         "airline": airline,
+                        "flight_no": flight_no,
                         "placement": placement,
                         "enforces_scopes": ["customs_landside", "all"],
                         "checkpoint_type": "destination_customs",
+                        "transit_mode": None,
+                        "recheck_baggage": False,
                         "customs_entry_airport": dest,
                     }
                 )
@@ -673,6 +689,114 @@ def _build_triggered_scopes(
     return entries
 
 
+OFFICIAL_PORTAL_LINKS: dict[str, dict[str, str]] = {
+    "IATA": {"label": "IATA Dangerous Goods & Travel Centre", "url": "https://www.iata.org/en/programs/cargo/dgr/"},
+    "US": {"label": "TSA What Can I Bring / FAA PackSafe", "url": "https://www.tsa.gov/travel/security-screening/whatcanibring/all"},
+    "CN": {"label": "CAAC Aviation Security", "url": "https://www.caac.gov.cn/"},
+    "SG": {"label": "Singapore ICA / CAAS", "url": "https://www.ica.gov.sg/enter-transit-depart/entering-singapore/what-you-can-bring"},
+    "UK": {"label": "UK Gov Hand Luggage & Customs", "url": "https://www.gov.uk/hand-luggage-restrictions"},
+    "EU": {"label": "EU Air Passenger Security", "url": "https://transport.ec.europa.eu/transport-modes/air/aviation-security_en"},
+    "JP": {"label": "Japan MLIT & Customs", "url": "https://www.mlit.go.jp/en/koku/index.html"},
+    "AU": {"label": "Australia Home Affairs / CASA", "url": "https://www.abf.gov.au/entering-and-leaving-australia/can-you-bring-it-in"},
+    "CA": {"label": "CATSA What Can I Bring", "url": "https://www.catsa-acsta.gc.ca/en/what-can-bring"},
+    "KR": {"label": "Korea MOLIT / Customs", "url": "https://www.customs.go.kr/english/main.do"},
+    "AE": {"label": "UAE GCAA / Dubai Customs", "url": "https://www.dubaicustoms.gov.ae/en/Passengers/Pages/Restricted-and-Prohibited-Items.aspx"},
+    "SQ": {"label": "Singapore Airlines Baggage", "url": "https://www.singaporeair.com/en_UK/us/travel-info/baggage/"},
+    "CA_AL": {"label": "Air China Baggage", "url": "https://www.airchina.com/"},
+}
+
+AIRPORT_PORTAL_MAP: dict[str, str] = {
+    "PEK": "CN", "PVG": "CN", "CAN": "CN", "PKX": "CN",
+    "SIN": "SG", "LHR": "UK", "LGW": "UK",
+    "FRA": "EU", "CDG": "EU", "AMS": "EU", "MUC": "EU",
+    "JFK": "US", "LAX": "US", "SFO": "US", "ORD": "US",
+    "NRT": "JP", "HND": "JP", "KIX": "JP",
+    "SYD": "AU", "MEL": "AU", "YYZ": "CA", "YVR": "CA",
+    "ICN": "KR", "DXB": "AE", "AUH": "AE",
+}
+
+
+def _build_official_portals(airports: list[str], airlines: list[str]) -> list[dict[str, str]]:
+    portals: list[dict[str, str]] = [OFFICIAL_PORTAL_LINKS["IATA"]]
+    seen_urls: set[str] = {OFFICIAL_PORTAL_LINKS["IATA"]["url"]}
+    for ap in airports:
+        code = AIRPORT_PORTAL_MAP.get(ap)
+        if code and code in OFFICIAL_PORTAL_LINKS:
+            entry = OFFICIAL_PORTAL_LINKS[code]
+            if entry["url"] not in seen_urls:
+                seen_urls.add(entry["url"])
+                portals.append(entry)
+    for al in airlines:
+        key = "CA_AL" if al == "CA" else al
+        if key in OFFICIAL_PORTAL_LINKS:
+            entry = OFFICIAL_PORTAL_LINKS[key]
+            if entry["url"] not in seen_urls:
+                seen_urls.add(entry["url"])
+                portals.append(entry)
+    return portals
+
+
+def _build_decisive_edges(
+    cp: dict[str, Any],
+    winner: dict[str, Any],
+    winner_domain: str,
+) -> list[dict[str, Any]]:
+    """Return the 1-2 minimal graph edges responsible for a non-allow decision."""
+    edges: list[dict[str, Any]] = []
+    cp_type = str(cp.get("checkpoint_type") or "")
+    recheck = bool(cp.get("recheck_baggage", False))
+    transit_mode = cp.get("transit_mode")
+
+    if cp_type in ("transit_security", "transit_customs"):
+        recheck_str = "Recheck=True" if recheck else "Recheck=False"
+        mode_str = ", Landside" if transit_mode == "landside" else ""
+        edges.append(
+            {
+                "edge_type": "CONNECTS_VIA",
+                "label": f"{cp['airport']} ({recheck_str}{mode_str})",
+                "airport": cp["airport"],
+                "transit_mode": transit_mode,
+                "recheck_baggage": recheck,
+            }
+        )
+    else:
+        edge_type = "DEPARTS" if cp_type == "origin_security" else "ARRIVES"
+        edges.append(
+            {
+                "edge_type": edge_type,
+                "label": f"{cp['airport']} ({cp_type.replace('_', ' ')})",
+                "airport": cp["airport"],
+                "checkpoint_type": cp_type,
+            }
+        )
+
+    j_code = str(winner.get("jurisdiction_code") or "")
+    if winner_domain == "aviation":
+        flight_label = str(cp.get("flight_no") or cp["airline"])
+        edges.append(
+            {
+                "edge_type": "OPERATED_BY+ENFORCES",
+                "label": f"{flight_label} ({j_code})" if j_code else flight_label,
+                "airline": cp["airline"],
+                "flight_no": cp.get("flight_no"),
+                "jurisdiction_code": j_code or None,
+                "rule_id": str(winner.get("rule_id") or ""),
+                "domain": winner_domain,
+            }
+        )
+    else:
+        edges.append(
+            {
+                "edge_type": "ENFORCES",
+                "label": f"{j_code} ({winner.get('enforces_scope', 'all')})",
+                "jurisdiction_code": j_code or None,
+                "rule_id": str(winner.get("rule_id") or ""),
+                "domain": winner_domain,
+            }
+        )
+    return edges
+
+
 def check_itinerary_compliance(
     conn: relate.Connection,
     itinerary_id: str,
@@ -701,18 +825,41 @@ def check_itinerary_compliance(
         conn, "get_unresolved_units", {"traveler_id": traveler_id}
     )
 
-    unresolved_items: list[dict[str, Any]] = [
-        {
-            "packed_unit_id": r["packed_unit_id"],
-            "bag_id": r["bag_id"],
-            "placement": r["placement"],
-            "unresolved_query": r["unresolved_query"],
-            "qty": int(r["qty"]),
-            "unit_value": r["unit_value"],
-            "action": ACTION_VERIFY_OFFICIAL_PORTAL,
-        }
-        for r in unresolved_rows
-    ]
+    itinerary_airports = sorted(
+        {str(leg["origin"]) for leg in legs} | {str(leg["destination"]) for leg in legs}
+    )
+    itinerary_airlines = sorted({str(leg["airline"]) for leg in legs})
+    portals_for_trip = _build_official_portals(itinerary_airports, itinerary_airlines)
+
+    unresolved_items: list[dict[str, Any]] = []
+    for r in unresolved_rows:
+        missing_fields = ["catalog_item_match", "reg_category"]
+        if r["unit_value"] is None:
+            missing_fields.append("unit_value")
+        unresolved_items.append(
+            {
+                "packed_unit_id": r["packed_unit_id"],
+                "bag_id": r["bag_id"],
+                "placement": r["placement"],
+                "unresolved_query": r["unresolved_query"],
+                "qty": int(r["qty"]),
+                "unit_value": r["unit_value"],
+                "action": ACTION_VERIFY_OFFICIAL_PORTAL,
+                "missing_facts": {
+                    "missing_fields": missing_fields,
+                    "airports": itinerary_airports,
+                    "airlines": itinerary_airlines,
+                    "reg_category": None,
+                    "placement": r["placement"],
+                    "unit_value": r["unit_value"],
+                    "reason": (
+                        f"Item query '{r['unresolved_query']}' is not mapped to any catalog "
+                        "Item or RegCategory in the PackSafe graph."
+                    ),
+                },
+                "official_portals": portals_for_trip,
+            }
+        )
 
     checkpoints = _build_trigger_checkpoints(legs)
     triggered_scopes = _build_triggered_scopes(legs, bag_types)
@@ -816,6 +963,12 @@ def check_itinerary_compliance(
             )
 
             dec_idx = len(decisions)
+            action_str = str(winner["action"])
+            decisive_edges = (
+                _build_decisive_edges(cp, winner, winner_domain)
+                if action_str != ACTION_ALLOW
+                else []
+            )
             decisions.append(
                 {
                     "packed_unit_id": exp["packed_unit_id"],
@@ -825,19 +978,37 @@ def check_itinerary_compliance(
                     "bag_id": exp["bag_id"],
                     "placement": cp_placement,
                     "reg_category": exp["reg_category"],
+                    "unit_value": exp["unit_value"],
                     "leg_order": cp["leg_order"],
                     "airport": cp["airport"],
                     "airline": cp["airline"],
+                    "flight_no": cp.get("flight_no"),
+                    "checkpoint_type": cp.get("checkpoint_type"),
+                    "transit_mode": cp.get("transit_mode"),
+                    "recheck_baggage": cp.get("recheck_baggage"),
                     "enforces_scope": str(winner["enforces_scope"]),
                     "domain": winner_domain,
+                    "jurisdiction_code": (
+                        str(winner["jurisdiction_code"])
+                        if winner.get("jurisdiction_code")
+                        else None
+                    ),
+                    "depth": (
+                        int(winner["depth"])
+                        if winner.get("depth") is not None
+                        else None
+                    ),
                     "agg_scope": str(winner["agg_scope"]),
-                    "action": str(winner["action"]),
+                    "action": action_str,
                     "rule_id": str(winner["rule_id"]),
                     "source": str(winner["source"]),
                     "override_mode": winner.get("override_mode"),
                     "notes": winner.get("notes"),
                     "evidence": evidence_list,
                     "advisories": cp_advisories,
+                    "decisive_edges": decisive_edges,
+                    "_cp": cp,
+                    "_winner": winner,
                 }
             )
 
@@ -891,6 +1062,9 @@ def check_itinerary_compliance(
     for exp in exposures:
         exp_key = (exp["packed_unit_id"], exp["component_id"], exp["reg_category"])
         if exp_key not in covered_exposures:
+            missing_fields = ["verified_rule_tier", "country_or_airline_rule"]
+            if exp["unit_value"] is None:
+                missing_fields.append("unit_value")
             decisions.append(
                 {
                     "packed_unit_id": exp["packed_unit_id"],
@@ -900,11 +1074,18 @@ def check_itinerary_compliance(
                     "bag_id": exp["bag_id"],
                     "placement": exp["placement"],
                     "reg_category": exp["reg_category"],
+                    "unit_value": exp["unit_value"],
                     "leg_order": None,
                     "airport": None,
                     "airline": None,
+                    "flight_no": None,
+                    "checkpoint_type": None,
+                    "transit_mode": None,
+                    "recheck_baggage": None,
                     "enforces_scope": "all",
                     "domain": "none",
+                    "jurisdiction_code": None,
+                    "depth": None,
                     "agg_scope": "per_leg_bag",
                     "action": ACTION_VERIFY_OFFICIAL_PORTAL,
                     "rule_id": None,
@@ -913,6 +1094,21 @@ def check_itinerary_compliance(
                     "notes": "No verified rule covers this item/category/placement across the itinerary.",
                     "evidence": [],
                     "advisories": [],
+                    "decisive_edges": [],
+                    "missing_facts": {
+                        "missing_fields": missing_fields,
+                        "airports": itinerary_airports,
+                        "airlines": itinerary_airlines,
+                        "reg_category": exp["reg_category"],
+                        "placement": exp["placement"],
+                        "unit_value": exp["unit_value"],
+                        "reason": (
+                            f"No verified RuleTier covers category={exp['reg_category']}, "
+                            f"placement={exp['placement']}, unit_value={exp['unit_value']} "
+                            f"across airports={itinerary_airports or ['none']} / airlines={itinerary_airlines or ['none']}."
+                        ),
+                    },
+                    "official_portals": portals_for_trip,
                 }
             )
 
@@ -940,6 +1136,10 @@ def check_itinerary_compliance(
                 dec = decisions[idx]
                 if ACTION_SEVERITY[ACTION_BAN] > ACTION_SEVERITY.get(str(dec["action"]), 0):
                     dec["action"] = ACTION_BAN
+                    if not dec.get("decisive_edges") and dec.get("_cp") and dec.get("_winner"):
+                        dec["decisive_edges"] = _build_decisive_edges(
+                            dec["_cp"], dec["_winner"], str(dec["domain"])
+                        )
                 existing_note = dec.get("notes")
                 dec["notes"] = (
                     f"{existing_note} {violation_note}".strip()
@@ -964,6 +1164,17 @@ def check_itinerary_compliance(
                 }
             )
 
+    top_decisive_edges: list[dict[str, Any]] = []
+    seen_edge_keys: set[tuple[str, str]] = set()
+    for dec in decisions:
+        dec.pop("_cp", None)
+        dec.pop("_winner", None)
+        for edge in dec.get("decisive_edges") or []:
+            ek = (str(edge.get("edge_type", "")), str(edge.get("label", "")))
+            if ek not in seen_edge_keys:
+                seen_edge_keys.add(ek)
+                top_decisive_edges.append(edge)
+
     all_actions = [d["action"] for d in decisions]
     all_actions.extend(v["action"] for v in aggregation_violations)
     all_actions.extend(u["action"] for u in unresolved_items)
@@ -975,6 +1186,7 @@ def check_itinerary_compliance(
         "traveler_id": traveler_id,
         "overall_action": overall_action,
         "decisions": decisions,
+        "decisive_edges": top_decisive_edges,
         "triggered_scopes": triggered_scopes,
         "aggregation_violations": aggregation_violations,
         "advisories": all_advisories,

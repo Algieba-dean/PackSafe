@@ -692,6 +692,55 @@ class TestPackSafeEngine(unittest.TestCase):
                 },
             )
 
+    def test_decisive_edges_and_refusal_cards(self) -> None:
+        # 1. Transit recheck=True + ban -> emits decisive_edges including CONNECTS_VIA Recheck=True
+        rep = check_itinerary_compliance(
+            self.conn,
+            "trip_pek_sin_lhr",
+            "tr_1",
+            trip_payload={
+                "itinerary": _base_itinerary(transit_mode="airside", recheck_baggage=True),
+                "traveler": {"id": "tr_1", "name": "Alice"},
+                "bags": [
+                    {"id": "bag_co", "bag_type": "carry_on"},
+                    {"id": "bag_ch", "bag_type": "checked"},
+                ],
+                "items": [
+                    {"bag_id": "bag_ch", "item_id": "item_drone", "qty": 1},
+                    {"bag_id": "bag_ch", "item_id": "item_liquid", "qty": 1, "unit_value": 120.0},
+                    {"bag_id": "bag_co", "unresolved_query": "mystery gadget", "qty": 1},
+                ],
+            },
+        )
+        self.assertTrue(len(rep["decisive_edges"]) >= 1)
+        ban_decs = [d for d in rep["decisions"] if d["action"] == ACTION_BAN]
+        self.assertTrue(len(ban_decs) >= 1)
+        for d in ban_decs:
+            self.assertIn("unit_value", d)
+            self.assertIn("jurisdiction_code", d)
+            self.assertIn("depth", d)
+            self.assertIn("checkpoint_type", d)
+            self.assertIn("recheck_baggage", d)
+            self.assertTrue(len(d["decisive_edges"]) in (1, 2))
+        self.assertTrue(
+            any(
+                e["edge_type"] == "CONNECTS_VIA" and "Recheck=True" in e["label"]
+                for d in ban_decs
+                for e in d["decisive_edges"]
+            )
+        )
+        allow_decs = [d for d in rep["decisions"] if d["action"] == ACTION_ALLOW]
+        for d in allow_decs:
+            self.assertEqual(d["decisive_edges"], [])
+
+        # 2. Unresolved item carries missing_facts + official_portals
+        self.assertEqual(len(rep["unresolved_items"]), 1)
+        u = rep["unresolved_items"][0]
+        self.assertIn("missing_facts", u)
+        self.assertIn("catalog_item_match", u["missing_facts"]["missing_fields"])
+        self.assertEqual(u["missing_facts"]["airports"], ["LHR", "PEK", "SIN"])
+        self.assertTrue(len(u["official_portals"]) >= 2)
+
 
 if __name__ == "__main__":
     unittest.main()
