@@ -2,8 +2,8 @@
 
 > **30-Second Judge Summary**
 > 1. **Pain Point:** Multi-leg international flights collide across airline security, transit `recheck_baggage` / `landside` customs, and EU/country laws that flat checklists miss.
-> 2. **Graph & Multi-Hop Advantage:** 338-node / 427-edge Relate graph (17 countries, 20 airlines, 83 `RuleTier`s, 106 catalog items) with 3-hop `Airport -> Country -> Bloc`, `SUB_UNIT_OF` anti-ghost split-pack, and `Evidence` `effective_date` provenance.
-> 3. **Eval vs. Baseline:** **20/20 (100% pass, 0% FNR, 0% FPR)** on PackSafe vs. **0/20 (53.3% FNR, 20% FPR)** on a flat single-leg keyword baseline, cross-checked 5/5 against an independent pure-Python oracle.
+> 2. **Graph & Multi-Hop Advantage:** 338-node / 427-edge seed (350-node / 446-edge preloaded) Relate graph (17 countries, 23 airports, 20 airlines, 83 `RuleTier`s, 106 catalog items) with 3-hop `Airport -> Country -> Bloc`, `SUB_UNIT_OF` anti-ghost split-pack, and `Evidence` `effective_date` provenance.
+> 3. **Eval, Baseline & MCP Compact:** **20/20 (100% pass, 0% FNR, 0% FPR)** on PackSafe vs. **0/20 (53.3% FNR, 20% FPR)** on a flat single-leg keyword baseline, cross-checked **10/10** against an independent pure-Python oracle; `compact=true` on MCP `check_itinerary_compliance` trims payload bytes by **78.7%**.
 > 4. **Live Browser WASM Demo:** [https://algieba-dean.github.io/PackSafe/web/](https://algieba-dean.github.io/PackSafe/web/) (deep links: `?act=1..3`, `?preset=rule_tiers`).
 > 5. **Zero-Clone Verification:** `git clone https://github.com/Algieba-dean/PackSafe.git && cd PackSafe && python -m unittest discover -s src -p "test_*.py" && node web/verify_wasm.mjs`
 
@@ -148,7 +148,7 @@ Then open **http://localhost:8765/web/** in your browser:
 
 ### 5. Connect an External Agent via MCP (`src/mcp_server`)
 
-PackSafe exposes 5 MCP tools (`resolve_items`, `setup_trip_baggage`, `check_itinerary_compliance`, `apply_split_pack`, `register_rule_with_evidence`) and includes [SKILL.md](./SKILL.md) with agent usage instructions.
+PackSafe exposes 5 MCP tools (`resolve_items`, `setup_trip_baggage`, `check_itinerary_compliance`, `apply_split_pack`, `register_rule_with_evidence`) and includes [SKILL.md](./SKILL.md) with agent usage instructions. Pass `compact: true` to `check_itinerary_compliance` to strip `allow` entries and verbose fields (e.g., **78.7%** smaller JSON payload on the demo itinerary while keeping `decisive_edges` and `official_portals`).
 
 **Claude Code / Cursor MCP config snippet** (adjust the workspace path to your local clone):
 
@@ -170,7 +170,7 @@ On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fullt
 ## Where the data lives
 
 - **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`2.6 MB`, `350` nodes / `446` relationships) — ready out of the box with 17 countries, 20 airlines, 23 airports, 83 `RuleTier`s, 106 catalog items, 1 multi-leg itinerary (`PEK -> SIN -> LHR`), 1 `Split-Pack` (`SUB_UNIT_OF`) topology, and 2 `(:Evidence)`-backed learned rules. Rebuild deterministically via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl` (or `make reset-demo`).
-- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — contains only baseline rules, items, and official `Evidence` nodes (0 session nodes). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl` (or `make ingest`).
+- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — contains only baseline rules, items, and official `Evidence` nodes (338 nodes / 427 edges, 0 session nodes). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl` (or `make ingest`).
 - **Mutable working store:** `store/packsafe.work.rl` (`.gitignore`d) — auto-initialized from `store/packsafe.seed.rl` by `make demo`, `make eval`, and `make reset` so `store/packsafe.rl` is never mutated during local runs.
 - **Rule & item sources:** [data/rules/](./data/rules/), [data/items_catalog.json](./data/items_catalog.json), [data/eval_cases.json](./data/eval_cases.json).
 
@@ -178,8 +178,8 @@ On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fullt
 
 ## Evaluation, Disclosures & License
 
-- **Fixed-seed evaluation ([docs/eval_report.md](./docs/eval_report.md) · [docs/eval_report.json](./docs/eval_report.json)):** **20/20 (100.0%)** pass rate, **0/15 (0.0%)** false negatives on hazards/controlled meds, **0.0%** false positives, **100.0%** evidence traceability, **100.0%** scope matrix match in `0.51s`.
-- **Public data sources & snapshot date:** Rules were compiled on `2026-12-07` from public aviation and customs guidelines (`IATA DGR`, `CAAC`, `Singapore CAAS/HSA`, `Japan MLIT/MHLW`, `EU 2015/1998`, `UK CAA/Home Office`, `US FAA/TSA`).
+- **Fixed-seed evaluation ([docs/eval_report.md](./docs/eval_report.md) · [docs/eval_report.json](./docs/eval_report.json)):** **20/20 (100.0%)** pass rate, **0/15 (0.0%)** false negatives on hazards/controlled meds, **0.0%** false positives, **100.0%** evidence traceability, **100.0%** scope matrix match; **0/20 (53.3% FNR, 20.0% FPR)** on the flat single-leg keyword baseline (`python -m src.eval.baseline_vs_graph`) and **10/10** match against `PurePythonOracle` (`python -m src.eval.oracle`).
+- **Public data sources & snapshot date:** Rules were compiled on `2026-12-07` from public aviation and customs guidelines (`IATA DGR`, `CAAC`, `Singapore CAAS/HSA`, `Japan MLIT/MHLW`, `EU 2015/1998` across `DE/FR/NL/ES/IT`, `UK CAA/Home Office`, `US FAA/TSA`, `Australia ABF/CASA`, `Canada CATSA/CBSA`, `South Korea MOLIT/KCS`, `Switzerland FOCA/BAZG`, `Thailand CAAT`, `UAE GCAA/MOHAP`, `Qatar QCAA/MOPH`, and 20 airline policies).
 - **Synthetic/demonstration notice & disclaimer:** Demo itineraries, sample packing instances, and `agent_learned` example rules are synthetic demonstration data. Always verify final baggage and customs requirements with official airline and government portals before travel.
 - **AI & Third-Party Disclosure:** Built with **Antigravity (Gemini)** for code generation, refactoring, and test authoring. Third-party libraries: `relate-db==1.5.0`, `@relate/relate-wasm@1.5.0`, `mcp==2.3.0`, and `fastembed`.
 - **License:** [MIT](./LICENSE)

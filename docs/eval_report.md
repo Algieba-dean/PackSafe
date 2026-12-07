@@ -37,3 +37,23 @@
 | `CASE-18` | Airline overrides 100-160Wh while 80Wh falls back to IATA 0-100Wh | PASS | 19.7ms |
 | `CASE-19` | Session reset clears transient nodes while preserving agent_learned + Evidence | PASS | 64.97ms |
 | `CASE-20` | 4-leg mixed transit with EU Bloc 3-hop (FRA -> DE -> EU) and per_trip aggregation | PASS | 32.98ms |
+
+## Baseline Comparison (Flat Keyword Lookup vs. Relate Graph)
+
+> Generated via `python -m src.eval.baseline_vs_graph --db store/packsafe.seed.rl`.
+
+| Metric / Category | Flat Single-Leg Keyword Baseline | PackSafe Relate Graph Engine |
+| :--- | :--- | :--- |
+| **Overall Pass Rate** | 0/20 (0.0%) | **20/20 (100.0%)** |
+| **False Negative Rate (Hazards / Meds)** | 8/15 (53.33%) | **0/15 (0.0%)** |
+| **False Positive Rate** | 1/5 (20.0%) | **0/5 (0.0%)** |
+| **Scope Matrix Match** | 0/20 (0.0%) | **20/20 (100.0%)** |
+| `multi_leg_recheck` (`CASE-07..09, 20`) | 0/4 | **4/4** |
+| `anti_ghost_split_pack` (`CASE-11..13`) | 0/3 | **3/3** |
+| `interval_and_aggregation` (`CASE-02, 04, 05, 18, 20`) | 0/5 | **5/5** |
+
+## Independent Pure-Python Oracle Cross-Check
+
+> Generated via `python -m src.eval.oracle` (`PurePythonOracle`, zero Cypher / zero Relate DB).
+
+- **Cross-check result:** **10/10 scenarios matched** (`all_matched: true`), covering multi-leg `recheck_baggage` (`true`/`false`), EU 3-hop landside customs, `>1000ml` liquid aggregation, `100-160Wh` airline approval, `>160Wh` lithium ban, `e_cigarette` checked ban, controlled medication destination customs (`AE`), and `VERIFY_OFFICIAL_PORTAL` unknown-item refusal.

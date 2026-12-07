@@ -22,7 +22,7 @@ else
   fi
 endif
 
-.PHONY: help ingest web wasm-seed demo eval reset reset-all reset-demo test-smoke
+.PHONY: help ingest web wasm-seed demo eval baseline oracle reset reset-all reset-demo test-smoke
 
 help:
 	@echo "PackSafe targets:"
@@ -31,6 +31,8 @@ help:
 	@echo "  make wasm-seed   Export deterministic Cypher seed for browser WASM hydration"
 	@echo "  make demo        Run minimal CLI compliance demo against $(WORK_DB)"
 	@echo "  make eval        Run automated evaluation suite against $(WORK_DB)"
+	@echo "  make baseline    Compare flat keyword baseline vs. PackSafe graph engine"
+	@echo "  make oracle      Cross-check PurePythonOracle against PackSafe graph engine"
 	@echo "  make reset       Delete session nodes in $(WORK_DB) while keeping learned rules"
 	@echo "  make reset-all   Re-initialize $(WORK_DB) from $(SEED_DB)"
 	@echo "  make reset-demo  Rebuild $(DEMO_DB) via deterministic preload script"
@@ -54,6 +56,12 @@ demo:
 eval:
 	$(ENSURE_WORK_DB)
 	$(PYTHON) -m src.eval --db $(WORK_DB)
+
+baseline:
+	$(PYTHON) -m src.eval.baseline_vs_graph --db $(SEED_DB)
+
+oracle:
+	$(PYTHON) -m src.eval.oracle
 
 reset:
 	$(ENSURE_WORK_DB)

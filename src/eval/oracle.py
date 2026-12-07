@@ -390,6 +390,47 @@ def cross_check_oracle_vs_graph(seed_db: str | Path = "store/packsafe.seed.rl") 
             "bags": [{"id": "bag_co", "bag_type": "carry_on"}],
             "items": [{"id": "u1", "bag_id": "bag_co", "unresolved_query": "mystery canister", "qty": 1}],
         },
+        {
+            "name": "lithium_battery_100_160wh_airline_approval",
+            "legs": [
+                {"leg_order": 1, "flight_no": "AC855", "origin": "LHR", "destination": "YYZ", "airline": "AC"},
+            ],
+            "bags": [{"id": "bag_co", "bag_type": "carry_on"}],
+            "items": [{"id": "u1", "bag_id": "bag_co", "item_id": "power_bank_120wh", "qty": 1, "unit_value": 120.0}],
+        },
+        {
+            "name": "lithium_battery_over_160wh_ban",
+            "legs": [
+                {"leg_order": 1, "flight_no": "KE018", "origin": "LAX", "destination": "ICN", "airline": "KE"},
+            ],
+            "bags": [{"id": "bag_co", "bag_type": "carry_on"}],
+            "items": [{"id": "u1", "bag_id": "bag_co", "item_id": "ebike_battery_250wh", "qty": 1, "unit_value": 250.0}],
+        },
+        {
+            "name": "vape_checked_ban_ek_dxb",
+            "legs": [
+                {"leg_order": 1, "flight_no": "EK413", "origin": "SYD", "destination": "DXB", "airline": "EK"},
+            ],
+            "bags": [{"id": "bag_ch", "bag_type": "checked"}],
+            "items": [{"id": "u1", "bag_id": "bag_ch", "item_id": "vape_device", "qty": 1}],
+        },
+        {
+            "name": "carry_on_80ml_liquid_allow_zrh",
+            "legs": [
+                {"leg_order": 1, "flight_no": "LX161", "origin": "NRT", "destination": "ZRH", "airline": "LX"},
+            ],
+            "bags": [{"id": "bag_co", "bag_type": "carry_on"}],
+            "items": [{"id": "u1", "bag_id": "bag_co", "item_id": "facial_cleanser_80ml", "qty": 1, "unit_value": 80.0}],
+        },
+        {
+            "name": "controlled_med_entering_ae_dxb",
+            "legs": [
+                {"leg_order": 1, "flight_no": "QR909", "origin": "SYD", "destination": "DOH", "airline": "QR", "transit_mode": "airside", "recheck_baggage": False},
+                {"leg_order": 2, "flight_no": "QR1014", "origin": "DOH", "destination": "DXB", "airline": "QR"},
+            ],
+            "bags": [{"id": "bag_co", "bag_type": "carry_on"}],
+            "items": [{"id": "u1", "bag_id": "bag_co", "item_id": "adhd_stimulant_med", "qty": 1}],
+        },
     ]
 
     comparisons = []
