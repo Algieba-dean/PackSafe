@@ -222,6 +222,25 @@ class TestPackSafeMCPServer(unittest.TestCase):
             )
             self.assertEqual(r3_final["overall_action"], "allow")
 
+            r3_compact = _extract_json_payload(
+                await self.server.call_tool(
+                    "check_itinerary_compliance",
+                    {
+                        "itinerary_id": "trip_pek_sin_lhr",
+                        "traveler_id": "tr_mcp",
+                        "compact": True,
+                    },
+                )
+            )
+            self.assertEqual(r3_compact["overall_action"], "allow")
+            self.assertEqual(r3_compact["decisions"], [])
+            self.assertGreater(r3_compact["compact_stats"]["stripped_allow_count"], 0)
+            self.assertGreater(r3_compact["compact_stats"]["reduction_pct"], 0.0)
+            self.assertLess(
+                r3_compact["compact_stats"]["compact_bytes"],
+                r3_compact["compact_stats"]["full_bytes"],
+            )
+
         asyncio.run(_run())
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 from pathlib import Path
 from typing import Any
@@ -93,11 +94,12 @@ def create_server(
         itinerary_id: str,
         traveler_id: str,
         trip_payload: dict[str, Any] | None = None,
+        compact: bool = False,
     ) -> dict[str, Any]:
         """Evaluate dual-domain (Airline + Geography) compliance across all legs and transits."""
         conn = open_store(resolved_db, read_only=(trip_payload is None))
         try:
-            return dict(
+            res = dict(
                 engine_check_itinerary_compliance(
                     conn,
                     itinerary_id=itinerary_id,
@@ -105,6 +107,61 @@ def create_server(
                     trip_payload=trip_payload,
                 )
             )
+            if not compact:
+                return res
+
+            full_bytes = len(json.dumps(res, separators=(",", ":")).encode("utf-8"))
+            all_decisions = res.get("decisions", [])
+            non_allow = [d for d in all_decisions if d.get("action") != "allow"]
+            stripped_allow_count = len(all_decisions) - len(non_allow)
+
+            compact_keys = (
+                "packed_unit_id",
+                "name",
+                "placement",
+                "reg_category",
+                "unit_value",
+                "leg_order",
+                "airport",
+                "airline",
+                "domain",
+                "action",
+                "rule_id",
+                "source",
+                "decisive_edges",
+                "evidence",
+                "missing_facts",
+                "official_portals",
+            )
+            compact_decisions = [
+                {k: d[k] for k in compact_keys if k in d and d[k] not in (None, [], {})}
+                for d in non_allow
+            ]
+            compact_res: dict[str, Any] = {
+                "itinerary_id": res["itinerary_id"],
+                "traveler_id": res["traveler_id"],
+                "overall_action": res["overall_action"],
+                "decisions": compact_decisions,
+                "decisive_edges": res.get("decisive_edges", []),
+                "aggregation_violations": res.get("aggregation_violations", []),
+                "unresolved_items": res.get("unresolved_items", []),
+                "elapsed_ms": res.get("elapsed_ms"),
+            }
+            compact_bytes = len(
+                json.dumps(compact_res, separators=(",", ":")).encode("utf-8")
+            )
+            reduction_pct = (
+                round((1.0 - compact_bytes / full_bytes) * 100.0, 1)
+                if full_bytes > 0
+                else 0.0
+            )
+            compact_res["compact_stats"] = {
+                "full_bytes": full_bytes,
+                "compact_bytes": compact_bytes,
+                "reduction_pct": reduction_pct,
+                "stripped_allow_count": stripped_allow_count,
+            }
+            return compact_res
         finally:
             conn.close()
 
