@@ -1,0 +1,247 @@
+"""Validation utilities for PackSafe rules and item catalog."""
+
+from __future__ import annotations
+
+import json
+import re
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+VALID_SCOPES = {"security_airside", "customs_landside", "all"}
+VALID_PLACEMENTS = {"carry_on", "checked"}
+VALID_AGG_SCOPES = {"per_leg_bag", "per_leg_person", "per_customs_entry", "per_trip"}
+VALID_ACTIONS = {"allow", "airline_approval", "pre_approval_required", "ban"}
+_NON_ENGLISH_RE = re.compile(r"[\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uff00-\uffef]")
+
+
+def _check_english_text(text: Any, context: str, errors: list[str]) -> None:
+    """Reject non-English (CJK/Hangul/fullwidth) text to enforce English-only policy."""
+    if not isinstance(text, str) or not text.strip():
+        errors.append(f"{context} must be a non-empty English string")
+        return
+    if _NON_ENGLISH_RE.search(text):
+        errors.append(f"{context} contains non-English characters: {text!r}")
+
+
+def _intervals_overlap(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Return True if two RuleTier intervals overlap on (min_val, max_val]."""
+    if a.get("is_catch_all") or b.get("is_catch_all"):
+        return True
+
+    a_min = float("-inf") if a.get("min_val") is None else float(a["min_val"])
+    a_max = float("inf") if a.get("max_val") is None else float(a["max_val"])
+    b_min = float("-inf") if b.get("min_val") is None else float(b["min_val"])
+    b_max = float("inf") if b.get("max_val") is None else float(b["max_val"])
+
+    # Half-open intervals (min_val, max_val] overlap iff max(a_min, b_min) < min(a_max, b_max)
+    # Note: if a_max == b_min (e.g. (0, 100] and (100, 160]), they do NOT overlap.
+    return max(a_min, b_min) < min(a_max, b_max)
+
+
+def load_all_rules(rules_dir: Path) -> list[dict[str, Any]]:
+    """Load all baseline rule JSON files from data/rules/ (excluding topology.json)."""
+    rules: list[dict[str, Any]] = []
+    for path in sorted(rules_dir.glob("*.json")):
+        if path.name == "topology.json":
+            continue
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for rule in data.get("rules", []):
+            rule["_file"] = path.name
+            rules.append(rule)
+    return rules
+
+
+def _valid_jurisdictions_from_topology(topology: dict[str, Any], errors: list[str]) -> set[tuple[str, str]]:
+    """Validate topology referential integrity and return valid (label, code) pairs."""
+    reg_bodies = {rb["code"] for rb in topology.get("reg_bodies", [])}
+    airlines = {al["code"] for al in topology.get("airlines", [])}
+    countries = {ct["code"] for ct in topology.get("countries", [])}
+    airports = {ap["code"] for ap in topology.get("airports", [])}
+    blocs = {bl["code"] for bl in topology.get("blocs", [])}
+
+    for al in topology.get("airlines", []):
+        if al.get("baseline") not in reg_bodies:
+            errors.append(f"Airline {al.get('code')} references unknown baseline RegBody: {al.get('baseline')}")
+
+    for ap in topology.get("airports", []):
+        if ap.get("country_code") not in countries:
+            errors.append(f"Airport {ap.get('code')} references unknown country_code: {ap.get('country_code')}")
+
+    itin = topology.get("seed_itinerary")
+    if itin:
+        leg_ids: set[str] = set()
+        for leg in itin.get("legs", []):
+            leg_ids.add(leg["id"])
+            if leg.get("departs") not in airports:
+                errors.append(f"Seed leg {leg.get('id')} departs unknown airport: {leg.get('departs')}")
+            if leg.get("arrives") not in airports:
+                errors.append(f"Seed leg {leg.get('id')} arrives unknown airport: {leg.get('arrives')}")
+            if leg.get("airline") not in airlines:
+                errors.append(f"Seed leg {leg.get('id')} operated by unknown airline: {leg.get('airline')}")
+        for tr in itin.get("transits", []):
+            if tr.get("from_leg_id") not in leg_ids or tr.get("to_leg_id") not in leg_ids:
+                errors.append(f"Seed transit {tr.get('id')} references unknown leg id")
+            if tr.get("airport") not in airports:
+                errors.append(f"Seed transit {tr.get('id')} references unknown airport: {tr.get('airport')}")
+
+    valid: set[tuple[str, str]] = set()
+    valid.update(("RegBody", c) for c in reg_bodies)
+    valid.update(("Airline", c) for c in airlines)
+    valid.update(("Country", c) for c in countries)
+    valid.update(("Airport", c) for c in airports)
+    valid.update(("Bloc", c) for c in blocs)
+    return valid
+
+
+def validate_rules(rules_dir: Path) -> dict[str, Any]:
+    """Validate baseline rules for intervals, schema enums, topology refs, evidence uniqueness, and customs dual-placement."""
+    topology = json.loads((rules_dir / "topology.json").read_text(encoding="utf-8"))
+    valid_categories = {c["code"] for c in topology["reg_categories"]}
+    rules = load_all_rules(rules_dir)
+
+    errors: list[str] = []
+    valid_jurisdictions = _valid_jurisdictions_from_topology(topology, errors)
+    seen_ids: set[str] = set()
+    seen_evidence: dict[str, tuple[str, str]] = {}
+
+    # Group baseline rules (override_mode IS NULL) by (jurisdiction_label, jurisdiction_code, reg_category, placement)
+    grouped: dict[tuple[str, str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    # Track customs_landside / all placements per (jurisdiction_label, jurisdiction_code, reg_category)
+    customs_placements: dict[tuple[str, str, str], set[str]] = defaultdict(set)
+
+    for rule in rules:
+        rid = rule["id"]
+        if rid in seen_ids:
+            errors.append(f"Duplicate RuleTier id: {rid}")
+        seen_ids.add(rid)
+
+        j_pair = (rule.get("jurisdiction_label", ""), rule.get("jurisdiction_code", ""))
+        if j_pair not in valid_jurisdictions:
+            errors.append(f"Rule {rid} references unknown jurisdiction {j_pair} (not in topology.json)")
+
+        if rule.get("reg_category") not in valid_categories:
+            errors.append(f"Rule {rid} references unknown reg_category: {rule.get('reg_category')}")
+
+        if rule.get("scope") not in VALID_SCOPES:
+            errors.append(f"Rule {rid} has invalid scope: {rule.get('scope')}")
+
+        if rule.get("placement") not in VALID_PLACEMENTS:
+            errors.append(f"Rule {rid} has invalid placement: {rule.get('placement')}")
+
+        if rule.get("agg_scope") not in VALID_AGG_SCOPES:
+            errors.append(f"Rule {rid} has invalid agg_scope: {rule.get('agg_scope')}")
+
+        if rule.get("action") not in VALID_ACTIONS:
+            errors.append(f"Rule {rid} has invalid action: {rule.get('action')}")
+
+        is_catch_all = bool(rule.get("is_catch_all", False))
+        min_val = rule.get("min_val")
+        max_val = rule.get("max_val")
+        if not is_catch_all and min_val is not None and max_val is not None:
+            if float(min_val) >= float(max_val):
+                errors.append(f"Rule {rid} has invalid half-open interval: ({min_val}, {max_val}]")
+
+        if rule.get("notes"):
+            _check_english_text(rule["notes"], f"Rule {rid} notes", errors)
+
+        ev = rule.get("evidence")
+        if not ev or not ev.get("id") or not ev.get("source_url") or not ev.get("quote"):
+            errors.append(f"Rule {rid} is missing required evidence fields (id, source_url, quote)")
+        else:
+            _check_english_text(ev["quote"], f"Evidence {ev['id']} quote", errors)
+            ev_sig = (ev["source_url"], ev["quote"])
+            if ev["id"] in seen_evidence and seen_evidence[ev["id"]] != ev_sig:
+                errors.append(
+                    f"Conflicting Evidence id {ev['id']!r} in rule {rid}: "
+                    f"same Evidence.id cannot have different source_url or quote"
+                )
+            seen_evidence[ev["id"]] = ev_sig
+
+        if rule.get("override_mode") is None:
+            key = (
+                rule["jurisdiction_label"],
+                rule["jurisdiction_code"],
+                rule["reg_category"],
+                rule["placement"],
+            )
+            grouped[key].append(rule)
+
+        if rule.get("scope") in {"customs_landside", "all"}:
+            ckey = (rule["jurisdiction_label"], rule["jurisdiction_code"], rule["reg_category"])
+            customs_placements[ckey].add(rule["placement"])
+
+    # Check interval overlaps within each group
+    for key, group_rules in grouped.items():
+        n = len(group_rules)
+        for i in range(n):
+            for j in range(i + 1, n):
+                if _intervals_overlap(group_rules[i], group_rules[j]):
+                    errors.append(
+                        f"Overlapping baseline intervals for {key}: "
+                        f"{group_rules[i]['id']} ({group_rules[i].get('min_val')}, {group_rules[i].get('max_val')}] "
+                        f"vs {group_rules[j]['id']} ({group_rules[j].get('min_val')}, {group_rules[j].get('max_val')}]"
+                    )
+
+    # Check customs_landside / all dual placement
+    for ckey, placements in customs_placements.items():
+        if placements != {"carry_on", "checked"}:
+            errors.append(
+                f"customs_landside/all rule for {ckey} must define both carry_on and checked; found {sorted(placements)}"
+            )
+
+    if errors:
+        raise ValueError("Rule validation failed:\n- " + "\n- ".join(errors))
+
+    return {
+        "total_rules": len(rules),
+        "baseline_groups_checked": len(grouped),
+        "customs_pairs_checked": len(customs_placements),
+        "overlaps": 0,
+    }
+
+
+def validate_items_catalog(catalog_path: Path, rules_dir: Path) -> dict[str, Any]:
+    """Validate items_catalog.json structure, English-only text, and category references."""
+    topology = json.loads((rules_dir / "topology.json").read_text(encoding="utf-8"))
+    valid_categories = {c["code"] for c in topology["reg_categories"]}
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    items = catalog.get("items", [])
+
+    errors: list[str] = []
+    seen_ids: set[str] = set()
+    total_aliases = 0
+
+    for item in items:
+        iid = item.get("id", "")
+        if not iid:
+            errors.append("Item is missing id")
+            continue
+        if iid in seen_ids:
+            errors.append(f"Duplicate Item id: {iid}")
+        seen_ids.add(iid)
+
+        _check_english_text(item.get("name"), f"Item {iid} name", errors)
+        _check_english_text(item.get("description"), f"Item {iid} description", errors)
+
+        aliases = item.get("aliases", [])
+        for idx, alias in enumerate(aliases):
+            _check_english_text(alias, f"Item {iid} alias[{idx}]", errors)
+        total_aliases += len(aliases)
+
+        if "components" in item and item["components"]:
+            for comp in item["components"]:
+                _check_english_text(comp.get("name"), f"Component {comp.get('id')} name", errors)
+                if comp.get("reg_category") not in valid_categories:
+                    errors.append(f"Component {comp.get('id')} has unknown reg_category: {comp.get('reg_category')}")
+        else:
+            if item.get("reg_category") not in valid_categories:
+                errors.append(f"Item {iid} has unknown reg_category: {item.get('reg_category')}")
+
+    if errors:
+        raise ValueError("Item catalog validation failed:\n- " + "\n- ".join(errors))
+
+    return {
+        "total_items": len(items),
+        "total_aliases": total_aliases,
+    }

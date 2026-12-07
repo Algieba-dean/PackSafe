@@ -1,0 +1,125 @@
+{
+  "jurisdiction_source": "CAAC",
+  "rules": [
+    {
+      "id": "ca_li_carry_100_160",
+      "jurisdiction_label": "Airline",
+      "jurisdiction_code": "CA",
+      "scope": "security_airside",
+      "reg_category": "lithium_battery",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_person",
+      "min_val": 100.0,
+      "max_val": 160.0,
+      "is_catch_all": false,
+      "action": "airline_approval",
+      "max_qty_per_person": 2,
+      "max_agg_val": null,
+      "source": "CAAC",
+      "verified": true,
+      "override_mode": null,
+      "notes": "CAAC / Air China: Power banks and spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on.",
+      "evidence": {
+        "id": "ev_caac_li_100_160",
+        "source_url": "http://www.caac.gov.cn/",
+        "quote": "Lithium-ion batteries rated >100Wh and <=160Wh may be carried in carry-on baggage only with airline approval, limited to 2 pieces per passenger."
+      }
+    },
+    {
+      "id": "cn_lag_carry_0_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "CN",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 0.0,
+      "max_val": 100.0,
+      "is_catch_all": false,
+      "action": "allow",
+      "max_qty_per_person": null,
+      "max_agg_val": 1000.0,
+      "source": "CAAC",
+      "verified": true,
+      "override_mode": null,
+      "notes": "CAAC: International flights from China allow carry-on liquids <=100ml per container, max 1000ml total.",
+      "evidence": {
+        "id": "ev_caac_lags_carry_limit",
+        "source_url": "http://www.caac.gov.cn/",
+        "quote": "Liquids in carry-on baggage on international flights are limited to 100ml per container within a 1-liter resealable bag."
+      }
+    },
+    {
+      "id": "cn_lag_carry_gt_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "CN",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 100.0,
+      "max_val": null,
+      "is_catch_all": false,
+      "action": "ban",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "CAAC",
+      "verified": true,
+      "override_mode": null,
+      "notes": "CAAC: Liquid containers >100ml are prohibited in carry-on baggage; must be checked.",
+      "evidence": {
+        "id": "ev_caac_lags_carry_ban",
+        "source_url": "http://www.caac.gov.cn/",
+        "quote": "Containers exceeding 100ml must be placed in checked baggage."
+      }
+    },
+    {
+      "id": "cn_med_carry",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "CN",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "carry_on",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "CAAC",
+      "verified": true,
+      "override_mode": null,
+      "notes": "China Customs: Controlled/psychotropic medications require a valid medical prescription and customs declaration.",
+      "evidence": {
+        "id": "ev_cn_customs_med",
+        "source_url": "http://english.customs.gov.cn/",
+        "quote": "Narcotic and psychotropic drugs for personal use require a valid medical prescription and must be declared to China Customs."
+      }
+    },
+    {
+      "id": "cn_med_checked",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "CN",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "checked",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "CAAC",
+      "verified": true,
+      "override_mode": null,
+      "notes": "China Customs: Controlled/psychotropic medications in checked baggage require a valid medical prescription and customs declaration.",
+      "evidence": {
+        "id": "ev_cn_customs_med",
+        "source_url": "http://english.customs.gov.cn/",
+        "quote": "Narcotic and psychotropic drugs for personal use require a valid medical prescription and must be declared to China Customs."
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "packsafe"
+version = "0.1.0"
+description = "Cross-border travel compliance graph engine powered by Relate (single-file .rl, MCP, and browser WASM)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "relate-db==1.5.0",
+    "mcp==2.3.0",
+]
+
+[project.optional-dependencies]
+hybrid = [
+    "fastembed>=0.4.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]

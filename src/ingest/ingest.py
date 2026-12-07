@@ -1,0 +1,329 @@
+"""Idempotent graph ingestion for PackSafe (.rl store)."""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+import relate
+
+from src.ingest.validate_rules import load_all_rules, validate_items_catalog, validate_rules
+
+
+SCHEMA_STATEMENTS = [
+    "CREATE CONSTRAINT reg_cat_code IF NOT EXISTS FOR (n:RegCategory) REQUIRE n.code IS UNIQUE",
+    "CREATE CONSTRAINT reg_body_code IF NOT EXISTS FOR (n:RegBody) REQUIRE n.code IS UNIQUE",
+    "CREATE CONSTRAINT airline_code IF NOT EXISTS FOR (n:Airline) REQUIRE n.code IS UNIQUE",
+    "CREATE CONSTRAINT country_code IF NOT EXISTS FOR (n:Country) REQUIRE n.code IS UNIQUE",
+    "CREATE CONSTRAINT airport_code IF NOT EXISTS FOR (n:Airport) REQUIRE n.code IS UNIQUE",
+    "CREATE CONSTRAINT rule_tier_id IF NOT EXISTS FOR (n:RuleTier) REQUIRE n.id IS UNIQUE",
+    "CREATE CONSTRAINT evidence_id IF NOT EXISTS FOR (n:Evidence) REQUIRE n.id IS UNIQUE",
+    "CREATE CONSTRAINT item_id IF NOT EXISTS FOR (n:Item) REQUIRE n.id IS UNIQUE",
+    "CREATE CONSTRAINT comp_id IF NOT EXISTS FOR (n:Component) REQUIRE n.id IS UNIQUE",
+    "CREATE CONSTRAINT itin_id IF NOT EXISTS FOR (n:Itinerary) REQUIRE n.id IS UNIQUE",
+    "CREATE FULLTEXT INDEX item_ft IF NOT EXISTS FOR (n:Item) ON EACH [n.name, n.aliases_text, n.description]",
+]
+
+
+def ensure_schema(db: relate.connection.Connection) -> None:
+    """Create unique constraints and Fulltext indexes if they do not exist."""
+    for stmt in SCHEMA_STATEMENTS:
+        db.execute(stmt)
+
+
+def ingest_topology(db: relate.connection.Connection, topology: dict[str, Any]) -> None:
+    """Ingest RegCategory, dual-domain Jurisdictions, and the seed Itinerary."""
+    for cat in topology["reg_categories"]:
+        db.execute(
+            """
+            MERGE (c:RegCategory {code: $code})
+            SET c.name = $name, c.unit_type = $unit_type
+            """,
+            cat,
+        )
+
+    for rb in topology["reg_bodies"]:
+        db.execute(
+            """
+            MERGE (r:RegBody:Jurisdiction {code: $code})
+            SET r.name = $name
+            """,
+            rb,
+        )
+
+    for al in topology["airlines"]:
+        db.execute(
+            """
+            MERGE (a:Airline:Jurisdiction {code: $code})
+            SET a.name = $name
+            WITH a
+            MATCH (rb:RegBody:Jurisdiction {code: $baseline})
+            MERGE (a)-[:FOLLOWS_BASELINE]->(rb)
+            """,
+            al,
+        )
+
+    for ct in topology["countries"]:
+        db.execute(
+            """
+            MERGE (c:Country:Jurisdiction {code: $code})
+            SET c.name = $name
+            """,
+            ct,
+        )
+
+    for ap in topology["airports"]:
+        db.execute(
+            """
+            MERGE (a:Airport:Jurisdiction {code: $code})
+            SET a.name = $name
+            WITH a
+            MATCH (c:Country:Jurisdiction {code: $country_code})
+            MERGE (a)-[:IN_COUNTRY]->(c)
+            """,
+            ap,
+        )
+
+    # Seed itinerary (idempotent via clearing prior FlightLeg/Transit for this itinerary id)
+    itin = topology.get("seed_itinerary")
+    if itin:
+        db.execute(
+            """
+            MATCH (i:Itinerary {id: $id})-[:HAS_LEG]->(l:FlightLeg)
+            OPTIONAL MATCH (l)-[:CONNECTS_VIA]->(t:Transit)
+            DETACH DELETE t, l
+            """,
+            {"id": itin["id"]},
+        )
+        db.execute(
+            """
+            MERGE (i:Itinerary {id: $id})
+            SET i.name = $name
+            """,
+            {"id": itin["id"], "name": itin["name"]},
+        )
+        for leg in itin["legs"]:
+            db.execute(
+                """
+                MATCH (i:Itinerary {id: $itin_id})
+                MATCH (dep:Airport {code: $departs})
+                MATCH (arr:Airport {code: $arrives})
+                MATCH (al:Airline {code: $airline})
+                CREATE (l:FlightLeg {id: $id, leg_order: $leg_order, flight_no: $flight_no})
+                CREATE (i)-[:HAS_LEG]->(l)
+                CREATE (l)-[:DEPARTS]->(dep)
+                CREATE (l)-[:ARRIVES]->(arr)
+                CREATE (l)-[:OPERATED_BY]->(al)
+                """,
+                {
+                    "itin_id": itin["id"],
+                    "id": leg["id"],
+                    "leg_order": leg["leg_order"],
+                    "flight_no": leg["flight_no"],
+                    "departs": leg["departs"],
+                    "arrives": leg["arrives"],
+                    "airline": leg["airline"],
+                },
+            )
+        for tr in itin.get("transits", []):
+            db.execute(
+                """
+                MATCH (l1:FlightLeg {id: $from_leg_id})
+                MATCH (l2:FlightLeg {id: $to_leg_id})
+                MATCH (ap:Airport {code: $airport})
+                CREATE (t:Transit {id: $id, mode: $mode, recheck_baggage: $recheck_baggage})
+                CREATE (l1)-[:CONNECTS_VIA]->(t)
+                CREATE (t)-[:NEXT_LEG]->(l2)
+                CREATE (t)-[:AT_AIRPORT]->(ap)
+                """,
+                tr,
+            )
+
+
+def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) -> int:
+    """Ingest RuleTier nodes and link them to Jurisdiction, RegCategory, and Evidence."""
+    for rule in rules:
+        j_label = rule["jurisdiction_label"]
+        if j_label not in {"RegBody", "Airline", "Country", "Airport", "Bloc"}:
+            raise ValueError(f"Unsupported jurisdiction_label: {j_label}")
+
+        db.execute(
+            f"""
+            MATCH (j:{j_label}:Jurisdiction {{code: $jurisdiction_code}})
+            MATCH (cat:RegCategory {{code: $reg_category}})
+            MERGE (r:RuleTier {{id: $id}})
+            SET r.placement = $placement,
+                r.agg_scope = $agg_scope,
+                r.min_val = $min_val,
+                r.max_val = $max_val,
+                r.is_catch_all = $is_catch_all,
+                r.action = $action,
+                r.max_qty_per_person = $max_qty_per_person,
+                r.max_agg_val = $max_agg_val,
+                r.source = $source,
+                r.verified = $verified,
+                r.override_mode = $override_mode,
+                r.notes = $notes
+            MERGE (j)-[e:ENFORCES]->(r)
+            SET e.scope = $scope
+            MERGE (r)-[:APPLIES_TO]->(cat)
+            """,
+            {
+                "id": rule["id"],
+                "jurisdiction_code": rule["jurisdiction_code"],
+                "reg_category": rule["reg_category"],
+                "scope": rule["scope"],
+                "placement": rule["placement"],
+                "agg_scope": rule["agg_scope"],
+                "min_val": rule.get("min_val"),
+                "max_val": rule.get("max_val"),
+                "is_catch_all": bool(rule.get("is_catch_all", False)),
+                "action": rule["action"],
+                "max_qty_per_person": rule.get("max_qty_per_person"),
+                "max_agg_val": rule.get("max_agg_val"),
+                "source": rule["source"],
+                "verified": bool(rule.get("verified", True)),
+                "override_mode": rule.get("override_mode"),
+                "notes": rule.get("notes", ""),
+            },
+        )
+
+        ev = rule.get("evidence")
+        if ev:
+            db.execute(
+                """
+                MATCH (r:RuleTier {id: $rule_id})
+                MERGE (ev:Evidence {id: $ev_id})
+                SET ev.source_url = $source_url,
+                    ev.quote = $quote,
+                    ev.learned_at = $learned_at
+                MERGE (r)-[:BACKED_BY]->(ev)
+                """,
+                {
+                    "rule_id": rule["id"],
+                    "ev_id": ev["id"],
+                    "source_url": ev["source_url"],
+                    "quote": ev["quote"],
+                    "learned_at": ev.get("learned_at", "2026-12-07T00:00:00Z"),
+                },
+            )
+    return len(rules)
+
+
+def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) -> int:
+    """Ingest Item nodes, Component nodes, and category links."""
+    for item in items:
+        aliases = item.get("aliases", [])
+        aliases_text = ", ".join(aliases)
+        db.execute(
+            """
+            MERGE (i:Item {id: $id})
+            SET i.name = $name,
+                i.aliases = $aliases,
+                i.aliases_text = $aliases_text,
+                i.category = $category,
+                i.description = $description,
+                i.default_unit_value = $default_unit_value,
+                i.source = $source,
+                i.verified = $verified
+            """,
+            {
+                "id": item["id"],
+                "name": item["name"],
+                "aliases": aliases,
+                "aliases_text": aliases_text,
+                "category": item["category"],
+                "description": item["description"],
+                "default_unit_value": item.get("default_unit_value"),
+                "source": item.get("source", "catalog_baseline"),
+                "verified": bool(item.get("verified", True)),
+            },
+        )
+
+        components = item.get("components")
+        if components:
+            for comp in components:
+                db.execute(
+                    """
+                    MATCH (i:Item {id: $item_id})
+                    MATCH (cat:RegCategory {code: $reg_category})
+                    MERGE (c:Component {id: $comp_id})
+                    SET c.name = $comp_name,
+                        c.unit_type = $unit_type
+                    MERGE (i)-[rel:CONTAINS_COMPONENT]->(c)
+                    SET rel.removable = $removable,
+                        rel.qty = $qty,
+                        rel.unit_value = $unit_value
+                    MERGE (c)-[:TRIGGERS_CATEGORY]->(cat)
+                    """,
+                    {
+                        "item_id": item["id"],
+                        "reg_category": comp["reg_category"],
+                        "comp_id": comp["id"],
+                        "comp_name": comp["name"],
+                        "unit_type": comp["unit_type"],
+                        "removable": bool(comp["removable"]),
+                        "qty": int(comp["qty"]),
+                        "unit_value": comp.get("unit_value"),
+                    },
+                )
+        else:
+            db.execute(
+                """
+                MATCH (i:Item {id: $item_id})
+                MATCH (cat:RegCategory {code: $reg_category})
+                MERGE (i)-[:TRIGGERS_CATEGORY]->(cat)
+                """,
+                {
+                    "item_id": item["id"],
+                    "reg_category": item["reg_category"],
+                },
+            )
+    return len(items)
+
+
+def run_ingest(
+    rules_dir: Path,
+    catalog_path: Path,
+    output_db_path: Path,
+) -> dict[str, Any]:
+    """Validate and ingest rules + items into a Relate .rl database."""
+    t0 = time.perf_counter()
+
+    rule_stats = validate_rules(rules_dir)
+    item_stats = validate_items_catalog(catalog_path, rules_dir)
+
+    topology = json.loads((rules_dir / "topology.json").read_text(encoding="utf-8"))
+    rules = load_all_rules(rules_dir)
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    items = catalog["items"]
+
+    output_db_path.parent.mkdir(parents=True, exist_ok=True)
+    db = relate.connect(str(output_db_path))
+    try:
+        ensure_schema(db)
+        ingest_topology(db, topology)
+        rule_count = ingest_rules(db, rules)
+        item_count = ingest_items(db, items)
+        db.commit()
+
+        node_count = list(db.execute("MATCH (n) RETURN count(n) AS cnt"))[0]["cnt"]
+        rel_count = list(db.execute("MATCH ()-[r]->() RETURN count(r) AS cnt"))[0]["cnt"]
+    finally:
+        db.close()
+
+    elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
+    return {
+        "db_path": str(output_db_path),
+        "elapsed_ms": elapsed_ms,
+        "rules_ingested": rule_count,
+        "items_ingested": item_count,
+        "node_count": node_count,
+        "rel_count": rel_count,
+        "validation": {
+            "rules": rule_stats,
+            "items": item_stats,
+        },
+    }

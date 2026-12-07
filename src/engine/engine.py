@@ -1,0 +1,1090 @@
+"""Core Cypher reasoning engine for PackSafe (Track 2)."""
+
+from __future__ import annotations
+
+import re
+import time
+import uuid
+from datetime import datetime, timezone
+from typing import Any
+
+import relate
+
+from src.engine.contracts import (
+    ACTION_ADVISORY,
+    ACTION_ALLOW,
+    ACTION_BAN,
+    ACTION_SEVERITY,
+    ACTION_VERIFY_OFFICIAL_PORTAL,
+    AGENT_LEARNED_SOURCE,
+    OVERRIDE_MODE_BASELINE,
+    OVERRIDE_MODE_EXCEPTION,
+    ApplySplitPackOutput,
+    CheckItineraryComplianceOutput,
+    ComplianceDecision,
+    RegisterRuleWithEvidenceOutput,
+    ResolveItemsOutput,
+    SetupTripBaggageOutput,
+    validate_agg_scope,
+    validate_enforces_scope,
+    validate_evidence,
+    validate_placement,
+    validate_split_pack_request,
+)
+from src.engine.db import run_query
+
+_LUCENE_SPECIAL = re.compile(r'([+\-!(){}\[\]^"~*?:\\/])')
+
+
+def _sanitize_fulltext_query(raw: str) -> str:
+    """Escape Lucene special characters and join non-empty tokens for Relate fulltext."""
+    cleaned = _LUCENE_SPECIAL.sub(" ", raw).strip()
+    tokens = [t for t in cleaned.split() if t]
+    return " ".join(tokens)
+
+
+def _new_id(prefix: str) -> str:
+    return f"{prefix}_{uuid.uuid4().hex[:10]}"
+
+
+def _max_action(actions: list[str]) -> str:
+    if not actions:
+        return ACTION_ALLOW
+    return max(actions, key=lambda a: ACTION_SEVERITY.get(a, 0))
+
+
+# ---------------------------------------------------------------------------
+# Tool 1: resolve_items
+# ---------------------------------------------------------------------------
+
+
+def resolve_items(
+    conn: relate.Connection, items: list[dict[str, Any]]
+) -> ResolveItemsOutput:
+    """Resolve structured item queries using exact/alias match then Relate Fulltext."""
+    resolved: list[dict[str, Any]] = []
+    unresolved: list[dict[str, Any]] = []
+
+    for entry in items:
+        query_str = str(entry.get("item_query", "")).strip()
+        qty = int(entry.get("qty", 1))
+        unit_value = entry.get("unit_value")
+
+        if not query_str:
+            unresolved.append(
+                {
+                    "item_query": query_str,
+                    "status": "unresolved",
+                    "item_id": None,
+                    "name": None,
+                    "category": None,
+                    "qty": qty,
+                    "unit_value": unit_value,
+                    "match_method": "none",
+                    "score": 0.0,
+                    "has_removable_components": False,
+                    "components": [],
+                }
+            )
+            continue
+
+        match_row: dict[str, Any] | None = None
+        match_method = "none"
+        score = 0.0
+
+        exact_rows = run_query(conn, "resolve_item_exact", {"query": query_str})
+        if exact_rows:
+            match_row = exact_rows[0]
+            match_method = str(match_row["match_method"])
+            score = 1.0
+        else:
+            ft_query = _sanitize_fulltext_query(query_str)
+            if ft_query:
+                try:
+                    ft_rows = run_query(
+                        conn, "resolve_item_fulltext", {"query": ft_query, "limit": 1}
+                    )
+                    if ft_rows:
+                        match_row = ft_rows[0]
+                        match_method = "fulltext"
+                        score = float(match_row.get("score", 0.0))
+                except relate.RelateError:
+                    match_row = None
+
+        if match_row is not None:
+            comp_rows = run_query(
+                conn, "get_item_components", {"item_id": match_row["item_id"]}
+            )
+            has_removable = any(bool(c.get("removable")) for c in comp_rows)
+            resolved.append(
+                {
+                    "item_query": query_str,
+                    "status": "resolved",
+                    "item_id": match_row["item_id"],
+                    "name": match_row["name"],
+                    "category": match_row["category"],
+                    "qty": qty,
+                    "unit_value": unit_value,
+                    "match_method": match_method,
+                    "score": score,
+                    "has_removable_components": has_removable,
+                    "components": comp_rows,
+                }
+            )
+        else:
+            unresolved.append(
+                {
+                    "item_query": query_str,
+                    "status": "unresolved",
+                    "item_id": None,
+                    "name": None,
+                    "category": None,
+                    "qty": qty,
+                    "unit_value": unit_value,
+                    "match_method": "none",
+                    "score": 0.0,
+                    "has_removable_components": False,
+                    "components": [],
+                }
+            )
+
+    return {"resolved": resolved, "unresolved": unresolved}
+
+
+# ---------------------------------------------------------------------------
+# Tool 2: setup_trip_baggage
+# ---------------------------------------------------------------------------
+
+
+def setup_trip_baggage(
+    conn: relate.Connection,
+    itinerary: dict[str, Any],
+    traveler: dict[str, Any],
+    bags: list[dict[str, Any]],
+    items: list[dict[str, Any]],
+) -> SetupTripBaggageOutput:
+    """Idempotently set up itinerary legs, transits, traveler bags, and packed units."""
+    itinerary_id = str(itinerary["id"])
+    itinerary_name = str(itinerary.get("name", itinerary_id))
+    traveler_id = str(traveler["id"])
+    traveler_name = str(traveler.get("name", traveler_id))
+
+    prev_autocommit = bool(getattr(conn, "autocommit", True))
+    if prev_autocommit:
+        conn.autocommit = False
+    try:
+        # Scoped idempotent cleanup: remove prior legs/transits for itinerary_id and bags/units for traveler_id
+        run_query(conn, "cleanup_itinerary_legs", {"itinerary_id": itinerary_id})
+        run_query(conn, "cleanup_traveler_scope", {"traveler_id": traveler_id})
+
+        run_query(
+            conn,
+            "upsert_itinerary_and_traveler",
+            {
+                "itinerary_id": itinerary_id,
+                "itinerary_name": itinerary_name,
+                "traveler_id": traveler_id,
+                "traveler_name": traveler_name,
+            },
+        )
+
+        legs = sorted(itinerary.get("legs", []), key=lambda l: int(l["leg_order"]))
+        leg_ids: list[str] = []
+        for leg in legs:
+            leg_order = int(leg["leg_order"])
+            leg_id = f"{itinerary_id}_leg_{leg_order}"
+            run_query(
+                conn,
+                "create_flight_leg",
+                {
+                    "itinerary_id": itinerary_id,
+                    "leg_id": leg_id,
+                    "leg_order": leg_order,
+                    "flight_no": str(leg.get("flight_no", f"FL{leg_order}")),
+                    "origin": str(leg["origin"]),
+                    "destination": str(leg["destination"]),
+                    "airline": str(leg["airline"]),
+                },
+            )
+            leg_ids.append(leg_id)
+
+        for idx, leg in enumerate(legs[:-1]):
+            transit = leg.get("transit_to_next")
+            if transit is not None:
+                mode = str(transit.get("mode", "airside"))
+                recheck = bool(transit.get("recheck_baggage", False))
+                run_query(
+                    conn,
+                    "create_transit",
+                    {
+                        "from_leg_id": leg_ids[idx],
+                        "to_leg_id": leg_ids[idx + 1],
+                        "transit_id": f"{itinerary_id}_tr_{idx + 1}",
+                        "mode": mode,
+                        "recheck_baggage": recheck,
+                    },
+                )
+
+        for bag in bags:
+            bag_type = str(bag["bag_type"])
+            validate_placement(bag_type)
+            run_query(
+                conn,
+                "create_bag",
+                {
+                    "traveler_id": traveler_id,
+                    "bag_id": str(bag["id"]),
+                    "bag_type": bag_type,
+                },
+            )
+
+        packed_units_created: list[dict[str, Any]] = []
+        item_removable_cache: dict[str, bool] = {}
+        unit_seq = 0
+        for item in items:
+            bag_id = str(item["bag_id"])
+            qty = int(item.get("qty", 1))
+            unit_value = item.get("unit_value")
+            item_id = item.get("item_id")
+            unresolved_query = item.get("unresolved_query")
+            explicit_unit_id = item.get("packed_unit_id")
+
+            if unresolved_query or not item_id:
+                unit_seq += 1
+                pu_id = str(explicit_unit_id or f"{traveler_id}_pu_{unit_seq}")
+                run_query(
+                    conn,
+                    "create_packed_unit_unresolved",
+                    {
+                        "bag_id": bag_id,
+                        "packed_unit_id": pu_id,
+                        "qty": qty,
+                        "unit_value": unit_value,
+                        "unresolved_query": str(unresolved_query or item.get("item_query", "unknown")),
+                    },
+                )
+                packed_units_created.append(
+                    {"packed_unit_id": pu_id, "bag_id": bag_id, "qty": qty, "unresolved": True}
+                )
+                continue
+
+            item_id_str = str(item_id)
+            if item_id_str not in item_removable_cache:
+                comp_rows = run_query(conn, "get_item_components", {"item_id": item_id_str})
+                item_removable_cache[item_id_str] = any(bool(c.get("removable")) for c in comp_rows)
+            has_removable = item_removable_cache[item_id_str]
+
+            if has_removable:
+                # Instantiate one PackedUnit (qty=1, unit_value=null) per physical device
+                for device_idx in range(qty):
+                    unit_seq += 1
+                    pu_id = (
+                        f"{explicit_unit_id}_{device_idx + 1}"
+                        if explicit_unit_id and qty > 1
+                        else str(explicit_unit_id or f"{traveler_id}_pu_{unit_seq}")
+                    )
+                    run_query(
+                        conn,
+                        "create_packed_unit_item",
+                        {
+                            "bag_id": bag_id,
+                            "item_id": item_id_str,
+                            "packed_unit_id": pu_id,
+                            "qty": 1,
+                            "unit_value": None,
+                        },
+                    )
+                    packed_units_created.append(
+                        {"packed_unit_id": pu_id, "bag_id": bag_id, "item_id": item_id, "qty": 1}
+                    )
+            else:
+                unit_seq += 1
+                pu_id = str(explicit_unit_id or f"{traveler_id}_pu_{unit_seq}")
+                run_query(
+                    conn,
+                    "create_packed_unit_item",
+                    {
+                        "bag_id": bag_id,
+                        "item_id": item_id_str,
+                        "packed_unit_id": pu_id,
+                        "qty": qty,
+                        "unit_value": unit_value,
+                    },
+                )
+                packed_units_created.append(
+                    {"packed_unit_id": pu_id, "bag_id": bag_id, "item_id": item_id, "qty": qty}
+                )
+
+        conn.commit()
+    except Exception:
+        if prev_autocommit:
+            conn.rollback()
+        raise
+    finally:
+        if prev_autocommit:
+            conn.autocommit = True
+
+    return {
+        "status": "ok",
+        "itinerary_id": itinerary_id,
+        "traveler_id": traveler_id,
+        "bags_created": len(bags),
+        "packed_units_created": packed_units_created,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Tool 3: check_itinerary_compliance
+# ---------------------------------------------------------------------------
+
+
+def _pick_domain_winner(
+    rows: list[dict[str, Any]],
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    """Pick the most specific verified rule and collect unverified advisories."""
+    advisories: list[dict[str, Any]] = []
+    verified_rows: list[dict[str, Any]] = []
+
+    for row in rows:
+        if row.get("verified"):
+            verified_rows.append(row)
+        else:
+            advisories.append(
+                {
+                    "action": ACTION_ADVISORY,
+                    "rule_id": row.get("rule_id"),
+                    "jurisdiction_code": row.get("jurisdiction_code"),
+                    "source": row.get("source"),
+                    "notes": row.get("notes"),
+                    "evidence": (
+                        {
+                            "evidence_id": row.get("evidence_id"),
+                            "source_url": row.get("source_url"),
+                            "quote": row.get("quote"),
+                        }
+                        if row.get("evidence_id")
+                        else None
+                    ),
+                }
+            )
+
+    if not verified_rows:
+        return None, advisories
+
+    # Rows are already ordered by depth ASC, override_mode='exception' first.
+    # Verify explicitly in Python so order is guaranteed.
+    verified_rows.sort(
+        key=lambda r: (
+            int(r["depth"]),
+            0 if r.get("override_mode") == OVERRIDE_MODE_EXCEPTION else 1,
+        )
+    )
+    return verified_rows[0], advisories
+
+
+def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[str, Any]]:
+    exposures: list[dict[str, Any]] = []
+
+    for row in run_query(
+        conn, "get_atomic_and_detached_exposures", {"traveler_id": traveler_id}
+    ):
+        labels = set(row.get("target_labels") or [])
+        is_component = "Component" in labels
+        exposures.append(
+            {
+                "packed_unit_id": row["packed_unit_id"],
+                "bag_id": row["bag_id"],
+                "placement": row["placement"],
+                "item_id": None if is_component else row["target_id"],
+                "component_id": row["target_id"] if is_component else None,
+                "name": row["name"],
+                "reg_category": row["reg_category"],
+                "qty": int(row["qty"]),
+                "unit_value": row["unit_value"],
+            }
+        )
+
+    for row in run_query(
+        conn, "get_attached_component_exposures", {"traveler_id": traveler_id}
+    ):
+        exposures.append(
+            {
+                "packed_unit_id": row["packed_unit_id"],
+                "bag_id": row["bag_id"],
+                "placement": row["placement"],
+                "item_id": row["item_id"],
+                "component_id": row["component_id"],
+                "name": f"{row['item_name']} -> {row['component_name']}",
+                "reg_category": row["reg_category"],
+                "qty": int(row["qty"]),
+                "unit_value": row["unit_value"],
+            }
+        )
+
+    return exposures
+
+
+def _build_trigger_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Build the 3 leg types x 2 bag types ENFORCES.scope trigger checkpoints."""
+    checkpoints: list[dict[str, Any]] = []
+    for idx, leg in enumerate(legs):
+        leg_order = int(leg["leg_order"])
+        airline = str(leg["airline"])
+        origin = str(leg["origin"])
+        dest = str(leg["destination"])
+
+        # 1. Origin airport: both carry_on and checked trigger security_airside
+        for placement in ("carry_on", "checked"):
+            checkpoints.append(
+                {
+                    "leg_order": leg_order,
+                    "airport": origin,
+                    "airline": airline,
+                    "placement": placement,
+                    "enforces_scopes": ["security_airside", "all"],
+                    "checkpoint_type": "origin_security",
+                    "customs_entry_airport": None,
+                }
+            )
+
+        # 2. Transit at leg destination (if connected to next leg)
+        transit_mode = leg.get("transit_mode")
+        if transit_mode is not None:
+            recheck = bool(leg.get("recheck_baggage"))
+            next_airline = (
+                str(legs[idx + 1]["airline"]) if idx + 1 < len(legs) else airline
+            )
+            # carry_on always triggers transit security_airside
+            checkpoints.append(
+                {
+                    "leg_order": leg_order,
+                    "airport": dest,
+                    "airline": next_airline,
+                    "placement": "carry_on",
+                    "enforces_scopes": ["security_airside", "all"],
+                    "checkpoint_type": "transit_security",
+                    "customs_entry_airport": None,
+                }
+            )
+            # checked triggers transit security_airside ONLY if recheck_baggage = true
+            if recheck:
+                checkpoints.append(
+                    {
+                        "leg_order": leg_order,
+                        "airport": dest,
+                        "airline": next_airline,
+                        "placement": "checked",
+                        "enforces_scopes": ["security_airside", "all"],
+                        "checkpoint_type": "transit_security",
+                        "customs_entry_airport": None,
+                    }
+                )
+            # landside transit triggers customs_landside for BOTH carry_on and checked
+            if transit_mode == "landside":
+                for placement in ("carry_on", "checked"):
+                    checkpoints.append(
+                        {
+                            "leg_order": leg_order,
+                            "airport": dest,
+                            "airline": next_airline,
+                            "placement": placement,
+                            "enforces_scopes": ["customs_landside", "all"],
+                            "checkpoint_type": "transit_customs",
+                            "customs_entry_airport": dest,
+                        }
+                    )
+
+        # 3. Final destination airport: both carry_on and checked trigger customs_landside
+        if idx == len(legs) - 1:
+            for placement in ("carry_on", "checked"):
+                checkpoints.append(
+                    {
+                        "leg_order": leg_order,
+                        "airport": dest,
+                        "airline": airline,
+                        "placement": placement,
+                        "enforces_scopes": ["customs_landside", "all"],
+                        "checkpoint_type": "destination_customs",
+                        "customs_entry_airport": dest,
+                    }
+                )
+
+    return checkpoints
+
+
+def _build_triggered_scopes(
+    legs: list[dict[str, Any]], bag_types: list[str]
+) -> list[dict[str, Any]]:
+    """Build explicit per-(leg_order, airport, bag_type) triggered scope entries."""
+    entries: list[dict[str, Any]] = []
+    for idx, leg in enumerate(legs):
+        leg_order = int(leg["leg_order"])
+        origin = str(leg["origin"])
+        dest = str(leg["destination"])
+
+        for bt in bag_types:
+            entries.append(
+                {
+                    "leg_order": leg_order,
+                    "airport": origin,
+                    "bag_type": bt,
+                    "scopes": ["security_airside"],
+                }
+            )
+
+        transit_mode = leg.get("transit_mode")
+        if transit_mode is not None:
+            recheck = bool(leg.get("recheck_baggage"))
+            for bt in bag_types:
+                scopes: list[str] = []
+                if bt == "carry_on" or recheck:
+                    scopes.append("security_airside")
+                if transit_mode == "landside":
+                    scopes.append("customs_landside")
+                entries.append(
+                    {
+                        "leg_order": leg_order,
+                        "airport": dest,
+                        "bag_type": bt,
+                        "scopes": scopes,
+                    }
+                )
+
+        if idx == len(legs) - 1:
+            for bt in bag_types:
+                entries.append(
+                    {
+                        "leg_order": leg_order,
+                        "airport": dest,
+                        "bag_type": bt,
+                        "scopes": ["customs_landside"],
+                    }
+                )
+
+    return entries
+
+
+def check_itinerary_compliance(
+    conn: relate.Connection,
+    itinerary_id: str,
+    traveler_id: str,
+    trip_payload: dict[str, Any] | None = None,
+) -> CheckItineraryComplianceOutput:
+    """Evaluate dual-domain compliance, depth override, transit matrix, and 4 agg_scopes."""
+    t0 = time.perf_counter()
+
+    if trip_payload is not None:
+        setup_trip_baggage(
+            conn,
+            itinerary=trip_payload["itinerary"],
+            traveler=trip_payload["traveler"],
+            bags=trip_payload["bags"],
+            items=trip_payload["items"],
+        )
+
+    legs = run_query(conn, "get_itinerary_legs", {"itinerary_id": itinerary_id})
+    bag_type_rows = run_query(
+        conn, "get_traveler_bag_types", {"traveler_id": traveler_id}
+    )
+    bag_types = [str(r["bag_type"]) for r in bag_type_rows]
+    exposures = _collect_exposures(conn, traveler_id)
+    unresolved_rows = run_query(
+        conn, "get_unresolved_units", {"traveler_id": traveler_id}
+    )
+
+    unresolved_items: list[dict[str, Any]] = [
+        {
+            "packed_unit_id": r["packed_unit_id"],
+            "bag_id": r["bag_id"],
+            "placement": r["placement"],
+            "unresolved_query": r["unresolved_query"],
+            "qty": int(r["qty"]),
+            "unit_value": r["unit_value"],
+            "action": ACTION_VERIFY_OFFICIAL_PORTAL,
+        }
+        for r in unresolved_rows
+    ]
+
+    checkpoints = _build_trigger_checkpoints(legs)
+    triggered_scopes = _build_triggered_scopes(legs, bag_types)
+    decisions: list[ComplianceDecision] = []
+    all_advisories: list[dict[str, Any]] = []
+    covered_exposures: set[tuple[str, str | None, str | None]] = set()
+
+    # Aggregation buckets keyed by (agg_scope, group_key_tuple, rule_id)
+    agg_buckets: dict[tuple[str, tuple[Any, ...], str], dict[str, Any]] = {}
+
+    av_index: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+    geo_index: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+    if checkpoints and exposures:
+        airline_codes = sorted({cp["airline"] for cp in checkpoints})
+        airport_codes = sorted({cp["airport"] for cp in checkpoints})
+        reg_categories = sorted({exp["reg_category"] for exp in exposures if exp.get("reg_category")})
+        if reg_categories:
+            if airline_codes:
+                for row in run_query(
+                    conn,
+                    "match_aviation_rules_batch",
+                    {"airline_codes": airline_codes, "reg_categories": reg_categories},
+                ):
+                    key = (row["airline_code"], row["reg_category"], row["placement"])
+                    av_index.setdefault(key, []).append(row)
+            if airport_codes:
+                for row in run_query(
+                    conn,
+                    "match_geography_rules_batch",
+                    {"airport_codes": airport_codes, "reg_categories": reg_categories},
+                ):
+                    key = (row["airport_code"], row["reg_category"], row["placement"])
+                    geo_index.setdefault(key, []).append(row)
+
+    def _rule_matches(
+        row: dict[str, Any], enforces_scopes: list[str], val: float | None
+    ) -> bool:
+        if row["enforces_scope"] not in enforces_scopes:
+            return False
+        if row.get("is_catch_all"):
+            return True
+        if val is None:
+            return False
+        val_f = float(val)
+        min_val = row.get("min_val")
+        if min_val is not None and not (val_f > float(min_val)):
+            return False
+        max_val = row.get("max_val")
+        if max_val is not None and not (val_f <= float(max_val)):
+            return False
+        return True
+
+    for cp in checkpoints:
+        cp_placement = cp["placement"]
+        cp_scopes = cp["enforces_scopes"]
+        for exp in exposures:
+            if exp["placement"] != cp_placement:
+                continue
+
+            val = exp["unit_value"]
+            av_rows = [
+                r
+                for r in av_index.get((cp["airline"], exp["reg_category"], cp_placement), ())
+                if _rule_matches(r, cp_scopes, val)
+            ]
+            geo_rows = [
+                r
+                for r in geo_index.get((cp["airport"], exp["reg_category"], cp_placement), ())
+                if _rule_matches(r, cp_scopes, val)
+            ]
+
+            av_win, av_adv = _pick_domain_winner(av_rows)
+            geo_win, geo_adv = _pick_domain_winner(geo_rows)
+            cp_advisories = av_adv + geo_adv
+            all_advisories.extend(cp_advisories)
+
+            candidates = [w for w in (av_win, geo_win) if w is not None]
+            if not candidates:
+                continue
+
+            covered_exposures.add(
+                (exp["packed_unit_id"], exp["component_id"], exp["reg_category"])
+            )
+
+            # Strictest intersection across the two independent domains
+            winner = max(
+                candidates,
+                key=lambda r: ACTION_SEVERITY.get(str(r["action"]), 0),
+            )
+            winner_domain = "aviation" if winner is av_win else "geography"
+            evidence_list = (
+                [
+                    {
+                        "evidence_id": winner["evidence_id"],
+                        "source_url": winner["source_url"],
+                        "quote": winner["quote"],
+                    }
+                ]
+                if winner.get("evidence_id")
+                else []
+            )
+
+            dec_idx = len(decisions)
+            decisions.append(
+                {
+                    "packed_unit_id": exp["packed_unit_id"],
+                    "item_id": exp["item_id"],
+                    "component_id": exp["component_id"],
+                    "name": exp["name"],
+                    "bag_id": exp["bag_id"],
+                    "placement": cp_placement,
+                    "reg_category": exp["reg_category"],
+                    "leg_order": cp["leg_order"],
+                    "airport": cp["airport"],
+                    "airline": cp["airline"],
+                    "enforces_scope": str(winner["enforces_scope"]),
+                    "domain": winner_domain,
+                    "agg_scope": str(winner["agg_scope"]),
+                    "action": str(winner["action"]),
+                    "rule_id": str(winner["rule_id"]),
+                    "source": str(winner["source"]),
+                    "override_mode": winner.get("override_mode"),
+                    "notes": winner.get("notes"),
+                    "evidence": evidence_list,
+                    "advisories": cp_advisories,
+                }
+            )
+
+            # Register into aggregation buckets if max_agg_val or max_qty_per_person is set
+            for dom_win in candidates:
+                max_agg_val = dom_win.get("max_agg_val")
+                max_qty = dom_win.get("max_qty_per_person")
+                if max_agg_val is None and max_qty is None:
+                    continue
+
+                agg_scope = str(dom_win["agg_scope"])
+                if agg_scope == "per_leg_bag":
+                    gkey = (cp["leg_order"], exp["bag_id"], exp["reg_category"], cp_placement)
+                elif agg_scope == "per_leg_person":
+                    gkey = (cp["leg_order"], traveler_id, exp["reg_category"], cp_placement)
+                elif agg_scope == "per_customs_entry":
+                    entry_ap = cp["customs_entry_airport"] or cp["airport"]
+                    gkey = (entry_ap, traveler_id, exp["reg_category"], cp_placement)
+                else:  # per_trip
+                    gkey = (itinerary_id, traveler_id, exp["reg_category"], cp_placement)
+
+                rule_id_str = str(dom_win["rule_id"])
+                bkey = (agg_scope, gkey, rule_id_str)
+                if bkey not in agg_buckets:
+                    agg_buckets[bkey] = {
+                        "agg_scope": agg_scope,
+                        "group_key": gkey,
+                        "reg_category": exp["reg_category"],
+                        "placement": cp_placement,
+                        "rule_id": rule_id_str,
+                        "source": dom_win["source"],
+                        "max_agg_val": max_agg_val,
+                        "max_qty_per_person": max_qty,
+                        "seen_units": set(),
+                        "decision_indices": [],
+                        "total_qty": 0,
+                        "total_val": 0.0,
+                    }
+
+                bucket = agg_buckets[bkey]
+                bucket["decision_indices"].append(dec_idx)
+                # Deduplicate by (packed_unit_id, component_id) within a single bucket
+                unit_sig = (exp["packed_unit_id"], exp["component_id"])
+                if unit_sig not in bucket["seen_units"]:
+                    bucket["seen_units"].add(unit_sig)
+                    bucket["total_qty"] += exp["qty"]
+                    if exp["unit_value"] is not None:
+                        bucket["total_val"] += exp["qty"] * float(exp["unit_value"])
+
+    # Any exposure with zero matched verified rules across the entire itinerary -> VERIFY_OFFICIAL_PORTAL
+    for exp in exposures:
+        exp_key = (exp["packed_unit_id"], exp["component_id"], exp["reg_category"])
+        if exp_key not in covered_exposures:
+            decisions.append(
+                {
+                    "packed_unit_id": exp["packed_unit_id"],
+                    "item_id": exp["item_id"],
+                    "component_id": exp["component_id"],
+                    "name": exp["name"],
+                    "bag_id": exp["bag_id"],
+                    "placement": exp["placement"],
+                    "reg_category": exp["reg_category"],
+                    "leg_order": None,
+                    "airport": None,
+                    "airline": None,
+                    "enforces_scope": "all",
+                    "domain": "none",
+                    "agg_scope": "per_leg_bag",
+                    "action": ACTION_VERIFY_OFFICIAL_PORTAL,
+                    "rule_id": None,
+                    "source": None,
+                    "override_mode": None,
+                    "notes": "No verified rule covers this item/category/placement across the itinerary.",
+                    "evidence": [],
+                    "advisories": [],
+                }
+            )
+
+    aggregation_violations: list[dict[str, Any]] = []
+    for bucket in agg_buckets.values():
+        max_qty = bucket["max_qty_per_person"]
+        max_val = bucket["max_agg_val"]
+        qty_exceeded = max_qty is not None and bucket["total_qty"] > int(max_qty)
+        val_exceeded = max_val is not None and bucket["total_val"] > float(max_val)
+        if qty_exceeded or val_exceeded:
+            parts: list[str] = []
+            if val_exceeded:
+                parts.append(
+                    f"Aggregate {bucket['reg_category']} value {bucket['total_val']:g} "
+                    f"exceeds {bucket['agg_scope']} limit {max_val}."
+                )
+            if qty_exceeded:
+                parts.append(
+                    f"Aggregate {bucket['reg_category']} quantity {bucket['total_qty']} "
+                    f"exceeds {bucket['agg_scope']} limit {max_qty}."
+                )
+            violation_note = " ".join(parts)
+
+            for idx in bucket["decision_indices"]:
+                dec = decisions[idx]
+                if ACTION_SEVERITY[ACTION_BAN] > ACTION_SEVERITY.get(str(dec["action"]), 0):
+                    dec["action"] = ACTION_BAN
+                existing_note = dec.get("notes")
+                dec["notes"] = (
+                    f"{existing_note} {violation_note}".strip()
+                    if existing_note
+                    else violation_note
+                )
+
+            aggregation_violations.append(
+                {
+                    "agg_scope": bucket["agg_scope"],
+                    "group_key": list(bucket["group_key"]),
+                    "reg_category": bucket["reg_category"],
+                    "placement": bucket["placement"],
+                    "rule_id": bucket["rule_id"],
+                    "source": bucket["source"],
+                    "total_qty": bucket["total_qty"],
+                    "max_qty_per_person": max_qty,
+                    "total_val": bucket["total_val"],
+                    "max_agg_val": max_val,
+                    "action": ACTION_BAN,
+                    "notes": violation_note,
+                }
+            )
+
+    all_actions = [d["action"] for d in decisions]
+    all_actions.extend(v["action"] for v in aggregation_violations)
+    all_actions.extend(u["action"] for u in unresolved_items)
+    overall_action = _max_action(all_actions)
+
+    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    return {
+        "itinerary_id": itinerary_id,
+        "traveler_id": traveler_id,
+        "overall_action": overall_action,
+        "decisions": decisions,
+        "triggered_scopes": triggered_scopes,
+        "aggregation_violations": aggregation_violations,
+        "advisories": all_advisories,
+        "unresolved_items": unresolved_items,
+        "elapsed_ms": elapsed_ms,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Tool 4: apply_split_pack
+# ---------------------------------------------------------------------------
+
+
+def apply_split_pack(
+    conn: relate.Connection,
+    mode: str,
+    packed_unit_id: str,
+    target_bag_id: str,
+    component_id: str | None = None,
+    split_qty: int | None = None,
+) -> ApplySplitPackOutput:
+    """Split a removable component or move a whole PackedUnit across traveler bags."""
+    validate_split_pack_request(mode, packed_unit_id, target_bag_id, component_id, split_qty)
+
+    ctx_rows = run_query(
+        conn,
+        "check_split_pack_context",
+        {"packed_unit_id": packed_unit_id, "target_bag_id": target_bag_id},
+    )
+    if not ctx_rows:
+        return {
+            "status": "error",
+            "mode": mode,  # type: ignore[typeddict-item]
+            "packed_unit_id": packed_unit_id,
+            "target_bag_id": target_bag_id,
+            "error": "packed_unit_id or target_bag_id not found for the same traveler.",
+        }
+
+    if mode == "move":
+        run_query(
+            conn,
+            "execute_move_packed_unit",
+            {"packed_unit_id": packed_unit_id, "target_bag_id": target_bag_id},
+        )
+        conn.commit()
+        return {
+            "status": "ok",
+            "mode": "move",
+            "packed_unit_id": packed_unit_id,
+            "target_bag_id": target_bag_id,
+        }
+
+    # mode == "split"
+    assert component_id is not None and split_qty is not None
+    comp_rows = run_query(
+        conn,
+        "get_component_for_split",
+        {"packed_unit_id": packed_unit_id, "component_id": component_id},
+    )
+    if not comp_rows:
+        return {
+            "status": "error",
+            "mode": "split",
+            "packed_unit_id": packed_unit_id,
+            "target_bag_id": target_bag_id,
+            "component_id": component_id,
+            "error": f"Component '{component_id}' not found on packed_unit '{packed_unit_id}'.",
+        }
+
+    comp = comp_rows[0]
+    if not comp.get("removable"):
+        return {
+            "status": "error",
+            "mode": "split",
+            "packed_unit_id": packed_unit_id,
+            "target_bag_id": target_bag_id,
+            "component_id": component_id,
+            "error": f"Component '{component_id}' is not removable; use mode='move' instead.",
+        }
+
+    remaining_qty = int(comp["remaining_qty"])
+    if split_qty < 1 or split_qty > remaining_qty:
+        return {
+            "status": "error",
+            "mode": "split",
+            "packed_unit_id": packed_unit_id,
+            "target_bag_id": target_bag_id,
+            "component_id": component_id,
+            "error": f"split_qty ({split_qty}) must be between 1 and remaining_qty ({remaining_qty}).",
+        }
+
+    child_id = _new_id(f"{packed_unit_id}_sub")
+    run_query(
+        conn,
+        "execute_split_component",
+        {
+            "packed_unit_id": packed_unit_id,
+            "component_id": component_id,
+            "target_bag_id": target_bag_id,
+            "child_id": child_id,
+            "split_qty": split_qty,
+            "unit_value": comp.get("unit_value"),
+        },
+    )
+    conn.commit()
+    return {
+        "status": "ok",
+        "mode": "split",
+        "packed_unit_id": packed_unit_id,
+        "target_bag_id": target_bag_id,
+        "child_packed_unit_id": child_id,
+        "component_id": component_id,
+        "split_qty": split_qty,
+        "remaining_qty": remaining_qty - split_qty,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Tool 5: register_rule_with_evidence
+# ---------------------------------------------------------------------------
+
+
+def register_rule_with_evidence(
+    conn: relate.Connection,
+    evidence: dict[str, Any],
+    verify: bool = False,
+    rule_spec: dict[str, Any] | None = None,
+    item_spec: dict[str, Any] | None = None,
+) -> RegisterRuleWithEvidenceOutput:
+    """Register a learned RuleTier and/or Item backed by an Evidence node."""
+    validate_evidence(evidence)
+    if rule_spec is None and item_spec is None:
+        raise ValueError("At least one of rule_spec or item_spec must be provided.")
+
+    evidence_id = _new_id("ev")
+    learned_at = datetime.now(timezone.utc).isoformat()
+    override_mode = OVERRIDE_MODE_EXCEPTION if verify else OVERRIDE_MODE_BASELINE
+    created_rule_id: str | None = None
+    created_item_id: str | None = None
+
+    prev_autocommit = bool(getattr(conn, "autocommit", True))
+    if prev_autocommit:
+        conn.autocommit = False
+    try:
+        run_query(
+            conn,
+            "create_evidence",
+            {
+                "evidence_id": evidence_id,
+                "source_url": str(evidence["source_url"]),
+                "quote": str(evidence["quote"]),
+                "learned_at": learned_at,
+            },
+        )
+
+        if rule_spec is not None:
+            placement = str(rule_spec["placement"])
+            agg_scope = str(rule_spec["agg_scope"])
+            enforces_scope = str(rule_spec["enforces_scope"])
+            validate_placement(placement)
+            validate_agg_scope(agg_scope)
+            validate_enforces_scope(enforces_scope)
+
+            created_rule_id = str(rule_spec.get("id") or _new_id("rule_learned"))
+            run_query(
+                conn,
+                "create_learned_rule",
+                {
+                    "jurisdiction_code": str(rule_spec["jurisdiction_code"]),
+                    "reg_category": str(rule_spec["reg_category"]),
+                    "evidence_id": evidence_id,
+                    "rule_id": created_rule_id,
+                    "placement": placement,
+                    "agg_scope": agg_scope,
+                    "min_val": rule_spec.get("min_val"),
+                    "max_val": rule_spec.get("max_val"),
+                    "is_catch_all": bool(rule_spec.get("is_catch_all", False)),
+                    "action": str(rule_spec["action"]),
+                    "max_qty_per_person": rule_spec.get("max_qty_per_person"),
+                    "max_agg_val": rule_spec.get("max_agg_val"),
+                    "source": AGENT_LEARNED_SOURCE,
+                    "verified": bool(verify),
+                    "override_mode": override_mode,
+                    "notes": rule_spec.get("notes"),
+                    "enforces_scope": enforces_scope,
+                },
+            )
+
+        if item_spec is not None:
+            created_item_id = str(item_spec.get("id") or _new_id("item_learned"))
+            run_query(
+                conn,
+                "create_learned_item",
+                {
+                    "reg_category": str(item_spec["reg_category"]),
+                    "evidence_id": evidence_id,
+                    "item_id": created_item_id,
+                    "name": str(item_spec["name"]),
+                    "category": str(item_spec.get("category", "learned")),
+                    "description": str(item_spec.get("description", item_spec["name"])),
+                    "aliases": list(item_spec.get("aliases", [])),
+                    "source": AGENT_LEARNED_SOURCE,
+                    "verified": bool(verify),
+                },
+            )
+
+        conn.commit()
+    except Exception:
+        if prev_autocommit:
+            conn.rollback()
+        raise
+    finally:
+        if prev_autocommit:
+            conn.autocommit = True
+    return {
+        "status": "ok",
+        "evidence_id": evidence_id,
+        "verified": bool(verify),
+        "override_mode": override_mode,
+        "created_rule_id": created_rule_id,
+        "created_item_id": created_item_id,
+    }

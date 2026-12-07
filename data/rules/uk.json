@@ -1,0 +1,101 @@
+{
+  "jurisdiction_source": "UK",
+  "rules": [
+    {
+      "id": "uk_lag_carry_0_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "UK",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 0.0,
+      "max_val": 100.0,
+      "is_catch_all": false,
+      "action": "allow",
+      "max_qty_per_person": null,
+      "max_agg_val": 1000.0,
+      "source": "UK",
+      "verified": true,
+      "override_mode": null,
+      "notes": "UK CAA / DfT: Liquids, aerosols, and gels in carry-on must be <=100ml per container, max 1000ml total.",
+      "evidence": {
+        "id": "ev_uk_lags_carry_limit",
+        "source_url": "https://www.gov.uk/hand-luggage-restrictions",
+        "quote": "Containers must hold no more than 100ml and fit in a single, transparent, resealable plastic bag up to 1 litre."
+      }
+    },
+    {
+      "id": "uk_lag_carry_gt_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "UK",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 100.0,
+      "max_val": null,
+      "is_catch_all": false,
+      "action": "ban",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "UK",
+      "verified": true,
+      "override_mode": null,
+      "notes": "UK CAA / DfT: Liquid containers >100ml are not allowed in carry-on baggage.",
+      "evidence": {
+        "id": "ev_uk_lags_carry_ban",
+        "source_url": "https://www.gov.uk/hand-luggage-restrictions",
+        "quote": "Liquids in containers larger than 100ml generally cannot go through security."
+      }
+    },
+    {
+      "id": "uk_med_carry",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "UK",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "carry_on",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "UK",
+      "verified": true,
+      "override_mode": null,
+      "notes": "UK Home Office / Border Force: Controlled drugs require a personal import licence or official prescription documentation.",
+      "evidence": {
+        "id": "ev_uk_controlled_drugs",
+        "source_url": "https://www.gov.uk/travelling-controlled-drugs",
+        "quote": "You need a licence or a letter from your prescriber to bring controlled medicines into the UK."
+      }
+    },
+    {
+      "id": "uk_med_checked",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "UK",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "checked",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "UK",
+      "verified": true,
+      "override_mode": null,
+      "notes": "UK Home Office / Border Force: Controlled drugs in checked baggage require a personal import licence or official prescription documentation.",
+      "evidence": {
+        "id": "ev_uk_controlled_drugs",
+        "source_url": "https://www.gov.uk/travelling-controlled-drugs",
+        "quote": "You need a licence or a letter from your prescriber to bring controlled medicines into the UK."
+      }
+    }
+  ]
+}

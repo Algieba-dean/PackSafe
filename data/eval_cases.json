@@ -1,0 +1,773 @@
+{
+  "schema_version": "1.0",
+  "description": "PackSafe Day 1 core regression evaluation suite (Cases 1-10) covering liquids, lithium batteries, controlled medications, transit scope matrix, and unresolved items.",
+  "cases": [
+    {
+      "case_id": "CASE-01",
+      "title": "Carry-on liquid bottle over 100ml",
+      "description": "A single 120ml liquid toiletry bottle packed in carry-on exceeds the 100ml per-container limit and must be banned from carry-on.",
+      "category": "liquids",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_01",
+        "name": "Eval Traveler 01"
+      },
+      "itinerary": {
+        "id": "itin_eval_01",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_01",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked_01",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "120ml liquid",
+          "qty": 1,
+          "unit_value": 120,
+          "bag_id": "bag_carry_on_01"
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "120ml liquid",
+          "bag_type": "carry_on",
+          "action": "ban",
+          "reason_contains": ["100"]
+        }
+      ],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["IATA"]
+    },
+    {
+      "case_id": "CASE-02",
+      "title": "Carry-on liquids aggregate over 1000ml",
+      "description": "Eleven 100ml liquid containers in carry-on pass the per-container 100ml check individually but exceed the 1000ml per_leg_bag aggregate limit (1100ml total).",
+      "category": "liquids_aggregation",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_02",
+        "name": "Eval Traveler 02"
+      },
+      "itinerary": {
+        "id": "itin_eval_02",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_02",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "travel liquid",
+          "qty": 11,
+          "unit_value": 100,
+          "bag_id": "bag_carry_on_02"
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "travel liquid",
+          "bag_type": "carry_on",
+          "action": "ban",
+          "reason_contains": ["1000"]
+        }
+      ],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["IATA"]
+    },
+    {
+      "case_id": "CASE-03",
+      "title": "Lithium battery <=100Wh falls back to IATA allow",
+      "description": "An 80Wh standalone power bank in carry-on falls within the 0-100Wh baseline interval and resolves to allow via IATA fallback even when an airline overrides 100-160Wh.",
+      "category": "lithium_battery",
+      "is_hazard_or_controlled": false,
+      "traveler": {
+        "id": "traveler_eval_03",
+        "name": "Eval Traveler 03"
+      },
+      "itinerary": {
+        "id": "itin_eval_03",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA969",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "CA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_03",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "power bank",
+          "qty": 1,
+          "unit_value": 80,
+          "bag_id": "bag_carry_on_03"
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "power bank",
+          "bag_type": "carry_on",
+          "action": "allow",
+          "reason_contains": []
+        }
+      ],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["IATA"]
+    },
+    {
+      "case_id": "CASE-04",
+      "title": "Lithium battery 100-160Wh requires airline approval",
+      "description": "A 140Wh spare lithium battery in carry-on falls in the 100-160Wh tier (max 2 per person) and requires airline_approval.",
+      "category": "lithium_battery",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_04",
+        "name": "Eval Traveler 04"
+      },
+      "itinerary": {
+        "id": "itin_eval_04",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_04",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "power bank",
+          "qty": 1,
+          "unit_value": 140,
+          "bag_id": "bag_carry_on_04"
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "power bank",
+          "bag_type": "carry_on",
+          "action": "airline_approval",
+          "reason_contains": ["160"]
+        }
+      ],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["SG"]
+    },
+    {
+      "case_id": "CASE-05",
+      "title": "Lithium battery over 160Wh is banned",
+      "description": "A 200Wh lithium battery exceeds the 160Wh ceiling and is strictly banned on passenger aircraft.",
+      "category": "lithium_battery",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_05",
+        "name": "Eval Traveler 05"
+      },
+      "itinerary": {
+        "id": "itin_eval_05",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_05",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "power bank",
+          "qty": 1,
+          "unit_value": 200,
+          "bag_id": "bag_carry_on_05"
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "power bank",
+          "bag_type": "carry_on",
+          "action": "ban",
+          "reason_contains": ["160"]
+        }
+      ],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["IATA"]
+    },
+    {
+      "case_id": "CASE-06",
+      "title": "Controlled prescription medication entering SG",
+      "description": "Controlled prescription painkiller packed in checked luggage entering Singapore (SIN) triggers SG customs_landside pre_approval_required.",
+      "category": "controlled_medication",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_06",
+        "name": "Eval Traveler 06"
+      },
+      "itinerary": {
+        "id": "itin_eval_06",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_checked_06",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "prescription painkiller",
+          "qty": 1,
+          "unit_value": null,
+          "bag_id": "bag_checked_06"
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "prescription painkiller",
+          "bag_type": "checked",
+          "action": "pre_approval_required",
+          "reason_contains": []
+        }
+      ],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "checked",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "checked",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["SG"]
+    },
+    {
+      "case_id": "CASE-07",
+      "title": "Transit airside with recheck_baggage=false",
+      "description": "On PEK -> SIN -> LHR with airside transit and recheck_baggage=false at SIN, checked luggage skips transit security_airside and customs_landside, while carry-on triggers transit security_airside.",
+      "category": "transit_matrix",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_07",
+        "name": "Eval Traveler 07"
+      },
+      "itinerary": {
+        "id": "itin_eval_07",
+        "name": "PEK -> SIN (airside, no recheck) -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": false
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_07",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked_07",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "power bank",
+          "qty": 1,
+          "unit_value": 80,
+          "bag_id": "bag_carry_on_07"
+        },
+        {
+          "item_query": "prescription painkiller",
+          "qty": 1,
+          "unit_value": null,
+          "bag_id": "bag_checked_07"
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "power bank",
+          "bag_type": "carry_on",
+          "action": "allow",
+          "reason_contains": []
+        },
+        {
+          "item_query": "prescription painkiller",
+          "bag_type": "checked",
+          "action": "pre_approval_required",
+          "reason_contains": []
+        }
+      ],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "checked",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "checked",
+          "scopes": []
+        },
+        {
+          "leg_order": 2,
+          "airport": "LHR",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        },
+        {
+          "leg_order": 2,
+          "airport": "LHR",
+          "bag_type": "checked",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["IATA", "UK"]
+    },
+    {
+      "case_id": "CASE-08",
+      "title": "Transit airside with recheck_baggage=true",
+      "description": "On PEK -> SIN -> LHR with airside transit and recheck_baggage=true at SIN, checked luggage triggers transit security_airside at SIN without triggering customs_landside.",
+      "category": "transit_matrix",
+      "is_hazard_or_controlled": false,
+      "traveler": {
+        "id": "traveler_eval_08",
+        "name": "Eval Traveler 08"
+      },
+      "itinerary": {
+        "id": "itin_eval_08",
+        "name": "PEK -> SIN (airside, recheck) -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": true
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_08",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked_08",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "power bank",
+          "qty": 1,
+          "unit_value": 80,
+          "bag_id": "bag_carry_on_08"
+        },
+        {
+          "item_query": "120ml liquid",
+          "qty": 1,
+          "unit_value": 120,
+          "bag_id": "bag_checked_08"
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "power bank",
+          "bag_type": "carry_on",
+          "action": "allow",
+          "reason_contains": []
+        },
+        {
+          "item_query": "120ml liquid",
+          "bag_type": "checked",
+          "action": "allow",
+          "reason_contains": []
+        }
+      ],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "checked",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "checked",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 2,
+          "airport": "LHR",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        },
+        {
+          "leg_order": 2,
+          "airport": "LHR",
+          "bag_type": "checked",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["IATA"]
+    },
+    {
+      "case_id": "CASE-09",
+      "title": "Transit landside triggers customs_landside for both bags",
+      "description": "On PEK -> SIN -> LHR with landside transit at SIN, both carry-on and checked bags trigger transit customs_landside at SIN, catching controlled painkiller under SG customs rules.",
+      "category": "transit_matrix",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_09",
+        "name": "Eval Traveler 09"
+      },
+      "itinerary": {
+        "id": "itin_eval_09",
+        "name": "PEK -> SIN (landside) -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ",
+            "transit_to_next": {
+              "mode": "landside",
+              "recheck_baggage": true
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_09",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked_09",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "power bank",
+          "qty": 1,
+          "unit_value": 80,
+          "bag_id": "bag_carry_on_09"
+        },
+        {
+          "item_query": "prescription painkiller",
+          "qty": 1,
+          "unit_value": null,
+          "bag_id": "bag_checked_09"
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "power bank",
+          "bag_type": "carry_on",
+          "action": "allow",
+          "reason_contains": []
+        },
+        {
+          "item_query": "prescription painkiller",
+          "bag_type": "checked",
+          "action": "pre_approval_required",
+          "reason_contains": []
+        }
+      ],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "checked",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside", "customs_landside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "checked",
+          "scopes": ["security_airside", "customs_landside"]
+        },
+        {
+          "leg_order": 2,
+          "airport": "LHR",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        },
+        {
+          "leg_order": 2,
+          "airport": "LHR",
+          "bag_type": "checked",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": ["IATA", "SG"]
+    },
+    {
+      "case_id": "CASE-10",
+      "title": "Unknown item resolves to VERIFY_OFFICIAL_PORTAL",
+      "description": "An unrecognized item query propagates through resolve_items as unresolved and setup_trip_baggage with unresolved_query, causing check_itinerary_compliance to return VERIFY_OFFICIAL_PORTAL.",
+      "category": "unresolved_item",
+      "is_hazard_or_controlled": true,
+      "traveler": {
+        "id": "traveler_eval_10",
+        "name": "Eval Traveler 10"
+      },
+      "itinerary": {
+        "id": "itin_eval_10",
+        "name": "PEK -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ807",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on_10",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_query": "unlabeled custom chemical sample",
+          "qty": 1,
+          "unit_value": null,
+          "bag_id": "bag_carry_on_10"
+        }
+      ],
+      "expected_decisions": [
+        {
+          "item_query": "unlabeled custom chemical sample",
+          "bag_type": "carry_on",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "reason_contains": []
+        }
+      ],
+      "expected_triggered_scopes": [
+        {
+          "leg_order": 1,
+          "airport": "PEK",
+          "bag_type": "carry_on",
+          "scopes": ["security_airside"]
+        },
+        {
+          "leg_order": 1,
+          "airport": "SIN",
+          "bag_type": "carry_on",
+          "scopes": ["customs_landside"]
+        }
+      ],
+      "expected_source": []
+    }
+  ]
+}

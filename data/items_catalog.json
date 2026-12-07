@@ -1,0 +1,236 @@
+{
+  "items": [
+    {
+      "id": "drone_dji_mini",
+      "name": "DJI Mini 4 Pro Drone",
+      "aliases": ["drone", "dji mini", "camera drone", "quadcopter"],
+      "category": "electronics",
+      "description": "Compact foldable camera drone with removable 18.9Wh intelligent flight battery.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "components": [
+        {
+          "id": "comp_drone_mini_battery_18wh",
+          "name": "Drone Intelligent Flight Battery (18.9Wh)",
+          "unit_type": "Wh",
+          "removable": true,
+          "qty": 1,
+          "unit_value": 18.9,
+          "reg_category": "lithium_battery"
+        }
+      ]
+    },
+    {
+      "id": "drone_dji_mavic_pro",
+      "name": "DJI Mavic 3 Pro Camera Drone",
+      "aliases": ["mavic drone", "pro drone", "heavy drone", "dji mavic"],
+      "category": "electronics",
+      "description": "Prosumer camera drone with removable 77Wh lithium-polymer flight battery.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "components": [
+        {
+          "id": "comp_mavic_battery_77wh",
+          "name": "Mavic Flight Battery (77Wh)",
+          "unit_type": "Wh",
+          "removable": true,
+          "qty": 1,
+          "unit_value": 77.0,
+          "reg_category": "lithium_battery"
+        }
+      ]
+    },
+    {
+      "id": "drone_heavy_cinema",
+      "name": "Cinema Heavy-Lift Drone (120Wh)",
+      "aliases": ["cinema drone", "120wh drone", "industrial drone"],
+      "category": "electronics",
+      "description": "Heavy-lift cinema drone equipped with a removable 120Wh lithium-ion battery pack.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "components": [
+        {
+          "id": "comp_cinema_battery_120wh",
+          "name": "High-Capacity Drone Battery (120Wh)",
+          "unit_type": "Wh",
+          "removable": true,
+          "qty": 1,
+          "unit_value": 120.0,
+          "reg_category": "lithium_battery"
+        }
+      ]
+    },
+    {
+      "id": "power_bank_20000",
+      "name": "20000mAh Power Bank (74Wh)",
+      "aliases": ["power bank", "portable charger", "battery pack", "74wh power bank"],
+      "category": "electronics",
+      "description": "Standalone 20000mAh USB-C portable power bank rated at 74Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 74.0
+    },
+    {
+      "id": "power_bank_120wh",
+      "name": "High-Capacity Laptop Power Bank (120Wh)",
+      "aliases": ["120wh power bank", "large power bank", "laptop power bank"],
+      "category": "electronics",
+      "description": "High-capacity portable workstation power bank rated at 120Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 120.0
+    },
+    {
+      "id": "ebike_battery_250wh",
+      "name": "E-Bike Lithium Battery Pack (250Wh)",
+      "aliases": ["ebike battery", "250wh battery", "scooter battery", "large lithium battery"],
+      "category": "electronics",
+      "description": "High-energy 250Wh lithium-ion battery pack for electric bicycles or scooters.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 250.0
+    },
+    {
+      "id": "shampoo_120ml",
+      "name": "Shampoo Bottle (120ml)",
+      "aliases": ["shampoo", "120ml liquid", "hair wash", "120ml shampoo"],
+      "category": "toiletries",
+      "description": "Liquid hair shampoo in a 120ml plastic bottle.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 120.0
+    },
+    {
+      "id": "sunscreen_150ml",
+      "name": "Sunscreen Lotion (150ml)",
+      "aliases": ["sunscreen", "sunblock", "150ml lotion"],
+      "category": "toiletries",
+      "description": "Liquid/gel sunscreen lotion in a 150ml tube.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 150.0
+    },
+    {
+      "id": "facial_cleanser_80ml",
+      "name": "Facial Cleanser (80ml)",
+      "aliases": ["cleanser", "face wash", "80ml liquid", "travel liquid"],
+      "category": "toiletries",
+      "description": "Travel-size 80ml liquid facial cleanser gel.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 80.0
+    },
+    {
+      "id": "perfume_50ml",
+      "name": "Eau de Parfum (50ml)",
+      "aliases": ["perfume", "cologne", "fragrance", "50ml perfume"],
+      "category": "toiletries",
+      "description": "Glass spray bottle containing 50ml of liquid fragrance.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 50.0
+    },
+    {
+      "id": "aerosol_deodorant_150ml",
+      "name": "Aerosol Deodorant Spray (150ml)",
+      "aliases": ["aerosol", "deodorant spray", "body spray"],
+      "category": "toiletries",
+      "description": "Pressurized 150ml toiletry aerosol spray.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 150.0
+    },
+    {
+      "id": "controlled_painkiller",
+      "name": "Codeine Prescription Painkiller",
+      "aliases": ["painkiller", "codeine", "controlled medication", "prescription painkiller"],
+      "category": "medication",
+      "description": "Opioid-based prescription painkiller containing codeine phosphate.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "adhd_stimulant_med",
+      "name": "Methylphenidate ADHD Medication",
+      "aliases": ["adhd medication", "methylphenidate", "ritalin", "controlled stimulant"],
+      "category": "medication",
+      "description": "Controlled psychotropic stimulant medication prescribed for ADHD.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "sleeping_pills_zolpidem",
+      "name": "Zolpidem Prescription Sleep Aid",
+      "aliases": ["sleeping pills", "zolpidem", "sleep medication"],
+      "category": "medication",
+      "description": "Controlled sedative-hypnotic prescription medication.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "vape_device",
+      "name": "Rechargeable E-Cigarette / Vape",
+      "aliases": ["vape", "e-cigarette", "electronic cigarette", "vape pen"],
+      "category": "electronics",
+      "description": "Battery-powered portable electronic nicotine delivery device.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "e_cigarette",
+      "default_unit_value": null
+    },
+    {
+      "id": "camera_mirrorless",
+      "name": "Mirrorless Camera with Spare Battery",
+      "aliases": ["camera", "mirrorless camera", "dslr camera"],
+      "category": "electronics",
+      "description": "Digital mirrorless camera with removable 16Wh lithium-ion battery.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "components": [
+        {
+          "id": "comp_camera_battery_16wh",
+          "name": "Camera Lithium Battery (16Wh)",
+          "unit_type": "Wh",
+          "removable": true,
+          "qty": 1,
+          "unit_value": 16.0,
+          "reg_category": "lithium_battery"
+        }
+      ]
+    },
+    {
+      "id": "cordless_hair_straightener",
+      "name": "Cordless Lithium Hair Straightener",
+      "aliases": ["hair straightener", "cordless flat iron", "travel straightener"],
+      "category": "personal_care",
+      "description": "Cordless hair styling tool with a non-removable 25Wh integrated lithium battery.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "components": [
+        {
+          "id": "comp_fixed_battery_25wh",
+          "name": "Integrated Lithium Cell (25Wh)",
+          "unit_type": "Wh",
+          "removable": false,
+          "qty": 1,
+          "unit_value": 25.0,
+          "reg_category": "lithium_battery"
+        }
+      ]
+    }
+  ]
+}

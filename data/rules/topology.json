@@ -1,0 +1,110 @@
+{
+  "reg_categories": [
+    {
+      "code": "lithium_battery",
+      "name": "Lithium Batteries & Power Banks",
+      "unit_type": "Wh"
+    },
+    {
+      "code": "liquid_aerosol_gel",
+      "name": "Liquids, Aerosols, and Gels (LAGs)",
+      "unit_type": "ml"
+    },
+    {
+      "code": "controlled_medication",
+      "name": "Controlled & Prescription Medications",
+      "unit_type": "none"
+    },
+    {
+      "code": "e_cigarette",
+      "name": "E-Cigarettes & Vaping Devices",
+      "unit_type": "none"
+    }
+  ],
+  "reg_bodies": [
+    {
+      "code": "IATA",
+      "name": "International Air Transport Association"
+    }
+  ],
+  "airlines": [
+    {
+      "code": "CA",
+      "name": "Air China",
+      "baseline": "IATA"
+    },
+    {
+      "code": "SQ",
+      "name": "Singapore Airlines",
+      "baseline": "IATA"
+    },
+    {
+      "code": "BA",
+      "name": "British Airways",
+      "baseline": "IATA"
+    }
+  ],
+  "countries": [
+    {
+      "code": "CN",
+      "name": "China"
+    },
+    {
+      "code": "SG",
+      "name": "Singapore"
+    },
+    {
+      "code": "UK",
+      "name": "United Kingdom"
+    }
+  ],
+  "airports": [
+    {
+      "code": "PEK",
+      "name": "Beijing Capital International Airport",
+      "country_code": "CN"
+    },
+    {
+      "code": "SIN",
+      "name": "Singapore Changi Airport",
+      "country_code": "SG"
+    },
+    {
+      "code": "LHR",
+      "name": "London Heathrow Airport",
+      "country_code": "UK"
+    }
+  ],
+  "seed_itinerary": {
+    "id": "itin_pek_sin_lhr",
+    "name": "Beijing (PEK) -> Singapore (SIN) -> London (LHR)",
+    "legs": [
+      {
+        "id": "leg_pek_sin",
+        "leg_order": 1,
+        "flight_no": "CA969",
+        "departs": "PEK",
+        "arrives": "SIN",
+        "airline": "CA"
+      },
+      {
+        "id": "leg_sin_lhr",
+        "leg_order": 2,
+        "flight_no": "SQ322",
+        "departs": "SIN",
+        "arrives": "LHR",
+        "airline": "SQ"
+      }
+    ],
+    "transits": [
+      {
+        "id": "transit_sin_1",
+        "from_leg_id": "leg_pek_sin",
+        "to_leg_id": "leg_sin_lhr",
+        "airport": "SIN",
+        "mode": "airside",
+        "recheck_baggage": true
+      }
+    ]
+  }
+}
