@@ -3,58 +3,64 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PackSafe — Browser Relate WASM Workbench</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230284c7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2L3 7v6c0 5.25 3.83 10.15 9 11 5.17-.85 9-5.75 9-11V7l-9-5z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E" />
+  <title>PackSafe — Boarding Pass &amp; Customs Compliance Manifest</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M2.5 7a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2v2.75a2.25 2.25 0 0 0 0 4.5V17a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-2.75a2.25 2.25 0 0 0 0-4.5V7z' fill='%23121417' stroke='%23F07436' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16.2 7.8v2.4M16.2 13.8v2.4' stroke='%23F2F0E8' stroke-width='1.75' stroke-linecap='round' opacity='0.85'/%3E%3Cpath d='M5.6 11.2L13.8 8.6l-2.6 8.2-1.7-3.9z' fill='%23F07436'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("packsafe-theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (_) {}
+    })();
+  </script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Compact Top Status Strip -->
   <div class="status-banner" role="status" aria-live="polite">
     <div class="status-banner__inner">
       <div class="status-banner__left">
         <span id="runtime-dot" class="status-dot status-dot--loading" aria-hidden="true"></span>
-        <span id="runtime-banner-text">
-          Running on in-browser WASM copy of <code>store/packsafe.rl</code>
+        <span id="runtime-banner-text" class="status-banner__text">
+          WASM Store: <code>store/packsafe.rl</code>
+        </span>
+        <span id="store-meta" class="meta-pill meta-pill--dark">Initializing Relate WASM...</span>
+        <span class="status-counts" aria-label="Graph node and relationship counts">
+          <strong id="stat-nodes">--</strong> nodes · <strong id="stat-rels">--</strong> rels
         </span>
       </div>
       <div class="status-banner__right">
-        <span id="store-meta" class="meta-pill">Initializing Relate WASM...</span>
-      </div>
-    </div>
-  </div>
-
-  <header class="app-header">
-    <div class="app-header__backdrop" aria-hidden="true">
-      <svg class="app-header__grid-svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
-        <path d="M-20 96 Q 280 24 610 68 T 1220 28" fill="none" stroke="rgba(56, 189, 248, 0.22)" stroke-width="1.5" stroke-dasharray="6 6" />
-        <path d="M120 112 Q 460 40 820 84 T 1240 48" fill="none" stroke="rgba(14, 165, 233, 0.14)" stroke-width="1" stroke-dasharray="3 5" />
-        <circle cx="610" cy="68" r="3" fill="rgba(56, 189, 248, 0.45)" />
-        <circle cx="820" cy="84" r="2.5" fill="rgba(56, 189, 248, 0.35)" />
-      </svg>
-    </div>
-    <div class="app-header__inner">
-      <div class="app-header__brand">
-        <div class="brand-badge" aria-hidden="true">
-          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2L3 7v6c0 5.25 3.83 10.15 9 11 5.17-.85 9-5.75 9-11V7l-9-5z" />
-            <path d="M9 12l2 2 4-4" />
+        <span id="global-status-pill" class="meta-pill meta-pill--dark">queries.json pending</span>
+        <button id="btn-theme-toggle" class="btn btn--ghost-light btn--sm" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Light / Dark manifest theme">
+          <svg class="btn-icon theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
           </svg>
-        </div>
-        <div>
-          <h1 class="app-title">PackSafe Graph Workbench</h1>
-          <p class="app-subtitle">Dual-domain travel compliance reasoning &amp; live graph writes in Relate WASM v1.5.0</p>
-        </div>
-      </div>
-      <div class="app-header__actions">
-        <button id="btn-export-json" class="btn btn--secondary" type="button" disabled>
+          <svg class="btn-icon theme-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+          <span class="theme-toggle__label">Theme</span>
+        </button>
+        <button id="btn-export-json" class="btn btn--ghost-light btn--sm" type="button" disabled>
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          Export Snapshot JSON
+          Export JSON
         </button>
-        <button id="btn-reset-wasm" class="btn btn--secondary" type="button" disabled>
+        <button id="btn-reset-wasm" class="btn btn--ghost-light btn--sm" type="button" disabled>
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="23 4 23 10 17 10" />
             <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
@@ -63,151 +69,300 @@
         </button>
       </div>
     </div>
-  </header>
+  </div>
 
-  <!-- 3-Act Guided Tour Strip -->
-  <nav class="tour-strip" aria-label="3-Act Guided Demo Tour">
-    <div class="tour-strip__inner">
-      <button class="tour-step is-active" type="button" data-tour-target="section-compliance" data-tour-act="1">
-        <span class="tour-step__num">Act 1</span>
-        <span class="tour-step__text">Catch Multi-Leg Risks</span>
-      </button>
-      <svg class="tour-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="9 18 15 12 9 6" />
-      </svg>
-      <button class="tour-step" type="button" data-tour-target="section-split-pack" data-tour-act="2">
-        <span class="tour-step__num">Act 2</span>
-        <span class="tour-step__text">Fix via Split-Pack</span>
-      </button>
-      <svg class="tour-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="9 18 15 12 9 6" />
-      </svg>
-      <button class="tour-step" type="button" data-tour-target="section-evidence" data-tour-act="3">
-        <span class="tour-step__num">Act 3</span>
-        <span class="tour-step__text">Verify Evidence Guardrails</span>
-      </button>
-    </div>
-  </nav>
-
-  <main id="main-content" class="workspace" tabindex="-1">
-    <aside class="sidebar" aria-label="Graph statistics and preset queries">
-      <section class="workbench-section">
-        <div class="section-header">
-          <h2 class="section-title">Graph Summary</h2>
-          <span id="load-timing" class="meta-text">--</span>
+  <!-- Boarding Pass & Customs Manifest Header -->
+  <header class="manifest-header">
+    <div class="manifest-header__inner">
+      <div class="manifest-brand">
+        <div class="brand-stamp" aria-hidden="true">
+          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2.5 7a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2v2.75a2.25 2.25 0 0 0 0 4.5V17a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-2.75a2.25 2.25 0 0 0 0-4.5V7z" />
+            <path d="M16.2 8v2.4M16.2 13.6V16" />
+            <path d="M5.6 11.2L13.8 8.6l-2.6 8.2-1.7-3.9z" />
+          </svg>
         </div>
-        <dl class="metrics-strip">
-          <div class="metric-item">
-            <dt class="metric-item__label">Nodes</dt>
-            <dd id="stat-nodes" class="metric-item__value">--</dd>
+        <div class="manifest-brand__copy">
+          <div class="manifest-brand__title-row">
+            <h1 class="app-title">PackSafe</h1>
+            <span class="manifest-code-tag">RELATE WASM v1.5.0</span>
           </div>
-          <div class="metric-item">
-            <dt class="metric-item__label">Relationships</dt>
-            <dd id="stat-rels" class="metric-item__value">--</dd>
-          </div>
-        </dl>
-        <div class="label-breakdown">
-          <h3 class="sub-heading">Node Labels</h3>
-          <ul id="label-list" class="label-list">
-            <li class="label-list__empty">Loading schema...</li>
-          </ul>
+          <p class="app-subtitle">Boarding Pass &amp; Customs Clearance</p>
         </div>
-      </section>
-
-      <section class="workbench-section">
-        <div class="section-header">
-          <h2 class="section-title">Preset Queries</h2>
-          <span class="meta-text">Read-only</span>
-        </div>
-        <div id="preset-list" class="preset-list" role="list"></div>
-      </section>
-    </aside>
-
-    <section class="main-pane" aria-label="Compliance workbench and Cypher console">
-      <div class="workspace-nav">
-        <div class="view-tabs" role="tablist" aria-label="Workbench mode">
-          <button id="nav-compliance" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-compliance">
-            Compliance &amp; Live Actions
-          </button>
-          <button id="nav-graph" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-graph">
-            Graph Explorer
-          </button>
-          <button id="nav-console" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-console">
-            Cypher Console
-          </button>
-        </div>
-        <div id="global-status-pill" class="meta-pill">queries.json pending</div>
       </div>
 
-      <!-- Panel 1: Compliance & Live Write Actions -->
-      <div id="panel-compliance" class="pane-content" role="tabpanel" aria-labelledby="nav-compliance">
-        <section id="section-compliance" class="workbench-section">
-          <div class="section-header">
-            <div>
-              <h2 class="section-title">Itinerary Compliance View</h2>
-              <p id="trip-subtitle" class="section-desc">Multi-leg route checkpoints, triggered ENFORCES.scope rules, and graph reasoning paths.</p>
+      <nav class="tour-strip" aria-label="3-Act Guided Demo Tour">
+        <button class="tour-step is-active" type="button" data-tour-target="section-compliance" data-tour-act="1">
+          <span class="tour-step__num">Act 1</span>
+          <span class="tour-step__text">Risks</span>
+        </button>
+        <svg class="tour-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+        <button class="tour-step" type="button" data-tour-target="section-split-pack" data-tour-act="2">
+          <span class="tour-step__num">Act 2</span>
+          <span class="tour-step__text">Split-Pack</span>
+        </button>
+        <svg class="tour-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+        <button class="tour-step" type="button" data-tour-target="section-evidence" data-tour-act="3">
+          <span class="tour-step__num">Act 3</span>
+          <span class="tour-step__text">Guardrails</span>
+        </button>
+      </nav>
+
+      <div class="view-tabs view-tabs--header" role="tablist" aria-label="Workbench mode">
+        <button id="nav-compliance" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-compliance">
+          Manifest &amp; Split-Pack
+        </button>
+        <button id="nav-graph" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-graph">
+          Graph Explorer
+        </button>
+        <button id="nav-console" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-console">
+          Cypher Console
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="workspace" tabindex="-1">
+    <!-- Panel 1: 2-Column Operate Manifest & Split-Pack -->
+    <div id="panel-compliance" class="pane-content" role="tabpanel" aria-labelledby="nav-compliance">
+      <div class="manifest-toolbar">
+        <div class="manifest-toolbar__selectors">
+          <div class="trip-bar__field">
+            <label class="field-label" for="select-itinerary">Itinerary</label>
+            <select id="select-itinerary" class="select-input"></select>
+          </div>
+          <div class="trip-bar__field">
+            <label class="field-label" for="select-traveler">Traveler</label>
+            <select id="select-traveler" class="select-input"></select>
+          </div>
+        </div>
+        <div class="manifest-toolbar__actions">
+          <button id="btn-toggle-trip-builder" class="btn btn--secondary btn--sm" type="button" disabled>
+            New Custom Trip
+          </button>
+          <button id="btn-refresh-compliance" class="btn btn--secondary btn--sm" type="button" disabled>
+            Re-evaluate
+          </button>
+          <button id="btn-hydrate-demo" class="btn btn--primary btn--sm" type="button" hidden>
+            Load Demo Trip (PEK → SIN → LHR)
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Custom Multi-Leg Trip Builder -->
+      <div id="custom-trip-panel" class="custom-trip-panel" hidden>
+        <div class="custom-trip-panel__header">
+          <div>
+            <h2 class="section-title">Custom Multi-Leg Trip Builder</h2>
+            <p class="section-desc">Assemble any airport, airline, and transit sequence in Relate WASM (including EU 3-hop <code>FRA → DE → EU</code>).</p>
+          </div>
+          <div class="custom-trip-panel__presets">
+            <button id="btn-preset-eu-trip" class="btn btn--secondary btn--sm" type="button">
+              Load EU Transit Preset (PEK → FRA → JFK)
+            </button>
+          </div>
+        </div>
+
+        <form id="custom-trip-form" class="action-form">
+          <div class="form-row">
+            <div class="form-field">
+              <label class="field-label" for="ct-name">Itinerary Name (optional)</label>
+              <input id="ct-name" class="text-input" type="text" placeholder="Auto-generated from route (e.g. PEK → FRA → JFK)" />
             </div>
-            <div class="section-controls">
-              <div id="status-delta-pill" class="delta-pill" hidden></div>
-              <span id="overall-action-badge" class="badge badge--neutral">--</span>
-              <button id="btn-toggle-trip-builder" class="btn btn--secondary" type="button" disabled>
-                New Custom Trip
-              </button>
-              <button id="btn-refresh-compliance" class="btn btn--secondary" type="button" disabled>
-                Re-evaluate
-              </button>
-              <button id="btn-hydrate-demo" class="btn btn--primary" type="button" hidden>
-                Load Demo Trip (PEK → SIN → LHR)
-              </button>
+            <div class="form-field">
+              <label class="field-label" for="ct-traveler">Traveler Name</label>
+              <input id="ct-traveler" class="text-input" type="text" value="Custom Traveler" required />
             </div>
           </div>
 
-          <div id="custom-trip-panel" class="custom-trip-panel" hidden>
-            <div class="custom-trip-panel__header">
-              <div>
-                <h3 class="sub-heading">Custom Multi-Leg Trip Builder</h3>
-                <p class="section-desc">Assemble any airport, airline, and transit sequence in Relate WASM (including EU 3-hop <code>FRA → DE → EU</code>).</p>
+          <div class="trip-legs-header">
+            <span class="field-label">Flight Legs (1–4 legs)</span>
+            <button id="btn-add-leg" class="btn btn--secondary btn--sm" type="button">+ Add Connecting Leg</button>
+          </div>
+          <div id="custom-legs-list" class="custom-legs-list"></div>
+
+          <div class="form-actions">
+            <button id="btn-cancel-trip-builder" class="btn btn--secondary" type="button">Cancel</button>
+            <button id="btn-create-custom-trip" class="btn btn--primary" type="submit">Create &amp; Evaluate Trip</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="compliance-error" class="alert alert--error" hidden role="alert"></div>
+
+      <div id="compliance-empty" class="empty-state" hidden>
+        No active Traveler or PackedUnit session nodes in this store snapshot.
+        Click <strong>Load Demo Trip (PEK → SIN → LHR)</strong> above to populate the canonical multi-leg trip and test Split-Pack and Evidence writes in WASM.
+      </div>
+
+      <!-- Authentic Boarding Pass Ticket Artifact -->
+      <section id="section-compliance" class="boarding-pass" aria-label="Boarding Pass &amp; Route Manifest">
+        <div class="boarding-pass__body">
+          <div class="boarding-pass__main-col">
+            <div class="boarding-pass__band">
+              <div class="boarding-pass__band-left">
+                <span class="boarding-pass__kicker">BOARDING PASS // CUSTOMS MANIFEST</span>
+                <span id="compliance-timing" class="meta-pill meta-pill--dark">--</span>
               </div>
-              <div class="custom-trip-panel__presets">
-                <button id="btn-preset-eu-trip" class="btn btn--secondary btn--sm" type="button">
-                  Load EU Transit Preset (PEK → FRA → JFK)
+              <div class="boarding-pass__band-right">
+                <div id="status-delta-pill" class="delta-pill" hidden></div>
+                <span id="overall-action-badge" class="badge badge--neutral">--</span>
+              </div>
+            </div>
+            <div class="boarding-pass__main">
+              <div id="compliance-content" hidden>
+                <div id="route-map-wrap" class="route-map"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="boarding-pass__stub" aria-label="Boarding Pass Tear-Off Stub">
+            <span class="boarding-pass__notch boarding-pass__notch--top" aria-hidden="true"></span>
+            <span class="boarding-pass__notch boarding-pass__notch--bottom" aria-hidden="true"></span>
+            <div class="boarding-pass__band boarding-pass__band--stub">
+              <span class="stub-title">CUSTOMS STUB</span>
+              <span id="stub-legs-pill" class="meta-pill meta-pill--dark">-- LEGS</span>
+            </div>
+            <div class="boarding-pass__stub-inner">
+              <dl class="stub-grid">
+                <div class="stub-field stub-field--full">
+                  <dt>PAX</dt>
+                  <dd id="stub-pax" class="mono">--</dd>
+                </div>
+                <div class="stub-field stub-field--full">
+                  <dt>ROUTE</dt>
+                  <dd id="stub-route" class="mono">--</dd>
+                </div>
+                <div class="stub-field stub-field--full">
+                  <dt>RISKS</dt>
+                  <dd id="stub-risks" class="mono">--</dd>
+                </div>
+              </dl>
+              <div class="stub-barcode-wrap">
+                <div id="manifest-barcode-svg" class="stub-barcode" aria-hidden="true"></div>
+                <div id="manifest-serial-code" class="stub-serial mono">PS-150-MANIFEST</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2-Column Operate Workspace -->
+      <div class="manifest-grid">
+        <!-- Left Column: Interactive Baggage Trays (Split-Pack) -->
+        <div class="manifest-col manifest-col--primary">
+          <section id="section-split-pack" class="ticket-sheet ticket-sheet--perforated">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Baggage Trays &amp; Split-Pack</h2>
+              </div>
+              <div class="section-controls">
+                <button id="btn-reset-unsplit-trip" class="btn btn--secondary btn--sm" type="button" title="Reset traveler bags to unsplit PEK-SIN-LHR state">
+                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="1 4 1 10 7 10" />
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                  </svg>
+                  Reset Unsplit
                 </button>
               </div>
             </div>
 
-            <form id="custom-trip-form" class="action-form">
-              <div class="form-row">
-                <div class="form-field">
-                  <label class="field-label" for="ct-name">Itinerary Name (optional)</label>
-                  <input id="ct-name" class="text-input" type="text" placeholder="Auto-generated from route (e.g. PEK → FRA → JFK)" />
+            <div id="split-pack-error" class="alert alert--error" hidden role="alert"></div>
+            <div id="split-pack-result" class="alert alert--success" hidden role="status"></div>
+
+            <div id="split-pack-empty" class="empty-state">
+              Load a trip with packed items to execute Split-Pack transactions.
+            </div>
+
+            <div id="split-pack-controls" hidden>
+              <div id="bag-columns-wrap" class="bag-columns"></div>
+
+              <form id="add-item-form" class="add-item-bar">
+                <div class="add-item-bar__title">Add Item to Bag</div>
+                <div class="add-item-bar__fields">
+                  <div class="form-field">
+                    <label class="field-label" for="add-item-select">Catalog Item (or Unknown)</label>
+                    <select id="add-item-select" class="select-input"></select>
+                  </div>
+                  <div id="add-custom-query-field" class="form-field" hidden>
+                    <label class="field-label" for="add-custom-query">Unknown Item Name</label>
+                    <input id="add-custom-query" class="text-input" type="text" placeholder="e.g. vintage camping stove" />
+                  </div>
+                  <div class="form-field add-item-bar__bag">
+                    <label class="field-label" for="add-item-bag">Target Bag</label>
+                    <select id="add-item-bag" class="select-input"></select>
+                  </div>
+                  <div class="form-field add-item-bar__num">
+                    <label class="field-label" for="add-item-qty">Qty</label>
+                    <input id="add-item-qty" class="text-input" type="number" min="1" step="1" value="1" />
+                  </div>
+                  <div class="form-field add-item-bar__num">
+                    <label class="field-label" for="add-item-val">Unit Val</label>
+                    <input id="add-item-val" class="text-input" type="number" step="any" placeholder="auto" />
+                  </div>
+                  <div class="add-item-bar__action">
+                    <button id="btn-add-item" class="btn btn--primary" type="submit">Add to Bag</button>
+                  </div>
                 </div>
-                <div class="form-field">
-                  <label class="field-label" for="ct-traveler">Traveler Name</label>
-                  <input id="ct-traveler" class="text-input" type="text" value="Custom Traveler" required />
-                </div>
-              </div>
+              </form>
 
-              <div class="trip-legs-header">
-                <span class="field-label">Flight Legs (1–4 legs)</span>
-                <button id="btn-add-leg" class="btn btn--secondary btn--sm" type="button">+ Add Connecting Leg</button>
-              </div>
-              <div id="custom-legs-list" class="custom-legs-list"></div>
+              <details class="advanced-disclosure">
+                <summary class="advanced-disclosure__summary">Advanced: Manual Split-Pack Parameters</summary>
+                <form id="split-pack-form" class="action-form advanced-disclosure__body">
+                  <div class="form-row">
+                    <div class="form-field">
+                      <label class="field-label" for="sp-mode">Mode</label>
+                      <select id="sp-mode" class="select-input">
+                        <option value="split">split (detach removable component)</option>
+                        <option value="move">move (relocate whole unit)</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="sp-target-bag">Target Bag</label>
+                      <select id="sp-target-bag" class="select-input"></select>
+                    </div>
+                  </div>
 
-              <div class="form-actions">
-                <button id="btn-cancel-trip-builder" class="btn btn--secondary" type="button">Cancel</button>
-                <button id="btn-create-custom-trip" class="btn btn--primary" type="submit">Create &amp; Evaluate Trip</button>
-              </div>
-            </form>
-          </div>
+                  <div class="form-row">
+                    <div class="form-field">
+                      <label class="field-label" for="sp-unit">Packed Unit</label>
+                      <select id="sp-unit" class="select-input"></select>
+                    </div>
+                    <div id="sp-comp-field" class="form-field">
+                      <label class="field-label" for="sp-component">Component</label>
+                      <select id="sp-component" class="select-input"></select>
+                    </div>
+                  </div>
 
-          <div id="compliance-error" class="alert alert--error" hidden role="alert"></div>
+                  <div id="sp-qty-field" class="form-row">
+                    <div class="form-field">
+                      <label class="field-label" for="sp-qty">Split Quantity</label>
+                      <input id="sp-qty" class="text-input" type="number" min="1" step="1" value="1" />
+                    </div>
+                    <div class="form-field form-field--hint">
+                      <span class="field-label">Remaining Attached</span>
+                      <span id="sp-remaining-hint" class="meta-pill">--</span>
+                    </div>
+                  </div>
 
-          <div id="compliance-empty" class="empty-state" hidden>
-            No active Traveler or PackedUnit session nodes in this store snapshot.
-            Click <strong>Load Demo Trip (PEK → SIN → LHR)</strong> above to populate the canonical multi-leg trip and test Split-Pack and Evidence writes in WASM.
-          </div>
+                  <div class="form-actions">
+                    <button id="btn-apply-split" class="btn btn--primary" type="submit">
+                      Execute Split-Pack Write
+                    </button>
+                  </div>
+                </form>
+              </details>
+            </div>
+          </section>
+        </div>
 
-          <div id="compliance-content" hidden>
+        <!-- Right Column: Verdict Stamp, Guardrails, Causal Decisions -->
+        <div class="manifest-col manifest-col--verdict">
+          <section class="ticket-sheet" aria-label="Compliance verdict and causal proof">
             <div id="compliance-hero-banner" class="hero-status hero-status--neutral" role="region" aria-label="Overall compliance status">
               <div class="hero-status__left">
                 <div id="hero-status-icon" class="hero-status__icon" aria-hidden="true"></div>
@@ -221,351 +376,247 @@
               </div>
             </div>
 
-            <div class="trip-bar">
-              <div class="trip-bar__field">
-                <label class="field-label" for="select-itinerary">Itinerary</label>
-                <select id="select-itinerary" class="select-input"></select>
-              </div>
-              <div class="trip-bar__field">
-                <label class="field-label" for="select-traveler">Traveler</label>
-                <select id="select-traveler" class="select-input"></select>
-              </div>
-              <div class="trip-bar__meta">
-                <span class="field-label">Evaluation Latency</span>
-                <span id="compliance-timing" class="meta-pill">--</span>
-              </div>
-            </div>
-
-            <h3 class="sub-heading">Route &amp; Checkpoint Map</h3>
-            <div id="route-map-wrap" class="route-map"></div>
-
-            <div id="agg-violations-wrap" hidden>
+            <div id="agg-violations-wrap" class="manifest-subblock" hidden>
               <h3 class="sub-heading">Aggregation Violations</h3>
               <div id="agg-violations-list" class="alert-list"></div>
             </div>
 
-            <div id="advisories-wrap" hidden>
+            <div id="advisories-wrap" class="manifest-subblock" hidden>
               <h3 class="sub-heading">Unverified Advisories (Never Override Official Rules)</h3>
               <div id="advisories-list" class="alert-list"></div>
             </div>
 
             <div class="decisions-header">
-              <h3 class="sub-heading">Compliance Decisions &amp; Graph Reasoning Paths</h3>
+              <h2 class="section-title">Customs &amp; Security Decisions</h2>
               <div class="view-tabs" role="tablist" aria-label="Decision filter">
                 <button id="filter-risks" class="tab-btn is-active" type="button" role="tab" aria-selected="true">
-                  Flagged Risks (<span id="count-risks">0</span>)
+                  Risks (<span id="count-risks">0</span>)
                 </button>
                 <button id="filter-all" class="tab-btn" type="button" role="tab" aria-selected="false">
-                  All Decisions (<span id="count-all">0</span>)
+                  All (<span id="count-all">0</span>)
                 </button>
               </div>
             </div>
             <div id="decisions-list-wrap" class="decisions-list"></div>
-          </div>
-        </section>
+          </section>
 
-        <section id="section-split-pack" class="workbench-section">
-          <div class="section-header">
-            <div>
-              <h2 class="section-title">Live Split-Pack Action</h2>
-              <p class="section-desc">Relocate units or detach removable components between Carry-on and Checked bags in Relate WASM.</p>
+          <section id="section-evidence" class="ticket-sheet ticket-sheet--perforated">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Evidence Guardrails</h2>
+              </div>
             </div>
-            <div class="section-controls">
-              <button id="btn-reset-unsplit-trip" class="btn btn--secondary" type="button" title="Reset traveler bags to unsplit PEK-SIN-LHR state">
-                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="1 4 1 10 7 10" />
-                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+
+            <div class="guardrail-actions">
+              <button id="btn-preset-unverified" class="guardrail-btn guardrail-btn--warn" type="button">
+                <svg class="guardrail-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
                 </svg>
-                Reset Unsplit Trip
+                <span class="guardrail-btn__content">
+                  <span class="guardrail-btn__title">Simulate Rumor (verify=false)</span>
+                  <span class="guardrail-btn__desc">ADVISORY only · BAN stays</span>
+                </span>
+              </button>
+
+              <button id="btn-preset-verified" class="guardrail-btn guardrail-btn--ok" type="button">
+                <svg class="guardrail-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+                <span class="guardrail-btn__content">
+                  <span class="guardrail-btn__title">Official Exception (verify=true)</span>
+                  <span class="guardrail-btn__desc">Commits SQ exception + URL</span>
+                </span>
               </button>
             </div>
-          </div>
 
-          <div id="split-pack-error" class="alert alert--error" hidden role="alert"></div>
-          <div id="split-pack-result" class="alert alert--success" hidden role="status"></div>
-
-          <div id="split-pack-empty" class="empty-state">
-            Load a trip with packed items to execute Split-Pack transactions.
-          </div>
-
-          <div id="split-pack-controls" hidden>
-            <div id="bag-columns-wrap" class="bag-columns"></div>
-
-            <form id="add-item-form" class="add-item-bar">
-              <div class="add-item-bar__title">Add Item to Bag</div>
-              <div class="add-item-bar__fields">
-                <div class="form-field">
-                  <label class="field-label" for="add-item-select">Catalog Item (or Unknown)</label>
-                  <select id="add-item-select" class="select-input"></select>
-                </div>
-                <div id="add-custom-query-field" class="form-field" hidden>
-                  <label class="field-label" for="add-custom-query">Unknown Item Name</label>
-                  <input id="add-custom-query" class="text-input" type="text" placeholder="e.g. vintage camping stove" />
-                </div>
-                <div class="form-field add-item-bar__bag">
-                  <label class="field-label" for="add-item-bag">Target Bag</label>
-                  <select id="add-item-bag" class="select-input"></select>
-                </div>
-                <div class="form-field add-item-bar__num">
-                  <label class="field-label" for="add-item-qty">Qty</label>
-                  <input id="add-item-qty" class="text-input" type="number" min="1" step="1" value="1" />
-                </div>
-                <div class="form-field add-item-bar__num">
-                  <label class="field-label" for="add-item-val">Unit Val</label>
-                  <input id="add-item-val" class="text-input" type="number" step="any" placeholder="auto" />
-                </div>
-                <div class="add-item-bar__action">
-                  <button id="btn-add-item" class="btn btn--primary" type="submit">Add to Bag</button>
-                </div>
-              </div>
-            </form>
+            <div id="evidence-error" class="alert alert--error" hidden role="alert"></div>
+            <div id="evidence-result" class="guardrail-outcome" hidden role="status"></div>
 
             <details class="advanced-disclosure">
-              <summary class="advanced-disclosure__summary">Advanced: Manual Split-Pack Parameters</summary>
-              <form id="split-pack-form" class="action-form advanced-disclosure__body">
-                <div class="form-row">
+              <summary class="advanced-disclosure__summary">Rule Details &amp; Custom Evidence Input</summary>
+              <form id="evidence-form" class="action-form advanced-disclosure__body">
+                <div class="form-row form-row--3">
                   <div class="form-field">
-                    <label class="field-label" for="sp-mode">Mode</label>
-                    <select id="sp-mode" class="select-input">
-                      <option value="split">split (detach removable component)</option>
-                      <option value="move">move (relocate whole unit)</option>
+                    <label class="field-label" for="ev-jurisdiction">Jurisdiction Code</label>
+                    <input id="ev-jurisdiction" class="text-input" type="text" value="CA" required />
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="ev-category">RegCategory</label>
+                    <select id="ev-category" class="select-input">
+                      <option value="lithium_battery">lithium_battery</option>
+                      <option value="liquid_aerosol_gel">liquid_aerosol_gel</option>
+                      <option value="controlled_medication">controlled_medication</option>
+                      <option value="e_cigarette">e_cigarette</option>
                     </select>
                   </div>
                   <div class="form-field">
-                    <label class="field-label" for="sp-target-bag">Target Bag</label>
-                    <select id="sp-target-bag" class="select-input"></select>
+                    <label class="field-label" for="ev-placement">Placement</label>
+                    <select id="ev-placement" class="select-input">
+                      <option value="carry_on">carry_on</option>
+                      <option value="checked">checked</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row form-row--3">
+                  <div class="form-field">
+                    <label class="field-label" for="ev-enforces-scope">ENFORCES.scope</label>
+                    <select id="ev-enforces-scope" class="select-input">
+                      <option value="security_airside">security_airside</option>
+                      <option value="customs_landside">customs_landside</option>
+                      <option value="all">all</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="ev-agg-scope">agg_scope</label>
+                    <select id="ev-agg-scope" class="select-input">
+                      <option value="per_leg_bag">per_leg_bag</option>
+                      <option value="per_leg_person">per_leg_person</option>
+                      <option value="per_customs_entry">per_customs_entry</option>
+                      <option value="per_trip">per_trip</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="ev-action">Action</label>
+                    <select id="ev-action" class="select-input">
+                      <option value="allow">allow</option>
+                      <option value="airline_approval">airline_approval</option>
+                      <option value="pre_approval_required">pre_approval_required</option>
+                      <option value="ban">ban</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row form-row--3">
+                  <div class="form-field">
+                    <label class="field-label" for="ev-min-val">min_val (optional)</label>
+                    <input id="ev-min-val" class="text-input" type="number" step="any" placeholder="e.g. 0" />
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="ev-max-val">max_val (optional)</label>
+                    <input id="ev-max-val" class="text-input" type="number" step="any" placeholder="e.g. 100" />
+                  </div>
+                  <div class="form-field form-field--checkboxes">
+                    <label class="checkbox-label">
+                      <input id="ev-catch-all" type="checkbox" checked />
+                      <span>is_catch_all</span>
+                    </label>
+                    <label class="checkbox-label">
+                      <input id="ev-verify" type="checkbox" />
+                      <span>verify=true (override_mode: "exception")</span>
+                    </label>
                   </div>
                 </div>
 
                 <div class="form-row">
                   <div class="form-field">
-                    <label class="field-label" for="sp-unit">Packed Unit</label>
-                    <select id="sp-unit" class="select-input"></select>
+                    <label class="field-label" for="ev-url">Evidence Source URL</label>
+                    <input
+                      id="ev-url"
+                      class="text-input"
+                      type="url"
+                      value="https://forum.example.com/carry-on-liquids-rumor"
+                      required
+                    />
                   </div>
-                  <div id="sp-comp-field" class="form-field">
-                    <label class="field-label" for="sp-component">Component</label>
-                    <select id="sp-component" class="select-input"></select>
+                  <div class="form-field">
+                    <label class="field-label" for="ev-notes">Rule Notes (optional)</label>
+                    <input
+                      id="ev-notes"
+                      class="text-input"
+                      type="text"
+                      value="Unverified forum claim; must surface only as ADVISORY."
+                    />
                   </div>
                 </div>
 
-                <div id="sp-qty-field" class="form-row">
-                  <div class="form-field">
-                    <label class="field-label" for="sp-qty">Split Quantity</label>
-                    <input id="sp-qty" class="text-input" type="number" min="1" step="1" value="1" />
-                  </div>
-                  <div class="form-field form-field--hint">
-                    <span class="field-label">Remaining Attached</span>
-                    <span id="sp-remaining-hint" class="meta-pill">--</span>
-                  </div>
+                <div class="form-field">
+                  <label class="field-label" for="ev-quote">Evidence Quote (required)</label>
+                  <textarea id="ev-quote" class="text-input text-input--area" rows="2" required>Traveler reported 120ml bottle passed security without inspection.</textarea>
                 </div>
 
                 <div class="form-actions">
-                  <button id="btn-apply-split" class="btn btn--primary" type="submit">
-                    Execute Split-Pack Write
+                  <button id="btn-submit-evidence" class="btn btn--primary" type="submit" disabled>
+                    Register Custom Rule &amp; Evidence
                   </button>
                 </div>
               </form>
             </details>
-          </div>
-        </section>
-
-        <section id="section-evidence" class="workbench-section">
-          <div class="section-header">
-            <div>
-              <h2 class="section-title">Evidence Guardrails: Rumor vs. Verified Exception</h2>
-              <p class="section-desc">
-                Compare unverified claims (<code>verify=false</code> → <code>ADVISORY</code> only) against verified exceptions (<code>verify=true</code> → <code>override_mode="exception"</code>).
-              </p>
-            </div>
-          </div>
-
-          <div class="guardrail-actions">
-            <button id="btn-preset-unverified" class="guardrail-btn guardrail-btn--warn" type="button">
-              <svg class="guardrail-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                <line x1="12" y1="9" x2="12" y2="13" />
-                <line x1="12" y1="17" x2="12.01" y2="17" />
-              </svg>
-              <span class="guardrail-btn__content">
-                <span class="guardrail-btn__title">Simulate Forum Rumor (verify=false)</span>
-                <span class="guardrail-btn__desc">Writes unverified 120ml carry-on claim → surfaces ADVISORY only; official BAN stays enforced.</span>
-              </span>
-            </button>
-
-            <button id="btn-preset-verified" class="guardrail-btn guardrail-btn--ok" type="button">
-              <svg class="guardrail-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                <polyline points="22 4 12 14.01 9 11.01" />
-              </svg>
-              <span class="guardrail-btn__content">
-                <span class="guardrail-btn__title">Submit Official Exception (verify=true)</span>
-                <span class="guardrail-btn__desc">Commits verified SQ carrier exception with Evidence URL &amp; Quote → overrides baseline.</span>
-              </span>
-            </button>
-          </div>
-
-          <div id="evidence-error" class="alert alert--error" hidden role="alert"></div>
-          <div id="evidence-result" class="guardrail-outcome" hidden role="status"></div>
-
-          <details class="advanced-disclosure">
-            <summary class="advanced-disclosure__summary">Rule Details &amp; Custom Evidence Input</summary>
-            <form id="evidence-form" class="action-form advanced-disclosure__body">
-              <div class="form-row form-row--3">
-                <div class="form-field">
-                  <label class="field-label" for="ev-jurisdiction">Jurisdiction Code</label>
-                  <input id="ev-jurisdiction" class="text-input" type="text" value="CA" required />
-                </div>
-                <div class="form-field">
-                  <label class="field-label" for="ev-category">RegCategory</label>
-                  <select id="ev-category" class="select-input">
-                    <option value="lithium_battery">lithium_battery</option>
-                    <option value="liquid_aerosol_gel">liquid_aerosol_gel</option>
-                    <option value="controlled_medication">controlled_medication</option>
-                    <option value="e_cigarette">e_cigarette</option>
-                  </select>
-                </div>
-                <div class="form-field">
-                  <label class="field-label" for="ev-placement">Placement</label>
-                  <select id="ev-placement" class="select-input">
-                    <option value="carry_on">carry_on</option>
-                    <option value="checked">checked</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-row form-row--3">
-                <div class="form-field">
-                  <label class="field-label" for="ev-enforces-scope">ENFORCES.scope</label>
-                  <select id="ev-enforces-scope" class="select-input">
-                    <option value="security_airside">security_airside</option>
-                    <option value="customs_landside">customs_landside</option>
-                    <option value="all">all</option>
-                  </select>
-                </div>
-                <div class="form-field">
-                  <label class="field-label" for="ev-agg-scope">agg_scope</label>
-                  <select id="ev-agg-scope" class="select-input">
-                    <option value="per_leg_bag">per_leg_bag</option>
-                    <option value="per_leg_person">per_leg_person</option>
-                    <option value="per_customs_entry">per_customs_entry</option>
-                    <option value="per_trip">per_trip</option>
-                  </select>
-                </div>
-                <div class="form-field">
-                  <label class="field-label" for="ev-action">Action</label>
-                  <select id="ev-action" class="select-input">
-                    <option value="allow">allow</option>
-                    <option value="airline_approval">airline_approval</option>
-                    <option value="pre_approval_required">pre_approval_required</option>
-                    <option value="ban">ban</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-row form-row--3">
-                <div class="form-field">
-                  <label class="field-label" for="ev-min-val">min_val (optional)</label>
-                  <input id="ev-min-val" class="text-input" type="number" step="any" placeholder="e.g. 0" />
-                </div>
-                <div class="form-field">
-                  <label class="field-label" for="ev-max-val">max_val (optional)</label>
-                  <input id="ev-max-val" class="text-input" type="number" step="any" placeholder="e.g. 100" />
-                </div>
-                <div class="form-field form-field--checkboxes">
-                  <label class="checkbox-label">
-                    <input id="ev-catch-all" type="checkbox" checked />
-                    <span>is_catch_all</span>
-                  </label>
-                  <label class="checkbox-label">
-                    <input id="ev-verify" type="checkbox" />
-                    <span>verify=true (override_mode: "exception")</span>
-                  </label>
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-field">
-                  <label class="field-label" for="ev-url">Evidence Source URL</label>
-                  <input
-                    id="ev-url"
-                    class="text-input"
-                    type="url"
-                    value="https://forum.example.com/carry-on-liquids-rumor"
-                    required
-                  />
-                </div>
-                <div class="form-field">
-                  <label class="field-label" for="ev-notes">Rule Notes (optional)</label>
-                  <input
-                    id="ev-notes"
-                    class="text-input"
-                    type="text"
-                    value="Unverified forum claim; must surface only as ADVISORY."
-                  />
-                </div>
-              </div>
-
-              <div class="form-field">
-                <label class="field-label" for="ev-quote">Evidence Quote (required)</label>
-                <textarea id="ev-quote" class="text-input text-input--area" rows="2" required>Traveler reported 120ml bottle passed security without inspection.</textarea>
-              </div>
-
-              <div class="form-actions">
-                <button id="btn-submit-evidence" class="btn btn--primary" type="submit" disabled>
-                  Register Custom Rule &amp; Evidence
-                </button>
-              </div>
-            </form>
-          </details>
-        </section>
+          </section>
+        </div>
       </div>
 
-      <!-- Panel 2: Interactive Node-Link Graph Explorer -->
-      <div id="panel-graph" class="pane-content" role="tabpanel" aria-labelledby="nav-graph" hidden>
-        <section class="workbench-section graph-section">
-          <div class="section-header">
-            <div>
-              <h2 class="section-title">Interactive Node-Link Graph Explorer</h2>
-              <p class="section-desc">
-                Inspect live Relate WASM property-graph topology: <code>FRA → DE → EU</code> jurisdiction chains, <code>SUB_UNIT_OF</code> splits, and <code>Evidence</code> links.
-              </p>
-            </div>
-            <div class="section-controls">
-              <span id="graph-stats" class="meta-pill">0 nodes · 0 edges</span>
-              <button id="btn-graph-refresh" class="btn btn--secondary btn--sm" type="button">Sync Live Graph</button>
-            </div>
+      <!-- Secondary Collapsible Schema & Preset Queries Drawer -->
+      <details class="schema-drawer">
+        <summary class="schema-drawer__summary">
+          <span>Graph Schema Breakdown &amp; Read-Only Preset Queries</span>
+          <span class="meta-text">Init: <span id="load-timing">--</span></span>
+        </summary>
+        <div class="schema-drawer__body">
+          <div class="schema-drawer__col">
+            <h3 class="sub-heading">Node Labels in Active Store</h3>
+            <ul id="label-list" class="label-list">
+              <li class="label-list__empty">Loading schema...</li>
+            </ul>
           </div>
-
-          <div class="graph-toolbar">
-            <div class="graph-toolbar__group">
-              <label class="field-label" for="graph-preset-select">Subgraph View</label>
-              <select id="graph-preset-select" class="select-input"></select>
-            </div>
-            <div class="graph-toolbar__group graph-toolbar__search">
-              <label class="field-label" for="graph-search-input">Find Node</label>
-              <input id="graph-search-input" class="text-input" type="search" placeholder="Filter by code, name, label (e.g. FRA, EU, SUB_UNIT)..." />
-            </div>
-            <div class="graph-toolbar__controls" aria-label="Graph viewport controls">
-              <button id="btn-graph-zoom-in" class="btn btn--secondary btn--sm" type="button" title="Zoom in" aria-label="Zoom in">+</button>
-              <button id="btn-graph-zoom-out" class="btn btn--secondary btn--sm" type="button" title="Zoom out" aria-label="Zoom out">−</button>
-              <button id="btn-graph-fit" class="btn btn--secondary btn--sm" type="button">Fit</button>
-              <button id="btn-graph-relayout" class="btn btn--secondary btn--sm" type="button">Re-layout</button>
-            </div>
+          <div class="schema-drawer__col">
+            <h3 class="sub-heading">Preset Cypher Queries (Opens Console)</h3>
+            <div id="preset-list" class="preset-list" role="list"></div>
           </div>
+        </div>
+      </details>
+    </div>
 
-          <div id="graph-error" class="alert alert--error" hidden role="alert"></div>
-          <div id="graph-legend" class="graph-legend" aria-label="Node label filters"></div>
-
-          <div class="graph-stage">
-            <div id="graph-canvas" class="graph-canvas"></div>
-            <aside id="graph-inspector" class="graph-inspector" aria-label="Selected node properties"></aside>
+    <!-- Panel 2: Interactive Node-Link Graph Explorer -->
+    <div id="panel-graph" class="pane-content" role="tabpanel" aria-labelledby="nav-graph" hidden>
+      <section class="ticket-sheet graph-section">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Interactive Node-Link Graph Explorer</h2>
+            <p class="section-desc">
+              Inspect live Relate WASM property-graph topology: <code>FRA → DE → EU</code> jurisdiction chains, <code>SUB_UNIT_OF</code> splits, and <code>Evidence</code> links.
+            </p>
           </div>
-        </section>
-      </div>
+          <div class="section-controls">
+            <span id="graph-stats" class="meta-pill">0 nodes · 0 edges</span>
+            <button id="btn-graph-refresh" class="btn btn--secondary btn--sm" type="button">Sync Live Graph</button>
+          </div>
+        </div>
 
-      <!-- Panel 3: Read-Only Cypher Console -->
-      <div id="panel-console" class="pane-content" role="tabpanel" aria-labelledby="nav-console" hidden>
-        <div class="workbench-section">
+        <div class="graph-toolbar">
+          <div class="graph-toolbar__group">
+            <label class="field-label" for="graph-preset-select">Subgraph View</label>
+            <select id="graph-preset-select" class="select-input"></select>
+          </div>
+          <div class="graph-toolbar__group graph-toolbar__search">
+            <label class="field-label" for="graph-search-input">Find Node</label>
+            <input id="graph-search-input" class="text-input" type="search" placeholder="Filter by code, name, label (e.g. FRA, EU, SUB_UNIT)..." />
+          </div>
+          <div class="graph-toolbar__controls" aria-label="Graph viewport controls">
+            <button id="btn-graph-zoom-in" class="btn btn--secondary btn--sm" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+            <button id="btn-graph-zoom-out" class="btn btn--secondary btn--sm" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+            <button id="btn-graph-fit" class="btn btn--secondary btn--sm" type="button">Fit</button>
+            <button id="btn-graph-relayout" class="btn btn--secondary btn--sm" type="button">Re-layout</button>
+          </div>
+        </div>
+
+        <div id="graph-error" class="alert alert--error" hidden role="alert"></div>
+        <div id="graph-legend" class="graph-legend" aria-label="Node label filters"></div>
+
+        <div class="graph-stage">
+          <div id="graph-canvas" class="graph-canvas"></div>
+          <aside id="graph-inspector" class="graph-inspector" aria-label="Selected node properties"></aside>
+        </div>
+      </section>
+    </div>
+
+    <!-- Panel 3: Read-Only Cypher Console -->
+    <div id="panel-console" class="pane-content" role="tabpanel" aria-labelledby="nav-console" hidden>
+      <div class="console-grid">
+        <div class="ticket-sheet">
           <div class="section-header">
             <h2 class="section-title">Cypher Console</h2>
             <div class="section-controls">
@@ -608,7 +659,7 @@
           <div id="error-box" class="alert alert--error" hidden role="alert"></div>
         </div>
 
-        <div class="workbench-section results-section">
+        <div class="ticket-sheet results-section">
           <div class="section-header">
             <div class="results-header__left">
               <h2 class="section-title">Results</h2>
@@ -630,37 +681,22 @@
           <pre id="results-json-wrap" class="results-json" hidden></pre>
         </div>
       </div>
-    </section>
+    </div>
   </main>
 
   <footer class="app-footer">
     <div class="app-footer__inner">
       <div class="footer-col">
-        <div class="footer-col__label">Snapshot &amp; Public Data Sources</div>
         <p class="footer-line">
-          <strong>PackSafe (MIT License)</strong> · Snapshot Date: <code>2026-12-07</code>
-        </p>
-        <p class="footer-line footer-line--muted">
-          IATA DGR, CAAC, Singapore CAAS/HSA, Japan MLIT/MHLW, EU/EASA, UK CAA, US FAA/TSA.
+          <strong>PackSafe (MIT)</strong> · Snapshot <code>2026-12-07</code> · IATA DGR / CAAC / CAAS / MLIT / EASA / UK CAA / FAA
         </p>
       </div>
       <div class="footer-col">
-        <div class="footer-col__label">AI &amp; Third-Party Disclosure</div>
-        <p class="footer-line">
-          Built with <strong>Antigravity (Gemini)</strong>
-        </p>
         <div class="footer-tech-list">
           <code>@relate/relate-wasm@1.5.0</code>
           <code>relate-db</code>
           <code>mcp</code>
-          <code>fastembed</code>
         </div>
-      </div>
-      <div class="footer-col footer-col--wide">
-        <div class="footer-col__label">Disclaimer</div>
-        <p class="footer-line footer-line--muted">
-          Graph rules and demo itineraries are synthetic/demonstration snapshots for research and hackathon evaluation; always verify final baggage and customs requirements with official airline and government portals.
-        </p>
       </div>
     </div>
   </footer>

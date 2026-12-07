@@ -131,6 +131,7 @@ const dom = {
 
   btnExportJson: document.getElementById("btn-export-json"),
   btnResetWasm: document.getElementById("btn-reset-wasm"),
+  btnThemeToggle: document.getElementById("btn-theme-toggle"),
 
   // Guided Tour
   tourSteps: document.querySelectorAll(".tour-step"),
@@ -156,11 +157,18 @@ const dom = {
   btnHydrateDemo: document.getElementById("btn-hydrate-demo"),
   complianceError: document.getElementById("compliance-error"),
   complianceEmpty: document.getElementById("compliance-empty"),
+  sectionCompliance: document.getElementById("section-compliance"),
   complianceContent: document.getElementById("compliance-content"),
   selectItinerary: document.getElementById("select-itinerary"),
   selectTraveler: document.getElementById("select-traveler"),
   complianceTiming: document.getElementById("compliance-timing"),
   routeMapWrap: document.getElementById("route-map-wrap"),
+  stubPax: document.getElementById("stub-pax"),
+  stubRoute: document.getElementById("stub-route"),
+  stubRisks: document.getElementById("stub-risks"),
+  stubLegsPill: document.getElementById("stub-legs-pill"),
+  manifestBarcodeSvg: document.getElementById("manifest-barcode-svg"),
+  manifestSerialCode: document.getElementById("manifest-serial-code"),
   aggViolationsWrap: document.getElementById("agg-violations-wrap"),
   aggViolationsList: document.getElementById("agg-violations-list"),
   advisoriesWrap: document.getElementById("advisories-wrap"),
@@ -345,6 +353,15 @@ function actionBadgeClass(action) {
   if (action === "ban" || action === "VERIFY_OFFICIAL_PORTAL") return "badge--ban";
   if (action === "ADVISORY") return "badge--advisory";
   return "badge--approval";
+}
+
+function formatShortAction(action) {
+  if (action === "allow") return "CLEAR";
+  if (action === "ban") return "BAN";
+  if (action === "pre_approval_required") return "PRE-APPR";
+  if (action === "airline_approval") return "AIR-APPR";
+  if (action === "VERIFY_OFFICIAL_PORTAL") return "HOLD";
+  return String(action || "--").toUpperCase();
 }
 
 function makeBadge(text, cls) {
@@ -543,20 +560,37 @@ function refreshComplianceAndInventory() {
     lastCompliance = null;
     currentInventory = null;
     dom.complianceEmpty.hidden = false;
+    if (dom.sectionCompliance) dom.sectionCompliance.hidden = true;
     dom.complianceContent.hidden = true;
+    if (dom.statusDeltaPill) dom.statusDeltaPill.hidden = true;
     dom.btnHydrateDemo.hidden = false;
     dom.btnRefreshCompliance.disabled = true;
+    dom.selectItinerary.innerHTML = '<option value="">No active itinerary</option>';
+    dom.selectTraveler.innerHTML = '<option value="">No active traveler</option>';
+    dom.selectItinerary.disabled = true;
+    dom.selectTraveler.disabled = true;
     dom.overallActionBadge.className = "badge badge--neutral";
     dom.overallActionBadge.textContent = "No active trip";
+    dom.complianceHeroBanner.className = "hero-status hero-status--neutral";
+    dom.heroStatusIcon.innerHTML = "";
+    dom.heroStatusTitle.textContent = "No Active Trip";
+    dom.heroStatusDesc.textContent = "Load the demo trip or create a custom itinerary to evaluate compliance.";
+    dom.heroActionPill.textContent = "IDLE";
+    dom.countRisks.textContent = "0";
+    dom.countAll.textContent = "0";
+    dom.decisionsListWrap.innerHTML = '<div class="empty-state">No active trip loaded.</div>';
     dom.splitPackEmpty.hidden = false;
     dom.splitPackControls.hidden = true;
     return;
   }
 
   dom.complianceEmpty.hidden = true;
+  if (dom.sectionCompliance) dom.sectionCompliance.hidden = false;
   dom.complianceContent.hidden = false;
   dom.btnHydrateDemo.hidden = true;
   dom.btnRefreshCompliance.disabled = false;
+  dom.selectItinerary.disabled = false;
+  dom.selectTraveler.disabled = false;
   dom.splitPackEmpty.hidden = true;
   dom.splitPackControls.hidden = false;
 
@@ -666,6 +700,68 @@ function buildRouteNodes(compliance) {
   return items;
 }
 
+function renderBarcodeSvg(serial) {
+  if (!dom.manifestBarcodeSvg) return;
+  const text = String(serial || "PS-150-MANIFEST");
+  const W = 188;
+  const H = 30;
+  let bars = "";
+  let x = 2;
+  // Quiet zone + start guard
+  bars += `<rect x="${x}" y="2" width="2" height="${H - 4}" />`;
+  x += 4;
+  bars += `<rect x="${x}" y="2" width="1" height="${H - 4}" />`;
+  x += 3;
+
+  for (let i = 0; i < 42; i++) {
+    const ch = text.charCodeAt(i % text.length);
+    const w = ((ch + i * 7) % 3) + 1;
+    const gap = ((ch * 3 + i) % 3) + 1.5;
+    if (x + w > W - 8) break;
+    bars += `<rect x="${x.toFixed(1)}" y="2" width="${w}" height="${H - 4}" />`;
+    x += w + gap;
+  }
+
+  // End guard
+  bars += `<rect x="${W - 6}" y="2" width="1.5" height="${H - 4}" />`;
+  bars += `<rect x="${W - 3}" y="2" width="2" height="${H - 4}" />`;
+
+  dom.manifestBarcodeSvg.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="barcode-svg" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
+}
+
+function renderStubMetadata(compliance) {
+  const legs = compliance.legs || [];
+  const allRows = [
+    ...(compliance.decisions || []),
+    ...(compliance.unresolved_items || []),
+  ];
+  const riskCount = allRows.filter((d) => d.action !== "allow").length;
+  const travelerRaw = dom.selectTraveler?.selectedOptions?.[0]?.textContent || "PAX";
+  const shortPax =
+    travelerRaw
+      .replace(/^[^—]+—\s*/, "")
+      .replace(/\s*\(.*?\)\s*/g, "")
+      .trim() || "PAX";
+
+  const codes = legs.length > 0 ? [legs[0].origin, ...legs.map((l) => l.destination)] : [];
+  const routeStr = codes.length > 0 ? codes.join("→") : "--";
+
+  if (dom.stubPax) {
+    dom.stubPax.textContent = shortPax;
+    dom.stubPax.title = shortPax;
+  }
+  if (dom.stubRoute) {
+    dom.stubRoute.textContent = routeStr;
+    dom.stubRoute.title = routeStr;
+  }
+  if (dom.stubRisks) dom.stubRisks.textContent = riskCount > 0 ? `${riskCount} FLAGGED` : "0 CLEAR";
+  if (dom.stubLegsPill) dom.stubLegsPill.textContent = `${legs.length} ${legs.length === 1 ? "LEG" : "LEGS"}`;
+
+  const serial = `PS150-${codes.join("") || "TRIP"}-${String(compliance.overall_action || "CHK").slice(0, 4).toUpperCase()}`;
+  if (dom.manifestSerialCode) dom.manifestSerialCode.textContent = serial;
+  renderBarcodeSvg(serial);
+}
+
 function renderRouteMap(compliance) {
   dom.routeMapWrap.innerHTML = "";
   const items = buildRouteNodes(compliance);
@@ -674,96 +770,111 @@ function renderRouteMap(compliance) {
     return;
   }
 
-  for (const item of items) {
-    if (item.type === "leg") {
-      const legEl = document.createElement("div");
-      legEl.className = "route-leg";
+  const nodes = items.filter((it) => it.type === "node");
+  const legs = items.filter((it) => it.type === "leg");
+  const count = nodes.length;
+  const W = Math.max(540, count * 190);
+  const H = 148;
+  const padX = 68;
+  const stepX = count > 1 ? (W - padX * 2) / (count - 1) : 0;
+  const baseY = 92;
 
-      const badge = document.createElement("div");
-      badge.className = "route-leg__flight-pill";
-      badge.appendChild(createSvgIcon(SVG_PLANE, "route-leg__icon"));
-      const flight = document.createElement("span");
-      flight.className = "route-leg__flight";
-      flight.textContent = item.flight_no;
-      badge.appendChild(flight);
+  let svgContent = "";
 
-      const trackSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      trackSvg.setAttribute("viewBox", "0 0 120 20");
-      trackSvg.setAttribute("class", "route-leg__svg");
-      trackSvg.setAttribute("aria-hidden", "true");
-      trackSvg.innerHTML = `
-        <circle cx="6" cy="10" r="3" class="route-leg__dot" />
-        <path d="M 10 10 L 106 10" class="route-leg__dash" />
-        <polyline points="103 6 109 10 103 14" class="route-leg__arrow" />
-      `;
+  // Subtle horizontal baseline
+  svgContent += `<line x1="${padX}" y1="${baseY}" x2="${W - padX}" y2="${baseY}" class="flight-arc__baseline" />`;
 
-      const airline = document.createElement("span");
-      airline.className = "route-leg__airline";
-      airline.textContent = `Airline ${item.airline}`;
+  // Curved flight arcs + plane icons + flight numbers
+  for (let i = 0; i < legs.length; i++) {
+    const leg = legs[i];
+    const x1 = padX + i * stepX;
+    const x2 = padX + (i + 1) * stepX;
+    const midX = (x1 + x2) / 2;
+    const ctrlY = baseY - 56;
+    const peakY = 0.25 * baseY + 0.5 * ctrlY + 0.25 * baseY; // Bezier t=0.5
 
-      legEl.append(badge, trackSvg, airline);
-      dom.routeMapWrap.appendChild(legEl);
-      continue;
-    }
+    svgContent += `<path d="M ${x1} ${baseY} Q ${midX} ${ctrlY} ${x2} ${baseY}" class="flight-arc__curve" />`;
+    svgContent += `
+      <g transform="translate(${midX}, ${peakY})">
+        <rect x="-28" y="-25" width="56" height="16" rx="3" class="flight-arc__pill-bg" />
+        <text x="0" y="-13.5" text-anchor="middle" class="flight-arc__flight-no">${leg.flight_no}</text>
+        <path d="M 10 0 L 2 -2.2 L -3 -8.5 L -5.5 -8.5 L -2.5 -2 L -8 -1.4 L -10 -4.2 L -11.5 -4.2 L -10 0 L -11.5 4.2 L -10 4.2 L -8 1.4 L -2.5 2 L -5.5 8.5 L -3 8.5 L 2 2.2 Z" class="flight-arc__plane" />
+      </g>
+    `;
+  }
 
+  // Airport checkpoint nodes
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    const cx = count === 1 ? W / 2 : padX + i * stepX;
     const severityClass =
-      item.worst === "ban" || item.worst === "VERIFY_OFFICIAL_PORTAL"
+      node.worst === "ban" || node.worst === "VERIFY_OFFICIAL_PORTAL"
         ? "ban"
-        : item.worst === "allow"
+        : node.worst === "allow"
         ? "allow"
         : "approval";
+    const shortRole =
+      i === 0
+        ? "ORIGIN"
+        : i === nodes.length - 1
+        ? "DEST"
+        : node.role.includes("Recheck=True")
+        ? "TRANSIT · RECHECK"
+        : "TRANSIT";
 
-    const nodeEl = document.createElement("div");
-    nodeEl.className = `route-node route-node--${severityClass}`;
+    svgContent += `
+      <g class="flight-node flight-node--${severityClass}" transform="translate(${cx}, ${baseY})">
+        <circle cx="0" cy="0" r="14" class="flight-node__outer" />
+        <circle cx="0" cy="0" r="5" class="flight-node__inner" />
+        <text x="0" y="31" text-anchor="middle" class="flight-node__iata">${node.code}</text>
+        <text x="0" y="45" text-anchor="middle" class="flight-node__role">${shortRole}</text>
+      </g>
+    `;
+  }
 
-    const head = document.createElement("div");
-    head.className = "route-node__head";
+  const svgWrap = document.createElement("div");
+  svgWrap.className = "flight-arc-wrap";
+  svgWrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="flight-arc-svg" role="img" aria-label="Flight route ${nodes.map((n) => n.code).join(" to ")}">${svgContent}</svg>`;
+  dom.routeMapWrap.appendChild(svgWrap);
 
-    const codeWrap = document.createElement("div");
-    codeWrap.className = "route-node__code-wrap";
-    const light = document.createElement("span");
-    light.className = `route-light route-light--${severityClass}`;
-    light.setAttribute("aria-hidden", "true");
+  // Compact Airside / Landside checkpoint strip
+  const cpStrip = document.createElement("div");
+  cpStrip.className = "route-checkpoints";
+  for (const node of nodes) {
+    const cp = document.createElement("div");
+    cp.className = "route-cp";
+
     const code = document.createElement("span");
-    code.className = "route-node__code";
-    code.textContent = item.code;
-    codeWrap.append(light, code);
+    code.className = "route-cp__code mono";
+    code.textContent = node.code;
+    cp.appendChild(code);
 
-    const statusBadge = makeBadge(
-      item.riskCount > 0 ? `${item.riskCount} ${item.worst}` : "clear",
-      severityClass === "ban"
-        ? "badge--ban"
-        : severityClass === "allow"
-        ? "badge--allow"
-        : "badge--approval"
-    );
-    head.append(codeWrap, statusBadge);
-
-    const role = document.createElement("div");
-    role.className = "route-node__role";
-    role.textContent = item.role;
-
-    const scopesWrap = document.createElement("div");
-    scopesWrap.className = "route-node__scopes";
-
-    if (item.scopes.security.size > 0) {
+    if (node.scopes.security.size > 0) {
       const tag = document.createElement("span");
       tag.className = "scope-tag scope-tag--security";
-      const bags = [...item.scopes.security].sort().join(" + ");
-      tag.innerHTML = `Airside Security <span class="scope-tag__bags">(${bags})</span>`;
-      scopesWrap.appendChild(tag);
+      tag.textContent = "AIRSIDE";
+      cp.appendChild(tag);
     }
-    if (item.scopes.customs.size > 0) {
+    if (node.scopes.customs.size > 0) {
       const tag = document.createElement("span");
       tag.className = "scope-tag scope-tag--customs";
-      const bags = [...item.scopes.customs].sort().join(" + ");
-      tag.innerHTML = `Landside Customs <span class="scope-tag__bags">(${bags})</span>`;
-      scopesWrap.appendChild(tag);
+      tag.textContent = "LANDSIDE";
+      cp.appendChild(tag);
     }
-
-    nodeEl.append(head, role, scopesWrap);
-    dom.routeMapWrap.appendChild(nodeEl);
+    if (node.riskCount > 0) {
+      const risk = document.createElement("span");
+      risk.className = `badge ${node.worst === "ban" || node.worst === "VERIFY_OFFICIAL_PORTAL" ? "badge--ban" : "badge--approval"}`;
+      risk.textContent = `${node.riskCount} ${formatShortAction(node.worst)}`;
+      cp.appendChild(risk);
+    } else {
+      const ok = document.createElement("span");
+      ok.className = "badge badge--allow";
+      ok.textContent = "CLEAR";
+      cp.appendChild(ok);
+    }
+    cpStrip.appendChild(cp);
   }
+  dom.routeMapWrap.appendChild(cpStrip);
 }
 
 function buildGraphPathElement(d) {
@@ -930,7 +1041,7 @@ function renderDecisionsList(compliance) {
 
     const bagChip = document.createElement("span");
     bagChip.className = "meta-chip";
-    bagChip.textContent = `${d.placement} (${d.bag_id})`;
+    bagChip.textContent = d.placement;
     meta.appendChild(bagChip);
 
     const legChip = document.createElement("span");
@@ -938,45 +1049,23 @@ function renderDecisionsList(compliance) {
     legChip.textContent = d.leg_order ? `L${d.leg_order} ${d.airport}/${d.airline}` : "Itinerary";
     meta.appendChild(legChip);
 
+    const scopeLabel =
+      d.enforces_scope === "security_airside"
+        ? "AIRSIDE"
+        : d.enforces_scope === "customs_landside"
+        ? "CUSTOMS"
+        : d.domain.toUpperCase();
     const domChip = document.createElement("span");
     domChip.className = "meta-chip";
-    domChip.textContent = `${d.domain} · ${d.enforces_scope}`;
+    domChip.textContent = scopeLabel;
     meta.appendChild(domChip);
 
     top.append(titleGroup, meta);
     row.appendChild(top);
 
-    if (d.decisive_edges && d.decisive_edges.length > 0 && d.action !== "allow") {
-      const edgeBar = document.createElement("div");
-      edgeBar.className = "decision-row__decisive-edges";
-      const edgeLabel = document.createElement("span");
-      edgeLabel.className = "decisive-edges__label";
-      edgeLabel.textContent = "Decisive Edges:";
-      edgeBar.appendChild(edgeLabel);
-      for (const edge of d.decisive_edges) {
-        const pill = document.createElement("span");
-        pill.className = "decisive-edge-pill";
-        pill.textContent = `${edge.edge_type}: ${edge.label}`;
-        edgeBar.appendChild(pill);
-      }
-      row.appendChild(edgeBar);
-    }
-
-    if (d.notes) {
-      const notes = document.createElement("p");
-      notes.className = "decision-row__notes";
-      notes.textContent = d.notes;
-      row.appendChild(notes);
-    }
-
     if (isRefusal && d.missing_facts) {
       const refusalCard = document.createElement("div");
       refusalCard.className = "refusal-card";
-
-      const mfTitle = document.createElement("div");
-      mfTitle.className = "refusal-card__title";
-      mfTitle.textContent = "Missing Facts Preventing Verified Decision";
-      refusalCard.appendChild(mfTitle);
 
       const mfChips = document.createElement("div");
       mfChips.className = "refusal-card__chips";
@@ -984,10 +1073,7 @@ function renderDecisionsList(compliance) {
       const factEntries = [
         ["Missing", (mf.missing_fields || []).join(", ") || "unknown"],
         ["Category", mf.reg_category || "unresolved"],
-        ["Placement", mf.placement || d.placement],
-        ["Unit Value", mf.unit_value !== null && mf.unit_value !== undefined ? String(mf.unit_value) : "missing"],
-        ["Airports", (mf.airports || []).join(" → ") || "none"],
-        ["Airlines", (mf.airlines || []).join(", ") || "none"],
+        ["Airports", (mf.airports || []).join("→") || "none"],
       ];
       for (const [k, v] of factEntries) {
         const chip = document.createElement("span");
@@ -1002,7 +1088,7 @@ function renderDecisionsList(compliance) {
         portalsWrap.className = "refusal-card__portals";
         const pLabel = document.createElement("span");
         pLabel.className = "refusal-card__portals-label";
-        pLabel.textContent = "Official Query Portals: ";
+        pLabel.textContent = "Official Portals: ";
         portalsWrap.appendChild(pLabel);
         d.official_portals.forEach((p, idx) => {
           if (idx > 0) portalsWrap.appendChild(document.createTextNode(" · "));
@@ -1019,6 +1105,40 @@ function renderDecisionsList(compliance) {
       row.appendChild(refusalCard);
     }
 
+    // Progressive disclosure for verbose causal edges, rule notes, evidence & graph path
+    const edgeCount = (d.decisive_edges && d.decisive_edges.length) || 0;
+    const proofDetails = document.createElement("details");
+    proofDetails.className = "decision-proof";
+
+    const proofSummary = document.createElement("summary");
+    proofSummary.className = "decision-proof__summary";
+    const ruleTag = d.rule_id ? ` · ${d.rule_id}` : "";
+    const edgeTag = edgeCount > 0 ? `${edgeCount} decisive ${edgeCount === 1 ? "edge" : "edges"}` : "graph path";
+    proofSummary.textContent = `Causal Proof (${edgeTag}${ruleTag})`;
+    proofDetails.appendChild(proofSummary);
+
+    const proofBody = document.createElement("div");
+    proofBody.className = "decision-proof__body";
+
+    if (edgeCount > 0 && d.action !== "allow") {
+      const edgeBar = document.createElement("div");
+      edgeBar.className = "decision-row__decisive-edges";
+      for (const edge of d.decisive_edges) {
+        const pill = document.createElement("span");
+        pill.className = "decisive-edge-pill";
+        pill.textContent = `${edge.edge_type}: ${edge.label}`;
+        edgeBar.appendChild(pill);
+      }
+      proofBody.appendChild(edgeBar);
+    }
+
+    if (d.notes) {
+      const notes = document.createElement("p");
+      notes.className = "decision-row__notes";
+      notes.textContent = d.notes;
+      proofBody.appendChild(notes);
+    }
+
     if (d.evidence && d.evidence.length > 0) {
       const ev = d.evidence[0];
       const evBox = document.createElement("div");
@@ -1033,12 +1153,67 @@ function renderDecisionsList(compliance) {
         link.textContent = ev.source_url;
         evBox.appendChild(link);
       }
-      row.appendChild(evBox);
+      proofBody.appendChild(evBox);
     }
 
-    row.appendChild(buildGraphPathElement(d));
+    proofBody.appendChild(buildGraphPathElement(d));
+    proofDetails.appendChild(proofBody);
+    row.appendChild(proofDetails);
+
     dom.decisionsListWrap.appendChild(row);
   }
+}
+
+function createRubberStampSvg(action) {
+  if (action === "ban") {
+    return `
+      <svg viewBox="0 0 88 88" class="rubber-stamp-svg rubber-stamp--ban" aria-hidden="true">
+        <circle cx="44" cy="44" r="39" fill="none" stroke="currentColor" stroke-width="3" />
+        <circle cx="44" cy="44" r="33" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 2" />
+        <line x1="12" y1="33" x2="76" y2="33" stroke="currentColor" stroke-width="1.5" />
+        <line x1="12" y1="55" x2="76" y2="55" stroke="currentColor" stroke-width="1.5" />
+        <text x="44" y="25" text-anchor="middle" font-size="8" font-weight="700" letter-spacing="1.4" fill="currentColor">CUSTOMS</text>
+        <text x="44" y="49" text-anchor="middle" font-size="16" font-weight="700" letter-spacing="2" fill="currentColor">BAN</text>
+        <text x="44" y="68" text-anchor="middle" font-size="7.5" font-weight="700" letter-spacing="1" fill="currentColor">PROHIBITED</text>
+      </svg>
+    `;
+  }
+  if (action === "VERIFY_OFFICIAL_PORTAL") {
+    return `
+      <svg viewBox="0 0 100 72" class="rubber-stamp-svg rubber-stamp--ban" aria-hidden="true">
+        <rect x="4" y="6" width="92" height="60" rx="5" fill="none" stroke="currentColor" stroke-width="3" />
+        <rect x="9" y="11" width="82" height="50" rx="3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 2" />
+        <text x="50" y="27" text-anchor="middle" font-size="8" font-weight="700" letter-spacing="1.4" fill="currentColor">CUSTOMS HOLD</text>
+        <text x="50" y="45" text-anchor="middle" font-size="14" font-weight="700" letter-spacing="1.5" fill="currentColor">VERIFY</text>
+        <text x="50" y="56" text-anchor="middle" font-size="7" font-weight="700" letter-spacing="1" fill="currentColor">OFFICIAL PORTAL</text>
+      </svg>
+    `;
+  }
+  if (action === "allow") {
+    return `
+      <svg viewBox="0 0 88 88" class="rubber-stamp-svg rubber-stamp--allow" aria-hidden="true">
+        <circle cx="44" cy="44" r="39" fill="none" stroke="currentColor" stroke-width="3" />
+        <circle cx="44" cy="44" r="33" fill="none" stroke="currentColor" stroke-width="1.2" />
+        <line x1="12" y1="33" x2="76" y2="33" stroke="currentColor" stroke-width="1.5" />
+        <line x1="12" y1="55" x2="76" y2="55" stroke="currentColor" stroke-width="1.5" />
+        <text x="44" y="25" text-anchor="middle" font-size="8" font-weight="700" letter-spacing="1.2" fill="currentColor">CUSTOMS</text>
+        <text x="44" y="48.5" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="currentColor">CLEARED</text>
+        <text x="44" y="68" text-anchor="middle" font-size="7.5" font-weight="700" letter-spacing="1" fill="currentColor">OK TO FLY</text>
+      </svg>
+    `;
+  }
+  const midLabel = action === "airline_approval" ? "AIRLINE" : "PRE-APPR";
+  return `
+    <svg viewBox="0 0 88 88" class="rubber-stamp-svg rubber-stamp--approval" aria-hidden="true">
+      <circle cx="44" cy="44" r="39" fill="none" stroke="currentColor" stroke-width="3" />
+      <circle cx="44" cy="44" r="33" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 2" />
+      <line x1="12" y1="33" x2="76" y2="33" stroke="currentColor" stroke-width="1.5" />
+      <line x1="12" y1="55" x2="76" y2="55" stroke="currentColor" stroke-width="1.5" />
+      <text x="44" y="25" text-anchor="middle" font-size="7.5" font-weight="700" letter-spacing="1.2" fill="currentColor">APPROVAL</text>
+      <text x="44" y="48" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.8" fill="currentColor">${midLabel}</text>
+      <text x="44" y="68" text-anchor="middle" font-size="7.5" font-weight="700" letter-spacing="1" fill="currentColor">REQUIRED</text>
+    </svg>
+  `;
 }
 
 function updateHeroStatusBanner(compliance) {
@@ -1051,43 +1226,39 @@ function updateHeroStatusBanner(compliance) {
   const legCount = (compliance.legs || []).length;
 
   let mod = "neutral";
-  let iconSvg = SVG_SHIELD_CHECK;
-  let title = `Status: ${action.toUpperCase()}`;
-  let desc = `Evaluated ${allRows.length} rule checks across ${legCount} flight legs.`;
+  let title = `Status: ${formatShortAction(action)}`;
+  let desc = `${allRows.length} checks · ${legCount} legs`;
 
   if (action === "ban" || action === "VERIFY_OFFICIAL_PORTAL") {
     mod = "ban";
-    iconSvg = SVG_SHIELD_ALERT;
-    title = action === "ban" ? "Prohibited Configuration — BAN Enforced" : "Unverified Item — Portal Check Required";
-    desc = `${riskCount} flagged ${riskCount === 1 ? "risk" : "risks"} across ${legCount} flight legs. Detach removable components or relocate items to resolve.`;
+    title = action === "ban" ? "Prohibited — BAN Enforced" : "Hold — Verify Official Portal";
+    desc = `${riskCount} flagged · ${legCount} legs · Split or relocate to resolve`;
   } else if (action === "allow") {
     mod = "allow";
-    iconSvg = SVG_SHIELD_CHECK;
-    title = "Compliant Configuration — Clear to Fly";
-    desc = `All ${allRows.length} rule evaluations passed across ${legCount} flight legs with zero prohibited items.`;
+    title = "Customs Cleared — OK to Fly";
+    desc = `${allRows.length} checks passed · ${legCount} legs`;
   } else {
     mod = "approval";
-    iconSvg = SVG_SHIELD_CLOCK;
     title =
       action === "airline_approval"
         ? "Airline Approval Required"
-        : "Pre-Approval Required Before Departure";
-    desc = `${riskCount} ${riskCount === 1 ? "item requires" : "items require"} carrier or customs authorization across ${legCount} flight legs.`;
+        : "Pre-Approval Required";
+    desc = `${riskCount} ${riskCount === 1 ? "item" : "items"} flagged · ${legCount} legs`;
   }
 
   dom.complianceHeroBanner.className = `hero-status hero-status--${mod}`;
-  dom.heroStatusIcon.innerHTML = "";
-  dom.heroStatusIcon.appendChild(createSvgIcon(iconSvg, "hero-status__svg"));
+  dom.heroStatusIcon.innerHTML = createRubberStampSvg(action);
   dom.heroStatusTitle.textContent = title;
   dom.heroStatusDesc.textContent = desc;
-  dom.heroActionPill.textContent = action.toUpperCase();
+  dom.heroActionPill.textContent = action === "allow" ? "CLEARED" : formatShortAction(action);
 }
 
 function renderComplianceView(compliance) {
   dom.overallActionBadge.className = `badge ${actionBadgeClass(compliance.overall_action)}`;
-  dom.overallActionBadge.textContent = `Overall: ${compliance.overall_action}`;
+  dom.overallActionBadge.textContent = compliance.overall_action === "allow" ? "CLEARED" : formatShortAction(compliance.overall_action);
   dom.complianceTiming.textContent = `${compliance.elapsed_ms} ms`;
   updateHeroStatusBanner(compliance);
+  renderStubMetadata(compliance);
 
   // 1. Horizontal Route & Checkpoint Map
   renderRouteMap(compliance);
@@ -1117,7 +1288,8 @@ function renderComplianceView(compliance) {
     for (const a of uniqueAdv.values()) {
       const div = document.createElement("div");
       div.className = "alert alert--warn";
-      const quote = a.evidence?.quote ? ` Quote: "${a.evidence.quote}"` : "";
+      const eff = a.evidence?.effective_date ? ` [effective ${a.evidence.effective_date}]` : "";
+      const quote = a.evidence?.quote ? ` Quote${eff}: "${a.evidence.quote}"` : "";
       const url = a.evidence?.source_url ? ` (${a.evidence.source_url})` : "";
       div.textContent = `ADVISORY [${a.jurisdiction_code} · ${a.rule_id}]: ${a.notes || "Unverified claim"}${quote}${url}`;
       dom.advisoriesList.appendChild(div);
@@ -1290,7 +1462,7 @@ function renderInventoryAndSplitForm(inv) {
           const moveBtn = document.createElement("button");
           moveBtn.type = "button";
           moveBtn.className = "btn btn--secondary btn--compact";
-          moveBtn.textContent = `Move to ${otherBagLabel}`;
+          moveBtn.textContent = `Move → ${otherBagLabel}`;
           moveBtn.addEventListener("click", () =>
             executeQuickSplitPack({
               mode: "move",
@@ -1318,7 +1490,7 @@ function renderInventoryAndSplitForm(inv) {
               ? `${c.unit_value} ${c.unit_type || ""}`.trim()
               : "";
           const cText = document.createElement("span");
-          cText.textContent = `${c.component_name}${cVal ? ` (${cVal})` : ""} · rem ${c.remaining_qty}/${c.base_qty}`;
+          cText.textContent = `${c.component_name}${cVal ? ` (${cVal})` : ""} · ${c.remaining_qty}/${c.base_qty}`;
           compInfo.appendChild(cText);
           compRow.appendChild(compInfo);
 
@@ -1326,7 +1498,7 @@ function renderInventoryAndSplitForm(inv) {
             const splitBtn = document.createElement("button");
             splitBtn.type = "button";
             splitBtn.className = "btn btn--primary btn--compact";
-            splitBtn.textContent = `Detach to ${otherBagLabel} (Split)`;
+            splitBtn.textContent = `Split → ${otherBagLabel}`;
             splitBtn.addEventListener("click", () =>
               executeQuickSplitPack({
                 mode: "split",
@@ -2009,6 +2181,22 @@ dom.navConsole.addEventListener("click", () => setMainPane("console"));
 dom.btnRunQuery.addEventListener("click", runCurrentQuery);
 dom.btnResetWasm.addEventListener("click", initStore);
 dom.btnExportJson.addEventListener("click", exportSnapshotJson);
+if (dom.btnThemeToggle) {
+  const syncThemeBtn = () => {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    dom.btnThemeToggle.setAttribute("aria-pressed", String(isDark));
+  };
+  syncThemeBtn();
+  dom.btnThemeToggle.addEventListener("click", () => {
+    const root = document.documentElement;
+    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    syncThemeBtn();
+    try {
+      localStorage.setItem("packsafe-theme", next);
+    } catch (_) {}
+  });
+}
 dom.btnRefreshCompliance.addEventListener("click", evaluateSelectedTrip);
 dom.btnToggleTripBuilder.addEventListener("click", () => {
   dom.customTripPanel.hidden = !dom.customTripPanel.hidden;
