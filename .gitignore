@@ -29,3 +29,6 @@ Thumbs.db
 .idea/
 *.swp
 .impeccable/
+
+# Node
+node_modules/

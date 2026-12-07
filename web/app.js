@@ -21,9 +21,9 @@ import {
 import { GraphExplorer } from "./graph.js";
 
 // Single source of truth for the active store path (preloaded demo cartridge).
-export const DEFAULT_DB_PATH = "/store/packsafe.rl";
+export const DEFAULT_DB_PATH = "../store/packsafe.rl";
 export const DEFAULT_SEED_CYPHER_PATH = "./seed/packsafe.demo.cypher";
-export const SHARED_QUERIES_PATH = "/src/engine/queries.json";
+export const SHARED_QUERIES_PATH = "../src/engine/queries.json";
 
 const PRESET_QUERIES = [
   {
@@ -496,6 +496,7 @@ async function initStore() {
     }
 
     runCurrentQuery();
+    applyUrlDeepLinks();
   } catch (err) {
     setBannerState("error", "Load failed");
     const msg = err instanceof Error ? err.message : String(err);
@@ -1989,21 +1990,48 @@ dom.filterAll.addEventListener("click", () => {
   if (lastCompliance) renderDecisionsList(lastCompliance);
 });
 
-for (const step of dom.tourSteps) {
-  step.addEventListener("click", () => {
-    setMainPane("compliance");
-    for (const s of dom.tourSteps) {
-      s.classList.toggle("is-active", s === step);
-    }
-    const targetId = step.dataset.tourTarget;
-    const targetEl = targetId ? document.getElementById(targetId) : null;
-    if (targetEl) {
+function activateTourStep(step, { scroll = true } = {}) {
+  if (!step) return;
+  setMainPane("compliance");
+  for (const s of dom.tourSteps) {
+    s.classList.toggle("is-active", s === step);
+  }
+  const targetId = step.dataset.tourTarget;
+  const targetEl = targetId ? document.getElementById(targetId) : null;
+  if (targetEl) {
+    if (scroll) {
       targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
-      targetEl.classList.remove("is-tour-focused");
-      void targetEl.offsetWidth;
-      targetEl.classList.add("is-tour-focused");
     }
-  });
+    targetEl.classList.remove("is-tour-focused");
+    void targetEl.offsetWidth;
+    targetEl.classList.add("is-tour-focused");
+  }
+}
+
+function applyUrlDeepLinks() {
+  if (typeof window === "undefined") return;
+  const params = new URLSearchParams(window.location.search);
+  const act = params.get("act");
+  const presetId = params.get("preset");
+
+  if (act && ["1", "2", "3"].includes(act)) {
+    const step = Array.from(dom.tourSteps).find((el) => el.dataset.tourAct === act);
+    if (step) {
+      activateTourStep(step, { scroll: true });
+      return;
+    }
+  }
+
+  if (presetId) {
+    const preset = PRESET_QUERIES.find((p) => p.id === presetId);
+    if (preset) {
+      selectPreset(preset);
+    }
+  }
+}
+
+for (const step of dom.tourSteps) {
+  step.addEventListener("click", () => activateTourStep(step, { scroll: true }));
 }
 
 dom.spMode.addEventListener("change", syncSplitPackControls);

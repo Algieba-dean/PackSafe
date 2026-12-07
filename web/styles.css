@@ -83,6 +83,27 @@
   outline-offset: 2px;
 }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 1000;
+  background: var(--bg-banner);
+  color: var(--text-inverse);
+  padding: 10px 16px;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 0 0 var(--radius-sm) 0;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  left: 8px;
+  top: 8px;
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+}
+
 /* Custom scrollbars across browser surfaces */
 * {
   scrollbar-width: thin;
