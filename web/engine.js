@@ -170,6 +170,7 @@ function pickDomainWinner(rows) {
               evidence_id: row.evidence_id,
               source_url: row.source_url,
               quote: row.quote,
+              effective_date: row.effective_date ?? null,
             }
           : null,
       });

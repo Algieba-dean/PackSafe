@@ -21,20 +21,20 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <!-- Compact Top Status Strip -->
-  <div class="status-banner" role="status" aria-live="polite">
+  <div class="status-banner">
     <div class="status-banner__inner">
       <div class="status-banner__left">
         <span id="runtime-dot" class="status-dot status-dot--loading" aria-hidden="true"></span>
         <span id="runtime-banner-text" class="status-banner__text">
           WASM Store: <code>store/packsafe.rl</code>
         </span>
-        <span id="store-meta" class="meta-pill meta-pill--dark">Initializing Relate WASM...</span>
+        <span id="store-meta" class="meta-pill meta-pill--dark" role="status" aria-live="polite">Initializing Relate WASM...</span>
         <span class="status-counts" aria-label="Graph node and relationship counts">
           <strong id="stat-nodes">--</strong> nodes · <strong id="stat-rels">--</strong> rels
         </span>
       </div>
       <div class="status-banner__right">
-        <span id="global-status-pill" class="meta-pill meta-pill--dark">queries.json pending</span>
+        <span id="global-status-pill" class="meta-pill meta-pill--dark" role="status" aria-live="polite">queries.json pending</span>
         <button id="btn-theme-toggle" class="btn btn--ghost-light btn--sm" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Light / Dark manifest theme">
           <svg class="btn-icon theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
@@ -113,13 +113,13 @@
       </nav>
 
       <div class="view-tabs view-tabs--header" role="tablist" aria-label="Workbench mode">
-        <button id="nav-compliance" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-compliance">
+        <button id="nav-compliance" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-compliance" tabindex="0">
           Manifest &amp; Split-Pack
         </button>
-        <button id="nav-graph" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-graph">
+        <button id="nav-graph" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-graph" tabindex="-1">
           Graph Explorer
         </button>
-        <button id="nav-console" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-console">
+        <button id="nav-console" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-console" tabindex="-1">
           Cypher Console
         </button>
       </div>
@@ -141,7 +141,7 @@
           </div>
         </div>
         <div class="manifest-toolbar__actions">
-          <button id="btn-toggle-trip-builder" class="btn btn--secondary btn--sm" type="button" disabled>
+          <button id="btn-toggle-trip-builder" class="btn btn--secondary btn--sm" type="button" aria-expanded="false" aria-controls="custom-trip-panel" disabled>
             New Custom Trip
           </button>
           <button id="btn-refresh-compliance" class="btn btn--secondary btn--sm" type="button" disabled>
@@ -158,7 +158,7 @@
         <div class="custom-trip-panel__header">
           <div>
             <h2 class="section-title">Custom Multi-Leg Trip Builder</h2>
-            <p class="section-desc">Assemble any airport, airline, and transit sequence in Relate WASM (including EU 3-hop <code>FRA → DE → EU</code>).</p>
+            <p class="section-desc">Assemble any 1–4 leg route, airline, and transit sequence in Relate WASM (including EU 3-hop <code>FRA → DE → EU</code>). Pre-loads a starter Carry-on pack (120Wh power bank + 120ml shampoo) for immediate Split-Pack testing.</p>
           </div>
           <div class="custom-trip-panel__presets">
             <button id="btn-preset-eu-trip" class="btn btn--secondary btn--sm" type="button">
@@ -282,9 +282,14 @@
               <div id="bag-columns-wrap" class="bag-columns"></div>
 
               <form id="add-item-form" class="add-item-bar">
-                <div class="add-item-bar__title">Add Item to Bag</div>
+                <div class="add-item-bar__header">
+                  <div class="add-item-bar__title">Add Item to Bag</div>
+                  <div class="add-item-bar__filter">
+                    <input id="add-item-filter" class="text-input text-input--compact" type="search" placeholder="Filter 106 catalog items..." aria-label="Filter catalog items" />
+                  </div>
+                </div>
                 <div class="add-item-bar__fields">
-                  <div class="form-field">
+                  <div class="form-field add-item-bar__item">
                     <label class="field-label" for="add-item-select">Catalog Item (or Unknown)</label>
                     <select id="add-item-select" class="select-input"></select>
                   </div>
@@ -372,6 +377,7 @@
                 </div>
               </div>
               <div class="hero-status__right">
+                <div id="hero-delta-pill" class="delta-pill" hidden></div>
                 <span id="hero-action-pill" class="hero-status__pill">--</span>
               </div>
             </div>
@@ -389,10 +395,10 @@
             <div class="decisions-header">
               <h2 class="section-title">Customs &amp; Security Decisions</h2>
               <div class="view-tabs" role="tablist" aria-label="Decision filter">
-                <button id="filter-risks" class="tab-btn is-active" type="button" role="tab" aria-selected="true">
+                <button id="filter-risks" class="tab-btn is-active" type="button" role="tab" aria-selected="true" tabindex="0">
                   Risks (<span id="count-risks">0</span>)
                 </button>
-                <button id="filter-all" class="tab-btn" type="button" role="tab" aria-selected="false">
+                <button id="filter-all" class="tab-btn" type="button" role="tab" aria-selected="false" tabindex="-1">
                   All (<span id="count-all">0</span>)
                 </button>
               </div>
@@ -666,10 +672,10 @@
               <span id="row-count-badge" class="meta-pill">0 rows</span>
             </div>
             <div class="view-tabs" role="tablist" aria-label="Result view mode">
-              <button id="tab-table" class="tab-btn is-active" type="button" role="tab" aria-selected="true">
+              <button id="tab-table" class="tab-btn is-active" type="button" role="tab" aria-selected="true" tabindex="0">
                 Table
               </button>
-              <button id="tab-json" class="tab-btn" type="button" role="tab" aria-selected="false">
+              <button id="tab-json" class="tab-btn" type="button" role="tab" aria-selected="false" tabindex="-1">
                 JSON
               </button>
             </div>

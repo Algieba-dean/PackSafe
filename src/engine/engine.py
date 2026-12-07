@@ -470,6 +470,7 @@ def _pick_domain_winner(
                             "evidence_id": row.get("evidence_id"),
                             "source_url": row.get("source_url"),
                             "quote": row.get("quote"),
+                            "effective_date": row.get("effective_date"),
                         }
                         if row.get("evidence_id")
                         else None

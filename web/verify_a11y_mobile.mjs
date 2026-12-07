@@ -28,6 +28,7 @@ const MIME_TYPES = {
   ".cypher": "text/plain; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".woff2": "font/woff2",
 };
 
 function startStaticServer() {
