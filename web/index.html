@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PackSafe — Browser Relate WASM Workbench</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316324f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2L3 7v6c0 5.25 3.83 10.15 9 11 5.17-.85 9-5.75 9-11V7l-9-5z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230284c7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2L3 7v6c0 5.25 3.83 10.15 9 11 5.17-.85 9-5.75 9-11V7l-9-5z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -23,12 +23,22 @@
   </div>
 
   <header class="app-header">
+    <div class="app-header__backdrop" aria-hidden="true">
+      <svg class="app-header__grid-svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+        <path d="M-20 96 Q 280 24 610 68 T 1220 28" fill="none" stroke="rgba(56, 189, 248, 0.22)" stroke-width="1.5" stroke-dasharray="6 6" />
+        <path d="M120 112 Q 460 40 820 84 T 1240 48" fill="none" stroke="rgba(14, 165, 233, 0.14)" stroke-width="1" stroke-dasharray="3 5" />
+        <circle cx="610" cy="68" r="3" fill="rgba(56, 189, 248, 0.45)" />
+        <circle cx="820" cy="84" r="2.5" fill="rgba(56, 189, 248, 0.35)" />
+      </svg>
+    </div>
     <div class="app-header__inner">
       <div class="app-header__brand">
-        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 2L3 7v6c0 5.25 3.83 10.15 9 11 5.17-.85 9-5.75 9-11V7l-9-5z" />
-          <path d="M9 12l2 2 4-4" />
-        </svg>
+        <div class="brand-badge" aria-hidden="true">
+          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L3 7v6c0 5.25 3.83 10.15 9 11 5.17-.85 9-5.75 9-11V7l-9-5z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+        </div>
         <div>
           <h1 class="app-title">PackSafe Graph Workbench</h1>
           <p class="app-subtitle">Dual-domain travel compliance reasoning &amp; live graph writes in Relate WASM v1.5.0</p>
@@ -83,16 +93,16 @@
       <section class="workbench-section">
         <div class="section-header">
           <h2 class="section-title">Graph Summary</h2>
-          <span id="load-timing" class="meta-text">—</span>
+          <span id="load-timing" class="meta-text">--</span>
         </div>
         <dl class="metrics-strip">
           <div class="metric-item">
             <dt class="metric-item__label">Nodes</dt>
-            <dd id="stat-nodes" class="metric-item__value">—</dd>
+            <dd id="stat-nodes" class="metric-item__value">--</dd>
           </div>
           <div class="metric-item">
             <dt class="metric-item__label">Relationships</dt>
-            <dd id="stat-rels" class="metric-item__value">—</dd>
+            <dd id="stat-rels" class="metric-item__value">--</dd>
           </div>
         </dl>
         <div class="label-breakdown">
@@ -135,7 +145,7 @@
             </div>
             <div class="section-controls">
               <div id="status-delta-pill" class="delta-pill" hidden></div>
-              <span id="overall-action-badge" class="badge badge--neutral">—</span>
+              <span id="overall-action-badge" class="badge badge--neutral">--</span>
               <button id="btn-refresh-compliance" class="btn btn--secondary" type="button" disabled>
                 Re-evaluate
               </button>
@@ -153,6 +163,19 @@
           </div>
 
           <div id="compliance-content" hidden>
+            <div id="compliance-hero-banner" class="hero-status hero-status--neutral" role="region" aria-label="Overall compliance status">
+              <div class="hero-status__left">
+                <div id="hero-status-icon" class="hero-status__icon" aria-hidden="true"></div>
+                <div class="hero-status__copy">
+                  <div id="hero-status-title" class="hero-status__title">Evaluating Itinerary...</div>
+                  <div id="hero-status-desc" class="hero-status__desc">Checking Aviation Security &amp; Geography/Customs rules across all flight legs.</div>
+                </div>
+              </div>
+              <div class="hero-status__right">
+                <span id="hero-action-pill" class="hero-status__pill">--</span>
+              </div>
+            </div>
+
             <div class="trip-bar">
               <div class="trip-bar__field">
                 <label class="field-label" for="select-itinerary">Itinerary</label>
@@ -164,7 +187,7 @@
               </div>
               <div class="trip-bar__meta">
                 <span class="field-label">Evaluation Latency</span>
-                <span id="compliance-timing" class="meta-pill">—</span>
+                <span id="compliance-timing" class="meta-pill">--</span>
               </div>
             </div>
 
@@ -258,7 +281,7 @@
                   </div>
                   <div class="form-field form-field--hint">
                     <span class="field-label">Remaining Attached</span>
-                    <span id="sp-remaining-hint" class="meta-pill">—</span>
+                    <span id="sp-remaining-hint" class="meta-pill">--</span>
                   </div>
                 </div>
 
@@ -495,14 +518,33 @@
 
   <footer class="app-footer">
     <div class="app-footer__inner">
-      <p class="footer-line">
-        <strong>PackSafe (MIT License)</strong> · Snapshot Date: <code>2026-12-07</code> ·
-        Public Data Sources: IATA DGR, CAAC, Singapore CAAS/HSA, Japan MLIT/MHLW, EU/EASA, UK CAA, US FAA/TSA.
-      </p>
-      <p class="footer-line">
-        <strong>AI &amp; Third-Party Disclosure:</strong> Built with Antigravity (Gemini) · <code>@relate/relate-wasm@1.5.0</code>, <code>relate-db</code>, <code>mcp</code>, <code>fastembed</code>.
-        <strong>Disclaimer:</strong> Graph rules and demo itineraries are synthetic/demonstration snapshots for research and hackathon evaluation; always verify final baggage and customs requirements with official airline and government portals.
-      </p>
+      <div class="footer-col">
+        <div class="footer-col__label">Snapshot &amp; Public Data Sources</div>
+        <p class="footer-line">
+          <strong>PackSafe (MIT License)</strong> · Snapshot Date: <code>2026-12-07</code>
+        </p>
+        <p class="footer-line footer-line--muted">
+          IATA DGR, CAAC, Singapore CAAS/HSA, Japan MLIT/MHLW, EU/EASA, UK CAA, US FAA/TSA.
+        </p>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col__label">AI &amp; Third-Party Disclosure</div>
+        <p class="footer-line">
+          Built with <strong>Antigravity (Gemini)</strong>
+        </p>
+        <div class="footer-tech-list">
+          <code>@relate/relate-wasm@1.5.0</code>
+          <code>relate-db</code>
+          <code>mcp</code>
+          <code>fastembed</code>
+        </div>
+      </div>
+      <div class="footer-col footer-col--wide">
+        <div class="footer-col__label">Disclaimer</div>
+        <p class="footer-line footer-line--muted">
+          Graph rules and demo itineraries are synthetic/demonstration snapshots for research and hackathon evaluation; always verify final baggage and customs requirements with official airline and government portals.
+        </p>
+      </div>
     </div>
   </footer>
 

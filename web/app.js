@@ -130,6 +130,11 @@ const dom = {
   tourSteps: document.querySelectorAll(".tour-step"),
 
   // Compliance View
+  complianceHeroBanner: document.getElementById("compliance-hero-banner"),
+  heroStatusIcon: document.getElementById("hero-status-icon"),
+  heroStatusTitle: document.getElementById("hero-status-title"),
+  heroStatusDesc: document.getElementById("hero-status-desc"),
+  heroActionPill: document.getElementById("hero-action-pill"),
   statusDeltaPill: document.getElementById("status-delta-pill"),
   overallActionBadge: document.getElementById("overall-action-badge"),
   btnRefreshCompliance: document.getElementById("btn-refresh-compliance"),
@@ -211,6 +216,7 @@ let lastResult = null;
 let lastCompliance = null;
 let currentInventory = null;
 let decisionFilterMode = "risks";
+let lastSplitHighlightId = null;
 
 const ACTION_RANK = {
   allow: 1,
@@ -240,6 +246,10 @@ const SVG_LUGGAGE = `<path d="M6 20h0a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1
 const SVG_BATTERY = `<rect x="1" y="6" width="18" height="12" rx="2" ry="2"/><line x1="23" y1="13" x2="23" y2="11"/><line x1="7" y1="10" x2="7" y2="14"/><line x1="11" y1="10" x2="11" y2="14"/>`;
 const SVG_GIT_BRANCH = `<line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>`;
 const SVG_ARROW_RIGHT = `<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>`;
+const SVG_SHIELD_ALERT = `<path d="M12 2L3 7v6c0 5.25 3.83 10.15 9 11 5.17-.85 9-5.75 9-11V7l-9-5z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>`;
+const SVG_SHIELD_CLOCK = `<path d="M12 2L3 7v6c0 5.25 3.83 10.15 9 11 5.17-.85 9-5.75 9-11V7l-9-5z"/><polyline points="12 8 12 12 14.5 13.5"/>`;
+const SVG_SHIELD_CHECK = `<path d="M12 2L3 7v6c0 5.25 3.83 10.15 9 11 5.17-.85 9-5.75 9-11V7l-9-5z"/><path d="M9 12l2 2 4-4"/>`;
+const SVG_SPARK_SPLIT = `<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>`;
 
 function showStatusDelta(beforeAction, afterAction) {
   if (!beforeAction || !afterAction || beforeAction === afterAction) {
@@ -346,6 +356,7 @@ async function initStore() {
   dom.evidenceResult.innerHTML = "";
   dom.evidenceResult.hidden = true;
   dom.statusDeltaPill.hidden = true;
+  lastSplitHighlightId = null;
   for (const step of dom.tourSteps) {
     step.classList.remove("is-done");
   }
@@ -587,20 +598,29 @@ function renderRouteMap(compliance) {
       const legEl = document.createElement("div");
       legEl.className = "route-leg";
 
-      const line = document.createElement("div");
-      line.className = "route-leg__line";
-      line.appendChild(createSvgIcon(SVG_PLANE, "route-leg__icon"));
-
+      const badge = document.createElement("div");
+      badge.className = "route-leg__flight-pill";
+      badge.appendChild(createSvgIcon(SVG_PLANE, "route-leg__icon"));
       const flight = document.createElement("span");
       flight.className = "route-leg__flight";
       flight.textContent = item.flight_no;
-      line.appendChild(flight);
+      badge.appendChild(flight);
+
+      const trackSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      trackSvg.setAttribute("viewBox", "0 0 120 20");
+      trackSvg.setAttribute("class", "route-leg__svg");
+      trackSvg.setAttribute("aria-hidden", "true");
+      trackSvg.innerHTML = `
+        <circle cx="6" cy="10" r="3" class="route-leg__dot" />
+        <path d="M 10 10 L 106 10" class="route-leg__dash" />
+        <polyline points="103 6 109 10 103 14" class="route-leg__arrow" />
+      `;
 
       const airline = document.createElement("span");
       airline.className = "route-leg__airline";
       airline.textContent = `Airline ${item.airline}`;
 
-      legEl.append(line, airline);
+      legEl.append(badge, trackSvg, airline);
       dom.routeMapWrap.appendChild(legEl);
       continue;
     }
@@ -678,21 +698,47 @@ function buildGraphPathElement(d) {
   const addNode = (text, modClass = "") => {
     const s = document.createElement("span");
     s.className = `gp-node${modClass ? ` ${modClass}` : ""}`;
-    s.textContent = text;
+    const dot = document.createElement("span");
+    dot.className = "gp-node__dot";
+    dot.setAttribute("aria-hidden", "true");
+    const txt = document.createElement("span");
+    txt.textContent = text;
+    s.append(dot, txt);
     pathEl.appendChild(s);
   };
 
-  const addEdge = (text) => {
+  const addEdge = (label, reverse = false) => {
     const s = document.createElement("span");
-    s.className = "gp-edge";
-    s.textContent = text;
+    s.className = `gp-edge${reverse ? " gp-edge--rev" : ""}`;
+    const lineLeft = document.createElement("span");
+    lineLeft.className = "gp-edge__line";
+    lineLeft.setAttribute("aria-hidden", "true");
+    const lblSpan = document.createElement("span");
+    lblSpan.className = "gp-edge__label";
+    lblSpan.textContent = label;
+    const lineRight = document.createElement("span");
+    lineRight.className = "gp-edge__line";
+    lineRight.setAttribute("aria-hidden", "true");
+    if (reverse) {
+      const arrowLeft = document.createElement("span");
+      arrowLeft.className = "gp-edge__arrow";
+      arrowLeft.setAttribute("aria-hidden", "true");
+      arrowLeft.textContent = "◀";
+      s.append(arrowLeft, lineLeft, lblSpan, lineRight);
+    } else {
+      const arrowRight = document.createElement("span");
+      arrowRight.className = "gp-edge__arrow";
+      arrowRight.setAttribute("aria-hidden", "true");
+      arrowRight.textContent = "▶";
+      s.append(lineLeft, lblSpan, lineRight, arrowRight);
+    }
     pathEl.appendChild(s);
   };
 
   const valSuffix = d.unit_value !== null && d.unit_value !== undefined ? ` (${d.unit_value})` : "";
-  addNode(`${d.name}${valSuffix}`);
-  addEdge("─[TRIGGERS]→");
-  addNode(d.reg_category);
+  addNode(`${d.name}${valSuffix}`, "gp-node--item");
+  addEdge("TRIGGERS");
+  addNode(d.reg_category, "gp-node--category");
 
   if (d.rule_id) {
     const ruleClass =
@@ -701,28 +747,28 @@ function buildGraphPathElement(d) {
         : d.action === "allow"
         ? "gp-node--rule-allow"
         : "gp-node--rule-approval";
-    addEdge("◄─[APPLIES_TO]─");
+    addEdge("APPLIES_TO", true);
     addNode(
       `${d.rule_id}: ${d.action}${d.override_mode ? ` · ${d.override_mode}` : ""}`,
       ruleClass
     );
-    addEdge(`◄─[ENFORCES: ${d.enforces_scope}]─`);
+    addEdge(`ENFORCES: ${d.enforces_scope}`, true);
 
     const jCode = d.jurisdiction_code || d.source || "Jurisdiction";
     addNode(jCode, "gp-node--jurisdiction");
 
     if (d.depth !== null && d.depth !== undefined && d.depth > 0) {
       if (d.domain === "aviation" && d.airline) {
-        addEdge(`◄─[FOLLOWS_BASELINE ×${d.depth}]─`);
+        addEdge(`FOLLOWS_BASELINE ×${d.depth}`, true);
         addNode(`Airline: ${d.airline}`, "gp-node--jurisdiction");
       } else if (d.domain === "geography" && d.airport) {
         const relName = d.depth === 1 ? "IN_COUNTRY" : `IN_COUNTRY/IN_BLOC ×${d.depth}`;
-        addEdge(`◄─[${relName}]─`);
+        addEdge(relName, true);
         addNode(`Airport: ${d.airport}`, "gp-node--jurisdiction");
       }
     }
   } else {
-    addEdge("─[NO_VERIFIED_RULE]→");
+    addEdge("NO_VERIFIED_RULE");
     addNode("VERIFY_OFFICIAL_PORTAL", "gp-node--rule-ban");
   }
 
@@ -843,10 +889,53 @@ function renderDecisionsList(compliance) {
   }
 }
 
+function updateHeroStatusBanner(compliance) {
+  const action = compliance.overall_action || "neutral";
+  const allRows = [
+    ...(compliance.decisions || []),
+    ...(compliance.unresolved_items || []),
+  ];
+  const riskCount = allRows.filter((d) => d.action !== "allow").length;
+  const legCount = (compliance.legs || []).length;
+
+  let mod = "neutral";
+  let iconSvg = SVG_SHIELD_CHECK;
+  let title = `Status: ${action.toUpperCase()}`;
+  let desc = `Evaluated ${allRows.length} rule checks across ${legCount} flight legs.`;
+
+  if (action === "ban" || action === "VERIFY_OFFICIAL_PORTAL") {
+    mod = "ban";
+    iconSvg = SVG_SHIELD_ALERT;
+    title = action === "ban" ? "Prohibited Configuration — BAN Enforced" : "Unverified Item — Portal Check Required";
+    desc = `${riskCount} flagged ${riskCount === 1 ? "risk" : "risks"} across ${legCount} flight legs. Detach removable components or relocate items to resolve.`;
+  } else if (action === "allow") {
+    mod = "allow";
+    iconSvg = SVG_SHIELD_CHECK;
+    title = "Compliant Configuration — Clear to Fly";
+    desc = `All ${allRows.length} rule evaluations passed across ${legCount} flight legs with zero prohibited items.`;
+  } else {
+    mod = "approval";
+    iconSvg = SVG_SHIELD_CLOCK;
+    title =
+      action === "airline_approval"
+        ? "Airline Approval Required"
+        : "Pre-Approval Required Before Departure";
+    desc = `${riskCount} ${riskCount === 1 ? "item requires" : "items require"} carrier or customs authorization across ${legCount} flight legs.`;
+  }
+
+  dom.complianceHeroBanner.className = `hero-status hero-status--${mod}`;
+  dom.heroStatusIcon.innerHTML = "";
+  dom.heroStatusIcon.appendChild(createSvgIcon(iconSvg, "hero-status__svg"));
+  dom.heroStatusTitle.textContent = title;
+  dom.heroStatusDesc.textContent = desc;
+  dom.heroActionPill.textContent = action.toUpperCase();
+}
+
 function renderComplianceView(compliance) {
   dom.overallActionBadge.className = `badge ${actionBadgeClass(compliance.overall_action)}`;
   dom.overallActionBadge.textContent = `Overall: ${compliance.overall_action}`;
   dom.complianceTiming.textContent = `${compliance.elapsed_ms} ms`;
+  updateHeroStatusBanner(compliance);
 
   // 1. Horizontal Route & Checkpoint Map
   renderRouteMap(compliance);
@@ -921,6 +1010,7 @@ function executeQuickSplitPack({ mode, packedUnitId, targetBagId, componentId = 
       return;
     }
 
+    lastSplitHighlightId = res.child_packed_unit_id || packedUnitId;
     refreshGraphStats();
     evaluateSelectedTrip();
     const afterOverall = lastCompliance?.overall_action || null;
@@ -949,6 +1039,8 @@ function renderInventoryAndSplitForm(inv) {
     a.bag_type === "carry_on" ? -1 : b.bag_type === "carry_on" ? 1 : 0
   );
 
+  const totalUnitsCount = Math.max(inv.units.length, 1);
+
   for (const bag of sortedBags) {
     const isCarryOn = bag.bag_type === "carry_on";
     const otherBag = sortedBags.find((b) => b.bag_id !== bag.bag_id);
@@ -958,9 +1050,10 @@ function renderInventoryAndSplitForm(inv) {
         : "Checked"
       : null;
     const bagUnits = inv.units.filter((u) => u.bag_id === bag.bag_id);
+    const loadPct = Math.round((bagUnits.length / totalUnitsCount) * 100);
 
     const col = document.createElement("div");
-    col.className = "bag-col";
+    col.className = `bag-col ${isCarryOn ? "bag-col--carry" : "bag-col--checked"}`;
 
     const header = document.createElement("div");
     header.className = "bag-col__header";
@@ -973,10 +1066,21 @@ function renderInventoryAndSplitForm(inv) {
     title.textContent = isCarryOn ? "Carry-on Bag" : "Checked Bag";
     titleWrap.appendChild(title);
 
+    const headerRight = document.createElement("div");
+    headerRight.className = "bag-col__header-right";
     const countPill = document.createElement("span");
     countPill.className = "meta-pill";
     countPill.textContent = `${bagUnits.length} ${bagUnits.length === 1 ? "item" : "items"}`;
-    header.append(titleWrap, countPill);
+    headerRight.appendChild(countPill);
+    header.append(titleWrap, headerRight);
+
+    const meter = document.createElement("div");
+    meter.className = "bag-col__meter";
+    meter.setAttribute("aria-hidden", "true");
+    const meterFill = document.createElement("div");
+    meterFill.className = "bag-col__meter-fill";
+    meterFill.style.width = `${loadPct}%`;
+    meter.appendChild(meterFill);
 
     const list = document.createElement("div");
     list.className = "bag-col__list";
@@ -988,24 +1092,39 @@ function renderInventoryAndSplitForm(inv) {
       list.appendChild(empty);
     } else {
       for (const u of bagUnits) {
+        const isDetached = Boolean(u.parent_unit_id);
+        const isJustMoved = u.packed_unit_id === lastSplitHighlightId;
         const itemEl = document.createElement("div");
-        itemEl.className = "bag-item";
+        itemEl.className = `bag-item${isDetached ? " bag-item--detached" : ""}${
+          isJustMoved ? " is-just-detached" : ""
+        }`;
 
         const main = document.createElement("div");
         main.className = "bag-item__main";
 
         const info = document.createElement("div");
         info.className = "bag-item__info";
-        const nameEl = document.createElement("div");
+        const nameRow = document.createElement("div");
+        nameRow.className = "bag-item__name-row";
+        const nameEl = document.createElement("span");
         nameEl.className = "bag-item__name";
         nameEl.textContent = String(u.target_name || u.unresolved_query || u.packed_unit_id);
+        nameRow.appendChild(nameEl);
+
+        if (isDetached) {
+          const detachedBadge = document.createElement("span");
+          detachedBadge.className = "detached-tag";
+          detachedBadge.appendChild(createSvgIcon(SVG_SPARK_SPLIT, "detached-tag__icon"));
+          detachedBadge.appendChild(document.createTextNode("Detached"));
+          nameRow.appendChild(detachedBadge);
+        }
 
         const sub = document.createElement("div");
         sub.className = "bag-item__sub";
         const valStr = u.unit_value !== null && u.unit_value !== undefined ? ` · val=${u.unit_value}` : "";
         const parentStr = u.parent_unit_id ? ` · detached from ${u.parent_unit_id}` : "";
         sub.textContent = `qty=${u.qty}${valStr}${parentStr}`;
-        info.append(nameEl, sub);
+        info.append(nameRow, sub);
 
         const actions = document.createElement("div");
         actions.className = "bag-item__actions";
@@ -1081,7 +1200,7 @@ function renderInventoryAndSplitForm(inv) {
       }
     }
 
-    col.append(header, list);
+    col.append(header, meter, list);
     dom.bagColumnsWrap.appendChild(col);
   }
 
@@ -1150,6 +1269,7 @@ function handleHydrateDemo() {
   setAlert(dom.splitPackError, "");
   setAlert(dom.splitPackResult, "");
   dom.statusDeltaPill.hidden = true;
+  lastSplitHighlightId = null;
   try {
     hydrateDemoTrip(executeCypher, sharedQueries);
     refreshGraphStats();
@@ -1512,6 +1632,9 @@ for (const step of dom.tourSteps) {
     const targetEl = targetId ? document.getElementById(targetId) : null;
     if (targetEl) {
       targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      targetEl.classList.remove("is-tour-focused");
+      void targetEl.offsetWidth;
+      targetEl.classList.add("is-tour-focused");
     }
   });
 }
