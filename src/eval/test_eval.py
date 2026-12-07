@@ -451,5 +451,27 @@ class EvalRunnerTests(unittest.TestCase):
             self.assertEqual(rc, 2)
 
 
+class BaselineAndOracleTests(unittest.TestCase):
+    def test_baseline_vs_graph_quantifies_graph_advantage(self) -> None:
+        from src.eval.baseline_vs_graph import run_baseline_comparison
+
+        res = run_baseline_comparison()
+        self.assertEqual(res["total_cases"], 20)
+        self.assertEqual(res["packsafe_graph_engine"]["passed_cases"], 20)
+        self.assertEqual(res["packsafe_graph_engine"]["false_negatives"], 0)
+        self.assertGreater(res["baseline_flat_keyword"]["false_negatives"], 0)
+        self.assertLess(
+            res["baseline_flat_keyword"]["passed_cases"],
+            res["packsafe_graph_engine"]["passed_cases"],
+        )
+
+    def test_pure_python_oracle_cross_checks_graph_engine(self) -> None:
+        from src.eval.oracle import cross_check_oracle_vs_graph
+
+        res = cross_check_oracle_vs_graph()
+        self.assertGreaterEqual(res["total_scenarios"], 5)
+        self.assertTrue(res["all_matched"], f"Oracle mismatch: {res}")
+
+
 if __name__ == "__main__":
     unittest.main()
