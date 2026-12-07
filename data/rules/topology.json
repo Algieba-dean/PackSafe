@@ -28,41 +28,26 @@
     }
   ],
   "airlines": [
-    {
-      "code": "CA",
-      "name": "Air China",
-      "baseline": "IATA"
-    },
-    {
-      "code": "SQ",
-      "name": "Singapore Airlines",
-      "baseline": "IATA"
-    },
-    {
-      "code": "BA",
-      "name": "British Airways",
-      "baseline": "IATA"
-    },
-    {
-      "code": "JL",
-      "name": "Japan Airlines",
-      "baseline": "IATA"
-    },
-    {
-      "code": "NH",
-      "name": "All Nippon Airways",
-      "baseline": "IATA"
-    },
-    {
-      "code": "LH",
-      "name": "Lufthansa",
-      "baseline": "IATA"
-    },
-    {
-      "code": "UA",
-      "name": "United Airlines",
-      "baseline": "IATA"
-    }
+    { "code": "CA", "name": "Air China", "baseline": "IATA" },
+    { "code": "SQ", "name": "Singapore Airlines", "baseline": "IATA" },
+    { "code": "BA", "name": "British Airways", "baseline": "IATA" },
+    { "code": "JL", "name": "Japan Airlines", "baseline": "IATA" },
+    { "code": "NH", "name": "All Nippon Airways", "baseline": "IATA" },
+    { "code": "LH", "name": "Lufthansa", "baseline": "IATA" },
+    { "code": "UA", "name": "United Airlines", "baseline": "IATA" },
+    { "code": "AF", "name": "Air France", "baseline": "IATA" },
+    { "code": "KL", "name": "KLM Royal Dutch Airlines", "baseline": "IATA" },
+    { "code": "QF", "name": "Qantas Airways", "baseline": "IATA" },
+    { "code": "AC", "name": "Air Canada", "baseline": "IATA" },
+    { "code": "KE", "name": "Korean Air", "baseline": "IATA" },
+    { "code": "EK", "name": "Emirates", "baseline": "IATA" },
+    { "code": "QR", "name": "Qatar Airways", "baseline": "IATA" },
+    { "code": "CX", "name": "Cathay Pacific", "baseline": "IATA" },
+    { "code": "MU", "name": "China Eastern Airlines", "baseline": "IATA" },
+    { "code": "DL", "name": "Delta Air Lines", "baseline": "IATA" },
+    { "code": "AA", "name": "American Airlines", "baseline": "IATA" },
+    { "code": "LX", "name": "SWISS International Air Lines", "baseline": "IATA" },
+    { "code": "TG", "name": "Thai Airways International", "baseline": "IATA" }
   ],
   "blocs": [
     {
@@ -71,83 +56,48 @@
     }
   ],
   "countries": [
-    {
-      "code": "CN",
-      "name": "China"
-    },
-    {
-      "code": "SG",
-      "name": "Singapore"
-    },
-    {
-      "code": "UK",
-      "name": "United Kingdom"
-    },
-    {
-      "code": "JP",
-      "name": "Japan"
-    },
-    {
-      "code": "DE",
-      "name": "Germany",
-      "bloc_code": "EU"
-    },
-    {
-      "code": "FR",
-      "name": "France",
-      "bloc_code": "EU"
-    },
-    {
-      "code": "US",
-      "name": "United States"
-    }
+    { "code": "CN", "name": "China" },
+    { "code": "SG", "name": "Singapore" },
+    { "code": "UK", "name": "United Kingdom" },
+    { "code": "JP", "name": "Japan" },
+    { "code": "DE", "name": "Germany", "bloc_code": "EU" },
+    { "code": "FR", "name": "France", "bloc_code": "EU" },
+    { "code": "NL", "name": "Netherlands", "bloc_code": "EU" },
+    { "code": "ES", "name": "Spain", "bloc_code": "EU" },
+    { "code": "IT", "name": "Italy", "bloc_code": "EU" },
+    { "code": "US", "name": "United States" },
+    { "code": "AU", "name": "Australia" },
+    { "code": "CA", "name": "Canada" },
+    { "code": "KR", "name": "South Korea" },
+    { "code": "AE", "name": "United Arab Emirates" },
+    { "code": "CH", "name": "Switzerland" },
+    { "code": "TH", "name": "Thailand" },
+    { "code": "QA", "name": "Qatar" }
   ],
   "airports": [
-    {
-      "code": "PEK",
-      "name": "Beijing Capital International Airport",
-      "country_code": "CN"
-    },
-    {
-      "code": "SIN",
-      "name": "Singapore Changi Airport",
-      "country_code": "SG"
-    },
-    {
-      "code": "LHR",
-      "name": "London Heathrow Airport",
-      "country_code": "UK"
-    },
-    {
-      "code": "NRT",
-      "name": "Tokyo Narita International Airport",
-      "country_code": "JP"
-    },
-    {
-      "code": "HND",
-      "name": "Tokyo Haneda Airport",
-      "country_code": "JP"
-    },
-    {
-      "code": "FRA",
-      "name": "Frankfurt Airport",
-      "country_code": "DE"
-    },
-    {
-      "code": "CDG",
-      "name": "Paris Charles de Gaulle Airport",
-      "country_code": "FR"
-    },
-    {
-      "code": "JFK",
-      "name": "John F. Kennedy International Airport",
-      "country_code": "US"
-    },
-    {
-      "code": "LAX",
-      "name": "Los Angeles International Airport",
-      "country_code": "US"
-    }
+    { "code": "PEK", "name": "Beijing Capital International Airport", "country_code": "CN" },
+    { "code": "PVG", "name": "Shanghai Pudong International Airport", "country_code": "CN" },
+    { "code": "SIN", "name": "Singapore Changi Airport", "country_code": "SG" },
+    { "code": "LHR", "name": "London Heathrow Airport", "country_code": "UK" },
+    { "code": "NRT", "name": "Tokyo Narita International Airport", "country_code": "JP" },
+    { "code": "HND", "name": "Tokyo Haneda Airport", "country_code": "JP" },
+    { "code": "FRA", "name": "Frankfurt Airport", "country_code": "DE" },
+    { "code": "CDG", "name": "Paris Charles de Gaulle Airport", "country_code": "FR" },
+    { "code": "AMS", "name": "Amsterdam Airport Schiphol", "country_code": "NL" },
+    { "code": "MAD", "name": "Adolfo Suarez Madrid-Barajas Airport", "country_code": "ES" },
+    { "code": "FCO", "name": "Rome Fiumicino Airport", "country_code": "IT" },
+    { "code": "JFK", "name": "John F. Kennedy International Airport", "country_code": "US" },
+    { "code": "LAX", "name": "Los Angeles International Airport", "country_code": "US" },
+    { "code": "SFO", "name": "San Francisco International Airport", "country_code": "US" },
+    { "code": "SYD", "name": "Sydney Kingsford Smith Airport", "country_code": "AU" },
+    { "code": "MEL", "name": "Melbourne Airport", "country_code": "AU" },
+    { "code": "YYZ", "name": "Toronto Pearson International Airport", "country_code": "CA" },
+    { "code": "YVR", "name": "Vancouver International Airport", "country_code": "CA" },
+    { "code": "ICN", "name": "Seoul Incheon International Airport", "country_code": "KR" },
+    { "code": "DXB", "name": "Dubai International Airport", "country_code": "AE" },
+    { "code": "ZRH", "name": "Zurich Airport", "country_code": "CH" },
+    { "code": "BKK", "name": "Bangkok Suvarnabhumi Airport", "country_code": "TH" },
+    { "code": "DOH", "name": "Doha Hamad International Airport", "country_code": "QA" }
   ],
   "seed_itinerary": {
     "id": "itin_pek_sin_lhr",

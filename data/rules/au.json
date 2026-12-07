@@ -1,0 +1,130 @@
+{
+  "jurisdiction_source": "AU",
+  "rules": [
+    {
+      "id": "au_lag_carry_0_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "AU",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 0.0,
+      "max_val": 100.0,
+      "is_catch_all": false,
+      "action": "allow",
+      "max_qty_per_person": null,
+      "max_agg_val": 1000.0,
+      "source": "AU",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Australia Home Affairs: International carry-on liquids, aerosols, and gels must be <=100ml per container in a 1L resealable bag.",
+      "evidence": {
+        "id": "ev_au_lag_limit",
+        "source_url": "https://www.homeaffairs.gov.au/about-us/what-we-do/travelsecure/carry-on-baggage/travelling-with-powders-liquids-aerosols-and-gels",
+        "quote": "Each container of liquids, aerosols or gels in carry-on baggage on international flights must be 100ml or less.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "au_lag_carry_gt_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "AU",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 100.0,
+      "max_val": null,
+      "is_catch_all": false,
+      "action": "ban",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "AU",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Australia Home Affairs: Liquid containers >100ml are prohibited in international carry-on baggage.",
+      "evidence": {
+        "id": "ev_au_lag_ban",
+        "source_url": "https://www.homeaffairs.gov.au/about-us/what-we-do/travelsecure/carry-on-baggage/travelling-with-powders-liquids-aerosols-and-gels",
+        "quote": "Containers larger than 100ml are not permitted in carry-on baggage for international departures.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "au_med_carry",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "AU",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "carry_on",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "AU",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Australia ABF / TGA: Controlled prescription medications require a valid prescription/doctor letter and customs declaration on arrival.",
+      "evidence": {
+        "id": "ev_au_abf_med",
+        "source_url": "https://www.abf.gov.au/entering-and-leaving-australia/can-you-bring-it-in/categories/medicines-and-substances",
+        "quote": "Travellers bringing prescription or controlled medicines into Australia must carry a prescription or letter from their doctor and declare them.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "au_med_checked",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "AU",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "checked",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "AU",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Australia ABF / TGA: Controlled prescription medications in checked baggage also require documentation and customs declaration.",
+      "evidence": {
+        "id": "ev_au_abf_med",
+        "source_url": "https://www.abf.gov.au/entering-and-leaving-australia/can-you-bring-it-in/categories/medicines-and-substances",
+        "quote": "Travellers bringing prescription or controlled medicines into Australia must carry a prescription or letter from their doctor and declare them.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "qf_li_carry_100_160",
+      "jurisdiction_label": "Airline",
+      "jurisdiction_code": "QF",
+      "scope": "security_airside",
+      "reg_category": "lithium_battery",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_person",
+      "min_val": 100.0,
+      "max_val": 160.0,
+      "is_catch_all": false,
+      "action": "airline_approval",
+      "max_qty_per_person": 2,
+      "max_agg_val": null,
+      "source": "AU",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Qantas (QF): Spare lithium-ion batteries 101-160Wh require airline approval, max 2 per passenger in carry-on.",
+      "evidence": {
+        "id": "ev_qf_li_100_160",
+        "source_url": "https://www.qantas.com/au/en/travel-info/baggage/dangerous-goods/batteries.html",
+        "quote": "Lithium-ion batteries between 101Wh and 160Wh require Qantas approval and are limited to two spare batteries in carry-on baggage.",
+        "effective_date": "2026-01-01"
+      }
+    }
+  ]
+}

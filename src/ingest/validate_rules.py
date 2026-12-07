@@ -151,14 +151,19 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
 
         ev = rule.get("evidence")
         if not ev or not ev.get("id") or not ev.get("source_url") or not ev.get("quote"):
-            errors.append(f"Rule {rid} is missing required evidence fields (id, source_url, quote)")
+            errors.append(
+                f"Rule {rid} is missing required evidence fields (id, source_url, quote)"
+            )
         else:
             _check_english_text(ev["quote"], f"Evidence {ev['id']} quote", errors)
-            ev_sig = (ev["source_url"], ev["quote"])
+            eff_date = ev.get("effective_date")
+            if eff_date is not None and not re.match(r"^\d{4}-\d{2}-\d{2}$", str(eff_date)):
+                errors.append(f"Evidence {ev['id']} effective_date must be YYYY-MM-DD, got {eff_date!r}")
+            ev_sig = (ev["source_url"], ev["quote"], eff_date)
             if ev["id"] in seen_evidence and seen_evidence[ev["id"]] != ev_sig:
                 errors.append(
                     f"Conflicting Evidence id {ev['id']!r} in rule {rid}: "
-                    f"same Evidence.id cannot have different source_url or quote"
+                    f"same Evidence.id cannot have different source_url, quote, or effective_date"
                 )
             seen_evidence[ev["id"]] = ev_sig
 

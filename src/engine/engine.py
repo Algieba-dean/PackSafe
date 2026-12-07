@@ -956,6 +956,7 @@ def check_itinerary_compliance(
                         "evidence_id": winner["evidence_id"],
                         "source_url": winner["source_url"],
                         "quote": winner["quote"],
+                        "effective_date": winner.get("effective_date"),
                     }
                 ]
                 if winner.get("evidence_id")
@@ -1406,7 +1407,9 @@ def register_rule_with_evidence(
         raise ValueError("At least one of rule_spec or item_spec must be provided.")
 
     evidence_id = _new_id("ev")
-    learned_at = datetime.now(timezone.utc).isoformat()
+    now_utc = datetime.now(timezone.utc)
+    learned_at = now_utc.isoformat()
+    effective_date = str(evidence.get("effective_date") or now_utc.strftime("%Y-%m-%d"))
     override_mode = OVERRIDE_MODE_EXCEPTION if verify else OVERRIDE_MODE_BASELINE
     created_rule_id: str | None = None
     created_item_id: str | None = None
@@ -1422,6 +1425,7 @@ def register_rule_with_evidence(
                 "evidence_id": evidence_id,
                 "source_url": str(evidence["source_url"]),
                 "quote": str(evidence["quote"]),
+                "effective_date": effective_date,
                 "learned_at": learned_at,
             },
         )

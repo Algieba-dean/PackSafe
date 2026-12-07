@@ -22,7 +22,8 @@
       "evidence": {
         "id": "ev_caac_li_100_160",
         "source_url": "http://www.caac.gov.cn/",
-        "quote": "Lithium-ion batteries rated >100Wh and <=160Wh may be carried in carry-on baggage only with airline approval, limited to 2 pieces per passenger."
+        "quote": "Lithium-ion batteries rated >100Wh and <=160Wh may be carried in carry-on baggage only with airline approval, limited to 2 pieces per passenger.",
+        "effective_date": "2026-01-01"
       }
     },
     {
@@ -46,7 +47,8 @@
       "evidence": {
         "id": "ev_caac_lags_carry_limit",
         "source_url": "http://www.caac.gov.cn/",
-        "quote": "Liquids in carry-on baggage on international flights are limited to 100ml per container within a 1-liter resealable bag."
+        "quote": "Liquids in carry-on baggage on international flights are limited to 100ml per container within a 1-liter resealable bag.",
+        "effective_date": "2026-01-01"
       }
     },
     {
@@ -70,7 +72,8 @@
       "evidence": {
         "id": "ev_caac_lags_carry_ban",
         "source_url": "http://www.caac.gov.cn/",
-        "quote": "Containers exceeding 100ml must be placed in checked baggage."
+        "quote": "Containers exceeding 100ml must be placed in checked baggage.",
+        "effective_date": "2026-01-01"
       }
     },
     {
@@ -94,7 +97,8 @@
       "evidence": {
         "id": "ev_cn_customs_med",
         "source_url": "http://english.customs.gov.cn/",
-        "quote": "Narcotic and psychotropic drugs for personal use require a valid medical prescription and must be declared to China Customs."
+        "quote": "Narcotic and psychotropic drugs for personal use require a valid medical prescription and must be declared to China Customs.",
+        "effective_date": "2026-01-01"
       }
     },
     {
@@ -118,7 +122,8 @@
       "evidence": {
         "id": "ev_cn_customs_med",
         "source_url": "http://english.customs.gov.cn/",
-        "quote": "Narcotic and psychotropic drugs for personal use require a valid medical prescription and must be declared to China Customs."
+        "quote": "Narcotic and psychotropic drugs for personal use require a valid medical prescription and must be declared to China Customs.",
+        "effective_date": "2026-01-01"
       }
     }
   ]

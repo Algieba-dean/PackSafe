@@ -1,0 +1,130 @@
+{
+  "jurisdiction_source": "CA",
+  "rules": [
+    {
+      "id": "ca_lag_carry_0_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "CA",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 0.0,
+      "max_val": 100.0,
+      "is_catch_all": false,
+      "action": "allow",
+      "max_qty_per_person": null,
+      "max_agg_val": 1000.0,
+      "source": "CA",
+      "verified": true,
+      "override_mode": null,
+      "notes": "CATSA Canada: Liquids, aerosols, and gels in carry-on must be <=100ml per container in a 1L clear resealable bag.",
+      "evidence": {
+        "id": "ev_ca_catsa_lag_allow",
+        "source_url": "https://www.catsa-acsta.gc.ca/en/liquids-non-solid-food-and-personal-items",
+        "quote": "Containers of liquids, aerosols and gels in carry-on baggage must be 100 ml (3.4 oz) or less and fit in one 1 L clear resealable bag.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "ca_lag_carry_gt_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "CA",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 100.0,
+      "max_val": null,
+      "is_catch_all": false,
+      "action": "ban",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "CA",
+      "verified": true,
+      "override_mode": null,
+      "notes": "CATSA Canada: Liquids, aerosols, and gels >100ml are not permitted in carry-on baggage.",
+      "evidence": {
+        "id": "ev_ca_catsa_lag_ban",
+        "source_url": "https://www.catsa-acsta.gc.ca/en/liquids-non-solid-food-and-personal-items",
+        "quote": "Liquids, aerosols and gels over 100 ml must be placed in checked baggage.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "ca_med_carry",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "CA",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "carry_on",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "CA",
+      "verified": true,
+      "override_mode": null,
+      "notes": "CBSA / Health Canada: Controlled prescription medications require original pharmacy packaging, prescription proof, and declaration.",
+      "evidence": {
+        "id": "ev_ca_cbsa_med",
+        "source_url": "https://www.canada.ca/en/health-canada/services/drugs-health-products/compliance-enforcement/importation-exportation/bringing-health-products-canada-personal-use.html",
+        "quote": "Controlled substances and prescription drugs imported for personal use must be in original hospital or pharmacy-dispensed packaging with prescription documentation.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "ca_med_checked",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "CA",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "checked",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "CA",
+      "verified": true,
+      "override_mode": null,
+      "notes": "CBSA / Health Canada: Controlled prescription medications in checked baggage require original packaging and prescription proof.",
+      "evidence": {
+        "id": "ev_ca_cbsa_med",
+        "source_url": "https://www.canada.ca/en/health-canada/services/drugs-health-products/compliance-enforcement/importation-exportation/bringing-health-products-canada-personal-use.html",
+        "quote": "Controlled substances and prescription drugs imported for personal use must be in original hospital or pharmacy-dispensed packaging with prescription documentation.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "ac_li_carry_100_160",
+      "jurisdiction_label": "Airline",
+      "jurisdiction_code": "AC",
+      "scope": "security_airside",
+      "reg_category": "lithium_battery",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_person",
+      "min_val": 100.0,
+      "max_val": 160.0,
+      "is_catch_all": false,
+      "action": "airline_approval",
+      "max_qty_per_person": 2,
+      "max_agg_val": null,
+      "source": "CA",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Air Canada (AC): Spare lithium-ion batteries 100-160Wh require airline approval, max 2 per passenger in carry-on.",
+      "evidence": {
+        "id": "ev_ac_li_100_160",
+        "source_url": "https://www.aircanada.com/ca/en/aco/home/plan/baggage/restricted-and-prohibited-items.html",
+        "quote": "Lithium-ion batteries between 100Wh and 160Wh require Air Canada approval and are limited to two spare batteries in carry-on.",
+        "effective_date": "2026-01-01"
+      }
+    }
+  ]
+}

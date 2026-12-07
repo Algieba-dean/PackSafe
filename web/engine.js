@@ -626,6 +626,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
               evidence_id: winner.evidence_id,
               source_url: winner.source_url,
               quote: winner.quote,
+              effective_date: winner.effective_date ?? null,
             },
           ]
         : [];
@@ -1049,6 +1050,7 @@ export function registerRuleWithEvidence(
 
   const evidenceId = newId("ev");
   const learnedAt = new Date().toISOString();
+  const effectiveDate = String(evidence.effective_date || learnedAt.slice(0, 10));
   const overrideMode = verify ? OVERRIDE_MODE_EXCEPTION : null;
   let createdRuleId = null;
   let createdItemId = null;
@@ -1057,6 +1059,7 @@ export function registerRuleWithEvidence(
     evidence_id: evidenceId,
     source_url: sourceUrl,
     quote,
+    effective_date: effectiveDate,
     learned_at: learnedAt,
   });
 

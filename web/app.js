@@ -1023,7 +1023,8 @@ function renderDecisionsList(compliance) {
       const ev = d.evidence[0];
       const evBox = document.createElement("div");
       evBox.className = "decision-row__evidence";
-      evBox.appendChild(document.createTextNode(`Evidence: "${ev.quote}" `));
+      const effText = ev.effective_date ? ` [effective ${ev.effective_date}]` : "";
+      evBox.appendChild(document.createTextNode(`Evidence${effText}: "${ev.quote}" `));
       if (ev.source_url) {
         const link = document.createElement("a");
         link.href = ev.source_url;

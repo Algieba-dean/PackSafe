@@ -127,8 +127,8 @@ for (const raw of seedDb.executeScript(script, null)) {
 }
 const nodes = runOn(seedDb, "MATCH (n) RETURN count(n) AS cnt").rows[0].cnt;
 const rels = runOn(seedDb, "MATCH ()-[r]->() RETURN count(r) AS cnt").rows[0].cnt;
-if (nodes !== 145 || rels !== 192) {
-  throw new Error(`Unexpected seed graph counts: nodes=${nodes}, rels=${rels} (expected 145 nodes, 192 rels)`);
+if (nodes < 338 || rels < 427) {
+  throw new Error(`Unexpected seed graph counts: nodes=${nodes}, rels=${rels} (expected >= 338 nodes, >= 427 rels)`);
 }
 
 const preset1 = runOn(
@@ -400,7 +400,7 @@ if (sharedQueries) {
 
   // Custom trip builder + add catalog/unknown item checks
   const opts = getCatalogAndTopologyOptions(execSeed);
-  if (opts.airports.length < 9 || opts.airlines.length < 7 || opts.items.length < 29) {
+  if (opts.airports.length < 22 || opts.airlines.length < 18 || opts.items.length < 100) {
     throw new Error(`Unexpected catalog/topology counts: ${JSON.stringify({ airports: opts.airports.length, airlines: opts.airlines.length, items: opts.items.length })}`);
   }
   const customTrip = createCustomTrip(execSeed, sharedQueries, {
@@ -433,9 +433,10 @@ if (sharedQueries) {
     !("depth" in banDec) ||
     !("unit_value" in banDec) ||
     !Array.isArray(banDec.decisive_edges) ||
-    banDec.decisive_edges.length === 0
+    banDec.decisive_edges.length === 0 ||
+    !banDec.evidence?.[0]?.effective_date
   ) {
-    throw new Error(`Aligned decision fields or decisive_edges missing on ban decision: ${JSON.stringify(banDec)}`);
+    throw new Error(`Aligned decision fields, effective_date, or decisive_edges missing on ban decision: ${JSON.stringify(banDec)}`);
   }
   const unresolvedItem = customComp.unresolved_items[0];
   if (

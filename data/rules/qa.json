@@ -1,0 +1,130 @@
+{
+  "jurisdiction_source": "QA",
+  "rules": [
+    {
+      "id": "qa_lag_carry_0_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "QA",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 0.0,
+      "max_val": 100.0,
+      "is_catch_all": false,
+      "action": "allow",
+      "max_qty_per_person": null,
+      "max_agg_val": 1000.0,
+      "source": "QA",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Qatar QCAA: Carry-on liquids, aerosols, and gels <=100ml per container in a 1L resealable bag.",
+      "evidence": {
+        "id": "ev_qa_qcaa_lag_allow",
+        "source_url": "https://dohahamadairport.com/airport-guide/at-the-airport/baggage-customs",
+        "quote": "Liquids, aerosols and gels in hand luggage must be in containers of 100ml or less in a single 1L clear resealable plastic bag.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "qa_lag_carry_gt_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "QA",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 100.0,
+      "max_val": null,
+      "is_catch_all": false,
+      "action": "ban",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "QA",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Qatar QCAA: Liquid containers >100ml are prohibited in cabin baggage.",
+      "evidence": {
+        "id": "ev_qa_qcaa_lag_ban",
+        "source_url": "https://dohahamadairport.com/airport-guide/at-the-airport/baggage-customs",
+        "quote": "Liquid containers exceeding 100ml must be packed in checked baggage.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "qa_med_carry",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "QA",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "carry_on",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "QA",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Qatar MOPH / Customs: Controlled medications require an official prescription and customs declaration on arrival.",
+      "evidence": {
+        "id": "ev_qa_moph_med",
+        "source_url": "https://www.customs.gov.qa/English/Travellers/Pages/Restricted-and-Prohibited-Goods.aspx",
+        "quote": "Controlled prescription medicines entering Qatar must be accompanied by an official medical prescription and declared to Customs.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "qa_med_checked",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "QA",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "checked",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "QA",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Qatar MOPH / Customs: Controlled medications in checked baggage also require prescription documentation and declaration.",
+      "evidence": {
+        "id": "ev_qa_moph_med",
+        "source_url": "https://www.customs.gov.qa/English/Travellers/Pages/Restricted-and-Prohibited-Goods.aspx",
+        "quote": "Controlled prescription medicines entering Qatar must be accompanied by an official medical prescription and declared to Customs.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "qr_li_carry_100_160",
+      "jurisdiction_label": "Airline",
+      "jurisdiction_code": "QR",
+      "scope": "security_airside",
+      "reg_category": "lithium_battery",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_person",
+      "min_val": 100.0,
+      "max_val": 160.0,
+      "is_catch_all": false,
+      "action": "airline_approval",
+      "max_qty_per_person": 2,
+      "max_agg_val": null,
+      "source": "QA",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Qatar Airways (QR): Spare lithium-ion batteries 100-160Wh require airline approval, max 2 per passenger in carry-on.",
+      "evidence": {
+        "id": "ev_qr_li_100_160",
+        "source_url": "https://www.qatarairways.com/en/baggage/restricted.html",
+        "quote": "Lithium-ion batteries between 100Wh and 160Wh require Qatar Airways approval and are limited to 2 spare batteries in carry-on.",
+        "effective_date": "2026-01-01"
+      }
+    }
+  ]
+}

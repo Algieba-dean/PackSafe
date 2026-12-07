@@ -3,7 +3,12 @@
     {
       "id": "drone_dji_mini",
       "name": "DJI Mini 4 Pro Drone",
-      "aliases": ["drone", "dji mini", "camera drone", "quadcopter"],
+      "aliases": [
+        "drone",
+        "dji mini",
+        "camera drone",
+        "quadcopter"
+      ],
       "category": "electronics",
       "description": "Compact foldable camera drone with removable 18.9Wh intelligent flight battery.",
       "source": "catalog_baseline",
@@ -23,7 +28,12 @@
     {
       "id": "drone_dji_mavic_pro",
       "name": "DJI Mavic 3 Pro Camera Drone",
-      "aliases": ["mavic drone", "pro drone", "heavy drone", "dji mavic"],
+      "aliases": [
+        "mavic drone",
+        "pro drone",
+        "heavy drone",
+        "dji mavic"
+      ],
       "category": "electronics",
       "description": "Prosumer camera drone with removable 77Wh lithium-polymer flight battery.",
       "source": "catalog_baseline",
@@ -43,7 +53,11 @@
     {
       "id": "drone_heavy_cinema",
       "name": "Cinema Heavy-Lift Drone (120Wh)",
-      "aliases": ["cinema drone", "120wh drone", "industrial drone"],
+      "aliases": [
+        "cinema drone",
+        "120wh drone",
+        "industrial drone"
+      ],
       "category": "electronics",
       "description": "Heavy-lift cinema drone equipped with a removable 120Wh lithium-ion battery pack.",
       "source": "catalog_baseline",
@@ -63,7 +77,12 @@
     {
       "id": "power_bank_20000",
       "name": "20000mAh Power Bank (74Wh)",
-      "aliases": ["power bank", "portable charger", "battery pack", "74wh power bank"],
+      "aliases": [
+        "power bank",
+        "portable charger",
+        "battery pack",
+        "74wh power bank"
+      ],
       "category": "electronics",
       "description": "Standalone 20000mAh USB-C portable power bank rated at 74Wh.",
       "source": "catalog_baseline",
@@ -74,7 +93,11 @@
     {
       "id": "power_bank_120wh",
       "name": "High-Capacity Laptop Power Bank (120Wh)",
-      "aliases": ["120wh power bank", "large power bank", "laptop power bank"],
+      "aliases": [
+        "120wh power bank",
+        "large power bank",
+        "laptop power bank"
+      ],
       "category": "electronics",
       "description": "High-capacity portable workstation power bank rated at 120Wh.",
       "source": "catalog_baseline",
@@ -85,7 +108,12 @@
     {
       "id": "ebike_battery_250wh",
       "name": "E-Bike Lithium Battery Pack (250Wh)",
-      "aliases": ["ebike battery", "250wh battery", "scooter battery", "large lithium battery"],
+      "aliases": [
+        "ebike battery",
+        "250wh battery",
+        "scooter battery",
+        "large lithium battery"
+      ],
       "category": "electronics",
       "description": "High-energy 250Wh lithium-ion battery pack for electric bicycles or scooters.",
       "source": "catalog_baseline",
@@ -96,7 +124,12 @@
     {
       "id": "shampoo_120ml",
       "name": "Shampoo Bottle (120ml)",
-      "aliases": ["shampoo", "120ml liquid", "hair wash", "120ml shampoo"],
+      "aliases": [
+        "shampoo",
+        "120ml liquid",
+        "hair wash",
+        "120ml shampoo"
+      ],
       "category": "toiletries",
       "description": "Liquid hair shampoo in a 120ml plastic bottle.",
       "source": "catalog_baseline",
@@ -107,7 +140,11 @@
     {
       "id": "sunscreen_150ml",
       "name": "Sunscreen Lotion (150ml)",
-      "aliases": ["sunscreen", "sunblock", "150ml lotion"],
+      "aliases": [
+        "sunscreen",
+        "sunblock",
+        "150ml lotion"
+      ],
       "category": "toiletries",
       "description": "Liquid/gel sunscreen lotion in a 150ml tube.",
       "source": "catalog_baseline",
@@ -118,7 +155,12 @@
     {
       "id": "facial_cleanser_80ml",
       "name": "Facial Cleanser (80ml)",
-      "aliases": ["cleanser", "face wash", "80ml liquid", "travel liquid"],
+      "aliases": [
+        "cleanser",
+        "face wash",
+        "80ml liquid",
+        "travel liquid"
+      ],
       "category": "toiletries",
       "description": "Travel-size 80ml liquid facial cleanser gel.",
       "source": "catalog_baseline",
@@ -129,7 +171,12 @@
     {
       "id": "perfume_50ml",
       "name": "Eau de Parfum (50ml)",
-      "aliases": ["perfume", "cologne", "fragrance", "50ml perfume"],
+      "aliases": [
+        "perfume",
+        "cologne",
+        "fragrance",
+        "50ml perfume"
+      ],
       "category": "toiletries",
       "description": "Glass spray bottle containing 50ml of liquid fragrance.",
       "source": "catalog_baseline",
@@ -140,7 +187,11 @@
     {
       "id": "aerosol_deodorant_150ml",
       "name": "Aerosol Deodorant Spray (150ml)",
-      "aliases": ["aerosol", "deodorant spray", "body spray"],
+      "aliases": [
+        "aerosol",
+        "deodorant spray",
+        "body spray"
+      ],
       "category": "toiletries",
       "description": "Pressurized 150ml toiletry aerosol spray.",
       "source": "catalog_baseline",
@@ -151,7 +202,12 @@
     {
       "id": "controlled_painkiller",
       "name": "Codeine Prescription Painkiller",
-      "aliases": ["painkiller", "codeine", "controlled medication", "prescription painkiller"],
+      "aliases": [
+        "painkiller",
+        "codeine",
+        "controlled medication",
+        "prescription painkiller"
+      ],
       "category": "medication",
       "description": "Opioid-based prescription painkiller containing codeine phosphate.",
       "source": "catalog_baseline",
@@ -162,7 +218,12 @@
     {
       "id": "adhd_stimulant_med",
       "name": "Methylphenidate ADHD Medication",
-      "aliases": ["adhd medication", "methylphenidate", "ritalin", "controlled stimulant"],
+      "aliases": [
+        "adhd medication",
+        "methylphenidate",
+        "ritalin",
+        "controlled stimulant"
+      ],
       "category": "medication",
       "description": "Controlled psychotropic stimulant medication prescribed for ADHD.",
       "source": "catalog_baseline",
@@ -173,7 +234,11 @@
     {
       "id": "sleeping_pills_zolpidem",
       "name": "Zolpidem Prescription Sleep Aid",
-      "aliases": ["sleeping pills", "zolpidem", "sleep medication"],
+      "aliases": [
+        "sleeping pills",
+        "zolpidem",
+        "sleep medication"
+      ],
       "category": "medication",
       "description": "Controlled sedative-hypnotic prescription medication.",
       "source": "catalog_baseline",
@@ -184,7 +249,12 @@
     {
       "id": "vape_device",
       "name": "Rechargeable E-Cigarette / Vape",
-      "aliases": ["vape", "e-cigarette", "electronic cigarette", "vape pen"],
+      "aliases": [
+        "vape",
+        "e-cigarette",
+        "electronic cigarette",
+        "vape pen"
+      ],
       "category": "electronics",
       "description": "Battery-powered portable electronic nicotine delivery device.",
       "source": "catalog_baseline",
@@ -195,7 +265,11 @@
     {
       "id": "camera_mirrorless",
       "name": "Mirrorless Camera with Spare Battery",
-      "aliases": ["camera", "mirrorless camera", "dslr camera"],
+      "aliases": [
+        "camera",
+        "mirrorless camera",
+        "dslr camera"
+      ],
       "category": "electronics",
       "description": "Digital mirrorless camera with removable 16Wh lithium-ion battery.",
       "source": "catalog_baseline",
@@ -215,7 +289,11 @@
     {
       "id": "cordless_hair_straightener",
       "name": "Cordless Lithium Hair Straightener",
-      "aliases": ["hair straightener", "cordless flat iron", "travel straightener"],
+      "aliases": [
+        "hair straightener",
+        "cordless flat iron",
+        "travel straightener"
+      ],
       "category": "personal_care",
       "description": "Cordless hair styling tool with a non-removable 25Wh integrated lithium battery.",
       "source": "catalog_baseline",
@@ -235,7 +313,12 @@
     {
       "id": "drone_fpv_cinewhoop",
       "name": "FPV Cinewhoop Drone (22.2Wh)",
-      "aliases": ["fpv drone", "cinewhoop", "racing drone", "mini fpv"],
+      "aliases": [
+        "fpv drone",
+        "cinewhoop",
+        "racing drone",
+        "mini fpv"
+      ],
       "category": "electronics",
       "description": "Compact FPV cinewhoop drone with a removable 22.2Wh 4S LiPo flight battery.",
       "source": "catalog_baseline",
@@ -255,7 +338,12 @@
     {
       "id": "camera_action_gopro",
       "name": "Action Camera with Removable Battery",
-      "aliases": ["action camera", "gopro", "action cam", "helmet camera"],
+      "aliases": [
+        "action camera",
+        "gopro",
+        "action cam",
+        "helmet camera"
+      ],
       "category": "electronics",
       "description": "Waterproof 4K action camera with a removable 6.6Wh lithium-ion battery.",
       "source": "catalog_baseline",
@@ -275,7 +363,12 @@
     {
       "id": "spare_camera_battery_16wh",
       "name": "Spare Camera Lithium-Ion Battery (16Wh)",
-      "aliases": ["spare camera battery", "dslr battery", "camera battery", "16wh battery"],
+      "aliases": [
+        "spare camera battery",
+        "dslr battery",
+        "camera battery",
+        "16wh battery"
+      ],
       "category": "electronics",
       "description": "Standalone spare 16Wh lithium-ion battery pack for mirrorless or DSLR cameras.",
       "source": "catalog_baseline",
@@ -286,7 +379,12 @@
     {
       "id": "laptop_workstation_99wh",
       "name": "16-Inch Workstation Laptop (99.6Wh)",
-      "aliases": ["laptop", "macbook pro", "notebook computer", "workstation laptop"],
+      "aliases": [
+        "laptop",
+        "macbook pro",
+        "notebook computer",
+        "workstation laptop"
+      ],
       "category": "electronics",
       "description": "Portable workstation laptop with a non-removable 99.6Wh internal lithium-polymer battery.",
       "source": "catalog_baseline",
@@ -306,7 +404,12 @@
     {
       "id": "power_bank_10000",
       "name": "10000mAh Slim Power Bank (37Wh)",
-      "aliases": ["slim power bank", "10000mah charger", "37wh power bank", "pocket charger"],
+      "aliases": [
+        "slim power bank",
+        "10000mah charger",
+        "37wh power bank",
+        "pocket charger"
+      ],
       "category": "electronics",
       "description": "Compact 10000mAh portable USB-C battery bank rated at 37Wh.",
       "source": "catalog_baseline",
@@ -317,7 +420,12 @@
     {
       "id": "vape_pod_kit",
       "name": "Refillable Pod Vape Kit",
-      "aliases": ["pod vape", "nicotine vape", "vape mod", "ecig pod"],
+      "aliases": [
+        "pod vape",
+        "nicotine vape",
+        "vape mod",
+        "ecig pod"
+      ],
       "category": "electronics",
       "description": "Compact refillable pod-based electronic cigarette with integrated lithium cell.",
       "source": "catalog_baseline",
@@ -328,7 +436,12 @@
     {
       "id": "heated_tobacco_device",
       "name": "Heated Tobacco Electronic Device",
-      "aliases": ["heated tobacco", "iqos", "heat-not-burn", "tobacco vaporizer"],
+      "aliases": [
+        "heated tobacco",
+        "iqos",
+        "heat-not-burn",
+        "tobacco vaporizer"
+      ],
       "category": "electronics",
       "description": "Battery-powered heat-not-burn electronic tobacco delivery device.",
       "source": "catalog_baseline",
@@ -339,7 +452,12 @@
     {
       "id": "hairspray_aerosol_200ml",
       "name": "Aerosol Hairspray (200ml)",
-      "aliases": ["hairspray", "200ml aerosol", "styling spray", "aerosol hairspray"],
+      "aliases": [
+        "hairspray",
+        "200ml aerosol",
+        "styling spray",
+        "aerosol hairspray"
+      ],
       "category": "toiletries",
       "description": "Pressurized 200ml toiletry aerosol hairspray canister.",
       "source": "catalog_baseline",
@@ -350,7 +468,11 @@
     {
       "id": "contact_lens_solution_120ml",
       "name": "Contact Lens Solution (120ml)",
-      "aliases": ["contact lens solution", "lens solution", "saline solution 120ml"],
+      "aliases": [
+        "contact lens solution",
+        "lens solution",
+        "saline solution 120ml"
+      ],
       "category": "toiletries",
       "description": "Sterile multipurpose contact lens cleaning liquid in a 120ml bottle.",
       "source": "catalog_baseline",
@@ -361,7 +483,12 @@
     {
       "id": "hand_sanitizer_60ml",
       "name": "Hand Sanitizer Gel (60ml)",
-      "aliases": ["hand sanitizer", "sanitizer gel", "60ml sanitizer", "travel sanitizer"],
+      "aliases": [
+        "hand sanitizer",
+        "sanitizer gel",
+        "60ml sanitizer",
+        "travel sanitizer"
+      ],
       "category": "toiletries",
       "description": "Alcohol-based hand sanitizer gel in a 60ml travel squeeze bottle.",
       "source": "catalog_baseline",
@@ -372,7 +499,12 @@
     {
       "id": "pseudoephedrine_cold_med",
       "name": "Pseudoephedrine Decongestant Tablets",
-      "aliases": ["pseudoephedrine", "cold medicine", "sinus decongestant", "sudafed"],
+      "aliases": [
+        "pseudoephedrine",
+        "cold medicine",
+        "sinus decongestant",
+        "sudafed"
+      ],
       "category": "medication",
       "description": "Over-the-counter or prescription nasal decongestant containing pseudoephedrine (restricted in Japan).",
       "source": "catalog_baseline",
@@ -383,12 +515,1149 @@
     {
       "id": "morphine_prescription_med",
       "name": "Morphine Sulfate Prescription Tablets",
-      "aliases": ["morphine", "narcotic painkiller", "opioid medication", "controlled opioid"],
+      "aliases": [
+        "morphine",
+        "narcotic painkiller",
+        "opioid medication",
+        "controlled opioid"
+      ],
       "category": "medication",
       "description": "Controlled narcotic opioid analgesic prescribed for severe pain management.",
       "source": "catalog_baseline",
       "verified": true,
       "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "power_bank_5000",
+      "name": "5000mAh Slim Power Bank (18.5Wh)",
+      "aliases": [
+        "slim power bank",
+        "5000mah charger"
+      ],
+      "category": "electronics",
+      "description": "5000mAh Slim Power Bank (18.5Wh) rated at 18.5Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 18.5
+    },
+    {
+      "id": "power_bank_magsafe_37wh",
+      "name": "10000mAh Magnetic Power Bank (37Wh)",
+      "aliases": [
+        "magsafe power bank",
+        "wireless power bank"
+      ],
+      "category": "electronics",
+      "description": "10000mAh Magnetic Power Bank (37Wh) rated at 37.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 37.0
+    },
+    {
+      "id": "power_bank_26800",
+      "name": "26800mAh Travel Power Bank (99.2Wh)",
+      "aliases": [
+        "26800mah power bank",
+        "max carry-on battery"
+      ],
+      "category": "electronics",
+      "description": "26800mAh Travel Power Bank (99.2Wh) rated at 99.2Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 99.2
+    },
+    {
+      "id": "power_bank_140wh",
+      "name": "140Wh Field Workstation Power Bank",
+      "aliases": [
+        "140wh battery",
+        "field power bank"
+      ],
+      "category": "electronics",
+      "description": "140Wh Field Workstation Power Bank rated at 140.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 140.0
+    },
+    {
+      "id": "power_bank_200wh",
+      "name": "200Wh Portable Power Station",
+      "aliases": [
+        "200wh power station",
+        "mini generator"
+      ],
+      "category": "electronics",
+      "description": "200Wh Portable Power Station rated at 200.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 200.0
+    },
+    {
+      "id": "laptop_ultrabook_55wh",
+      "name": "13-inch Ultrabook Laptop (55Wh)",
+      "aliases": [
+        "ultrabook",
+        "13 inch laptop"
+      ],
+      "category": "electronics",
+      "description": "13-inch Ultrabook Laptop (55Wh) rated at 55.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 55.0
+    },
+    {
+      "id": "laptop_macbook_70wh",
+      "name": "14-inch Pro Laptop (70Wh)",
+      "aliases": [
+        "macbook pro",
+        "14 inch laptop"
+      ],
+      "category": "electronics",
+      "description": "14-inch Pro Laptop (70Wh) rated at 70.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 70.0
+    },
+    {
+      "id": "laptop_gaming_99wh",
+      "name": "16-inch Gaming Laptop (99.9Wh)",
+      "aliases": [
+        "gaming laptop",
+        "99wh laptop"
+      ],
+      "category": "electronics",
+      "description": "16-inch Gaming Laptop (99.9Wh) rated at 99.9Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 99.9
+    },
+    {
+      "id": "tablet_ipad_pro_38wh",
+      "name": "12.9-inch Pro Tablet (38Wh)",
+      "aliases": [
+        "ipad pro",
+        "large tablet"
+      ],
+      "category": "electronics",
+      "description": "12.9-inch Pro Tablet (38Wh) rated at 38.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 38.0
+    },
+    {
+      "id": "ereader_kindle_6wh",
+      "name": "E-Ink Reader (6Wh)",
+      "aliases": [
+        "kindle",
+        "e-reader"
+      ],
+      "category": "electronics",
+      "description": "E-Ink Reader (6Wh) rated at 6.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 6.0
+    },
+    {
+      "id": "handheld_console_50wh",
+      "name": "Handheld Gaming Console (50Wh)",
+      "aliases": [
+        "steam deck",
+        "switch",
+        "handheld console"
+      ],
+      "category": "electronics",
+      "description": "Handheld Gaming Console (50Wh) rated at 50.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 50.0
+    },
+    {
+      "id": "smartwatch_2wh",
+      "name": "GPS Smartwatch (2Wh)",
+      "aliases": [
+        "smartwatch",
+        "apple watch",
+        "garmin"
+      ],
+      "category": "electronics",
+      "description": "GPS Smartwatch (2Wh) rated at 2.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 2.0
+    },
+    {
+      "id": "headphones_anc_4wh",
+      "name": "Wireless ANC Headphones (4Wh)",
+      "aliases": [
+        "bose headphones",
+        "sony headphones",
+        "anc headphones"
+      ],
+      "category": "electronics",
+      "description": "Wireless ANC Headphones (4Wh) rated at 4.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 4.0
+    },
+    {
+      "id": "earbuds_case_2wh",
+      "name": "True Wireless Earbuds & Case (2Wh)",
+      "aliases": [
+        "airpods",
+        "wireless earbuds"
+      ],
+      "category": "electronics",
+      "description": "True Wireless Earbuds & Case (2Wh) rated at 2.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 2.0
+    },
+    {
+      "id": "portable_monitor_30wh",
+      "name": "15-inch Battery Portable Monitor (30Wh)",
+      "aliases": [
+        "portable monitor",
+        "usb-c monitor"
+      ],
+      "category": "electronics",
+      "description": "15-inch Battery Portable Monitor (30Wh) rated at 30.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 30.0
+    },
+    {
+      "id": "gimbal_stabilizer_22wh",
+      "name": "3-Axis Camera Gimbal (22Wh)",
+      "aliases": [
+        "dji ronin",
+        "camera gimbal",
+        "stabilizer"
+      ],
+      "category": "electronics",
+      "description": "3-Axis Camera Gimbal (22Wh) with removable 22.0Wh lithium-ion battery.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "components": [
+        {
+          "id": "comp_gimbal_stabilizer_22wh_bat",
+          "name": "3-Axis Camera Gimbal (22Wh) Removable Battery (22.0Wh)",
+          "unit_type": "Wh",
+          "removable": true,
+          "qty": 1,
+          "unit_value": 22.0,
+          "reg_category": "lithium_battery"
+        }
+      ]
+    },
+    {
+      "id": "action_cam_360_8wh",
+      "name": "360 Action Camera (8Wh)",
+      "aliases": [
+        "insta360",
+        "360 camera"
+      ],
+      "category": "electronics",
+      "description": "360 Action Camera (8Wh) with removable 8.0Wh lithium-ion battery.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "components": [
+        {
+          "id": "comp_action_cam_360_8wh_bat",
+          "name": "360 Action Camera (8Wh) Removable Battery (8.0Wh)",
+          "unit_type": "Wh",
+          "removable": true,
+          "qty": 1,
+          "unit_value": 8.0,
+          "reg_category": "lithium_battery"
+        }
+      ]
+    },
+    {
+      "id": "mirrorless_cam_fullframe_18wh",
+      "name": "Full-Frame Mirrorless Camera (18Wh)",
+      "aliases": [
+        "sony alpha",
+        "canon r5"
+      ],
+      "category": "electronics",
+      "description": "Full-Frame Mirrorless Camera (18Wh) with removable 18.0Wh lithium-ion battery.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "components": [
+        {
+          "id": "comp_mirrorless_cam_fullframe_18wh_bat",
+          "name": "Full-Frame Mirrorless Camera (18Wh) Removable Battery (18.0Wh)",
+          "unit_type": "Wh",
+          "removable": true,
+          "qty": 1,
+          "unit_value": 18.0,
+          "reg_category": "lithium_battery"
+        }
+      ]
+    },
+    {
+      "id": "dslr_camera_20wh",
+      "name": "Professional DSLR Camera (20Wh)",
+      "aliases": [
+        "canon dslr",
+        "nikon dslr",
+        "dslr"
+      ],
+      "category": "electronics",
+      "description": "Professional DSLR Camera (20Wh) with removable 20.0Wh lithium-ion battery.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "components": [
+        {
+          "id": "comp_dslr_camera_20wh_bat",
+          "name": "Professional DSLR Camera (20Wh) Removable Battery (20.0Wh)",
+          "unit_type": "Wh",
+          "removable": true,
+          "qty": 1,
+          "unit_value": 20.0,
+          "reg_category": "lithium_battery"
+        }
+      ]
+    },
+    {
+      "id": "spare_cam_bat_22wh",
+      "name": "Spare Pro Camera Lithium Battery (22Wh)",
+      "aliases": [
+        "v-mount mini",
+        "spare pro camera battery"
+      ],
+      "category": "electronics",
+      "description": "Spare Pro Camera Lithium Battery (22Wh) rated at 22.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 22.0
+    },
+    {
+      "id": "spare_drone_bat_77wh",
+      "name": "Spare Drone Flight Battery (77Wh)",
+      "aliases": [
+        "mavic spare battery",
+        "77wh spare battery"
+      ],
+      "category": "electronics",
+      "description": "Spare Drone Flight Battery (77Wh) rated at 77.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 77.0
+    },
+    {
+      "id": "cinema_vmount_150wh",
+      "name": "150Wh V-Mount Cinema Battery",
+      "aliases": [
+        "v-mount battery",
+        "150wh cinema battery"
+      ],
+      "category": "electronics",
+      "description": "150Wh V-Mount Cinema Battery rated at 150.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 150.0
+    },
+    {
+      "id": "electric_toothbrush_3wh",
+      "name": "Rechargeable Electric Toothbrush (3Wh)",
+      "aliases": [
+        "sonicare",
+        "oral-b",
+        "electric toothbrush"
+      ],
+      "category": "electronics",
+      "description": "Rechargeable Electric Toothbrush (3Wh) rated at 3.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 3.0
+    },
+    {
+      "id": "portable_espresso_28wh",
+      "name": "Battery Portable Espresso Maker (28Wh)",
+      "aliases": [
+        "portable espresso",
+        "travel coffee maker"
+      ],
+      "category": "electronics",
+      "description": "Battery Portable Espresso Maker (28Wh) rated at 28.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 28.0
+    },
+    {
+      "id": "diving_torch_55wh",
+      "name": "Underwater Diving Flashlight (55Wh)",
+      "aliases": [
+        "dive light",
+        "underwater torch"
+      ],
+      "category": "electronics",
+      "description": "Underwater Diving Flashlight (55Wh) with removable 55.0Wh lithium-ion battery.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "components": [
+        {
+          "id": "comp_diving_torch_55wh_bat",
+          "name": "Underwater Diving Flashlight (55Wh) Removable Battery (55.0Wh)",
+          "unit_type": "Wh",
+          "removable": true,
+          "qty": 1,
+          "unit_value": 55.0,
+          "reg_category": "lithium_battery"
+        }
+      ]
+    },
+    {
+      "id": "bluetooth_speaker_36wh",
+      "name": "Portable Bluetooth Speaker (36Wh)",
+      "aliases": [
+        "jbl speaker",
+        "bluetooth speaker"
+      ],
+      "category": "electronics",
+      "description": "Portable Bluetooth Speaker (36Wh) rated at 36.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 36.0
+    },
+    {
+      "id": "portable_projector_45wh",
+      "name": "Mini Battery Projector (45Wh)",
+      "aliases": [
+        "portable projector",
+        "pocket projector"
+      ],
+      "category": "electronics",
+      "description": "Mini Battery Projector (45Wh) rated at 45.0Wh.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery",
+      "default_unit_value": 45.0
+    },
+    {
+      "id": "travel_shampoo_60ml",
+      "name": "Travel Shampoo Bottle (60ml)",
+      "aliases": [
+        "mini shampoo",
+        "60ml shampoo"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (60ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 60.0
+    },
+    {
+      "id": "travel_conditioner_80ml",
+      "name": "Hair Conditioner Bottle (80ml)",
+      "aliases": [
+        "80ml conditioner",
+        "travel conditioner"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (80ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 80.0
+    },
+    {
+      "id": "conditioner_250ml",
+      "name": "Full-Size Hair Conditioner (250ml)",
+      "aliases": [
+        "250ml conditioner",
+        "large conditioner"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (250ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 250.0
+    },
+    {
+      "id": "body_wash_300ml",
+      "name": "Body Wash Bottle (300ml)",
+      "aliases": [
+        "300ml shower gel",
+        "body wash"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (300ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 300.0
+    },
+    {
+      "id": "facial_cleanser_100ml",
+      "name": "Facial Cleanser Tube (100ml)",
+      "aliases": [
+        "100ml face wash",
+        "facial cleanser"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (100ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 100.0
+    },
+    {
+      "id": "facial_cleanser_150ml",
+      "name": "Facial Cleanser Tube (150ml)",
+      "aliases": [
+        "150ml face wash",
+        "large cleanser"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (150ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 150.0
+    },
+    {
+      "id": "sunscreen_lotion_50ml",
+      "name": "Travel Sunscreen Lotion (50ml)",
+      "aliases": [
+        "50ml sunscreen",
+        "spf lotion"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (50ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 50.0
+    },
+    {
+      "id": "sunscreen_lotion_200ml",
+      "name": "Beach Sunscreen Lotion (200ml)",
+      "aliases": [
+        "200ml sunscreen",
+        "large spf"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (200ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 200.0
+    },
+    {
+      "id": "sunscreen_spray_180ml",
+      "name": "Aerosol Sunscreen Spray (180ml)",
+      "aliases": [
+        "sunscreen spray",
+        "180ml aerosol"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (180ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 180.0
+    },
+    {
+      "id": "perfume_100ml",
+      "name": "Eau de Parfum Spray (100ml)",
+      "aliases": [
+        "100ml perfume",
+        "cologne 100ml"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (100ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 100.0
+    },
+    {
+      "id": "perfume_200ml",
+      "name": "Large Eau de Parfum (200ml)",
+      "aliases": [
+        "200ml perfume",
+        "large cologne"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (200ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 200.0
+    },
+    {
+      "id": "contact_solution_60ml",
+      "name": "Contact Lens Solution (60ml)",
+      "aliases": [
+        "60ml lens solution",
+        "saline travel"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (60ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 60.0
+    },
+    {
+      "id": "contact_solution_350ml",
+      "name": "Contact Lens Solution (350ml)",
+      "aliases": [
+        "350ml lens solution",
+        "large saline"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (350ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 350.0
+    },
+    {
+      "id": "hand_sanitizer_250ml",
+      "name": "Hand Sanitizer Pump (250ml)",
+      "aliases": [
+        "250ml sanitizer",
+        "large sanitizer"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (250ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 250.0
+    },
+    {
+      "id": "toothpaste_75ml",
+      "name": "Fluoride Toothpaste Tube (75ml)",
+      "aliases": [
+        "75ml toothpaste",
+        "travel toothpaste"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (75ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 75.0
+    },
+    {
+      "id": "toothpaste_130ml",
+      "name": "Family Toothpaste Tube (130ml)",
+      "aliases": [
+        "130ml toothpaste",
+        "large toothpaste"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (130ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 130.0
+    },
+    {
+      "id": "mouthwash_90ml",
+      "name": "Travel Mouthwash (90ml)",
+      "aliases": [
+        "90ml mouthwash",
+        "mini mouthwash"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (90ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 90.0
+    },
+    {
+      "id": "mouthwash_500ml",
+      "name": "Antiseptic Mouthwash (500ml)",
+      "aliases": [
+        "500ml mouthwash",
+        "large mouthwash"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (500ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 500.0
+    },
+    {
+      "id": "deodorant_rollon_50ml",
+      "name": "Roll-On Deodorant (50ml)",
+      "aliases": [
+        "50ml deodorant",
+        "roll on"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (50ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 50.0
+    },
+    {
+      "id": "deodorant_spray_200ml",
+      "name": "Aerosol Deodorant Spray (200ml)",
+      "aliases": [
+        "200ml deodorant spray",
+        "body spray"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (200ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 200.0
+    },
+    {
+      "id": "hair_spray_100ml",
+      "name": "Travel Hair Spray (100ml)",
+      "aliases": [
+        "100ml hairspray",
+        "mini hair spray"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (100ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 100.0
+    },
+    {
+      "id": "shaving_foam_200ml",
+      "name": "Aerosol Shaving Foam (200ml)",
+      "aliases": [
+        "200ml shaving cream",
+        "shaving foam"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (200ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 200.0
+    },
+    {
+      "id": "micellar_water_100ml",
+      "name": "Micellar Cleansing Water (100ml)",
+      "aliases": [
+        "100ml micellar",
+        "makeup remover"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (100ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 100.0
+    },
+    {
+      "id": "micellar_water_400ml",
+      "name": "Micellar Cleansing Water (400ml)",
+      "aliases": [
+        "400ml micellar",
+        "large makeup remover"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (400ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 400.0
+    },
+    {
+      "id": "olive_oil_500ml",
+      "name": "Bottled Extra Virgin Olive Oil (500ml)",
+      "aliases": [
+        "500ml olive oil",
+        "cooking oil bottle"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (500ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 500.0
+    },
+    {
+      "id": "maple_syrup_250ml",
+      "name": "Bottled Maple Syrup (250ml)",
+      "aliases": [
+        "250ml maple syrup",
+        "syrup bottle"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (250ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 250.0
+    },
+    {
+      "id": "serum_dropper_30ml",
+      "name": "Hyaluronic Acid Facial Serum (30ml)",
+      "aliases": [
+        "30ml serum",
+        "skincare dropper"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (30ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 30.0
+    },
+    {
+      "id": "toner_bottle_200ml",
+      "name": "Hydrating Facial Toner (200ml)",
+      "aliases": [
+        "200ml toner",
+        "skincare toner"
+      ],
+      "category": "liquids",
+      "description": "Liquid, aerosol, or gel container (200ml).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "liquid_aerosol_gel",
+      "default_unit_value": 200.0
+    },
+    {
+      "id": "med_tramadol",
+      "name": "Tramadol Prescription Analgesic",
+      "aliases": [
+        "tramadol",
+        "opioid painkiller"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Tramadol Prescription Analgesic) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_oxycodone",
+      "name": "Oxycodone Hydrochloride Tablets",
+      "aliases": [
+        "oxycodone",
+        "percocet"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Oxycodone Hydrochloride Tablets) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_methylphenidate",
+      "name": "Methylphenidate ADHD Medication",
+      "aliases": [
+        "ritalin",
+        "concerta",
+        "methylphenidate"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Methylphenidate ADHD Medication) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_amphetamine_adhd",
+      "name": "Mixed Amphetamine Salts (ADHD)",
+      "aliases": [
+        "adderall",
+        "adhd medication"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Mixed Amphetamine Salts (ADHD)) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_diazepam",
+      "name": "Diazepam Anxiolytic Tablets",
+      "aliases": [
+        "valium",
+        "diazepam"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Diazepam Anxiolytic Tablets) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_alprazolam",
+      "name": "Alprazolam Prescription Tablets",
+      "aliases": [
+        "xanax",
+        "alprazolam"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Alprazolam Prescription Tablets) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_clonazepam",
+      "name": "Clonazepam Tablets",
+      "aliases": [
+        "klonopin",
+        "clonazepam"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Clonazepam Tablets) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_lorazepam",
+      "name": "Lorazepam Tablets",
+      "aliases": [
+        "ativan",
+        "lorazepam"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Lorazepam Tablets) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_cannabidiol_oil",
+      "name": "Medical Cannabidiol (CBD) Drops",
+      "aliases": [
+        "cbd oil",
+        "medical cannabis"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Medical Cannabidiol (CBD) Drops) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_modafinil",
+      "name": "Modafinil Prescription Tablets",
+      "aliases": [
+        "provigil",
+        "modafinil"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Modafinil Prescription Tablets) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_hydrocodone",
+      "name": "Hydrocodone Combination Tablets",
+      "aliases": [
+        "vicodin",
+        "hydrocodone"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Hydrocodone Combination Tablets) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_buprenorphine",
+      "name": "Buprenorphine Prescription Film",
+      "aliases": [
+        "suboxone",
+        "buprenorphine"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Buprenorphine Prescription Film) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_codeine_cough",
+      "name": "Codeine Prescription Cough Syrup",
+      "aliases": [
+        "codeine syrup",
+        "prescription cough"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Codeine Prescription Cough Syrup) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_lisdexamfetamine",
+      "name": "Lisdexamfetamine Capsules",
+      "aliases": [
+        "vyvanse",
+        "elvanse"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Lisdexamfetamine Capsules) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "med_eszopiclone",
+      "name": "Eszopiclone Sleep Aid Tablets",
+      "aliases": [
+        "lunesta",
+        "eszopiclone"
+      ],
+      "category": "medication",
+      "description": "Controlled prescription medication (Eszopiclone Sleep Aid Tablets) subject to customs declaration/permits.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "controlled_medication",
+      "default_unit_value": null
+    },
+    {
+      "id": "vape_pod_system",
+      "name": "Refillable Pod Vape System",
+      "aliases": [
+        "juul",
+        "pod vape",
+        "vape pen"
+      ],
+      "category": "electronics",
+      "description": "Battery-powered e-cigarette or vaping device (Refillable Pod Vape System).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "e_cigarette",
+      "default_unit_value": null
+    },
+    {
+      "id": "vape_disposable",
+      "name": "Disposable Nicotine E-Cigarette",
+      "aliases": [
+        "elf bar",
+        "disposable vape",
+        "puff bar"
+      ],
+      "category": "electronics",
+      "description": "Battery-powered e-cigarette or vaping device (Disposable Nicotine E-Cigarette).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "e_cigarette",
+      "default_unit_value": null
+    },
+    {
+      "id": "vape_box_mod",
+      "name": "Regulated Box Mod Vaporizer",
+      "aliases": [
+        "box mod",
+        "sub ohm vape"
+      ],
+      "category": "electronics",
+      "description": "Battery-powered e-cigarette or vaping device (Regulated Box Mod Vaporizer).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "e_cigarette",
+      "default_unit_value": null
+    },
+    {
+      "id": "vape_pen_cbd",
+      "name": "Rechargeable Vaporizer Pen",
+      "aliases": [
+        "vaporizer pen",
+        "e-cig pen"
+      ],
+      "category": "electronics",
+      "description": "Battery-powered e-cigarette or vaping device (Rechargeable Vaporizer Pen).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "e_cigarette",
+      "default_unit_value": null
+    },
+    {
+      "id": "e_cig_starter_kit",
+      "name": "Electronic Cigarette Starter Kit",
+      "aliases": [
+        "ecig kit",
+        "vape starter"
+      ],
+      "category": "electronics",
+      "description": "Battery-powered e-cigarette or vaping device (Electronic Cigarette Starter Kit).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "e_cigarette",
+      "default_unit_value": null
+    },
+    {
+      "id": "nicotine_salt_device",
+      "name": "Nicotine Salt Pod Device",
+      "aliases": [
+        "nic salt vape",
+        "mini vape"
+      ],
+      "category": "electronics",
+      "description": "Battery-powered e-cigarette or vaping device (Nicotine Salt Pod Device).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "e_cigarette",
+      "default_unit_value": null
+    },
+    {
+      "id": "herbal_vaporizer",
+      "name": "Portable Dry Herb Vaporizer",
+      "aliases": [
+        "dry herb vape",
+        "portable vaporizer"
+      ],
+      "category": "electronics",
+      "description": "Battery-powered e-cigarette or vaping device (Portable Dry Herb Vaporizer).",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "e_cigarette",
       "default_unit_value": null
     }
   ]

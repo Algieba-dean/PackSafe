@@ -217,6 +217,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 MERGE (ev:Evidence {id: $ev_id})
                 SET ev.source_url = $source_url,
                     ev.quote = $quote,
+                    ev.effective_date = $effective_date,
                     ev.learned_at = $learned_at
                 MERGE (r)-[:BACKED_BY]->(ev)
                 """,
@@ -225,6 +226,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                     "ev_id": ev["id"],
                     "source_url": ev["source_url"],
                     "quote": ev["quote"],
+                    "effective_date": ev.get("effective_date", "2026-01-01"),
                     "learned_at": ev.get("learned_at", "2026-12-07T00:00:00Z"),
                 },
             )

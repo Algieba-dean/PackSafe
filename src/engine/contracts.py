@@ -219,9 +219,10 @@ class ApplySplitPackOutput(TypedDict, total=False):
     error: str | None
 
 
-class EvidenceInput(TypedDict):
+class EvidenceInput(TypedDict, total=False):
     source_url: str
     quote: str
+    effective_date: str
 
 
 class RuleSpecInput(TypedDict, total=False):

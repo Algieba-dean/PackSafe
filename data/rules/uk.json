@@ -22,7 +22,8 @@
       "evidence": {
         "id": "ev_uk_lags_carry_limit",
         "source_url": "https://www.gov.uk/hand-luggage-restrictions",
-        "quote": "Containers must hold no more than 100ml and fit in a single, transparent, resealable plastic bag up to 1 litre."
+        "quote": "Containers must hold no more than 100ml and fit in a single, transparent, resealable plastic bag up to 1 litre.",
+        "effective_date": "2026-01-01"
       }
     },
     {
@@ -46,7 +47,8 @@
       "evidence": {
         "id": "ev_uk_lags_carry_ban",
         "source_url": "https://www.gov.uk/hand-luggage-restrictions",
-        "quote": "Liquids in containers larger than 100ml generally cannot go through security."
+        "quote": "Liquids in containers larger than 100ml generally cannot go through security.",
+        "effective_date": "2026-01-01"
       }
     },
     {
@@ -70,7 +72,8 @@
       "evidence": {
         "id": "ev_uk_controlled_drugs",
         "source_url": "https://www.gov.uk/travelling-controlled-drugs",
-        "quote": "You need a licence or a letter from your prescriber to bring controlled medicines into the UK."
+        "quote": "You need a licence or a letter from your prescriber to bring controlled medicines into the UK.",
+        "effective_date": "2026-01-01"
       }
     },
     {
@@ -94,7 +97,8 @@
       "evidence": {
         "id": "ev_uk_controlled_drugs",
         "source_url": "https://www.gov.uk/travelling-controlled-drugs",
-        "quote": "You need a licence or a letter from your prescriber to bring controlled medicines into the UK."
+        "quote": "You need a licence or a letter from your prescriber to bring controlled medicines into the UK.",
+        "effective_date": "2026-01-01"
       }
     }
   ]
