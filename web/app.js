@@ -126,7 +126,11 @@ const dom = {
   btnExportJson: document.getElementById("btn-export-json"),
   btnResetWasm: document.getElementById("btn-reset-wasm"),
 
+  // Guided Tour
+  tourSteps: document.querySelectorAll(".tour-step"),
+
   // Compliance View
+  statusDeltaPill: document.getElementById("status-delta-pill"),
   overallActionBadge: document.getElementById("overall-action-badge"),
   btnRefreshCompliance: document.getElementById("btn-refresh-compliance"),
   btnHydrateDemo: document.getElementById("btn-hydrate-demo"),
@@ -136,19 +140,24 @@ const dom = {
   selectItinerary: document.getElementById("select-itinerary"),
   selectTraveler: document.getElementById("select-traveler"),
   complianceTiming: document.getElementById("compliance-timing"),
-  legsTableWrap: document.getElementById("legs-table-wrap"),
+  routeMapWrap: document.getElementById("route-map-wrap"),
   aggViolationsWrap: document.getElementById("agg-violations-wrap"),
   aggViolationsList: document.getElementById("agg-violations-list"),
   advisoriesWrap: document.getElementById("advisories-wrap"),
   advisoriesList: document.getElementById("advisories-list"),
-  decisionsTableWrap: document.getElementById("decisions-table-wrap"),
+  filterRisks: document.getElementById("filter-risks"),
+  filterAll: document.getElementById("filter-all"),
+  countRisks: document.getElementById("count-risks"),
+  countAll: document.getElementById("count-all"),
+  decisionsListWrap: document.getElementById("decisions-list-wrap"),
 
   // Split-Pack
+  btnResetUnsplitTrip: document.getElementById("btn-reset-unsplit-trip"),
   splitPackError: document.getElementById("split-pack-error"),
   splitPackResult: document.getElementById("split-pack-result"),
   splitPackEmpty: document.getElementById("split-pack-empty"),
   splitPackControls: document.getElementById("split-pack-controls"),
-  inventoryTableWrap: document.getElementById("inventory-table-wrap"),
+  bagColumnsWrap: document.getElementById("bag-columns-wrap"),
   splitPackForm: document.getElementById("split-pack-form"),
   spMode: document.getElementById("sp-mode"),
   spTargetBag: document.getElementById("sp-target-bag"),
@@ -201,6 +210,58 @@ let activePresetId = PRESET_QUERIES[0].id;
 let lastResult = null;
 let lastCompliance = null;
 let currentInventory = null;
+let decisionFilterMode = "risks";
+
+const ACTION_RANK = {
+  allow: 1,
+  airline_approval: 2,
+  pre_approval_required: 3,
+  ban: 4,
+  VERIFY_OFFICIAL_PORTAL: 5,
+};
+
+function createSvgIcon(pathsHtml, className = "btn-icon") {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.75");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", className);
+  svg.innerHTML = pathsHtml;
+  return svg;
+}
+
+const SVG_PLANE = `<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>`;
+const SVG_BRIEFCASE = `<rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>`;
+const SVG_LUGGAGE = `<path d="M6 20h0a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h0"/><path d="M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14"/><path d="M10 20v2"/><path d="M14 20v2"/>`;
+const SVG_BATTERY = `<rect x="1" y="6" width="18" height="12" rx="2" ry="2"/><line x1="23" y1="13" x2="23" y2="11"/><line x1="7" y1="10" x2="7" y2="14"/><line x1="11" y1="10" x2="11" y2="14"/>`;
+const SVG_GIT_BRANCH = `<line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>`;
+const SVG_ARROW_RIGHT = `<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>`;
+
+function showStatusDelta(beforeAction, afterAction) {
+  if (!beforeAction || !afterAction || beforeAction === afterAction) {
+    return;
+  }
+  dom.statusDeltaPill.innerHTML = "";
+  const beforeSpan = document.createElement("span");
+  beforeSpan.textContent = beforeAction.toUpperCase();
+  const arrow = createSvgIcon(SVG_ARROW_RIGHT, "delta-pill__arrow");
+  const afterSpan = document.createElement("span");
+  afterSpan.textContent = afterAction.toUpperCase();
+  dom.statusDeltaPill.append(beforeSpan, arrow, afterSpan);
+  dom.statusDeltaPill.hidden = false;
+}
+
+function markTourStepDone(actNumber) {
+  for (const btn of dom.tourSteps) {
+    if (btn.dataset.tourAct === String(actNumber)) {
+      btn.classList.add("is-done");
+    }
+  }
+}
 
 function setBannerState(state, metaText) {
   dom.runtimeDot.className = `status-dot status-dot--${state}`;
@@ -282,7 +343,12 @@ async function initStore() {
   setAlert(dom.splitPackError, "");
   setAlert(dom.splitPackResult, "");
   setAlert(dom.evidenceError, "");
-  setAlert(dom.evidenceResult, "");
+  dom.evidenceResult.innerHTML = "";
+  dom.evidenceResult.hidden = true;
+  dom.statusDeltaPill.hidden = true;
+  for (const step of dom.tourSteps) {
+    step.classList.remove("is-done");
+  }
 
   try {
     if (!wasmInitialized) {
@@ -453,71 +519,337 @@ function evaluateSelectedTrip() {
   }
 }
 
+function buildRouteNodes(compliance) {
+  const legs = compliance.legs || [];
+  if (legs.length === 0) return [];
+
+  const scopeMap = new Map();
+  for (const entry of compliance.triggered_scopes || []) {
+    if (!scopeMap.has(entry.airport)) {
+      scopeMap.set(entry.airport, { security: new Set(), customs: new Set() });
+    }
+    const bucket = scopeMap.get(entry.airport);
+    for (const sc of entry.scopes || []) {
+      if (sc === "security_airside") bucket.security.add(entry.bag_type);
+      if (sc === "customs_landside") bucket.customs.add(entry.bag_type);
+    }
+  }
+
+  const airportStatus = new Map();
+  for (const d of compliance.decisions || []) {
+    if (!d.airport) continue;
+    const prev = airportStatus.get(d.airport);
+    if (!prev || (ACTION_RANK[d.action] || 0) > (ACTION_RANK[prev.worst] || 0)) {
+      airportStatus.set(d.airport, {
+        worst: d.action,
+        riskCount: (prev?.riskCount || 0) + (d.action !== "allow" ? 1 : 0),
+      });
+    } else if (d.action !== "allow") {
+      prev.riskCount += 1;
+    }
+  }
+
+  const items = [];
+  const pushAirportNode = (code, role) => {
+    const st = airportStatus.get(code) || { worst: "allow", riskCount: 0 };
+    const scopes = scopeMap.get(code) || { security: new Set(), customs: new Set() };
+    items.push({ type: "node", code, role, worst: st.worst, riskCount: st.riskCount, scopes });
+  };
+
+  pushAirportNode(String(legs[0].origin), "Origin · Departure");
+  for (let i = 0; i < legs.length; i++) {
+    const leg = legs[i];
+    items.push({
+      type: "leg",
+      flight_no: String(leg.flight_no),
+      airline: String(leg.airline),
+    });
+    const isLast = i === legs.length - 1;
+    let role = "Destination · Arrival";
+    if (!isLast && leg.transit_mode) {
+      role = `Transit · ${leg.transit_mode}${leg.recheck_baggage ? " (Recheck=True)" : ""}`;
+    }
+    pushAirportNode(String(leg.destination), role);
+  }
+  return items;
+}
+
+function renderRouteMap(compliance) {
+  dom.routeMapWrap.innerHTML = "";
+  const items = buildRouteNodes(compliance);
+  if (items.length === 0) {
+    dom.routeMapWrap.innerHTML = '<div class="empty-state">No flight legs found for this itinerary.</div>';
+    return;
+  }
+
+  for (const item of items) {
+    if (item.type === "leg") {
+      const legEl = document.createElement("div");
+      legEl.className = "route-leg";
+
+      const line = document.createElement("div");
+      line.className = "route-leg__line";
+      line.appendChild(createSvgIcon(SVG_PLANE, "route-leg__icon"));
+
+      const flight = document.createElement("span");
+      flight.className = "route-leg__flight";
+      flight.textContent = item.flight_no;
+      line.appendChild(flight);
+
+      const airline = document.createElement("span");
+      airline.className = "route-leg__airline";
+      airline.textContent = `Airline ${item.airline}`;
+
+      legEl.append(line, airline);
+      dom.routeMapWrap.appendChild(legEl);
+      continue;
+    }
+
+    const severityClass =
+      item.worst === "ban" || item.worst === "VERIFY_OFFICIAL_PORTAL"
+        ? "ban"
+        : item.worst === "allow"
+        ? "allow"
+        : "approval";
+
+    const nodeEl = document.createElement("div");
+    nodeEl.className = `route-node route-node--${severityClass}`;
+
+    const head = document.createElement("div");
+    head.className = "route-node__head";
+
+    const codeWrap = document.createElement("div");
+    codeWrap.className = "route-node__code-wrap";
+    const light = document.createElement("span");
+    light.className = `route-light route-light--${severityClass}`;
+    light.setAttribute("aria-hidden", "true");
+    const code = document.createElement("span");
+    code.className = "route-node__code";
+    code.textContent = item.code;
+    codeWrap.append(light, code);
+
+    const statusBadge = makeBadge(
+      item.riskCount > 0 ? `${item.riskCount} ${item.worst}` : "clear",
+      severityClass === "ban"
+        ? "badge--ban"
+        : severityClass === "allow"
+        ? "badge--allow"
+        : "badge--approval"
+    );
+    head.append(codeWrap, statusBadge);
+
+    const role = document.createElement("div");
+    role.className = "route-node__role";
+    role.textContent = item.role;
+
+    const scopesWrap = document.createElement("div");
+    scopesWrap.className = "route-node__scopes";
+
+    if (item.scopes.security.size > 0) {
+      const tag = document.createElement("span");
+      tag.className = "scope-tag scope-tag--security";
+      const bags = [...item.scopes.security].sort().join(" + ");
+      tag.innerHTML = `Airside Security <span class="scope-tag__bags">(${bags})</span>`;
+      scopesWrap.appendChild(tag);
+    }
+    if (item.scopes.customs.size > 0) {
+      const tag = document.createElement("span");
+      tag.className = "scope-tag scope-tag--customs";
+      const bags = [...item.scopes.customs].sort().join(" + ");
+      tag.innerHTML = `Landside Customs <span class="scope-tag__bags">(${bags})</span>`;
+      scopesWrap.appendChild(tag);
+    }
+
+    nodeEl.append(head, role, scopesWrap);
+    dom.routeMapWrap.appendChild(nodeEl);
+  }
+}
+
+function buildGraphPathElement(d) {
+  const pathEl = document.createElement("div");
+  pathEl.className = "graph-path";
+
+  const lbl = document.createElement("span");
+  lbl.className = "graph-path__label";
+  lbl.appendChild(createSvgIcon(SVG_GIT_BRANCH, "graph-path__icon"));
+  lbl.appendChild(document.createTextNode("Graph Path"));
+  pathEl.appendChild(lbl);
+
+  const addNode = (text, modClass = "") => {
+    const s = document.createElement("span");
+    s.className = `gp-node${modClass ? ` ${modClass}` : ""}`;
+    s.textContent = text;
+    pathEl.appendChild(s);
+  };
+
+  const addEdge = (text) => {
+    const s = document.createElement("span");
+    s.className = "gp-edge";
+    s.textContent = text;
+    pathEl.appendChild(s);
+  };
+
+  const valSuffix = d.unit_value !== null && d.unit_value !== undefined ? ` (${d.unit_value})` : "";
+  addNode(`${d.name}${valSuffix}`);
+  addEdge("─[TRIGGERS]→");
+  addNode(d.reg_category);
+
+  if (d.rule_id) {
+    const ruleClass =
+      d.action === "ban" || d.action === "VERIFY_OFFICIAL_PORTAL"
+        ? "gp-node--rule-ban"
+        : d.action === "allow"
+        ? "gp-node--rule-allow"
+        : "gp-node--rule-approval";
+    addEdge("◄─[APPLIES_TO]─");
+    addNode(
+      `${d.rule_id}: ${d.action}${d.override_mode ? ` · ${d.override_mode}` : ""}`,
+      ruleClass
+    );
+    addEdge(`◄─[ENFORCES: ${d.enforces_scope}]─`);
+
+    const jCode = d.jurisdiction_code || d.source || "Jurisdiction";
+    addNode(jCode, "gp-node--jurisdiction");
+
+    if (d.depth !== null && d.depth !== undefined && d.depth > 0) {
+      if (d.domain === "aviation" && d.airline) {
+        addEdge(`◄─[FOLLOWS_BASELINE ×${d.depth}]─`);
+        addNode(`Airline: ${d.airline}`, "gp-node--jurisdiction");
+      } else if (d.domain === "geography" && d.airport) {
+        const relName = d.depth === 1 ? "IN_COUNTRY" : `IN_COUNTRY/IN_BLOC ×${d.depth}`;
+        addEdge(`◄─[${relName}]─`);
+        addNode(`Airport: ${d.airport}`, "gp-node--jurisdiction");
+      }
+    }
+  } else {
+    addEdge("─[NO_VERIFIED_RULE]→");
+    addNode("VERIFY_OFFICIAL_PORTAL", "gp-node--rule-ban");
+  }
+
+  return pathEl;
+}
+
+function renderDecisionsList(compliance) {
+  const allRows = [
+    ...compliance.decisions,
+    ...compliance.unresolved_items.map((u) => ({
+      name: `Unresolved: ${u.unresolved_query}`,
+      placement: u.placement,
+      bag_id: u.bag_id,
+      leg_order: null,
+      airport: null,
+      airline: null,
+      domain: "none",
+      enforces_scope: "all",
+      action: u.action,
+      rule_id: null,
+      source: null,
+      override_mode: null,
+      reg_category: "unresolved",
+      unit_value: u.unit_value ?? null,
+      jurisdiction_code: null,
+      depth: null,
+      notes: "Unresolved item requires manual verification.",
+      evidence: [],
+    })),
+  ];
+
+  const riskRows = allRows.filter((d) => d.action !== "allow");
+  dom.countRisks.textContent = String(riskRows.length);
+  dom.countAll.textContent = String(allRows.length);
+
+  const isRisks = decisionFilterMode === "risks";
+  dom.filterRisks.classList.toggle("is-active", isRisks);
+  dom.filterRisks.setAttribute("aria-selected", String(isRisks));
+  dom.filterAll.classList.toggle("is-active", !isRisks);
+  dom.filterAll.setAttribute("aria-selected", String(!isRisks));
+
+  const visibleRows = isRisks ? riskRows : allRows;
+  dom.decisionsListWrap.innerHTML = "";
+
+  if (allRows.length === 0) {
+    dom.decisionsListWrap.innerHTML = '<div class="empty-state">No compliance decisions generated.</div>';
+    return;
+  }
+
+  if (visibleRows.length === 0) {
+    dom.decisionsListWrap.innerHTML =
+      '<div class="empty-state">Zero flagged risks! All packed items are currently <strong>allow</strong>. Switch to "All Decisions" to inspect every rule match.</div>';
+    return;
+  }
+
+  for (const d of visibleRows) {
+    const row = document.createElement("div");
+    row.className = "decision-row";
+
+    const top = document.createElement("div");
+    top.className = "decision-row__top";
+
+    const titleGroup = document.createElement("div");
+    titleGroup.className = "decision-row__title-group";
+    titleGroup.appendChild(makeBadge(d.action));
+
+    const nameEl = document.createElement("span");
+    nameEl.className = "decision-row__name";
+    nameEl.textContent = d.name;
+    titleGroup.appendChild(nameEl);
+
+    const meta = document.createElement("div");
+    meta.className = "decision-row__meta";
+
+    const bagChip = document.createElement("span");
+    bagChip.className = "meta-chip";
+    bagChip.textContent = `${d.placement} (${d.bag_id})`;
+    meta.appendChild(bagChip);
+
+    const legChip = document.createElement("span");
+    legChip.className = "meta-chip";
+    legChip.textContent = d.leg_order ? `L${d.leg_order} ${d.airport}/${d.airline}` : "Itinerary";
+    meta.appendChild(legChip);
+
+    const domChip = document.createElement("span");
+    domChip.className = "meta-chip";
+    domChip.textContent = `${d.domain} · ${d.enforces_scope}`;
+    meta.appendChild(domChip);
+
+    top.append(titleGroup, meta);
+    row.appendChild(top);
+
+    if (d.notes) {
+      const notes = document.createElement("p");
+      notes.className = "decision-row__notes";
+      notes.textContent = d.notes;
+      row.appendChild(notes);
+    }
+
+    if (d.evidence && d.evidence.length > 0) {
+      const ev = d.evidence[0];
+      const evBox = document.createElement("div");
+      evBox.className = "decision-row__evidence";
+      evBox.appendChild(document.createTextNode(`Evidence: "${ev.quote}" `));
+      if (ev.source_url) {
+        const link = document.createElement("a");
+        link.href = ev.source_url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = ev.source_url;
+        evBox.appendChild(link);
+      }
+      row.appendChild(evBox);
+    }
+
+    row.appendChild(buildGraphPathElement(d));
+    dom.decisionsListWrap.appendChild(row);
+  }
+}
+
 function renderComplianceView(compliance) {
   dom.overallActionBadge.className = `badge ${actionBadgeClass(compliance.overall_action)}`;
   dom.overallActionBadge.textContent = `Overall: ${compliance.overall_action}`;
   dom.complianceTiming.textContent = `${compliance.elapsed_ms} ms`;
 
-  // 1. Legs & triggered scopes
-  const scopesByLeg = new Map();
-  for (const entry of compliance.triggered_scopes) {
-    const key = `${entry.leg_order}|${entry.airport}`;
-    if (!scopesByLeg.has(key)) scopesByLeg.set(key, []);
-    scopesByLeg.get(key).push(`${entry.bag_type}: ${entry.scopes.join(", ") || "none"}`);
-  }
-
-  dom.legsTableWrap.innerHTML = "";
-  const legTable = document.createElement("table");
-  legTable.className = "data-table";
-  legTable.innerHTML = `
-    <thead>
-      <tr>
-        <th>Leg</th>
-        <th>Flight</th>
-        <th>Route</th>
-        <th>Airline</th>
-        <th>Transit</th>
-        <th>Triggered ENFORCES.scope</th>
-      </tr>
-    </thead>
-  `;
-  const legBody = document.createElement("tbody");
-  for (const leg of compliance.legs) {
-    const tr = document.createElement("tr");
-    const origScopes = (scopesByLeg.get(`${leg.leg_order}|${leg.origin}`) || []).join(" · ");
-    const destScopes = (scopesByLeg.get(`${leg.leg_order}|${leg.destination}`) || []).join(" · ");
-    const transitText = leg.transit_mode
-      ? `${leg.transit_mode} (recheck=${Boolean(leg.recheck_baggage)})`
-      : "Final arrival";
-
-    const tdOrder = document.createElement("td");
-    tdOrder.className = "cell-mono";
-    tdOrder.textContent = String(leg.leg_order);
-
-    const tdFlight = document.createElement("td");
-    tdFlight.className = "cell-mono";
-    tdFlight.textContent = String(leg.flight_no);
-
-    const tdRoute = document.createElement("td");
-    tdRoute.className = "cell-mono";
-    tdRoute.textContent = `${leg.origin} → ${leg.destination}`;
-
-    const tdAirline = document.createElement("td");
-    tdAirline.className = "cell-mono";
-    tdAirline.textContent = String(leg.airline);
-
-    const tdTransit = document.createElement("td");
-    tdTransit.textContent = transitText;
-
-    const tdScopes = document.createElement("td");
-    tdScopes.className = "cell-mono cell-wrap";
-    tdScopes.textContent = `${leg.origin} [${origScopes}] → ${leg.destination} [${destScopes}]`;
-
-    tr.append(tdOrder, tdFlight, tdRoute, tdAirline, tdTransit, tdScopes);
-    legBody.appendChild(tr);
-  }
-  legTable.appendChild(legBody);
-  dom.legsTableWrap.appendChild(legTable);
+  // 1. Horizontal Route & Checkpoint Map
+  renderRouteMap(compliance);
 
   // 2. Aggregation violations
   if (compliance.aggregation_violations.length > 0) {
@@ -553,158 +885,207 @@ function renderComplianceView(compliance) {
     dom.advisoriesWrap.hidden = true;
   }
 
-  // 4. Decisions table
-  dom.decisionsTableWrap.innerHTML = "";
-  if (compliance.decisions.length === 0 && compliance.unresolved_items.length === 0) {
-    dom.decisionsTableWrap.innerHTML = '<div class="empty-state">No compliance decisions generated.</div>';
-    return;
+  // 4. Compliance Decisions & Graph Reasoning Paths
+  renderDecisionsList(compliance);
+}
+
+function getWorstActionForUnit(unitId) {
+  if (!lastCompliance || !lastCompliance.decisions) return null;
+  const matching = lastCompliance.decisions.filter((d) => d.packed_unit_id === unitId);
+  if (matching.length === 0) return null;
+  let worst = matching[0].action;
+  for (const m of matching) {
+    if ((ACTION_RANK[m.action] || 0) > (ACTION_RANK[worst] || 0)) {
+      worst = m.action;
+    }
   }
+  return worst;
+}
 
-  const decTable = document.createElement("table");
-  decTable.className = "data-table";
-  decTable.innerHTML = `
-    <thead>
-      <tr>
-        <th>Item / Component</th>
-        <th>Bag</th>
-        <th>Leg / Point</th>
-        <th>Domain</th>
-        <th>Action</th>
-        <th>Rule &amp; Override</th>
-        <th>Notes &amp; Evidence</th>
-      </tr>
-    </thead>
-  `;
-  const decBody = document.createElement("tbody");
+function executeQuickSplitPack({ mode, packedUnitId, targetBagId, componentId = null, splitQty = null }) {
+  setAlert(dom.splitPackError, "");
+  setAlert(dom.splitPackResult, "");
+  const beforeOverall = lastCompliance?.overall_action || null;
 
-  for (const d of compliance.decisions) {
-    const tr = document.createElement("tr");
-    const tdItem = document.createElement("td");
-    tdItem.textContent = d.name;
+  try {
+    const res = applySplitPack(executeCypher, sharedQueries, {
+      mode,
+      packedUnitId,
+      targetBagId,
+      componentId,
+      splitQty,
+    });
 
-    const tdBag = document.createElement("td");
-    tdBag.className = "cell-mono";
-    tdBag.textContent = `${d.placement} (${d.bag_id})`;
+    if (res.status === "error") {
+      setAlert(dom.splitPackError, res.error || "Split-Pack transaction rejected.");
+      return;
+    }
 
-    const tdLeg = document.createElement("td");
-    tdLeg.className = "cell-mono";
-    tdLeg.textContent = d.leg_order ? `L${d.leg_order} ${d.airport}/${d.airline}` : "Itinerary";
+    refreshGraphStats();
+    evaluateSelectedTrip();
+    const afterOverall = lastCompliance?.overall_action || null;
+    if (beforeOverall && afterOverall && beforeOverall !== afterOverall) {
+      showStatusDelta(beforeOverall, afterOverall);
+    }
+    markTourStepDone(2);
 
-    const tdDom = document.createElement("td");
-    tdDom.className = "cell-mono";
-    tdDom.textContent = `${d.domain} (${d.enforces_scope})`;
-
-    const tdAction = document.createElement("td");
-    tdAction.appendChild(makeBadge(d.action));
-
-    const tdRule = document.createElement("td");
-    tdRule.className = "cell-mono";
-    tdRule.textContent = d.rule_id
-      ? `${d.rule_id} [${d.source}${d.override_mode ? ` · ${d.override_mode}` : ""}]`
-      : "—";
-
-    const tdNotes = document.createElement("td");
-    const evText =
-      d.evidence && d.evidence.length > 0
-        ? ` | Evidence: "${d.evidence[0].quote}"`
+    const deltaMsg =
+      beforeOverall && afterOverall && beforeOverall !== afterOverall
+        ? ` · Overall status: ${beforeOverall.toUpperCase()} → ${afterOverall.toUpperCase()}`
         : "";
-    tdNotes.textContent = `${d.notes || ""}${evText}`;
-
-    tr.append(tdItem, tdBag, tdLeg, tdDom, tdAction, tdRule, tdNotes);
-    decBody.appendChild(tr);
+    setAlert(
+      dom.splitPackResult,
+      `${mode === "split" ? "Detached component" : "Moved unit"} to ${targetBagId}${deltaMsg}`
+    );
+  } catch (err) {
+    setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
   }
-
-  for (const u of compliance.unresolved_items) {
-    const tr = document.createElement("tr");
-    const tdName = document.createElement("td");
-    tdName.textContent = `Unresolved: ${u.unresolved_query}`;
-
-    const tdBag = document.createElement("td");
-    tdBag.className = "cell-mono";
-    tdBag.textContent = `${u.placement} (${u.bag_id})`;
-
-    const tdLeg = document.createElement("td");
-    tdLeg.className = "cell-mono";
-    tdLeg.textContent = "Itinerary";
-
-    const tdDom = document.createElement("td");
-    tdDom.className = "cell-mono";
-    tdDom.textContent = "none";
-
-    const tdAction = document.createElement("td");
-    tdAction.appendChild(makeBadge(u.action));
-
-    const tdRule = document.createElement("td");
-    tdRule.className = "cell-mono";
-    tdRule.textContent = "—";
-
-    const tdNotes = document.createElement("td");
-    tdNotes.textContent = "Unresolved item requires manual verification.";
-
-    tr.append(tdName, tdBag, tdLeg, tdDom, tdAction, tdRule, tdNotes);
-    decBody.appendChild(tr);
-  }
-
-  decTable.appendChild(decBody);
-  dom.decisionsTableWrap.appendChild(decTable);
 }
 
 function renderInventoryAndSplitForm(inv) {
-  dom.inventoryTableWrap.innerHTML = "";
-  const table = document.createElement("table");
-  table.className = "data-table";
-  table.innerHTML = `
-    <thead>
-      <tr>
-        <th>Unit ID</th>
-        <th>Bag</th>
-        <th>Target</th>
-        <th>Qty / Val</th>
-        <th>Attached Components</th>
-      </tr>
-    </thead>
-  `;
-  const tbody = document.createElement("tbody");
-  for (const u of inv.units) {
-    const tr = document.createElement("tr");
-    const compText =
-      u.components.length > 0
-        ? u.components
-            .map(
-              (c) =>
-                `${c.component_name} (rem=${c.remaining_qty}/${c.base_qty}, removable=${c.removable}, val=${c.unit_value ?? "—"})`
-            )
-            .join("; ")
-        : u.parent_unit_id
-        ? `Sub-unit of ${u.parent_unit_id}`
-        : "Atomic";
+  dom.bagColumnsWrap.innerHTML = "";
 
-    const tdId = document.createElement("td");
-    tdId.className = "cell-mono";
-    tdId.textContent = String(u.packed_unit_id);
+  const sortedBags = [...inv.bags].sort((a, b) =>
+    a.bag_type === "carry_on" ? -1 : b.bag_type === "carry_on" ? 1 : 0
+  );
 
-    const tdBag = document.createElement("td");
-    tdBag.className = "cell-mono";
-    tdBag.textContent = `${u.bag_type} (${u.bag_id})`;
+  for (const bag of sortedBags) {
+    const isCarryOn = bag.bag_type === "carry_on";
+    const otherBag = sortedBags.find((b) => b.bag_id !== bag.bag_id);
+    const otherBagLabel = otherBag
+      ? otherBag.bag_type === "carry_on"
+        ? "Carry-on"
+        : "Checked"
+      : null;
+    const bagUnits = inv.units.filter((u) => u.bag_id === bag.bag_id);
 
-    const tdTarget = document.createElement("td");
-    tdTarget.textContent = String(u.target_name || u.unresolved_query || "—");
+    const col = document.createElement("div");
+    col.className = "bag-col";
 
-    const tdQtyVal = document.createElement("td");
-    tdQtyVal.className = "cell-mono";
-    tdQtyVal.textContent = `${u.qty} / ${u.unit_value ?? "—"}`;
+    const header = document.createElement("div");
+    header.className = "bag-col__header";
 
-    const tdComp = document.createElement("td");
-    tdComp.className = "cell-wrap";
-    tdComp.textContent = compText;
+    const titleWrap = document.createElement("div");
+    titleWrap.className = "bag-col__title-wrap";
+    titleWrap.appendChild(createSvgIcon(isCarryOn ? SVG_BRIEFCASE : SVG_LUGGAGE, "bag-col__icon"));
+    const title = document.createElement("h3");
+    title.className = "bag-col__title";
+    title.textContent = isCarryOn ? "Carry-on Bag" : "Checked Bag";
+    titleWrap.appendChild(title);
 
-    tr.append(tdId, tdBag, tdTarget, tdQtyVal, tdComp);
-    tbody.appendChild(tr);
+    const countPill = document.createElement("span");
+    countPill.className = "meta-pill";
+    countPill.textContent = `${bagUnits.length} ${bagUnits.length === 1 ? "item" : "items"}`;
+    header.append(titleWrap, countPill);
+
+    const list = document.createElement("div");
+    list.className = "bag-col__list";
+
+    if (bagUnits.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "No packed units in this bag.";
+      list.appendChild(empty);
+    } else {
+      for (const u of bagUnits) {
+        const itemEl = document.createElement("div");
+        itemEl.className = "bag-item";
+
+        const main = document.createElement("div");
+        main.className = "bag-item__main";
+
+        const info = document.createElement("div");
+        info.className = "bag-item__info";
+        const nameEl = document.createElement("div");
+        nameEl.className = "bag-item__name";
+        nameEl.textContent = String(u.target_name || u.unresolved_query || u.packed_unit_id);
+
+        const sub = document.createElement("div");
+        sub.className = "bag-item__sub";
+        const valStr = u.unit_value !== null && u.unit_value !== undefined ? ` · val=${u.unit_value}` : "";
+        const parentStr = u.parent_unit_id ? ` · detached from ${u.parent_unit_id}` : "";
+        sub.textContent = `qty=${u.qty}${valStr}${parentStr}`;
+        info.append(nameEl, sub);
+
+        const actions = document.createElement("div");
+        actions.className = "bag-item__actions";
+        const worst = getWorstActionForUnit(u.packed_unit_id);
+        if (worst) {
+          actions.appendChild(makeBadge(worst));
+        }
+
+        const hasAttachedRemovable = u.components.some((c) => c.removable && c.remaining_qty > 0);
+        if (otherBag && !hasAttachedRemovable) {
+          const moveBtn = document.createElement("button");
+          moveBtn.type = "button";
+          moveBtn.className = "btn btn--secondary btn--compact";
+          moveBtn.textContent = `Move to ${otherBagLabel}`;
+          moveBtn.addEventListener("click", () =>
+            executeQuickSplitPack({
+              mode: "move",
+              packedUnitId: u.packed_unit_id,
+              targetBagId: otherBag.bag_id,
+            })
+          );
+          actions.appendChild(moveBtn);
+        }
+
+        main.append(info, actions);
+        itemEl.appendChild(main);
+
+        for (const c of u.components) {
+          const compRow = document.createElement("div");
+          compRow.className = "bag-comp-row";
+
+          const compInfo = document.createElement("div");
+          compInfo.className = "bag-comp-row__info";
+          compInfo.appendChild(createSvgIcon(SVG_BATTERY, "bag-comp-row__icon"));
+          const cVal =
+            c.unit_value !== null &&
+            c.unit_value !== undefined &&
+            !String(c.component_name).includes(String(c.unit_value))
+              ? `${c.unit_value} ${c.unit_type || ""}`.trim()
+              : "";
+          const cText = document.createElement("span");
+          cText.textContent = `${c.component_name}${cVal ? ` (${cVal})` : ""} · rem ${c.remaining_qty}/${c.base_qty}`;
+          compInfo.appendChild(cText);
+          compRow.appendChild(compInfo);
+
+          if (c.removable && c.remaining_qty > 0 && otherBag) {
+            const splitBtn = document.createElement("button");
+            splitBtn.type = "button";
+            splitBtn.className = "btn btn--primary btn--compact";
+            splitBtn.textContent = `Detach to ${otherBagLabel} (Split)`;
+            splitBtn.addEventListener("click", () =>
+              executeQuickSplitPack({
+                mode: "split",
+                packedUnitId: u.packed_unit_id,
+                targetBagId: otherBag.bag_id,
+                componentId: c.component_id,
+                splitQty: 1,
+              })
+            );
+            compRow.appendChild(splitBtn);
+          } else {
+            const stateBadge = makeBadge(
+              c.remaining_qty === 0 ? "detached" : "non-removable",
+              "badge--neutral"
+            );
+            compRow.appendChild(stateBadge);
+          }
+
+          itemEl.appendChild(compRow);
+        }
+
+        list.appendChild(itemEl);
+      }
+    }
+
+    col.append(header, list);
+    dom.bagColumnsWrap.appendChild(col);
   }
-  table.appendChild(tbody);
-  dom.inventoryTableWrap.appendChild(table);
 
-  // Populate Split-Pack selects
+  // Populate Advanced Split-Pack selects
   const prevUnit = dom.spUnit.value;
   dom.spUnit.innerHTML = "";
   for (const u of inv.units) {
@@ -766,6 +1147,9 @@ function syncSplitPackControls() {
 function handleHydrateDemo() {
   if (!db || !sharedQueries) return;
   setAlert(dom.complianceError, "");
+  setAlert(dom.splitPackError, "");
+  setAlert(dom.splitPackResult, "");
+  dom.statusDeltaPill.hidden = true;
   try {
     hydrateDemoTrip(executeCypher, sharedQueries);
     refreshGraphStats();
@@ -777,40 +1161,106 @@ function handleHydrateDemo() {
 
 function handleSplitPackSubmit(e) {
   e.preventDefault();
-  setAlert(dom.splitPackError, "");
-  setAlert(dom.splitPackResult, "");
+  const mode = dom.spMode.value;
+  const packedUnitId = dom.spUnit.value;
+  const targetBagId = dom.spTargetBag.value;
+  const componentId = mode === "split" ? dom.spComponent.value || null : null;
+  const splitQty = mode === "split" ? Number(dom.spQty.value) : null;
+
+  executeQuickSplitPack({ mode, packedUnitId, targetBagId, componentId, splitQty });
+}
+
+function renderEvidenceOutcome(res, evidence, ruleSpec, beforeOverall, afterOverall) {
+  dom.evidenceResult.innerHTML = "";
+  dom.evidenceResult.className = `guardrail-outcome ${
+    res.verified ? "guardrail-outcome--verified" : "guardrail-outcome--advisory"
+  }`;
+
+  const head = document.createElement("div");
+  head.className = "guardrail-outcome__head";
+
+  const title = document.createElement("span");
+  title.className = "guardrail-outcome__title";
+  title.textContent = res.verified
+    ? `Verified Exception Committed (${ruleSpec.jurisdiction_code} · ${ruleSpec.reg_category} → ${ruleSpec.action})`
+    : `Unverified Rumor Quarantined as ADVISORY (Official BAN / PRE_APPROVAL unchanged)`;
+
+  const badge = makeBadge(
+    res.verified ? "override_mode: exception" : "ADVISORY ONLY",
+    res.verified ? "badge--allow" : "badge--advisory"
+  );
+  head.append(title, badge);
+
+  const quoteEl = document.createElement("p");
+  quoteEl.className = "guardrail-outcome__quote";
+  quoteEl.textContent = `"${evidence.quote}"`;
+
+  const linkEl = document.createElement("a");
+  linkEl.className = "guardrail-outcome__link";
+  linkEl.href = evidence.source_url;
+  linkEl.target = "_blank";
+  linkEl.rel = "noopener noreferrer";
+  linkEl.textContent = evidence.source_url;
+
+  const metaEl = document.createElement("div");
+  metaEl.className = "meta-text";
+  const deltaStr =
+    beforeOverall && afterOverall && beforeOverall !== afterOverall
+      ? ` · Overall: ${beforeOverall} → ${afterOverall}`
+      : "";
+  metaEl.textContent = `rule_id=${res.created_rule_id} · evidence_id=${res.evidence_id}${deltaStr}`;
+
+  dom.evidenceResult.append(head, quoteEl, linkEl, metaEl);
+  dom.evidenceResult.hidden = false;
+}
+
+function submitEvidenceFromForm() {
+  setAlert(dom.evidenceError, "");
+  dom.evidenceResult.hidden = true;
+  const beforeOverall = lastCompliance?.overall_action || null;
 
   try {
-    const mode = dom.spMode.value;
-    const packedUnitId = dom.spUnit.value;
-    const targetBagId = dom.spTargetBag.value;
-    const componentId = mode === "split" ? dom.spComponent.value || null : null;
-    const splitQty = mode === "split" ? Number(dom.spQty.value) : null;
+    const minRaw = dom.evMinVal.value.trim();
+    const maxRaw = dom.evMaxVal.value.trim();
+    const evidence = {
+      source_url: dom.evUrl.value.trim(),
+      quote: dom.evQuote.value.trim(),
+    };
+    const ruleSpec = {
+      jurisdiction_code: dom.evJurisdiction.value.trim(),
+      reg_category: dom.evCategory.value,
+      placement: dom.evPlacement.value,
+      enforces_scope: dom.evEnforcesScope.value,
+      agg_scope: dom.evAggScope.value,
+      action: dom.evAction.value,
+      min_val: minRaw === "" ? null : Number(minRaw),
+      max_val: maxRaw === "" ? null : Number(maxRaw),
+      is_catch_all: dom.evCatchAll.checked,
+      notes: dom.evNotes.value.trim() || null,
+    };
 
-    const res = applySplitPack(executeCypher, sharedQueries, {
-      mode,
-      packedUnitId,
-      targetBagId,
-      componentId,
-      splitQty,
+    const res = registerRuleWithEvidence(executeCypher, sharedQueries, {
+      verify: dom.evVerify.checked,
+      evidence,
+      ruleSpec,
     });
 
-    if (res.status === "error") {
-      setAlert(dom.splitPackError, res.error || "Split-Pack transaction rejected.");
-      return;
-    }
-
-    setAlert(dom.splitPackResult, `Transaction committed: ${JSON.stringify(res)}`);
     refreshGraphStats();
     evaluateSelectedTrip();
+    const afterOverall = lastCompliance?.overall_action || null;
+    if (beforeOverall && afterOverall && beforeOverall !== afterOverall) {
+      showStatusDelta(beforeOverall, afterOverall);
+    }
+    markTourStepDone(3);
+    renderEvidenceOutcome(res, evidence, ruleSpec, beforeOverall, afterOverall);
   } catch (err) {
-    setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
+    setAlert(dom.evidenceError, err instanceof Error ? err.message : String(err));
   }
 }
 
-function fillEvidencePreset(kind) {
+function fillEvidencePreset(kind, autoSubmit = false) {
   setAlert(dom.evidenceError, "");
-  setAlert(dom.evidenceResult, "");
+  dom.evidenceResult.hidden = true;
   if (kind === "unverified") {
     dom.evJurisdiction.value = "CA";
     dom.evCategory.value = "liquid_aerosol_gel";
@@ -840,42 +1290,14 @@ function fillEvidencePreset(kind) {
     dom.evNotes.value = "Verified carrier exception requiring airline approval.";
     dom.evQuote.value = "Carrier notice: spare lithium batteries require prior carrier notification on select routes.";
   }
+  if (autoSubmit && db && sharedQueries) {
+    submitEvidenceFromForm();
+  }
 }
 
 function handleEvidenceSubmit(e) {
   e.preventDefault();
-  setAlert(dom.evidenceError, "");
-  setAlert(dom.evidenceResult, "");
-
-  try {
-    const minRaw = dom.evMinVal.value.trim();
-    const maxRaw = dom.evMaxVal.value.trim();
-    const res = registerRuleWithEvidence(executeCypher, sharedQueries, {
-      verify: dom.evVerify.checked,
-      evidence: {
-        source_url: dom.evUrl.value.trim(),
-        quote: dom.evQuote.value.trim(),
-      },
-      ruleSpec: {
-        jurisdiction_code: dom.evJurisdiction.value.trim(),
-        reg_category: dom.evCategory.value,
-        placement: dom.evPlacement.value,
-        enforces_scope: dom.evEnforcesScope.value,
-        agg_scope: dom.evAggScope.value,
-        action: dom.evAction.value,
-        min_val: minRaw === "" ? null : Number(minRaw),
-        max_val: maxRaw === "" ? null : Number(maxRaw),
-        is_catch_all: dom.evCatchAll.checked,
-        notes: dom.evNotes.value.trim() || null,
-      },
-    });
-
-    setAlert(dom.evidenceResult, `Committed to WASM graph: ${JSON.stringify(res)}`);
-    refreshGraphStats();
-    evaluateSelectedTrip();
-  } catch (err) {
-    setAlert(dom.evidenceError, err instanceof Error ? err.message : String(err));
-  }
+  submitEvidenceFromForm();
 }
 
 function renderCellValue(colName, val) {
@@ -1067,16 +1489,40 @@ dom.btnResetWasm.addEventListener("click", initStore);
 dom.btnExportJson.addEventListener("click", exportSnapshotJson);
 dom.btnRefreshCompliance.addEventListener("click", evaluateSelectedTrip);
 dom.btnHydrateDemo.addEventListener("click", handleHydrateDemo);
+dom.btnResetUnsplitTrip.addEventListener("click", handleHydrateDemo);
 dom.selectItinerary.addEventListener("change", evaluateSelectedTrip);
 dom.selectTraveler.addEventListener("change", evaluateSelectedTrip);
+
+dom.filterRisks.addEventListener("click", () => {
+  decisionFilterMode = "risks";
+  if (lastCompliance) renderDecisionsList(lastCompliance);
+});
+dom.filterAll.addEventListener("click", () => {
+  decisionFilterMode = "all";
+  if (lastCompliance) renderDecisionsList(lastCompliance);
+});
+
+for (const step of dom.tourSteps) {
+  step.addEventListener("click", () => {
+    setMainPane("compliance");
+    for (const s of dom.tourSteps) {
+      s.classList.toggle("is-active", s === step);
+    }
+    const targetId = step.dataset.tourTarget;
+    const targetEl = targetId ? document.getElementById(targetId) : null;
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+}
 
 dom.spMode.addEventListener("change", syncSplitPackControls);
 dom.spUnit.addEventListener("change", syncSplitPackControls);
 dom.spComponent.addEventListener("change", syncSplitPackControls);
 dom.splitPackForm.addEventListener("submit", handleSplitPackSubmit);
 
-dom.btnPresetUnverified.addEventListener("click", () => fillEvidencePreset("unverified"));
-dom.btnPresetVerified.addEventListener("click", () => fillEvidencePreset("verified"));
+dom.btnPresetUnverified.addEventListener("click", () => fillEvidencePreset("unverified", true));
+dom.btnPresetVerified.addEventListener("click", () => fillEvidencePreset("verified", true));
 dom.evidenceForm.addEventListener("submit", handleEvidenceSubmit);
 
 dom.tabTable.addEventListener("click", () => setViewMode("table"));

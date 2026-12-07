@@ -499,11 +499,18 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         bag_id: exp.bag_id,
         placement: cpPlacement,
         reg_category: exp.reg_category,
+        unit_value: exp.unit_value ?? null,
         leg_order: cp.leg_order,
         airport: cp.airport,
         airline: cp.airline,
         enforces_scope: String(winner.enforces_scope),
         domain: winnerDomain,
+        jurisdiction_code: winner.jurisdiction_code ? String(winner.jurisdiction_code) : null,
+        jurisdiction_labels: Array.isArray(winner.jurisdiction_labels)
+          ? winner.jurisdiction_labels
+          : [],
+        depth:
+          winner.depth !== null && winner.depth !== undefined ? Number(winner.depth) : null,
         agg_scope: String(winner.agg_scope),
         action: String(winner.action),
         rule_id: String(winner.rule_id),

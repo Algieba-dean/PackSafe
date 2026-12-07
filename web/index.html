@@ -54,6 +54,30 @@
     </div>
   </header>
 
+  <!-- 3-Act Guided Tour Strip -->
+  <nav class="tour-strip" aria-label="3-Act Guided Demo Tour">
+    <div class="tour-strip__inner">
+      <button class="tour-step is-active" type="button" data-tour-target="section-compliance" data-tour-act="1">
+        <span class="tour-step__num">Act 1</span>
+        <span class="tour-step__text">Catch Multi-Leg Risks</span>
+      </button>
+      <svg class="tour-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="9 18 15 12 9 6" />
+      </svg>
+      <button class="tour-step" type="button" data-tour-target="section-split-pack" data-tour-act="2">
+        <span class="tour-step__num">Act 2</span>
+        <span class="tour-step__text">Fix via Split-Pack</span>
+      </button>
+      <svg class="tour-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="9 18 15 12 9 6" />
+      </svg>
+      <button class="tour-step" type="button" data-tour-target="section-evidence" data-tour-act="3">
+        <span class="tour-step__num">Act 3</span>
+        <span class="tour-step__text">Verify Evidence Guardrails</span>
+      </button>
+    </div>
+  </nav>
+
   <main class="workspace">
     <aside class="sidebar" aria-label="Graph statistics and preset queries">
       <section class="workbench-section">
@@ -103,13 +127,14 @@
 
       <!-- Panel 1: Compliance & Live Write Actions -->
       <div id="panel-compliance" class="pane-content">
-        <section class="workbench-section">
+        <section id="section-compliance" class="workbench-section">
           <div class="section-header">
             <div>
               <h2 class="section-title">Itinerary Compliance View</h2>
-              <p id="trip-subtitle" class="section-desc">Inspecting active itinerary legs, ENFORCES.scope checkpoints, and flagged risks.</p>
+              <p id="trip-subtitle" class="section-desc">Multi-leg route checkpoints, triggered ENFORCES.scope rules, and graph reasoning paths.</p>
             </div>
             <div class="section-controls">
+              <div id="status-delta-pill" class="delta-pill" hidden></div>
               <span id="overall-action-badge" class="badge badge--neutral">—</span>
               <button id="btn-refresh-compliance" class="btn btn--secondary" type="button" disabled>
                 Re-evaluate
@@ -143,8 +168,8 @@
               </div>
             </div>
 
-            <h3 class="sub-heading">Flight Legs &amp; Triggered ENFORCES.scope</h3>
-            <div id="legs-table-wrap" class="results-body"></div>
+            <h3 class="sub-heading">Route &amp; Checkpoint Map</h3>
+            <div id="route-map-wrap" class="route-map"></div>
 
             <div id="agg-violations-wrap" hidden>
               <h3 class="sub-heading">Aggregation Violations</h3>
@@ -156,16 +181,35 @@
               <div id="advisories-list" class="alert-list"></div>
             </div>
 
-            <h3 class="sub-heading">Compliance Decisions &amp; Flagged Risks</h3>
-            <div id="decisions-table-wrap" class="results-body"></div>
+            <div class="decisions-header">
+              <h3 class="sub-heading">Compliance Decisions &amp; Graph Reasoning Paths</h3>
+              <div class="view-tabs" role="tablist" aria-label="Decision filter">
+                <button id="filter-risks" class="tab-btn is-active" type="button" role="tab" aria-selected="true">
+                  Flagged Risks (<span id="count-risks">0</span>)
+                </button>
+                <button id="filter-all" class="tab-btn" type="button" role="tab" aria-selected="false">
+                  All Decisions (<span id="count-all">0</span>)
+                </button>
+              </div>
+            </div>
+            <div id="decisions-list-wrap" class="decisions-list"></div>
           </div>
         </section>
 
-        <section class="workbench-section">
+        <section id="section-split-pack" class="workbench-section">
           <div class="section-header">
             <div>
               <h2 class="section-title">Live Split-Pack Action</h2>
-              <p class="section-desc">Execute <code>split</code> (detach removable component) or <code>move</code> (transfer atomic unit) in-memory and refresh compliance.</p>
+              <p class="section-desc">Relocate units or detach removable components between Carry-on and Checked bags in Relate WASM.</p>
+            </div>
+            <div class="section-controls">
+              <button id="btn-reset-unsplit-trip" class="btn btn--secondary" type="button" title="Reset traveler bags to unsplit PEK-SIN-LHR state">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="1 4 1 10 7 10" />
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                </svg>
+                Reset Unsplit Trip
+              </button>
             </div>
           </div>
 
@@ -176,187 +220,206 @@
             Load a trip with packed items to execute Split-Pack transactions.
           </div>
 
-          <div id="split-pack-controls" class="action-grid" hidden>
-            <div class="inventory-panel">
-              <h3 class="sub-heading">Current Bag Inventory</h3>
-              <div id="inventory-table-wrap" class="results-body"></div>
-            </div>
+          <div id="split-pack-controls" hidden>
+            <div id="bag-columns-wrap" class="bag-columns"></div>
 
-            <form id="split-pack-form" class="action-form">
-              <h3 class="sub-heading">Transaction Parameters</h3>
-              <div class="form-row">
-                <div class="form-field">
-                  <label class="field-label" for="sp-mode">Mode</label>
-                  <select id="sp-mode" class="select-input">
-                    <option value="split">split (detach removable component)</option>
-                    <option value="move">move (relocate whole unit)</option>
-                  </select>
+            <details class="advanced-disclosure">
+              <summary class="advanced-disclosure__summary">Advanced: Manual Split-Pack Parameters</summary>
+              <form id="split-pack-form" class="action-form advanced-disclosure__body">
+                <div class="form-row">
+                  <div class="form-field">
+                    <label class="field-label" for="sp-mode">Mode</label>
+                    <select id="sp-mode" class="select-input">
+                      <option value="split">split (detach removable component)</option>
+                      <option value="move">move (relocate whole unit)</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="sp-target-bag">Target Bag</label>
+                    <select id="sp-target-bag" class="select-input"></select>
+                  </div>
                 </div>
-                <div class="form-field">
-                  <label class="field-label" for="sp-target-bag">Target Bag</label>
-                  <select id="sp-target-bag" class="select-input"></select>
-                </div>
-              </div>
 
-              <div class="form-row">
-                <div class="form-field">
-                  <label class="field-label" for="sp-unit">Packed Unit</label>
-                  <select id="sp-unit" class="select-input"></select>
+                <div class="form-row">
+                  <div class="form-field">
+                    <label class="field-label" for="sp-unit">Packed Unit</label>
+                    <select id="sp-unit" class="select-input"></select>
+                  </div>
+                  <div id="sp-comp-field" class="form-field">
+                    <label class="field-label" for="sp-component">Component</label>
+                    <select id="sp-component" class="select-input"></select>
+                  </div>
                 </div>
-                <div id="sp-comp-field" class="form-field">
-                  <label class="field-label" for="sp-component">Component</label>
-                  <select id="sp-component" class="select-input"></select>
-                </div>
-              </div>
 
-              <div id="sp-qty-field" class="form-row">
-                <div class="form-field">
-                  <label class="field-label" for="sp-qty">Split Quantity</label>
-                  <input id="sp-qty" class="text-input" type="number" min="1" step="1" value="1" />
+                <div id="sp-qty-field" class="form-row">
+                  <div class="form-field">
+                    <label class="field-label" for="sp-qty">Split Quantity</label>
+                    <input id="sp-qty" class="text-input" type="number" min="1" step="1" value="1" />
+                  </div>
+                  <div class="form-field form-field--hint">
+                    <span class="field-label">Remaining Attached</span>
+                    <span id="sp-remaining-hint" class="meta-pill">—</span>
+                  </div>
                 </div>
-                <div class="form-field form-field--hint">
-                  <span class="field-label">Remaining Attached</span>
-                  <span id="sp-remaining-hint" class="meta-pill">—</span>
-                </div>
-              </div>
 
-              <div class="form-actions">
-                <button id="btn-apply-split" class="btn btn--primary" type="submit">
-                  Execute Split-Pack Write
-                </button>
-              </div>
-            </form>
+                <div class="form-actions">
+                  <button id="btn-apply-split" class="btn btn--primary" type="submit">
+                    Execute Split-Pack Write
+                  </button>
+                </div>
+              </form>
+            </details>
           </div>
         </section>
 
-        <section class="workbench-section">
+        <section id="section-evidence" class="workbench-section">
           <div class="section-header">
             <div>
-              <h2 class="section-title">Live register_rule_with_evidence</h2>
+              <h2 class="section-title">Evidence Guardrails: Rumor vs. Verified Exception</h2>
               <p class="section-desc">
-                Test unverified claims (<code>verify=false</code> → <code>ADVISORY</code> only) vs. verified exceptions (<code>verify=true</code> → <code>override_mode="exception"</code>).
+                Compare unverified claims (<code>verify=false</code> → <code>ADVISORY</code> only) against verified exceptions (<code>verify=true</code> → <code>override_mode="exception"</code>).
               </p>
-            </div>
-            <div class="section-controls">
-              <button id="btn-preset-unverified" class="btn btn--secondary" type="button">
-                Preset: Unverified (verify=false)
-              </button>
-              <button id="btn-preset-verified" class="btn btn--secondary" type="button">
-                Preset: Verified Exception (verify=true)
-              </button>
             </div>
           </div>
 
+          <div class="guardrail-actions">
+            <button id="btn-preset-unverified" class="guardrail-btn guardrail-btn--warn" type="button">
+              <svg class="guardrail-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+              <span class="guardrail-btn__content">
+                <span class="guardrail-btn__title">Simulate Forum Rumor (verify=false)</span>
+                <span class="guardrail-btn__desc">Writes unverified 120ml carry-on claim → surfaces ADVISORY only; official BAN stays enforced.</span>
+              </span>
+            </button>
+
+            <button id="btn-preset-verified" class="guardrail-btn guardrail-btn--ok" type="button">
+              <svg class="guardrail-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+              <span class="guardrail-btn__content">
+                <span class="guardrail-btn__title">Submit Official Exception (verify=true)</span>
+                <span class="guardrail-btn__desc">Commits verified SQ carrier exception with Evidence URL &amp; Quote → overrides baseline.</span>
+              </span>
+            </button>
+          </div>
+
           <div id="evidence-error" class="alert alert--error" hidden role="alert"></div>
-          <div id="evidence-result" class="alert alert--success" hidden role="status"></div>
+          <div id="evidence-result" class="guardrail-outcome" hidden role="status"></div>
 
-          <form id="evidence-form" class="action-form">
-            <div class="form-row form-row--3">
-              <div class="form-field">
-                <label class="field-label" for="ev-jurisdiction">Jurisdiction Code</label>
-                <input id="ev-jurisdiction" class="text-input" type="text" value="CA" required />
+          <details class="advanced-disclosure">
+            <summary class="advanced-disclosure__summary">Rule Details &amp; Custom Evidence Input</summary>
+            <form id="evidence-form" class="action-form advanced-disclosure__body">
+              <div class="form-row form-row--3">
+                <div class="form-field">
+                  <label class="field-label" for="ev-jurisdiction">Jurisdiction Code</label>
+                  <input id="ev-jurisdiction" class="text-input" type="text" value="CA" required />
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="ev-category">RegCategory</label>
+                  <select id="ev-category" class="select-input">
+                    <option value="lithium_battery">lithium_battery</option>
+                    <option value="liquid_aerosol_gel">liquid_aerosol_gel</option>
+                    <option value="controlled_medication">controlled_medication</option>
+                    <option value="e_cigarette">e_cigarette</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="ev-placement">Placement</label>
+                  <select id="ev-placement" class="select-input">
+                    <option value="carry_on">carry_on</option>
+                    <option value="checked">checked</option>
+                  </select>
+                </div>
               </div>
-              <div class="form-field">
-                <label class="field-label" for="ev-category">RegCategory</label>
-                <select id="ev-category" class="select-input">
-                  <option value="lithium_battery">lithium_battery</option>
-                  <option value="liquid_aerosol_gel">liquid_aerosol_gel</option>
-                  <option value="controlled_medication">controlled_medication</option>
-                  <option value="e_cigarette">e_cigarette</option>
-                </select>
-              </div>
-              <div class="form-field">
-                <label class="field-label" for="ev-placement">Placement</label>
-                <select id="ev-placement" class="select-input">
-                  <option value="carry_on">carry_on</option>
-                  <option value="checked">checked</option>
-                </select>
-              </div>
-            </div>
 
-            <div class="form-row form-row--3">
-              <div class="form-field">
-                <label class="field-label" for="ev-enforces-scope">ENFORCES.scope</label>
-                <select id="ev-enforces-scope" class="select-input">
-                  <option value="security_airside">security_airside</option>
-                  <option value="customs_landside">customs_landside</option>
-                  <option value="all">all</option>
-                </select>
+              <div class="form-row form-row--3">
+                <div class="form-field">
+                  <label class="field-label" for="ev-enforces-scope">ENFORCES.scope</label>
+                  <select id="ev-enforces-scope" class="select-input">
+                    <option value="security_airside">security_airside</option>
+                    <option value="customs_landside">customs_landside</option>
+                    <option value="all">all</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="ev-agg-scope">agg_scope</label>
+                  <select id="ev-agg-scope" class="select-input">
+                    <option value="per_leg_bag">per_leg_bag</option>
+                    <option value="per_leg_person">per_leg_person</option>
+                    <option value="per_customs_entry">per_customs_entry</option>
+                    <option value="per_trip">per_trip</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="ev-action">Action</label>
+                  <select id="ev-action" class="select-input">
+                    <option value="allow">allow</option>
+                    <option value="airline_approval">airline_approval</option>
+                    <option value="pre_approval_required">pre_approval_required</option>
+                    <option value="ban">ban</option>
+                  </select>
+                </div>
               </div>
-              <div class="form-field">
-                <label class="field-label" for="ev-agg-scope">agg_scope</label>
-                <select id="ev-agg-scope" class="select-input">
-                  <option value="per_leg_bag">per_leg_bag</option>
-                  <option value="per_leg_person">per_leg_person</option>
-                  <option value="per_customs_entry">per_customs_entry</option>
-                  <option value="per_trip">per_trip</option>
-                </select>
-              </div>
-              <div class="form-field">
-                <label class="field-label" for="ev-action">Action</label>
-                <select id="ev-action" class="select-input">
-                  <option value="allow">allow</option>
-                  <option value="airline_approval">airline_approval</option>
-                  <option value="pre_approval_required">pre_approval_required</option>
-                  <option value="ban">ban</option>
-                </select>
-              </div>
-            </div>
 
-            <div class="form-row form-row--3">
-              <div class="form-field">
-                <label class="field-label" for="ev-min-val">min_val (optional)</label>
-                <input id="ev-min-val" class="text-input" type="number" step="any" placeholder="e.g. 0" />
+              <div class="form-row form-row--3">
+                <div class="form-field">
+                  <label class="field-label" for="ev-min-val">min_val (optional)</label>
+                  <input id="ev-min-val" class="text-input" type="number" step="any" placeholder="e.g. 0" />
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="ev-max-val">max_val (optional)</label>
+                  <input id="ev-max-val" class="text-input" type="number" step="any" placeholder="e.g. 100" />
+                </div>
+                <div class="form-field form-field--checkboxes">
+                  <label class="checkbox-label">
+                    <input id="ev-catch-all" type="checkbox" checked />
+                    <span>is_catch_all</span>
+                  </label>
+                  <label class="checkbox-label">
+                    <input id="ev-verify" type="checkbox" />
+                    <span>verify=true (override_mode: "exception")</span>
+                  </label>
+                </div>
               </div>
-              <div class="form-field">
-                <label class="field-label" for="ev-max-val">max_val (optional)</label>
-                <input id="ev-max-val" class="text-input" type="number" step="any" placeholder="e.g. 100" />
-              </div>
-              <div class="form-field form-field--checkboxes">
-                <label class="checkbox-label">
-                  <input id="ev-catch-all" type="checkbox" checked />
-                  <span>is_catch_all</span>
-                </label>
-                <label class="checkbox-label">
-                  <input id="ev-verify" type="checkbox" />
-                  <span>verify=true (override_mode: "exception")</span>
-                </label>
-              </div>
-            </div>
 
-            <div class="form-row">
-              <div class="form-field">
-                <label class="field-label" for="ev-url">Evidence Source URL</label>
-                <input
-                  id="ev-url"
-                  class="text-input"
-                  type="url"
-                  value="https://forum.example.com/carry-on-liquids-rumor"
-                  required
-                />
+              <div class="form-row">
+                <div class="form-field">
+                  <label class="field-label" for="ev-url">Evidence Source URL</label>
+                  <input
+                    id="ev-url"
+                    class="text-input"
+                    type="url"
+                    value="https://forum.example.com/carry-on-liquids-rumor"
+                    required
+                  />
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="ev-notes">Rule Notes (optional)</label>
+                  <input
+                    id="ev-notes"
+                    class="text-input"
+                    type="text"
+                    value="Unverified forum claim; must surface only as ADVISORY."
+                  />
+                </div>
               </div>
+
               <div class="form-field">
-                <label class="field-label" for="ev-notes">Rule Notes (optional)</label>
-                <input
-                  id="ev-notes"
-                  class="text-input"
-                  type="text"
-                  value="Unverified forum claim; must surface only as ADVISORY."
-                />
+                <label class="field-label" for="ev-quote">Evidence Quote (required)</label>
+                <textarea id="ev-quote" class="text-input text-input--area" rows="2" required>Traveler reported 120ml bottle passed security without inspection.</textarea>
               </div>
-            </div>
 
-            <div class="form-field">
-              <label class="field-label" for="ev-quote">Evidence Quote (required)</label>
-              <textarea id="ev-quote" class="text-input text-input--area" rows="2" required>Traveler reported 120ml bottle passed security without inspection.</textarea>
-            </div>
-
-            <div class="form-actions">
-              <button id="btn-submit-evidence" class="btn btn--primary" type="submit" disabled>
-                Register Rule &amp; Evidence
-              </button>
-            </div>
-          </form>
+              <div class="form-actions">
+                <button id="btn-submit-evidence" class="btn btn--primary" type="submit" disabled>
+                  Register Custom Rule &amp; Evidence
+                </button>
+              </div>
+            </form>
+          </details>
         </section>
       </div>
 
