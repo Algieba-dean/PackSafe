@@ -222,7 +222,7 @@ class TestIngestion(unittest.TestCase):
 
     def test_seed_db_contents_and_queries(self) -> None:
         self.assertTrue(SEED_DB_PATH.exists(), "store/packsafe.seed.rl must exist")
-        db = relate.connect(str(SEED_DB_PATH))
+        db = relate.connect(str(SEED_DB_PATH), read_only=True)
         try:
             itin = list(
                 db.execute(
