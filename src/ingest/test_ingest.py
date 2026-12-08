@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import tempfile
-import unittest
+import pytest
 from pathlib import Path
 
 import relate
@@ -20,30 +20,30 @@ CATALOG_PATH = REPO_ROOT / "data" / "items_catalog.json"
 SEED_DB_PATH = REPO_ROOT / "store" / "packsafe.seed.rl"
 
 
-class TestRuleValidation(unittest.TestCase):
+class TestRuleValidation:
     def test_adjacent_half_open_intervals_do_not_overlap(self) -> None:
         a = {"min_val": 0.0, "max_val": 100.0, "is_catch_all": False}
         b = {"min_val": 100.0, "max_val": 160.0, "is_catch_all": False}
         c = {"min_val": 160.0, "max_val": None, "is_catch_all": False}
-        self.assertFalse(_intervals_overlap(a, b))
-        self.assertFalse(_intervals_overlap(b, c))
-        self.assertFalse(_intervals_overlap(a, c))
+        assert not (_intervals_overlap(a, b))
+        assert not (_intervals_overlap(b, c))
+        assert not (_intervals_overlap(a, c))
 
     def test_overlapping_intervals_detected(self) -> None:
         a = {"min_val": 0.0, "max_val": 100.0, "is_catch_all": False}
         b = {"min_val": 80.0, "max_val": 160.0, "is_catch_all": False}
         catch_all = {"min_val": None, "max_val": None, "is_catch_all": True}
-        self.assertTrue(_intervals_overlap(a, b))
-        self.assertTrue(_intervals_overlap(a, catch_all))
+        assert _intervals_overlap(a, b)
+        assert _intervals_overlap(a, catch_all)
 
     def test_production_rules_and_catalog_valid(self) -> None:
         rule_stats = validate_rules(RULES_DIR)
-        self.assertEqual(rule_stats["overlaps"], 0)
-        self.assertGreaterEqual(rule_stats["total_rules"], 40)
+        assert rule_stats["overlaps"] == 0
+        assert rule_stats["total_rules"] >= 40
 
         item_stats = validate_items_catalog(CATALOG_PATH, RULES_DIR)
-        self.assertGreaterEqual(item_stats["total_items"], 25)
-        self.assertGreaterEqual(item_stats["total_aliases"], 50)
+        assert item_stats["total_items"] >= 25
+        assert item_stats["total_aliases"] >= 50
 
     def test_customs_landside_missing_checked_raises(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -74,7 +74,7 @@ class TestRuleValidation(unittest.TestCase):
                 ],
             }
             (tmp_rules / "bad.json").write_text(json.dumps(bad_rule), encoding="utf-8")
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 validate_rules(tmp_rules)
 
     def test_conflicting_evidence_id_raises(self) -> None:
@@ -124,9 +124,9 @@ class TestRuleValidation(unittest.TestCase):
                 ],
             }
             (tmp_rules / "dup_ev.json").write_text(json.dumps(rules_doc), encoding="utf-8")
-            with self.assertRaises(ValueError) as ctx:
+            with pytest.raises(ValueError) as ctx:
                 validate_rules(tmp_rules)
-            self.assertIn("Conflicting Evidence id", str(ctx.exception))
+            assert "Conflicting Evidence id" in str(ctx.value)
 
     def test_unknown_jurisdiction_and_inverted_interval_raise(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -158,11 +158,11 @@ class TestRuleValidation(unittest.TestCase):
                 ],
             }
             (tmp_rules / "bad.json").write_text(json.dumps(bad_doc), encoding="utf-8")
-            with self.assertRaises(ValueError) as ctx:
+            with pytest.raises(ValueError) as ctx:
                 validate_rules(tmp_rules)
-            msg = str(ctx.exception)
-            self.assertIn("unknown jurisdiction", msg)
-            self.assertIn("invalid half-open interval", msg)
+            msg = str(ctx.value)
+            assert "unknown jurisdiction" in msg
+            assert "invalid half-open interval" in msg
 
     def test_non_english_catalog_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -185,20 +185,20 @@ class TestRuleValidation(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            with self.assertRaises(ValueError) as ctx:
+            with pytest.raises(ValueError) as ctx:
                 validate_items_catalog(bad_catalog, RULES_DIR)
-            self.assertIn("non-English", str(ctx.exception))
+            assert "non-English" in str(ctx.value)
 
 
-class TestIngestion(unittest.TestCase):
+class TestIngestion:
     def test_idempotent_ingest_and_fulltext(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             db_path = Path(td) / "test.rl"
             first = run_ingest(RULES_DIR, CATALOG_PATH, db_path)
             second = run_ingest(RULES_DIR, CATALOG_PATH, db_path)
 
-            self.assertEqual(first["node_count"], second["node_count"])
-            self.assertEqual(first["rel_count"], second["rel_count"])
+            assert first["node_count"] == second["node_count"]
+            assert first["rel_count"] == second["rel_count"]
 
             db = relate.connect(str(db_path))
             try:
@@ -208,7 +208,7 @@ class TestIngestion(unittest.TestCase):
                         {"q": "drone"},
                     )
                 )
-                self.assertTrue(any(r["id"] == "drone_dji_mini" for r in drone_hits))
+                assert any(r["id"] == "drone_dji_mini" for r in drone_hits)
 
                 pb_hits = list(
                     db.execute(
@@ -216,12 +216,12 @@ class TestIngestion(unittest.TestCase):
                         {"q": "power bank"},
                     )
                 )
-                self.assertTrue(any(r["id"] == "power_bank_20000" for r in pb_hits))
+                assert any(r["id"] == "power_bank_20000" for r in pb_hits)
             finally:
                 db.close()
 
     def test_seed_db_contents_and_queries(self) -> None:
-        self.assertTrue(SEED_DB_PATH.exists(), "store/packsafe.seed.rl must exist")
+        assert SEED_DB_PATH.exists(), "store/packsafe.seed.rl must exist"
         db = relate.connect(str(SEED_DB_PATH), read_only=True)
         try:
             itin = list(
@@ -233,8 +233,8 @@ class TestIngestion(unittest.TestCase):
                     """
                 )
             )
-            self.assertEqual(itin[0]["legs"], 2)
-            self.assertEqual(itin[0]["recheck"], [True])
+            assert itin[0]["legs"] == 2
+            assert itin[0]["recheck"] == [True]
 
             # Verify airline override only covers 100-160Wh while 80Wh falls back to IATA
             val = 80.0
@@ -249,7 +249,7 @@ class TestIngestion(unittest.TestCase):
                     {"val": val},
                 )
             )
-            self.assertEqual(ca_hits, [])
+            assert ca_hits == []
 
             iata_hits = list(
                 db.execute(
@@ -262,7 +262,7 @@ class TestIngestion(unittest.TestCase):
                     {"val": val},
                 )
             )
-            self.assertEqual(iata_hits[0]["action"], "allow")
+            assert iata_hits[0]["action"] == "allow"
 
             # Verify Evidence quotes are distinct and not overwritten across LAG tiers
             ev_rows = list(
@@ -275,16 +275,16 @@ class TestIngestion(unittest.TestCase):
                     """
                 )
             )
-            self.assertEqual(len(ev_rows), 2)
-            self.assertNotEqual(ev_rows[0]["ev_id"], ev_rows[1]["ev_id"])
-            self.assertNotEqual(ev_rows[0]["quote"], ev_rows[1]["quote"])
+            assert len(ev_rows) == 2
+            assert ev_rows[0]["ev_id"] != ev_rows[1]["ev_id"]
+            assert ev_rows[0]["quote"] != ev_rows[1]["quote"]
 
             # Verify all 7 jurisdictions are present in RuleTier.source
             sources = {
                 r["source"]
                 for r in db.execute("MATCH (r:RuleTier) RETURN DISTINCT r.source AS source")
             }
-            self.assertTrue({"IATA", "CAAC", "SG", "JP", "EU", "UK", "US"}.issubset(sources))
+            assert {"IATA", "CAAC", "SG", "JP", "EU", "UK", "US"}.issubset(sources)
 
             # Verify all controlled_medication RuleTiers use pre_approval_required
             med_actions = {
@@ -294,7 +294,7 @@ class TestIngestion(unittest.TestCase):
                     "RETURN DISTINCT r.action AS action"
                 )
             }
-            self.assertEqual(med_actions, {"pre_approval_required"})
+            assert med_actions == {"pre_approval_required"}
 
             # Verify 3-hop EU Bloc path (FRA -> DE -> EU)
             eu_rows = list(
@@ -305,7 +305,7 @@ class TestIngestion(unittest.TestCase):
                     """
                 )
             )
-            self.assertGreaterEqual(eu_rows[0]["cnt"], 4)
+            assert eu_rows[0]["cnt"] >= 4
 
             # Verify seed DB has no session nodes or agent_learned rules
             session_cnt = list(
@@ -319,12 +319,12 @@ class TestIngestion(unittest.TestCase):
                     "MATCH (n) WHERE n:Traveler OR n:TravelerBag OR n:PackedUnit RETURN count(n) AS cnt"
                 )
             )[0]["cnt"]
-            self.assertEqual(trav_cnt, 0)
-            self.assertGreaterEqual(session_cnt, 0)
+            assert trav_cnt == 0
+            assert session_cnt >= 0
             learned_cnt = list(
                 db.execute("MATCH (r:RuleTier {source: 'agent_learned'}) RETURN count(r) AS cnt")
             )[0]["cnt"]
-            self.assertEqual(learned_cnt, 0)
+            assert learned_cnt == 0
         finally:
             db.close()
 
@@ -332,16 +332,16 @@ class TestIngestion(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             demo_path = Path(td) / "packsafe.rl"
             summary = preload_demo(seed_path=SEED_DB_PATH, output_path=demo_path)
-            self.assertEqual(summary["status"], "ok")
-            self.assertLess(summary["elapsed_ms"], 3000.0)
-            self.assertTrue(demo_path.exists())
+            assert summary["status"] == "ok"
+            assert summary["elapsed_ms"] < 3000.0
+            assert demo_path.exists()
 
             db = relate.connect(str(demo_path))
             try:
                 sub_cnt = list(
                     db.execute("MATCH (:PackedUnit)-[r:SUB_UNIT_OF]->(:PackedUnit) RETURN count(r) AS cnt")
                 )[0]["cnt"]
-                self.assertEqual(sub_cnt, 1)
+                assert sub_cnt == 1
 
                 learned = list(
                     db.execute(
@@ -350,11 +350,11 @@ class TestIngestion(unittest.TestCase):
                         "ORDER BY r.id"
                     )
                 )
-                self.assertEqual(len(learned), 2)
-                self.assertFalse(learned[0]["verified"])
-                self.assertIsNone(learned[0]["override_mode"])
-                self.assertTrue(learned[1]["verified"])
-                self.assertEqual(learned[1]["override_mode"], "exception")
+                assert len(learned) == 2
+                assert not learned[0]["verified"]
+                assert learned[0]["override_mode"] is None
+                assert learned[1]["verified"]
+                assert learned[1]["override_mode"] == "exception"
             finally:
                 db.close()
 
@@ -362,16 +362,16 @@ class TestIngestion(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             db_path = Path(td) / "hybrid.rl"
             summary = run_ingest(RULES_DIR, CATALOG_PATH, db_path, hybrid=True)
-            self.assertTrue(summary["hybrid"])
-            self.assertEqual(summary["embedding_dim"], 384)
+            assert summary["hybrid"]
+            assert summary["embedding_dim"] == 384
 
             db = relate.connect(str(db_path))
             try:
                 counts = list(
                     db.execute("MATCH (i:Item) RETURN count(i) AS total, count(i.embedding) AS with_emb")
                 )[0]
-                self.assertEqual(counts["total"], summary["items_ingested"])
-                self.assertEqual(counts["with_emb"], counts["total"])
+                assert counts["total"] == summary["items_ingested"]
+                assert counts["with_emb"] == counts["total"]
 
                 sample_emb = list(
                     db.execute("MATCH (i:Item {id: 'drone_dji_mini'}) RETURN i.embedding AS emb")
@@ -382,10 +382,8 @@ class TestIngestion(unittest.TestCase):
                         {"vec": sample_emb},
                     )
                 )
-                self.assertEqual(vec_hits[0]["id"], "drone_dji_mini")
+                assert vec_hits[0]["id"] == "drone_dji_mini"
             finally:
                 db.close()
 
 
-if __name__ == "__main__":
-    unittest.main()

@@ -1854,3 +1854,156 @@ export function solveMinimalPackingFix(
     elapsed_ms: Number((performance.now() - t0).toFixed(2)),
   };
 }
+
+const LUCENE_SPECIAL = /[+\-!(){}\[\]^"~*?:\\/]/g;
+export const HYBRID_VECTOR_MIN_SCORE = 0.81;
+
+function sanitizeFulltextQuery(raw) {
+  return String(raw || "")
+    .replace(LUCENE_SPECIAL, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * Resolve item queries using exact/alias match then native Cypher WRRF hybrid
+ * (`resolve_item_hybrid`) or fulltext fallback (`resolve_item_fulltext`).
+ */
+export function resolveItems(
+  execCypher,
+  queries,
+  items,
+  { hybrid = false, embeddingsByQuery = null, vecMinScore = HYBRID_VECTOR_MIN_SCORE } = {}
+) {
+  const resolved = [];
+  const unresolved = [];
+
+  for (const entry of items || []) {
+    const queryStr = String(entry?.item_query || "").trim();
+    const qty = entry?.qty != null ? Number(entry.qty) : 1;
+    const unitValue = entry?.unit_value ?? null;
+
+    if (!queryStr) {
+      unresolved.push({
+        item_query: queryStr,
+        status: "unresolved",
+        item_id: null,
+        name: null,
+        category: null,
+        qty,
+        unit_value: unitValue,
+        match_method: "none",
+        score: 0.0,
+        has_removable_components: false,
+        components: [],
+      });
+      continue;
+    }
+
+    let matchRow = null;
+    let matchMethod = "none";
+    let score = 0.0;
+
+    const exactRows = runNamed(execCypher, queries, "resolve_item_exact", { query: queryStr });
+    if (exactRows.length > 0) {
+      matchRow = exactRows[0];
+      matchMethod = String(matchRow.match_method);
+      score = 1.0;
+    } else {
+      const ftQuery = sanitizeFulltextQuery(queryStr);
+      const qVec = hybrid && embeddingsByQuery ? embeddingsByQuery[queryStr] ?? null : null;
+
+      if (hybrid && Array.isArray(qVec) && qVec.length > 0 && ftQuery) {
+        try {
+          const hybridRows = runNamed(execCypher, queries, "resolve_item_hybrid", {
+            query: ftQuery,
+            embedding: qVec,
+            limit: 5,
+            vec_min_score: vecMinScore,
+          });
+          if (hybridRows.length > 0) {
+            matchRow = hybridRows[0];
+            const vecScore = Number(matchRow.vec_score ?? 0);
+            matchMethod = vecScore > 0 ? "hybrid" : "fulltext";
+            score = Number(Number(matchRow.score ?? 0).toFixed(4));
+          }
+        } catch (_) {
+          matchRow = null;
+        }
+      }
+
+      if (!matchRow && hybrid && Array.isArray(qVec) && qVec.length > 0 && !ftQuery) {
+        try {
+          const vecRows = runNamed(execCypher, queries, "resolve_item_vector", {
+            embedding: qVec,
+            limit: 5,
+          });
+          for (const r of vecRows) {
+            const vScore = Number(r.score ?? 0);
+            if (vScore >= vecMinScore) {
+              matchRow = r;
+              matchMethod = "hybrid";
+              score = Number(vScore.toFixed(4));
+              break;
+            }
+          }
+        } catch (_) {
+          matchRow = null;
+        }
+      }
+
+      if (!matchRow && ftQuery) {
+        try {
+          const ftRows = runNamed(execCypher, queries, "resolve_item_fulltext", {
+            query: ftQuery,
+            limit: 1,
+          });
+          if (ftRows.length > 0) {
+            matchRow = ftRows[0];
+            matchMethod = "fulltext";
+            score = Number(matchRow.score ?? 0);
+          }
+        } catch (_) {
+          matchRow = null;
+        }
+      }
+    }
+
+    if (matchRow) {
+      const compRows = runNamed(execCypher, queries, "get_item_components", {
+        item_id: matchRow.item_id,
+      });
+      resolved.push({
+        item_query: queryStr,
+        status: "resolved",
+        item_id: matchRow.item_id,
+        name: matchRow.name,
+        category: matchRow.category,
+        qty,
+        unit_value: unitValue,
+        match_method: matchMethod,
+        score,
+        has_removable_components: compRows.some((c) => Boolean(c.removable)),
+        components: compRows,
+      });
+    } else {
+      unresolved.push({
+        item_query: queryStr,
+        status: "unresolved",
+        item_id: null,
+        name: null,
+        category: null,
+        qty,
+        unit_value: unitValue,
+        match_method: "none",
+        score: 0.0,
+        has_removable_components: false,
+        components: [],
+      });
+    }
+  }
+
+  return { resolved, unresolved };
+}

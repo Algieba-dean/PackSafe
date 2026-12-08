@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import shutil
 import tempfile
-import unittest
 from pathlib import Path
 
 from src.engine import (
@@ -20,14 +19,14 @@ from src.engine.engine import run_query
 SEED_DB = Path("store/packsafe.seed.rl")
 
 
-class TestGraphConstraints(unittest.TestCase):
-    def setUp(self) -> None:
+class TestGraphConstraints:
+    def setup_method(self) -> None:
         self.tmpdir = tempfile.TemporaryDirectory()
         self.db_path = Path(self.tmpdir.name) / "test_constraints.rl"
         shutil.copy2(SEED_DB, self.db_path)
         self.conn = open_store(self.db_path)
 
-    def tearDown(self) -> None:
+    def teardown_method(self) -> None:
         self.conn.close()
         self.tmpdir.cleanup()
 
@@ -72,23 +71,21 @@ class TestGraphConstraints(unittest.TestCase):
         )
 
         rep = check_itinerary_compliance(self.conn, "itin_inc_1", "trav_inc_1")
-        self.assertEqual(rep["overall_action"], "ban")
-        self.assertGreaterEqual(len(rep["bag_constraint_violations"]), 1)
-        self.assertTrue(
-            any(e["edge_type"] == "INCOMPATIBLE_WITH" for e in rep["decisive_edges"])
-        )
+        assert rep["overall_action"] == "ban"
+        assert len(rep["bag_constraint_violations"]) >= 1
+        assert any(e["edge_type"] == "INCOMPATIBLE_WITH" for e in rep["decisive_edges"])
 
         # Solver moves aerosol to checked -> both LAG (>100ml) and INCOMPATIBLE_WITH are resolved!
         fix = solve_minimal_packing_fix(
             self.conn, "itin_inc_1", "trav_inc_1", allow_drop=False, apply=True
         )
-        self.assertTrue(fix["found"])
-        self.assertEqual(fix["after_overall_action"], "allow")
-        self.assertTrue(fix["verified_via_rollback"])
-        self.assertEqual(len(fix["steps"]), 1)
-        self.assertEqual(fix["steps"][0]["mode"], "move")
-        self.assertEqual(fix["steps"][0]["packed_unit_id"], "pu_aero")
-        self.assertEqual(fix["steps"][0]["target_bag_type"], "checked")
+        assert fix["found"]
+        assert fix["after_overall_action"] == "allow"
+        assert fix["verified_via_rollback"]
+        assert len(fix["steps"]) == 1
+        assert fix["steps"][0]["mode"] == "move"
+        assert fix["steps"][0]["packed_unit_id"] == "pu_aero"
+        assert fix["steps"][0]["target_bag_type"] == "checked"
 
     def test_depth2_drone_split_avoids_incompatible_aerosol_in_carryon(self) -> None:
         """Drone in checked + aerosol (80ml) in carry-on:
@@ -133,21 +130,21 @@ class TestGraphConstraints(unittest.TestCase):
 
         # Verify naive 1-step split causes INCOMPATIBLE_WITH in carry_on
         before_rep = check_itinerary_compliance(self.conn, "itin_d2_1", "trav_d2_1")
-        self.assertEqual(before_rep["overall_action"], "ban")
+        assert before_rep["overall_action"] == "ban"
 
         fix = solve_minimal_packing_fix(
             self.conn, "itin_d2_1", "trav_d2_1", max_depth=2, allow_drop=False, apply=True
         )
-        self.assertTrue(fix["found"])
-        self.assertEqual(fix["after_overall_action"], "allow")
-        self.assertEqual(len(fix["steps"]), 2)
+        assert fix["found"]
+        assert fix["after_overall_action"] == "allow"
+        assert len(fix["steps"]) == 2
         modes = {s["mode"] for s in fix["steps"]}
-        self.assertEqual(modes, {"split", "move"})
+        assert modes == {"split", "move"}
 
         after_rep = check_itinerary_compliance(self.conn, "itin_d2_1", "trav_d2_1")
-        self.assertEqual(after_rep["overall_action"], "allow")
-        self.assertEqual(after_rep["bag_constraint_violations"], [])
-        self.assertEqual(after_rep["requires_violations"], [])
+        assert after_rep["overall_action"] == "allow"
+        assert after_rep["bag_constraint_violations"] == []
+        assert after_rep["requires_violations"] == []
 
     def test_requires_edge_flags_inoperable_drone_when_battery_dropped(self) -> None:
         """Splitting drone battery then dropping the detached battery triggers REQUIRES violation."""
@@ -189,25 +186,21 @@ class TestGraphConstraints(unittest.TestCase):
             component_id="comp_drone_mini_battery_18wh",
             split_qty=1,
         )
-        self.assertEqual(split_res["status"], "ok")
+        assert split_res["status"] == "ok"
         child_id = split_res["child_packed_unit_id"]
 
         # With battery split into carry_on, drone still has its battery -> no REQUIRES violation
         rep_split = check_itinerary_compliance(self.conn, "itin_req_1", "trav_req_1")
-        self.assertEqual(rep_split["overall_action"], "allow")
-        self.assertEqual(rep_split["requires_violations"], [])
+        assert rep_split["overall_action"] == "allow"
+        assert rep_split["requires_violations"] == []
 
         # Now drop the detached battery -> REQUIRES violation fires!
         run_query(self.conn, "execute_drop_packed_unit", {"packed_unit_id": child_id})
         self.conn.commit()
         rep_dropped = check_itinerary_compliance(self.conn, "itin_req_1", "trav_req_1")
-        self.assertGreaterEqual(len(rep_dropped["requires_violations"]), 1)
-        self.assertEqual(
-            rep_dropped["requires_violations"][0]["item_id"], "drone_dji_mini"
-        )
-        self.assertTrue(
-            any(e["edge_type"] == "REQUIRES" for e in rep_dropped["decisive_edges"])
-        )
+        assert len(rep_dropped["requires_violations"]) >= 1
+        assert rep_dropped["requires_violations"][0]["item_id"] == "drone_dji_mini"
+        assert any(e["edge_type"] == "REQUIRES" for e in rep_dropped["decisive_edges"])
 
     def test_cross_bag_aggregation_across_two_carryon_bags(self) -> None:
         """Two carry-on bags owned by the same traveler aggregate per_leg_person limits."""
@@ -250,10 +243,6 @@ class TestGraphConstraints(unittest.TestCase):
         )
 
         rep = check_itinerary_compliance(self.conn, "itin_agg_1", "trav_agg_1")
-        self.assertEqual(rep["overall_action"], "ban")
-        self.assertGreaterEqual(len(rep["aggregation_violations"]), 1)
-        self.assertEqual(rep["aggregation_violations"][0]["total_qty"], 3)
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert rep["overall_action"] == "ban"
+        assert len(rep["aggregation_violations"]) >= 1
+        assert rep["aggregation_violations"][0]["total_qty"] == 3

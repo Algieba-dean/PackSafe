@@ -128,95 +128,93 @@ def resolve_items(
             match_method = str(match_row["match_method"])
             score = 1.0
         else:
-            ft_rows: list[dict[str, Any]] = []
             ft_query = _sanitize_fulltext_query(query_str)
-            if ft_query:
+            q_vec = _embed_query(query_str) if hybrid else None
+
+            if hybrid and q_vec is not None and ft_query:
+                try:
+                    hybrid_rows = run_query(
+                        conn,
+                        "resolve_item_hybrid",
+                        {
+                            "query": ft_query,
+                            "embedding": q_vec,
+                            "limit": 5,
+                            "vec_min_score": _HYBRID_VECTOR_MIN_SCORE,
+                        },
+                    )
+                except relate.RelateError:
+                    # Fallback when item_vec index is absent (e.g. minimal unit-test stores)
+                    try:
+                        hybrid_rows = [
+                            dict(r)
+                            for r in conn.execute(
+                                "CALL () { "
+                                "CALL db.index.fulltext.queryNodes('item_ft', $query) YIELD node, score "
+                                "WITH node, score ORDER BY score DESC LIMIT $limit "
+                                "WITH collect({node: node, score: score}) AS ft_list "
+                                "UNWIND range(0, size(ft_list) - 1) AS idx "
+                                "WITH ft_list[idx].node AS node, idx AS rank, ft_list[idx].score AS raw_score "
+                                "RETURN node, 0.4 * (1.0 / (60.0 + rank + 1.0)) AS rrf_score, raw_score AS ft_score, 0.0 AS vec_score "
+                                "UNION ALL "
+                                "MATCH (node:Item) WHERE node.embedding IS NOT NULL "
+                                "WITH node, vector.similarity.cosine(node.embedding, $embedding) AS score "
+                                "ORDER BY score DESC LIMIT $limit "
+                                "WITH collect({node: node, score: score}) AS vec_list "
+                                "UNWIND range(0, size(vec_list) - 1) AS idx "
+                                "WITH vec_list[idx].node AS node, idx AS rank, vec_list[idx].score AS raw_score "
+                                "RETURN node, 0.6 * (1.0 / (60.0 + rank + 1.0)) AS rrf_score, 0.0 AS ft_score, raw_score AS vec_score "
+                                "} WITH node, SUM(rrf_score) AS fused_score, MAX(ft_score) AS ft_score, MAX(vec_score) AS vec_score "
+                                "WHERE ft_score > 0.0 OR vec_score >= $vec_min_score "
+                                "RETURN node.id AS item_id, node.name AS name, node.category AS category, "
+                                "fused_score AS score, ft_score, vec_score "
+                                "ORDER BY fused_score DESC LIMIT $limit",
+                                {
+                                    "query": ft_query,
+                                    "embedding": q_vec,
+                                    "limit": 5,
+                                    "vec_min_score": _HYBRID_VECTOR_MIN_SCORE,
+                                },
+                            )
+                        ]
+                    except relate.RelateError:
+                        hybrid_rows = []
+                if hybrid_rows:
+                    match_row = hybrid_rows[0]
+                    vec_s = float(match_row.get("vec_score") or 0.0)
+                    match_method = "hybrid" if vec_s > 0.0 else "fulltext"
+                    score = round(float(match_row.get("score") or 0.0), 4)
+
+            if match_row is None and hybrid and q_vec is not None and not ft_query:
+                try:
+                    vec_rows = run_query(
+                        conn,
+                        "resolve_item_vector",
+                        {"embedding": q_vec, "limit": 5},
+                    )
+                    for r in vec_rows:
+                        v_s = float(r.get("score") or 0.0)
+                        if v_s >= _HYBRID_VECTOR_MIN_SCORE:
+                            match_row = r
+                            match_method = "hybrid"
+                            score = round(v_s, 4)
+                            break
+                except relate.RelateError:
+                    match_row = None
+
+            if match_row is None and ft_query:
                 try:
                     ft_rows = run_query(
                         conn,
                         "resolve_item_fulltext",
-                        {"query": ft_query, "limit": 5 if hybrid else 1},
+                        {"query": ft_query, "limit": 1},
                     )
+                    if ft_rows:
+                        match_row = ft_rows[0]
+                        match_method = "fulltext"
+                        score = float(match_row.get("score", 0.0))
                 except relate.RelateError:
                     ft_rows = []
-
-            vec_rows: list[dict[str, Any]] = []
-            if hybrid:
-                q_vec = _embed_query(query_str)
-                if q_vec is not None:
-                    try:
-                        vec_rows = run_query(
-                            conn,
-                            "resolve_item_vector",
-                            {"embedding": q_vec, "limit": 5},
-                        )
-                    except relate.RelateError:
-                        try:
-                            vec_rows = [
-                                dict(r)
-                                for r in conn.execute(
-                                    "MATCH (i:Item) WHERE i.embedding IS NOT NULL "
-                                    "RETURN i.id AS item_id, i.name AS name, i.category AS category, "
-                                    "vector.similarity.cosine(i.embedding, $embedding) AS score "
-                                    "ORDER BY score DESC LIMIT $limit",
-                                    {"embedding": q_vec, "limit": 5},
-                                )
-                            ]
-                        except relate.RelateError:
-                            vec_rows = []
-
-            if hybrid and vec_rows:
-                candidates: dict[str, dict[str, Any]] = {}
-                max_ft = max((float(r.get("score", 0.0)) for r in ft_rows), default=0.0)
-                for rank, r in enumerate(ft_rows):
-                    iid = str(r["item_id"])
-                    ft_s = float(r.get("score", 0.0))
-                    candidates[iid] = {
-                        "row": r,
-                        "ft_rank": rank,
-                        "ft_norm": (ft_s / max_ft) if max_ft > 0 else 0.0,
-                        "vec_rank": None,
-                        "vec_score": 0.0,
-                    }
-                for rank, r in enumerate(vec_rows):
-                    iid = str(r["item_id"])
-                    v_s = float(r.get("score", 0.0))
-                    if iid not in candidates:
-                        candidates[iid] = {
-                            "row": r,
-                            "ft_rank": None,
-                            "ft_norm": 0.0,
-                            "vec_rank": rank,
-                            "vec_score": v_s,
-                        }
-                    else:
-                        candidates[iid]["vec_rank"] = rank
-                        candidates[iid]["vec_score"] = v_s
-
-                best_item: dict[str, Any] | None = None
-                best_fused = -1.0
-                for cand in candidates.values():
-                    has_ft = cand["ft_rank"] is not None
-                    v_s = float(cand["vec_score"])
-                    if not has_ft and v_s < _HYBRID_VECTOR_MIN_SCORE:
-                        continue
-                    fused = 0.4 * float(cand["ft_norm"]) + 0.6 * max(0.0, v_s)
-                    if fused > best_fused:
-                        best_fused = fused
-                        best_item = cand
-
-                if best_item is not None:
-                    match_row = best_item["row"]
-                    match_method = (
-                        "hybrid"
-                        if best_item["vec_rank"] is not None and best_item["vec_score"] > 0.0
-                        else "fulltext"
-                    )
-                    score = round(best_fused, 4)
-            elif ft_rows:
-                match_row = ft_rows[0]
-                match_method = "fulltext"
-                score = float(match_row.get("score", 0.0))
 
         if match_row is not None:
             comp_rows = run_query(

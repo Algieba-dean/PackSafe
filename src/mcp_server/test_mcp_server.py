@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import tempfile
-import unittest
+import pytest
 from pathlib import Path
 from typing import Any
 
@@ -34,8 +34,8 @@ def _extract_json_payload(result: Any) -> dict[str, Any]:
     raise AssertionError(f"Unexpected call_tool result format: {type(result)} -> {result}")
 
 
-class TestPackSafeMCPServer(unittest.TestCase):
-    def setUp(self) -> None:
+class TestPackSafeMCPServer:
+    def setup_method(self) -> None:
         self._tmpdir = tempfile.TemporaryDirectory()
         self.db_path = Path(self._tmpdir.name) / "mcp_test.rl"
         conn = relate.connect(str(self.db_path))
@@ -45,23 +45,20 @@ class TestPackSafeMCPServer(unittest.TestCase):
             conn.close()
         self.server = create_server(db_path=self.db_path, hybrid=False)
 
-    def tearDown(self) -> None:
+    def teardown_method(self) -> None:
         self._tmpdir.cleanup()
 
     def test_five_tools_registered_and_end_to_end_pipeline(self) -> None:
         async def _run() -> None:
             tools = await self.server.list_tools()
             tool_names = {t.name for t in tools}
-            self.assertEqual(
-                tool_names,
-                {
+            assert tool_names == {
                     "resolve_items",
                     "setup_trip_baggage",
                     "check_itinerary_compliance",
                     "apply_split_pack",
                     "register_rule_with_evidence",
-                },
-            )
+                }
 
             # 1. resolve_items
             r1 = _extract_json_payload(
@@ -76,7 +73,7 @@ class TestPackSafeMCPServer(unittest.TestCase):
                     },
                 )
             )
-            self.assertEqual(len(r1["resolved"]), 3)
+            assert len(r1["resolved"]) == 3
             by_q = {entry["item_query"]: entry for entry in r1["resolved"]}
 
             # 2. setup_trip_baggage
@@ -114,8 +111,8 @@ class TestPackSafeMCPServer(unittest.TestCase):
                     },
                 )
             )
-            self.assertEqual(r2["status"], "ok")
-            self.assertEqual(len(r2["packed_units_created"]), 3)
+            assert r2["status"] == "ok"
+            assert len(r2["packed_units_created"]) == 3
 
             # 3. check_itinerary_compliance
             r3 = _extract_json_payload(
@@ -124,7 +121,7 @@ class TestPackSafeMCPServer(unittest.TestCase):
                     {"itinerary_id": "trip_pek_sin_lhr", "traveler_id": "tr_mcp"},
                 )
             )
-            self.assertEqual(r3["overall_action"], "ban")
+            assert r3["overall_action"] == "ban"
 
             # 4. apply_split_pack (split 2 drone batteries + move 120ml liquid)
             r4_split = _extract_json_payload(
@@ -139,9 +136,9 @@ class TestPackSafeMCPServer(unittest.TestCase):
                     },
                 )
             )
-            self.assertEqual(r4_split["status"], "ok")
-            self.assertEqual(r4_split["remaining_qty"], 0)
-            self.assertIsNotNone(r4_split["compliance_delta"])
+            assert r4_split["status"] == "ok"
+            assert r4_split["remaining_qty"] == 0
+            assert r4_split["compliance_delta"] is not None
 
             r4_move = _extract_json_payload(
                 await self.server.call_tool(
@@ -153,9 +150,9 @@ class TestPackSafeMCPServer(unittest.TestCase):
                     },
                 )
             )
-            self.assertEqual(r4_move["status"], "ok")
-            self.assertEqual(r4_move["compliance_delta"]["after_overall_action"], "pre_approval_required")
-            self.assertTrue(r4_move["compliance_delta"]["improved"])
+            assert r4_move["status"] == "ok"
+            assert r4_move["compliance_delta"]["after_overall_action"] == "pre_approval_required"
+            assert r4_move["compliance_delta"]["improved"]
 
             # 5. register_rule_with_evidence (verify=false -> ADVISORY only, then verify=true)
             r5_adv = _extract_json_payload(
@@ -179,8 +176,8 @@ class TestPackSafeMCPServer(unittest.TestCase):
                     },
                 )
             )
-            self.assertFalse(r5_adv["verified"])
-            self.assertIsNone(r5_adv["override_mode"])
+            assert not r5_adv["verified"]
+            assert r5_adv["override_mode"] is None
 
             r3_after_adv = _extract_json_payload(
                 await self.server.call_tool(
@@ -188,7 +185,7 @@ class TestPackSafeMCPServer(unittest.TestCase):
                     {"itinerary_id": "trip_pek_sin_lhr", "traveler_id": "tr_mcp"},
                 )
             )
-            self.assertEqual(r3_after_adv["overall_action"], "pre_approval_required")
+            assert r3_after_adv["overall_action"] == "pre_approval_required"
 
             r5_ver = _extract_json_payload(
                 await self.server.call_tool(
@@ -211,8 +208,8 @@ class TestPackSafeMCPServer(unittest.TestCase):
                     },
                 )
             )
-            self.assertTrue(r5_ver["verified"])
-            self.assertEqual(r5_ver["override_mode"], "exception")
+            assert r5_ver["verified"]
+            assert r5_ver["override_mode"] == "exception"
 
             r3_final = _extract_json_payload(
                 await self.server.call_tool(
@@ -220,7 +217,7 @@ class TestPackSafeMCPServer(unittest.TestCase):
                     {"itinerary_id": "trip_pek_sin_lhr", "traveler_id": "tr_mcp"},
                 )
             )
-            self.assertEqual(r3_final["overall_action"], "allow")
+            assert r3_final["overall_action"] == "allow"
 
             r3_compact = _extract_json_payload(
                 await self.server.call_tool(
@@ -232,14 +229,11 @@ class TestPackSafeMCPServer(unittest.TestCase):
                     },
                 )
             )
-            self.assertEqual(r3_compact["overall_action"], "allow")
-            self.assertEqual(r3_compact["decisions"], [])
-            self.assertGreater(r3_compact["compact_stats"]["stripped_allow_count"], 0)
-            self.assertGreater(r3_compact["compact_stats"]["reduction_pct"], 0.0)
-            self.assertLess(
-                r3_compact["compact_stats"]["compact_bytes"],
-                r3_compact["compact_stats"]["full_bytes"],
-            )
+            assert r3_compact["overall_action"] == "allow"
+            assert r3_compact["decisions"] == []
+            assert r3_compact["compact_stats"]["stripped_allow_count"] > 0
+            assert r3_compact["compact_stats"]["reduction_pct"] > 0.0
+            assert r3_compact["compact_stats"]["compact_bytes"] < r3_compact["compact_stats"]["full_bytes"]
             # Compact mode must preserve bag_constraint_violations, requires_violations, advisories, triggered_scopes
             for key in (
                 "bag_constraint_violations",
@@ -247,9 +241,9 @@ class TestPackSafeMCPServer(unittest.TestCase):
                 "advisories",
                 "triggered_scopes",
             ):
-                self.assertIn(key, r3_compact)
-            self.assertGreater(len(r3_compact["triggered_scopes"]), 0)
-            self.assertGreater(len(r3_compact["advisories"]), 0)
+                assert key in r3_compact
+            assert len(r3_compact["triggered_scopes"]) > 0
+            assert len(r3_compact["advisories"]) > 0
 
         asyncio.run(_run())
 
@@ -264,7 +258,7 @@ class TestPackSafeMCPServer(unittest.TestCase):
 
         async def _run() -> None:
             tools = await ext_server.list_tools()
-            self.assertEqual(len(tools), 10)
+            assert len(tools) == 10
 
             # Register a future-dated rule (2027-06-01) and verify trip_date passthrough
             reg = _extract_json_payload(
@@ -327,7 +321,7 @@ class TestPackSafeMCPServer(unittest.TestCase):
                     },
                 )
             )
-            self.assertEqual(rep_2026["overall_action"], "allow")
+            assert rep_2026["overall_action"] == "allow"
 
             # After effective date -> ban
             rep_2027 = _extract_json_payload(
@@ -340,7 +334,7 @@ class TestPackSafeMCPServer(unittest.TestCase):
                     },
                 )
             )
-            self.assertEqual(rep_2027["overall_action"], "ban")
+            assert rep_2027["overall_action"] == "ban"
 
             # verify_agent_claims passes through trip_date
             claim_check = _extract_json_payload(
@@ -353,8 +347,8 @@ class TestPackSafeMCPServer(unittest.TestCase):
                     },
                 )
             )
-            self.assertFalse(claim_check["passed"])
-            self.assertTrue(any(i["type"] == "future_effective_date" for i in claim_check["issues"]))
+            assert not claim_check["passed"]
+            assert any(i["type"] == "future_effective_date" for i in claim_check["issues"])
 
         asyncio.run(_run())
 
@@ -373,10 +367,8 @@ class TestPackSafeMCPServer(unittest.TestCase):
             try:
                 cli_main()
             except SystemExit as exc:
-                self.assertEqual(exc.code, 0)
+                assert exc.code == 0
         setup_out = json.loads(buf.getvalue())
-        self.assertIn("--extended", setup_out["mcp_config"]["mcpServers"]["packsafe"]["args"])
+        assert "--extended" in setup_out["mcp_config"]["mcpServers"]["packsafe"]["args"]
 
 
-if __name__ == "__main__":
-    unittest.main()

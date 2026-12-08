@@ -17,6 +17,7 @@ import {
   hydrateDemoTrip,
   inspectSessionState,
   registerRuleWithEvidence,
+  resolveItems,
   solveMinimalPackingFix,
 } from "./engine.js";
 
@@ -650,6 +651,30 @@ if (sharedQueries) {
   });
   if (missingDrop.status !== "error") {
     throw new Error("Expected dropPackedUnit on nonexistent unit to return error");
+  }
+
+  // Verify resolveItems + native Cypher WRRF resolve_item_hybrid in WASM
+  execSeed("MATCH (i:Item {id: 'power_bank_20000'}) SET i.embedding = [1.0, 0.0, 0.0, 0.0]");
+  execSeed("CREATE VECTOR INDEX item_vec IF NOT EXISTS FOR (n:Item) ON (n.embedding) OPTIONS {indexConfig: {`vector.dimensions`: 4, `vector.similarity_function`: 'cosine'}}");
+  const wasmResolved = resolveItems(
+    execSeed,
+    sharedQueries,
+    [
+      { item_query: "power_bank_20000", qty: 1 },
+      { item_query: "usb-c charging brick", qty: 1 },
+    ],
+    {
+      hybrid: true,
+      embeddingsByQuery: { "usb-c charging brick": [1.0, 0.0, 0.0, 0.0] },
+    }
+  );
+  if (
+    wasmResolved.resolved.length !== 2 ||
+    wasmResolved.resolved[0].match_method !== "exact_id" ||
+    wasmResolved.resolved[1].item_id !== "power_bank_20000" ||
+    wasmResolved.resolved[1].match_method !== "hybrid"
+  ) {
+    throw new Error(`Unexpected WASM resolveItems hybrid result: ${JSON.stringify(wasmResolved)}`);
   }
 
   // Verify solveMinimalPackingFix: qty > 1 skips split, allowDrop fallback works, and tripDate filters future rules

@@ -86,9 +86,13 @@ def cmd_setup(args: argparse.Namespace) -> int:
 def cmd_doctor(_: argparse.Namespace) -> int:
     import relate
 
+    has_pytest = importlib_available("pytest")
+    has_hypothesis = importlib_available("hypothesis")
     checks: dict[str, Any] = {
         "python": sys.version.split()[0],
         "relate_db": getattr(relate, "__version__", "unknown"),
+        "pytest": has_pytest,
+        "hypothesis": has_hypothesis,
         "node": shutil.which("node") is not None,
         "seed_db": Path("store/packsafe.seed.rl").exists(),
         "demo_db": Path("store/packsafe.rl").exists(),
@@ -101,10 +105,16 @@ def cmd_doctor(_: argparse.Namespace) -> int:
         checks["node_version"] = v.stdout.strip()
     ok = all(
         bool(checks[k])
-        for k in ("node", "seed_db", "demo_db", "queries_json", "wasm_binary", "wasm_seed")
+        for k in ("pytest", "node", "seed_db", "demo_db", "queries_json", "wasm_binary", "wasm_seed")
     )
     print(json.dumps({"ok": ok, "checks": checks}, indent=2))
     return 0 if ok else 1
+
+
+def importlib_available(mod_name: str) -> bool:
+    import importlib.util
+
+    return importlib.util.find_spec(mod_name) is not None
 
 
 _PII_PATTERNS = [
@@ -135,11 +145,26 @@ def _scan_pii(roots: list[Path]) -> list[str]:
     return findings
 
 
+def _verify_benchmark_sha256() -> bool:
+    bench_json = Path("data/benchmark_60.json")
+    bench_sha = Path("data/benchmark_60.sha256")
+    if not bench_json.exists() or not bench_sha.exists():
+        return False
+    import hashlib
+
+    actual = hashlib.sha256(
+        bench_json.read_text(encoding="utf-8").replace("\r\n", "\n").encode("utf-8")
+    ).hexdigest()
+    expected = bench_sha.read_text(encoding="utf-8").strip().split()[0]
+    return actual == expected
+
+
 def cmd_verify(args: argparse.Namespace) -> int:
     import relate
 
     db_path = Path(args.db)
     sync_res = check_sync_status(db_path, Path("data/rules"), Path("data/items_catalog.json"))
+    benchmark_sha_ok = _verify_benchmark_sha256()
     pii_hits = _scan_pii([Path("src"), Path("data"), Path("web")])
 
     # README numeric & slogan anti-drift check
@@ -151,6 +176,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
         countries = int(list(conn.execute("MATCH (n:Country) RETURN count(n) AS c"))[0]["c"])
         airports = int(list(conn.execute("MATCH (n:Airport) RETURN count(n) AS c"))[0]["c"])
         airlines = int(list(conn.execute("MATCH (n:Airline) RETURN count(n) AS c"))[0]["c"])
+        rule_tiers = int(list(conn.execute("MATCH (n:RuleTier) RETURN count(n) AS c"))[0]["c"])
         items = int(list(conn.execute("MATCH (n:Item) RETURN count(n) AS c"))[0]["c"])
     finally:
         conn.close()
@@ -163,10 +189,47 @@ def cmd_verify(args: argparse.Namespace) -> int:
         f"{countries} countries",
         f"{airports:,} airports",
         f"{airlines} airlines",
+        f"{rule_tiers} `RuleTier`s",
         f"{items} catalog items",
     ]
+
+    demo_db = Path("store/packsafe.rl")
+    if demo_db.exists():
+        dconn = relate.connect(str(demo_db), read_only=True)
+        try:
+            d_nodes = int(list(dconn.execute("MATCH (n) RETURN count(n) AS c"))[0]["c"])
+            d_rels = int(list(dconn.execute("MATCH ()-[r]->() RETURN count(r) AS c"))[0]["c"])
+        finally:
+            dconn.close()
+        expected_tokens.append(f"{d_nodes:,}-node / {d_rels:,}-edge preloaded")
+
+    eval_rep_path = Path("docs/eval_report.json")
+    if eval_rep_path.exists():
+        ev = json.loads(eval_rep_path.read_text(encoding="utf-8"))
+        expected_tokens.append(f"{ev['passed_cases']}/{ev['total_cases']}")
+
+    rw_rep_path = Path("docs/real_world_comparison.json")
+    if rw_rep_path.exists():
+        rw = json.loads(rw_rep_path.read_text(encoding="utf-8"))
+        rw_pg = rw["summary"]["packsafe_relate_graph"]
+        rw_12 = rw["summary_live_12_subset"]["packsafe_relate_graph"]
+        expected_tokens.append(f"{rw_pg['passed']}/{rw['n_cases']}")
+        expected_tokens.append(f"{rw_12['passed']}/{rw['summary_live_12_subset']['n_cases']}")
+
+    bench_rep_path = Path("docs/benchmark_report.json")
+    if bench_rep_path.exists():
+        br = json.loads(bench_rep_path.read_text(encoding="utf-8"))
+        arm3 = br["arms"]["arm3_packsafe_mcp"]
+        ci = arm3["wilson_95_ci"]
+        expected_tokens.append(f"{arm3['passed']}/{br['n_scenarios']}")
+        expected_tokens.append(f"[{ci[0]}, {ci[1]}]")
+
     missing_readme_tokens = [t for t in expected_tokens if t not in readme]
-    stale_readme_tokens = [t for t in ("106 catalog items", "17 countries") if t in readme]
+    stale_readme_tokens = [
+        t
+        for t in ("106 catalog items", "17 countries", "unittest discover")
+        if t in readme
+    ]
     readme_valid = len(missing_readme_tokens) == 0 and len(stale_readme_tokens) == 0
 
     audit_res = audit_rules(db_path)
@@ -175,12 +238,19 @@ def cmd_verify(args: argparse.Namespace) -> int:
         and audit_res["invalid_evidence_count"] == 0
     )
 
-    ok = sync_res["in_sync"] and len(pii_hits) == 0 and readme_valid and evidence_audit_ok
+    ok = (
+        sync_res["in_sync"]
+        and benchmark_sha_ok
+        and len(pii_hits) == 0
+        and readme_valid
+        and evidence_audit_ok
+    )
     print(
         json.dumps(
             {
                 "ok": ok,
                 "sha256_in_sync": sync_res["in_sync"],
+                "benchmark_sha256_ok": benchmark_sha_ok,
                 "pii_findings": pii_hits,
                 "readme_valid": readme_valid,
                 "readme_missing": missing_readme_tokens,

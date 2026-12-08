@@ -58,6 +58,7 @@ def test_queries_json_neo4j_5x_structural_compatibility() -> None:
         "MERGE ",
         "CALL db.index.fulltext.queryNodes(",
         "CALL db.index.vector.queryNodes(",
+        "CALL () {",
     )
     for name, cypher in queries.items():
         assert isinstance(cypher, str) and cypher.strip(), f"{name} is empty"

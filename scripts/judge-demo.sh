@@ -42,6 +42,10 @@ fi
 
 echo ""
 echo "[4/4] Running Full Pytest Suite (Graph Constraints, Neo4j 5.x Compat, Boundary Safety, MCP)..."
+if ! "$PY" -c "import pytest" 2>/dev/null; then
+  echo "ERROR: Missing pytest. Install with: uv pip install pytest (or pip install -r requirements.txt)" >&2
+  exit 1
+fi
 "$PY" -m pytest -q
 
 END_TS=$(date +%s)

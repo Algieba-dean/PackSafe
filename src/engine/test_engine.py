@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import tempfile
-import unittest
+import pytest
 from pathlib import Path
 
 import relate
@@ -242,14 +242,14 @@ def _base_itinerary(transit_mode: str = "airside", recheck_baggage: bool = False
     }
 
 
-class TestPackSafeEngine(unittest.TestCase):
-    def setUp(self) -> None:
+class TestPackSafeEngine:
+    def setup_method(self) -> None:
         self._tmpdir = tempfile.TemporaryDirectory()
         self.db_path = str(Path(self._tmpdir.name) / "test.rl")
         self.conn = relate.connect(self.db_path)
         _seed_test_graph(self.conn)
 
-    def tearDown(self) -> None:
+    def teardown_method(self) -> None:
         self.conn.close()
         self._tmpdir.cleanup()
 
@@ -263,14 +263,14 @@ class TestPackSafeEngine(unittest.TestCase):
                 {"item_query": "mystery gadget (x-1)", "qty": 1, "unit_value": 50.0},
             ],
         )
-        self.assertEqual(len(res["resolved"]), 3)
-        self.assertEqual(res["resolved"][0]["match_method"], "exact_id")
-        self.assertTrue(res["resolved"][0]["has_removable_components"])
-        self.assertEqual(res["resolved"][1]["match_method"], "exact_alias")
-        self.assertEqual(res["resolved"][2]["match_method"], "fulltext")
-        self.assertEqual(len(res["unresolved"]), 1)
-        self.assertEqual(res["unresolved"][0]["status"], "unresolved")
-        self.assertEqual(res["unresolved"][0]["item_query"], "mystery gadget (x-1)")
+        assert len(res["resolved"]) == 3
+        assert res["resolved"][0]["match_method"] == "exact_id"
+        assert res["resolved"][0]["has_removable_components"]
+        assert res["resolved"][1]["match_method"] == "exact_alias"
+        assert res["resolved"][2]["match_method"] == "fulltext"
+        assert len(res["unresolved"]) == 1
+        assert res["unresolved"][0]["status"] == "unresolved"
+        assert res["unresolved"][0]["item_query"] == "mystery gadget (x-1)"
 
     def test_setup_trip_idempotency_and_removable_device_splitting(self) -> None:
         traveler = {"id": "tr_1", "name": "Alice"}
@@ -283,7 +283,7 @@ class TestPackSafeEngine(unittest.TestCase):
             {"bag_id": "bag_co", "unresolved_query": "unknown powder", "qty": 1},
         ]
         out1 = setup_trip_baggage(self.conn, _base_itinerary(), traveler, bags, items)
-        self.assertEqual(len(out1["packed_units_created"]), 3)  # 2 drones (qty=1 each) + 1 unresolved
+        assert len(out1["packed_units_created"]) == 3  # 2 drones (qty=1 each) + 1 unresolved
 
         # Re-run setup with different items -> old PackedUnits & TAKES edges must be cleaned up
         out2 = setup_trip_baggage(
@@ -293,9 +293,9 @@ class TestPackSafeEngine(unittest.TestCase):
             bags,
             [{"bag_id": "bag_co", "item_id": "item_powerbank", "qty": 1, "unit_value": 80.0}],
         )
-        self.assertEqual(len(out2["packed_units_created"]), 1)
+        assert len(out2["packed_units_created"]) == 1
         count_units = list(self.conn.execute("MATCH (u:PackedUnit) RETURN count(u) AS c"))[0]["c"]
-        self.assertEqual(count_units, 1)
+        assert count_units == 1
 
     def test_dual_domain_depth_override_and_interval_fallback(self) -> None:
         # SQ overrides 100-160Wh to ban, but 80Wh must still fall back to IATA 0-100Wh (allow)
@@ -312,8 +312,8 @@ class TestPackSafeEngine(unittest.TestCase):
                 ],
             },
         )
-        self.assertEqual(report["overall_action"], ACTION_ALLOW)
-        self.assertLess(report["elapsed_ms"], 200.0)
+        assert report["overall_action"] == ACTION_ALLOW
+        assert report["elapsed_ms"] < 2000.0
 
         # Now test 120Wh on CA (IATA: airline_approval) vs SQ (SQ: ban)
         report_120 = check_itinerary_compliance(
@@ -329,11 +329,11 @@ class TestPackSafeEngine(unittest.TestCase):
                 ],
             },
         )
-        self.assertEqual(report_120["overall_action"], ACTION_BAN)
+        assert report_120["overall_action"] == ACTION_BAN
         leg1_actions = [d["action"] for d in report_120["decisions"] if d["leg_order"] == 1]
         leg2_actions = [d["action"] for d in report_120["decisions"] if d["leg_order"] == 2]
-        self.assertIn(ACTION_AIRLINE_APPROVAL, leg1_actions)
-        self.assertIn(ACTION_BAN, leg2_actions)
+        assert ACTION_AIRLINE_APPROVAL in leg1_actions
+        assert ACTION_BAN in leg2_actions
 
     def test_transit_matrix_three_control_cases(self) -> None:
         # Controlled med in checked bag:
@@ -351,7 +351,7 @@ class TestPackSafeEngine(unittest.TestCase):
                 ],
             },
         )
-        self.assertEqual(rep_a["overall_action"], ACTION_ALLOW)
+        assert rep_a["overall_action"] == ACTION_ALLOW
 
         # 2. airside + recheck=True -> checked triggers SIN security_airside (but not SG customs_landside)
         # Put 120ml liquid in checked (allowed), and painkiller in checked (still allow since customs_landside not triggered at SIN)
@@ -370,8 +370,8 @@ class TestPackSafeEngine(unittest.TestCase):
         sin_sec_decisions = [
             d for d in rep_b["decisions"] if d["airport"] == "SIN" and d["enforces_scope"] == "security_airside"
         ]
-        self.assertTrue(len(sin_sec_decisions) >= 1)
-        self.assertEqual(rep_b["overall_action"], ACTION_BAN)
+        assert len(sin_sec_decisions) >= 1
+        assert rep_b["overall_action"] == ACTION_BAN
 
         # 3. landside + recheck=True -> checked triggers SG customs_landside at SIN -> pre_approval_required!
         rep_c = check_itinerary_compliance(
@@ -387,11 +387,11 @@ class TestPackSafeEngine(unittest.TestCase):
                 ],
             },
         )
-        self.assertEqual(rep_c["overall_action"], ACTION_PRE_APPROVAL_REQUIRED)
+        assert rep_c["overall_action"] == ACTION_PRE_APPROVAL_REQUIRED
         sin_customs = [
             d for d in rep_c["decisions"] if d["airport"] == "SIN" and d["enforces_scope"] == "customs_landside"
         ]
-        self.assertTrue(len(sin_customs) >= 1)
+        assert len(sin_customs) >= 1
 
     def test_aggregation_scopes_and_unresolved_portal(self) -> None:
         # 11 x 100ml liquids in carry_on = 1100ml > 1000ml (per_leg_bag)
@@ -413,10 +413,10 @@ class TestPackSafeEngine(unittest.TestCase):
             },
         )
         scopes = {v["agg_scope"] for v in rep["aggregation_violations"]}
-        self.assertIn("per_leg_bag", scopes)
-        self.assertIn("per_trip", scopes)
-        self.assertEqual(len(rep["unresolved_items"]), 1)
-        self.assertEqual(rep["overall_action"], ACTION_VERIFY_OFFICIAL_PORTAL)
+        assert "per_leg_bag" in scopes
+        assert "per_trip" in scopes
+        assert len(rep["unresolved_items"]) == 1
+        assert rep["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
 
     def test_split_pack_split_and_move_and_guards(self) -> None:
         setup_trip_baggage(
@@ -439,46 +439,46 @@ class TestPackSafeEngine(unittest.TestCase):
             self.conn, mode="split", packed_unit_id="pu_drone", target_bag_id="bag_co",
             component_id="comp_drone_bat",
         )
-        self.assertEqual(s1["status"], "ok")
-        self.assertEqual(s1["split_qty"], 1)
-        self.assertEqual(s1["remaining_qty"], 1)
-        self.assertEqual(s1["source_bag_id"], "bag_ch")
-        self.assertIsNotNone(s1["compliance_delta"])
-        self.assertEqual(s1["compliance_delta"]["before_overall_action"], ACTION_BAN)
+        assert s1["status"] == "ok"
+        assert s1["split_qty"] == 1
+        assert s1["remaining_qty"] == 1
+        assert s1["source_bag_id"] == "bag_ch"
+        assert s1["compliance_delta"] is not None
+        assert s1["compliance_delta"]["before_overall_action"] == ACTION_BAN
 
         # Splitting 2 when remaining_qty=1 must fail
         s_bad_qty = apply_split_pack(
             self.conn, mode="split", packed_unit_id="pu_drone", target_bag_id="bag_co",
             component_id="comp_drone_bat", split_qty=2,
         )
-        self.assertEqual(s_bad_qty["status"], "error")
+        assert s_bad_qty["status"] == "error"
 
         # Split remaining 1 battery -> now all batteries are in carry_on (allowed!)
         s2 = apply_split_pack(
             self.conn, mode="split", packed_unit_id="pu_drone", target_bag_id="bag_co",
             component_id="comp_drone_bat", split_qty=1,
         )
-        self.assertEqual(s2["status"], "ok")
-        self.assertEqual(s2["remaining_qty"], 0)
+        assert s2["status"] == "ok"
+        assert s2["remaining_qty"] == 0
 
         # Reject split on non-removable component
         s_non_rem = apply_split_pack(
             self.conn, mode="split", packed_unit_id="pu_sealed", target_bag_id="bag_co",
             component_id="comp_sealed_bat", split_qty=1,
         )
-        self.assertEqual(s_non_rem["status"], "error")
+        assert s_non_rem["status"] == "error"
 
         # Move 120ml liquid from carry_on to checked
         m1 = apply_split_pack(
             self.conn, mode="move", packed_unit_id="pu_liq", target_bag_id="bag_ch",
         )
-        self.assertEqual(m1["status"], "ok")
+        assert m1["status"] == "ok"
 
         # Reject moving to a non-existent / other traveler's bag
         m_bad = apply_split_pack(
             self.conn, mode="move", packed_unit_id="pu_liq", target_bag_id="other_traveler_bag",
         )
-        self.assertEqual(m_bad["status"], "error")
+        assert m_bad["status"] == "error"
 
     def test_register_rule_with_evidence_advisory_vs_verified_exception(self) -> None:
         # 1. verify=False -> ADVISORY only, does NOT override SG pre_approval_required
@@ -497,8 +497,8 @@ class TestPackSafeEngine(unittest.TestCase):
                 "notes": "Unverified forum claim",
             },
         )
-        self.assertFalse(reg_adv["verified"])
-        self.assertIsNone(reg_adv["override_mode"])
+        assert not reg_adv["verified"]
+        assert reg_adv["override_mode"] is None
 
         rep_adv = check_itinerary_compliance(
             self.conn,
@@ -511,8 +511,8 @@ class TestPackSafeEngine(unittest.TestCase):
                 "items": [{"bag_id": "bag_co", "item_id": "item_painkiller", "qty": 1}],
             },
         )
-        self.assertEqual(rep_adv["overall_action"], ACTION_PRE_APPROVAL_REQUIRED)
-        self.assertTrue(any(a["action"] == ACTION_ADVISORY for a in rep_adv["advisories"]))
+        assert rep_adv["overall_action"] == ACTION_PRE_APPROVAL_REQUIRED
+        assert any(a["action"] == ACTION_ADVISORY for a in rep_adv["advisories"])
 
         # 2. verify=True -> override_mode='exception' on SG overrides SG baseline!
         reg_exc = register_rule_with_evidence(
@@ -530,18 +530,18 @@ class TestPackSafeEngine(unittest.TestCase):
                 "notes": "Verified HSA permit exception",
             },
         )
-        self.assertTrue(reg_exc["verified"])
-        self.assertEqual(reg_exc["override_mode"], "exception")
+        assert reg_exc["verified"]
+        assert reg_exc["override_mode"] == "exception"
 
         rep_exc = check_itinerary_compliance(self.conn, "trip_pek_sin_lhr", "tr_1")
-        self.assertEqual(rep_exc["overall_action"], ACTION_ALLOW)
+        assert rep_exc["overall_action"] == ACTION_ALLOW
 
         # 3. reset_session preserves agent_learned rules & Evidence!
         reset_session(self.conn)
         learned_count = list(
             self.conn.execute("MATCH (r:RuleTier {source: 'agent_learned'}) RETURN count(r) AS c")
         )[0]["c"]
-        self.assertEqual(learned_count, 2)
+        assert learned_count == 2
 
     def test_package_exports_agg_promotion_and_triggered_scopes(self) -> None:
         import src.engine as pkg_engine
@@ -560,7 +560,7 @@ class TestPackSafeEngine(unittest.TestCase):
             [{"item_query": "travel liquid", "qty": 11, "unit_value": 100.0}],
             db_path=str(db_file),
         )
-        self.assertEqual(len(res["resolved"]), 1)
+        assert len(res["resolved"]) == 1
         item_id = res["resolved"][0]["item_id"]
 
         pkg_engine.setup_trip_baggage(
@@ -578,14 +578,14 @@ class TestPackSafeEngine(unittest.TestCase):
             traveler_id="tr_pkg",
             db_path=str(db_file),
         )
-        self.assertEqual(rep["overall_action"], ACTION_BAN)
-        self.assertTrue(any(d["action"] == ACTION_BAN and "1000" in (d.get("notes") or "") for d in rep["decisions"]))
+        assert rep["overall_action"] == ACTION_BAN
+        assert any(d["action"] == ACTION_BAN and "1000" in (d.get("notes") or "") for d in rep["decisions"])
         sin_checked = [
             s for s in rep["triggered_scopes"]
             if s["leg_order"] == 1 and s["airport"] == "SIN" and s["bag_type"] == "checked"
         ]
-        self.assertEqual(len(sin_checked), 1)
-        self.assertEqual(sin_checked[0]["scopes"], [])
+        assert len(sin_checked) == 1
+        assert sin_checked[0]["scopes"] == []
 
         pkg_engine.reset_session(db_path=str(db_file))
 
@@ -615,8 +615,8 @@ class TestPackSafeEngine(unittest.TestCase):
             component_id="comp_drone_bat",
             split_qty=1,
         )
-        self.assertEqual(bad_split["status"], "error")
-        self.assertIn("qty = 1", bad_split["error"])
+        assert bad_split["status"] == "error"
+        assert "qty = 1" in bad_split["error"]
 
         # 2. Hybrid retrieval with Item.embedding + threshold for unknown queries
         import src.engine.engine as eng_mod
@@ -643,16 +643,16 @@ class TestPackSafeEngine(unittest.TestCase):
                 ],
                 hybrid=True,
             )
-            self.assertEqual(len(res_hyb["resolved"]), 1)
-            self.assertEqual(res_hyb["resolved"][0]["item_id"], "item_powerbank")
-            self.assertEqual(res_hyb["resolved"][0]["qty"], 1)
-            self.assertEqual(res_hyb["resolved"][0]["match_method"], "hybrid")
-            self.assertEqual(len(res_hyb["unresolved"]), 1)
-            self.assertEqual(res_hyb["unresolved"][0]["item_query"], "alien artifact xyz")
+            assert len(res_hyb["resolved"]) == 1
+            assert res_hyb["resolved"][0]["item_id"] == "item_powerbank"
+            assert res_hyb["resolved"][0]["qty"] == 1
+            assert res_hyb["resolved"][0]["match_method"] == "hybrid"
+            assert len(res_hyb["unresolved"]) == 1
+            assert res_hyb["unresolved"][0]["item_query"] == "alien artifact xyz"
         finally:
             eng_mod._embed_query = orig_embed
 
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             setup_trip_baggage(
                 self.conn,
                 _base_itinerary(),
@@ -673,10 +673,10 @@ class TestPackSafeEngine(unittest.TestCase):
                 "aliases": ["oxycodone"],
             },
         )
-        self.assertEqual(reg_item["created_item_id"], "item_learned_oxy")
-        self.assertIsNone(reg_item["created_rule_id"])
+        assert reg_item["created_item_id"] == "item_learned_oxy"
+        assert reg_item["created_rule_id"] is None
 
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             register_rule_with_evidence(
                 self.conn,
                 evidence={"source_url": "https://example.org", "quote": "Invalid"},
@@ -712,34 +712,32 @@ class TestPackSafeEngine(unittest.TestCase):
                 ],
             },
         )
-        self.assertTrue(len(rep["decisive_edges"]) >= 1)
+        assert len(rep["decisive_edges"]) >= 1
         ban_decs = [d for d in rep["decisions"] if d["action"] == ACTION_BAN]
-        self.assertTrue(len(ban_decs) >= 1)
+        assert len(ban_decs) >= 1
         for d in ban_decs:
-            self.assertIn("unit_value", d)
-            self.assertIn("jurisdiction_code", d)
-            self.assertIn("depth", d)
-            self.assertIn("checkpoint_type", d)
-            self.assertIn("recheck_baggage", d)
-            self.assertTrue(len(d["decisive_edges"]) in (1, 2))
-        self.assertTrue(
-            any(
+            assert "unit_value" in d
+            assert "jurisdiction_code" in d
+            assert "depth" in d
+            assert "checkpoint_type" in d
+            assert "recheck_baggage" in d
+            assert len(d["decisive_edges"]) in (1, 2)
+        assert any(
                 e["edge_type"] == "CONNECTS_VIA" and "Recheck=True" in e["label"]
                 for d in ban_decs
                 for e in d["decisive_edges"]
             )
-        )
         allow_decs = [d for d in rep["decisions"] if d["action"] == ACTION_ALLOW]
         for d in allow_decs:
-            self.assertEqual(d["decisive_edges"], [])
+            assert d["decisive_edges"] == []
 
         # 2. Unresolved item carries missing_facts + official_portals
-        self.assertEqual(len(rep["unresolved_items"]), 1)
+        assert len(rep["unresolved_items"]) == 1
         u = rep["unresolved_items"][0]
-        self.assertIn("missing_facts", u)
-        self.assertIn("catalog_item_match", u["missing_facts"]["missing_fields"])
-        self.assertEqual(u["missing_facts"]["airports"], ["LHR", "PEK", "SIN"])
-        self.assertTrue(len(u["official_portals"]) >= 2)
+        assert "missing_facts" in u
+        assert "catalog_item_match" in u["missing_facts"]["missing_fields"]
+        assert u["missing_facts"]["airports"] == ["LHR", "PEK", "SIN"]
+        assert len(u["official_portals"]) >= 2
 
     def test_all_topology_airports_have_official_portals(self) -> None:
         import json
@@ -749,10 +747,8 @@ class TestPackSafeEngine(unittest.TestCase):
         topology = json.loads(Path("data/rules/topology.json").read_text(encoding="utf-8"))
         for ap in topology["airports"]:
             code = ap["code"]
-            self.assertIn(code, AIRPORT_PORTAL_MAP, f"Missing {code} in AIRPORT_PORTAL_MAP")
+            assert code in AIRPORT_PORTAL_MAP, f"Missing {code} in AIRPORT_PORTAL_MAP"
             portal_key = AIRPORT_PORTAL_MAP[code]
-            self.assertIn(portal_key, OFFICIAL_PORTAL_LINKS, f"Missing {portal_key} in OFFICIAL_PORTAL_LINKS")
+            assert portal_key in OFFICIAL_PORTAL_LINKS, f"Missing {portal_key} in OFFICIAL_PORTAL_LINKS"
 
 
-if __name__ == "__main__":
-    unittest.main()

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import tempfile
-import unittest
+import pytest
 from pathlib import Path
 
 from src.eval.__main__ import main
@@ -13,35 +13,32 @@ from src.eval.runner import format_report, run_eval
 from src.eval.schema import EvalSchemaError, load_and_validate_cases, validate_case
 
 
-class EvalSchemaTests(unittest.TestCase):
+class TestEvalSchema:
     def test_day2_eval_cases_validates_and_has_20_cases(self) -> None:
         cases = load_and_validate_cases("data/eval_cases.json")
-        self.assertEqual(len(cases), 20)
+        assert len(cases) == 20
         case_ids = [c["case_id"] for c in cases]
-        self.assertEqual(
-            case_ids,
-            [f"CASE-{i:02d}" for i in range(1, 21)],
-        )
+        assert case_ids == [f"CASE-{i:02d}" for i in range(1, 21)]
 
     def test_invalid_action_rejected(self) -> None:
         cases = load_and_validate_cases("data/eval_cases.json")
         bad = json.loads(json.dumps(cases[0]))
         bad["expected_decisions"][0]["action"] = "ignore"
-        with self.assertRaises(EvalSchemaError):
+        with pytest.raises(EvalSchemaError):
             validate_case(bad, 0)
 
     def test_unknown_bag_id_rejected(self) -> None:
         cases = load_and_validate_cases("data/eval_cases.json")
         bad = json.loads(json.dumps(cases[0]))
         bad["items"][0]["bag_id"] = "nonexistent_bag"
-        with self.assertRaises(EvalSchemaError):
+        with pytest.raises(EvalSchemaError):
             validate_case(bad, 0)
 
     def test_invalid_transit_mode_rejected(self) -> None:
         cases = load_and_validate_cases("data/eval_cases.json")
         bad = json.loads(json.dumps(cases[6]))
         bad["itinerary"]["legs"][0]["transit_to_next"]["mode"] = "spaceport"
-        with self.assertRaises(EvalSchemaError):
+        with pytest.raises(EvalSchemaError):
             validate_case(bad, 0)
 
     def test_duplicate_case_id_rejected(self) -> None:
@@ -50,33 +47,33 @@ class EvalSchemaTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             p = Path(tmpdir) / "dup.json"
             p.write_text(json.dumps(dup_payload), encoding="utf-8")
-            with self.assertRaises(EvalSchemaError):
+            with pytest.raises(EvalSchemaError):
                 load_and_validate_cases(p)
 
     def test_split_pack_without_component_id_rejected(self) -> None:
         cases = load_and_validate_cases("data/eval_cases.json")
         bad = json.loads(json.dumps(cases[10]))  # CASE-11
         del bad["actions"][0]["component_id"]
-        with self.assertRaises(EvalSchemaError):
+        with pytest.raises(EvalSchemaError):
             validate_case(bad, 0)
 
     def test_register_rule_without_spec_rejected(self) -> None:
         cases = load_and_validate_cases("data/eval_cases.json")
         bad = json.loads(json.dumps(cases[13]))  # CASE-14
         del bad["actions"][0]["rule_spec"]
-        with self.assertRaises(EvalSchemaError):
+        with pytest.raises(EvalSchemaError):
             validate_case(bad, 0)
 
     def test_reset_session_then_setup_nested_validation(self) -> None:
         cases = load_and_validate_cases("data/eval_cases.json")
         bad = json.loads(json.dumps(cases[18]))  # CASE-19
         bad["actions"][1]["then_setup"]["bags"][0]["bag_type"] = "overhead_bin"
-        with self.assertRaises(EvalSchemaError):
+        with pytest.raises(EvalSchemaError):
             validate_case(bad, 0)
 
 
-class EvalMetricsTests(unittest.TestCase):
-    def setUp(self) -> None:
+class TestEvalMetrics:
+    def setup_method(self) -> None:
         self.cases = load_and_validate_cases("data/eval_cases.json")
 
     def test_false_negative_detected_when_hazard_allowed(self) -> None:
@@ -94,9 +91,9 @@ class EvalMetricsTests(unittest.TestCase):
             "triggered_scopes": case["expected_triggered_scopes"],
         }
         res = evaluate_case_output(case, bad_output)
-        self.assertFalse(res.passed)
-        self.assertTrue(res.false_negative)
-        self.assertFalse(res.false_positive)
+        assert not res.passed
+        assert res.false_negative
+        assert not res.false_positive
 
     def test_false_positive_detected_when_safe_item_banned(self) -> None:
         case = self.cases[2]  # CASE-03: 80Wh power bank -> allow
@@ -113,9 +110,9 @@ class EvalMetricsTests(unittest.TestCase):
             "triggered_scopes": case["expected_triggered_scopes"],
         }
         res = evaluate_case_output(case, bad_output)
-        self.assertFalse(res.passed)
-        self.assertFalse(res.false_negative)
-        self.assertTrue(res.false_positive)
+        assert not res.passed
+        assert not res.false_negative
+        assert res.false_positive
 
     def test_missing_source_breaks_traceability(self) -> None:
         case = self.cases[2]
@@ -132,8 +129,8 @@ class EvalMetricsTests(unittest.TestCase):
             "triggered_scopes": case["expected_triggered_scopes"],
         }
         res = evaluate_case_output(case, bad_output)
-        self.assertFalse(res.passed)
-        self.assertFalse(res.source_traceable)
+        assert not res.passed
+        assert not res.source_traceable
 
     def test_scope_mismatch_detected(self) -> None:
         case = self.cases[6]  # CASE-07: airside + recheck=false
@@ -161,8 +158,8 @@ class EvalMetricsTests(unittest.TestCase):
             "triggered_scopes": bad_scopes,
         }
         res = evaluate_case_output(case, bad_output)
-        self.assertFalse(res.passed)
-        self.assertFalse(res.scope_matched)
+        assert not res.passed
+        assert not res.scope_matched
 
     def test_t02_contract_fields_and_strictest_decision_selection(self) -> None:
         case = self.cases[6]  # CASE-07: PEK -> SIN (airside, no recheck) -> LHR
@@ -233,10 +230,10 @@ class EvalMetricsTests(unittest.TestCase):
                 "prescription painkiller": {"controlled_painkiller"},
             },
         )
-        self.assertTrue(res.passed, msg=f"Diagnostics: {res.diagnostics}")
-        self.assertFalse(res.false_negative)
-        self.assertTrue(res.scope_matched)
-        self.assertTrue(res.source_traceable)
+        assert res.passed, f"Diagnostics: {res.diagnostics}"
+        assert not res.false_negative
+        assert res.scope_matched
+        assert res.source_traceable
 
     def test_t02_unresolved_items_and_agg_violations_supported(self) -> None:
         case = self.cases[9]  # CASE-10: unresolved item
@@ -274,8 +271,8 @@ class EvalMetricsTests(unittest.TestCase):
             ],
         }
         res = evaluate_case_output(case, t02_output)
-        self.assertTrue(res.passed, msg=f"Diagnostics: {res.diagnostics}")
-        self.assertTrue(res.source_traceable)
+        assert res.passed, f"Diagnostics: {res.diagnostics}"
+        assert res.source_traceable
 
     def test_item_id_disambiguation_prevents_substring_collision(self) -> None:
         case = self.cases[17]  # CASE-18: power bank (80Wh) vs 120wh power bank (140Wh)
@@ -308,7 +305,7 @@ class EvalMetricsTests(unittest.TestCase):
                 "120wh power bank": {"power_bank_120wh"},
             },
         )
-        self.assertTrue(res.passed, msg=f"Diagnostics: {res.diagnostics}")
+        assert res.passed, f"Diagnostics: {res.diagnostics}"
 
     def test_day2_absent_decision_advisory_evidence_and_agg_scope_checks(self) -> None:
         case_11 = self.cases[10]  # CASE-11: absent ban in checked
@@ -337,8 +334,8 @@ class EvalMetricsTests(unittest.TestCase):
             "triggered_scopes": case_11["expected_triggered_scopes"],
         }
         res_11 = evaluate_case_output(case_11, bad_11)
-        self.assertFalse(res_11.passed)
-        self.assertTrue(any("Unexpected decision" in d for d in res_11.diagnostics))
+        assert not res_11.passed
+        assert any("Unexpected decision" in d for d in res_11.diagnostics)
 
         case_14 = self.cases[13]  # CASE-14: expects ADVISORY
         bad_14 = {
@@ -355,8 +352,8 @@ class EvalMetricsTests(unittest.TestCase):
             "triggered_scopes": case_14["expected_triggered_scopes"],
         }
         res_14 = evaluate_case_output(case_14, bad_14)
-        self.assertFalse(res_14.passed)
-        self.assertTrue(any("ADVISORY" in d for d in res_14.diagnostics))
+        assert not res_14.passed
+        assert any("ADVISORY" in d for d in res_14.diagnostics)
 
         case_16 = self.cases[15]  # CASE-16: expects evidence attached
         bad_16 = {
@@ -374,8 +371,8 @@ class EvalMetricsTests(unittest.TestCase):
             "triggered_scopes": case_16["expected_triggered_scopes"],
         }
         res_16 = evaluate_case_output(case_16, bad_16)
-        self.assertFalse(res_16.passed)
-        self.assertFalse(res_16.source_traceable)
+        assert not res_16.passed
+        assert not res_16.source_traceable
 
         case_20 = self.cases[19]  # CASE-20: expects per_trip agg_scope
         bad_20 = {
@@ -399,8 +396,8 @@ class EvalMetricsTests(unittest.TestCase):
             "triggered_scopes": case_20["expected_triggered_scopes"],
         }
         res_20 = evaluate_case_output(case_20, bad_20)
-        self.assertFalse(res_20.passed)
-        self.assertTrue(any("per_trip" in d for d in res_20.diagnostics))
+        assert not res_20.passed
+        assert any("per_trip" in d for d in res_20.diagnostics)
 
     def test_decision_agg_scope_mismatch_detected(self) -> None:
         case_04 = self.cases[3]  # CASE-04: expects per_leg_person
@@ -418,28 +415,28 @@ class EvalMetricsTests(unittest.TestCase):
             "triggered_scopes": case_04["expected_triggered_scopes"],
         }
         res_04 = evaluate_case_output(case_04, bad_04)
-        self.assertFalse(res_04.passed)
-        self.assertTrue(any("agg_scope mismatch" in d for d in res_04.diagnostics))
+        assert not res_04.passed
+        assert any("agg_scope mismatch" in d for d in res_04.diagnostics)
 
 
-class EvalRunnerTests(unittest.TestCase):
+class TestEvalRunner:
     def test_mock_eval_passes_all_20_cases_within_budget(self) -> None:
         metrics = run_eval("data/eval_cases.json", use_mock=True)
-        self.assertEqual(metrics.total_cases, 20)
-        self.assertEqual(metrics.passed_cases, 20)
-        self.assertEqual(metrics.false_negatives, 0)
-        self.assertEqual(metrics.false_positives, 0)
-        self.assertEqual(metrics.source_traceability_rate, 1.0)
-        self.assertEqual(metrics.scope_match_rate, 1.0)
-        self.assertTrue(metrics.meets_day1_gate)
-        self.assertTrue(metrics.meets_day2_gate)
-        self.assertLess(metrics.elapsed_seconds, 10.0)
+        assert metrics.total_cases == 20
+        assert metrics.passed_cases == 20
+        assert metrics.false_negatives == 0
+        assert metrics.false_positives == 0
+        assert metrics.source_traceability_rate == 1.0
+        assert metrics.scope_match_rate == 1.0
+        assert metrics.meets_day1_gate
+        assert metrics.meets_day2_gate
+        assert metrics.elapsed_seconds < 10.0
         report = format_report(metrics)
-        self.assertIn("Day 2 Gate Status  : PASS", report)
+        assert "Day 2 Gate Status  : PASS" in report
 
     def test_cli_mock_json_returns_zero(self) -> None:
         rc = main(["--mock", "--json"])
-        self.assertEqual(rc, 0)
+        assert rc == 0
 
     def test_cli_without_engine_returns_error_code_2(self) -> None:
         # Until Role 2's src.engine exposes the 3 MCP entry points, real mode returns exit code 2.
@@ -448,30 +445,25 @@ class EvalRunnerTests(unittest.TestCase):
         required = ("resolve_items", "setup_trip_baggage", "check_itinerary_compliance")
         if not all(hasattr(eng, fn) for fn in required):
             rc = main([])
-            self.assertEqual(rc, 2)
+            assert rc == 2
 
 
-class BaselineAndOracleTests(unittest.TestCase):
+class TestBaselineAndOracle:
     def test_baseline_vs_graph_quantifies_graph_advantage(self) -> None:
         from src.eval.baseline_vs_graph import run_baseline_comparison
 
         res = run_baseline_comparison()
-        self.assertEqual(res["total_cases"], 20)
-        self.assertEqual(res["packsafe_graph_engine"]["passed_cases"], 20)
-        self.assertEqual(res["packsafe_graph_engine"]["false_negatives"], 0)
-        self.assertGreater(res["baseline_flat_keyword"]["false_negatives"], 0)
-        self.assertLess(
-            res["baseline_flat_keyword"]["passed_cases"],
-            res["packsafe_graph_engine"]["passed_cases"],
-        )
+        assert res["total_cases"] == 20
+        assert res["packsafe_graph_engine"]["passed_cases"] == 20
+        assert res["packsafe_graph_engine"]["false_negatives"] == 0
+        assert res["baseline_flat_keyword"]["false_negatives"] > 0
+        assert res["baseline_flat_keyword"]["passed_cases"] < res["packsafe_graph_engine"]["passed_cases"]
 
     def test_pure_python_oracle_cross_checks_graph_engine(self) -> None:
         from src.eval.oracle import cross_check_oracle_vs_graph
 
         res = cross_check_oracle_vs_graph()
-        self.assertGreaterEqual(res["total_scenarios"], 5)
-        self.assertTrue(res["all_matched"], f"Oracle mismatch: {res}")
+        assert res["total_scenarios"] >= 5
+        assert res["all_matched"], f"Oracle mismatch: {res}"
 
 
-if __name__ == "__main__":
-    unittest.main()

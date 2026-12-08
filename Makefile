@@ -22,7 +22,9 @@ else
   fi
 endif
 
-.PHONY: help ingest web wasm-seed demo eval baseline oracle reset reset-all reset-demo test-smoke verify mcp-smoke doctor
+.PHONY: help ingest web wasm-seed demo eval baseline oracle reset reset-all reset-demo test test-smoke verify mcp-smoke doctor
+
+CHECK_PYTEST = $(PYTHON) -c "import pytest" 2>/dev/null || { echo "Missing pytest. Install with: uv pip install pytest (or pip install -r requirements.txt)" >&2; exit 1; }
 
 help:
 	@echo "PackSafe targets:"
@@ -36,6 +38,7 @@ help:
 	@echo "  make reset       Delete session nodes in $(WORK_DB) while keeping learned rules"
 	@echo "  make reset-all   Re-initialize $(WORK_DB) from $(SEED_DB)"
 	@echo "  make reset-demo  Rebuild $(DEMO_DB) via deterministic preload script"
+	@echo "  make test        Run unified pytest suite (checks pytest is installed)"
 	@echo "  make test-smoke  Run T0.1 Python + WASM smoke tests"
 
 ingest:
@@ -82,11 +85,17 @@ test-smoke:
 doctor:
 	$(PYTHON) -m src.cli doctor
 
+test:
+	$(CHECK_PYTEST)
+	$(PYTHON) -m pytest -q
+
 mcp-smoke:
+	$(CHECK_PYTEST)
 	$(ENSURE_WORK_DB)
 	$(PYTHON) -m pytest src/mcp_server/test_mcp_server.py -q
 
 verify:
+	$(CHECK_PYTEST)
 	$(PYTHON) -m src.cli verify --db $(SEED_DB)
 	$(PYTHON) -m pytest -q
 	node web/verify_wasm.mjs
