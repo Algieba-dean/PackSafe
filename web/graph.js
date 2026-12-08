@@ -177,15 +177,13 @@ export class GraphExplorer {
       "Interactive Relate property graph. Use arrow keys to pan, + or - to zoom, 0 to fit."
     );
 
-    const edgeNormal = _readCssToken("--graph-edge-normal", "#64748b");
-    const edgeHighlight = _readCssToken("--graph-edge-highlight", "#0369a1");
     const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
     defs.innerHTML = `
       <marker id="arrow-normal" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="${edgeNormal}" />
+        <path class="graph-arrow-normal" d="M 0 1.5 L 8.5 5 L 0 8.5 z" />
       </marker>
       <marker id="arrow-highlight" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="${edgeHighlight}" />
+        <path class="graph-arrow-highlight" d="M 0 1.5 L 8.5 5 L 0 8.5 z" />
       </marker>
     `;
     svg.appendChild(defs);
@@ -686,11 +684,11 @@ export class GraphExplorer {
       item.label.setAttribute("x", mx.toFixed(1));
       item.label.setAttribute("y", my.toFixed(1));
 
-      const w = item.edge.type.length * 5.2 + 8;
+      const w = item.edge.type.length * 6.6 + 10;
       item.labelBg.setAttribute("x", (mx - w / 2).toFixed(1));
-      item.labelBg.setAttribute("y", (my - 7).toFixed(1));
+      item.labelBg.setAttribute("y", (my - 8).toFixed(1));
       item.labelBg.setAttribute("width", w.toFixed(1));
-      item.labelBg.setAttribute("height", "14");
+      item.labelBg.setAttribute("height", "16");
     }
 
     for (const [id, g] of this._nodeEls.entries()) {
