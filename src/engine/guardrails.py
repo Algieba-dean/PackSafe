@@ -12,9 +12,52 @@ from typing import Any
 
 import relate
 
-_RULE_ID_RE = re.compile(
-    r"\b((?:rule_|iata_|bloc_|sg_|uk_|eu_|jp_|us_|ca_|au_|ae_|qa_|kr_|th_|ch_|cn_|sq_|caac_|lh_|ua_|nh_|ba_|ek_|af_|dl_|aa_|fr_|de_|nz_|hk_|my_|vn_)[a-zA-Z0-9_]+)\b"
-)
+_FIXED_RULE_PREFIXES = {"rule", "iata", "bloc", "caac", "tsa", "faa", "easa", "icao"}
+_ISO_COUNTRY_CODES = {
+    "ad", "ae", "af", "ag", "ai", "al", "am", "ao", "aq", "ar", "as", "at", "au", "aw", "ax", "az",
+    "ba", "bb", "bd", "be", "bf", "bg", "bh", "bi", "bj", "bl", "bm", "bn", "bo", "bq", "br", "bs",
+    "bt", "bv", "bw", "by", "bz", "ca", "cc", "cd", "cf", "cg", "ch", "ci", "ck", "cl", "cm", "cn",
+    "co", "cr", "cu", "cv", "cw", "cx", "cy", "cz", "de", "dj", "dk", "dm", "do", "dz", "ec", "ee",
+    "eg", "eh", "er", "es", "et", "eu", "fi", "fj", "fk", "fm", "fo", "fr", "ga", "gb", "gd", "ge",
+    "gf", "gg", "gh", "gi", "gl", "gm", "gn", "gp", "gq", "gr", "gs", "gt", "gu", "gw", "gy", "hk",
+    "hm", "hn", "hr", "ht", "hu", "id", "ie", "il", "im", "in", "io", "iq", "ir", "is", "it", "je",
+    "jm", "jo", "jp", "ke", "kg", "kh", "ki", "km", "kn", "kp", "kr", "kw", "ky", "kz", "la", "lb",
+    "lc", "li", "lk", "lr", "ls", "lt", "lu", "lv", "ly", "ma", "mc", "md", "me", "mf", "mg", "mh",
+    "mk", "ml", "mm", "mn", "mo", "mp", "mq", "mr", "ms", "mt", "mu", "mv", "mw", "mx", "my", "mz",
+    "na", "nc", "ne", "nf", "ng", "ni", "nl", "no", "np", "nr", "nu", "nz", "om", "pa", "pe", "pf",
+    "pg", "ph", "pk", "pl", "pm", "pn", "pr", "ps", "pt", "pw", "py", "qa", "re", "ro", "rs", "ru",
+    "rw", "sa", "sb", "sc", "sd", "se", "sg", "sh", "si", "sj", "sk", "sl", "sm", "sn", "so", "sr",
+    "ss", "st", "sv", "sx", "sy", "sz", "tc", "td", "tf", "tg", "th", "tj", "tk", "tl", "tm", "tn",
+    "to", "tr", "tt", "tv", "tw", "tz", "ua", "ug", "uk", "um", "us", "uy", "uz", "va", "vc", "ve",
+    "vg", "vi", "vn", "vu", "wf", "ws", "ye", "yt", "za", "zm", "zw",
+}
+_RULE_TOKEN_RE = re.compile(r"\b([a-zA-Z0-9]{2,6}_[a-zA-Z0-9_]+)\b")
+
+
+def _extract_cited_rule_ids(conn: relate.Connection, response_text: str) -> set[str]:
+    """Extract cited RuleTier IDs using fixed prefixes + all Jurisdiction codes in Relate."""
+    jurisdiction_prefixes: set[str] = set(_ISO_COUNTRY_CODES)
+    try:
+        rows = conn.execute(
+            "MATCH (j:Jurisdiction) WHERE j:Country OR j:Airline OR j:Bloc OR j:RegBody "
+            "RETURN DISTINCT toLower(j.code) AS code"
+        )
+        for r in rows:
+            code = r.get("code")
+            if code:
+                jurisdiction_prefixes.add(str(code))
+    except Exception:
+        pass
+
+    cited: set[str] = set()
+    for tok in _RULE_TOKEN_RE.findall(response_text):
+        low = tok.lower()
+        prefix = low.split("_", 1)[0]
+        if prefix in _FIXED_RULE_PREFIXES:
+            cited.add(tok)
+        elif prefix in jurisdiction_prefixes and tok.count("_") >= 2:
+            cited.add(tok)
+    return cited
 _NUMERIC_LIMIT_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*(ml|wh)\b", re.IGNORECASE)
 _HARD_BAN_RE = re.compile(
     r"\b(strictly\s+banned|strictly\s+prohibited|prohibited|forbidden|illegal|banned)\b",
@@ -70,7 +113,7 @@ def verify_agent_claims(
     trip_date: str | None = None,
 ) -> dict[str, Any]:
     """Verify rule citations, verified status, effective_date, and numeric limits in response_text."""
-    cited_set = set(_RULE_ID_RE.findall(response_text))
+    cited_set = _extract_cited_rule_ids(conn, response_text)
     for dec in compliance_report.get("decisions", []):
         rid = dec.get("rule_id")
         if rid and rid in response_text:

@@ -29,7 +29,7 @@ Runs 4 checks end-to-end in ~30 seconds:
 2. **24-Case Real-World Public-Rule Comparison (`src.eval.real_world_12`):**
    - **24-Case Offline (`rw_01`–`rw_24`):** Flat Keyword **62.5% (15/24)** vs. Raw 1-Hop Cypher **75.0% (18/24)** vs. PackSafe + Relate **100.0% (24/24, 100% evidence)**.
    - **12-Case Live Web-LLM Subset (`rw_01`–`rw_12`, 9 blind runs of ChatGPT Web, Gemini 4 Neon, Gemini 4 Hydrogen):** Live LLMs scored **66.7%–91.7%** accuracy and **0.0%–33.3%** full evidence traceability vs. PackSafe **100.0% / 100.0%** ([docs/real_world_comparison.md](./real_world_comparison.md)).
-3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.5.0` executes the exact same `src/engine/queries.json` Cypher contract with identical node/edge counts (`4,861` nodes / `4,845` edges).
+3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.5.0` executes the exact same `src/engine/queries.json` Cypher contract with identical node/edge counts (`6,035` nodes / `6,932` edges).
 4. **Full Pytest Suite (`pytest -q`):** Verifies `REQUIRES` / `INCOMPATIBLE_WITH` multi-step rollback solving, cross-bag aggregation, boundary safety, Neo4j 5.x Cypher compatibility (`src/engine/test_neo4j_compat.py`), and MCP server tools.
 
 ---

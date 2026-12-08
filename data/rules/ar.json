@@ -1,0 +1,105 @@
+{
+  "jurisdiction_source": "AR",
+  "rules": [
+    {
+      "id": "ar_lag_carry_0_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "AR",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 0.0,
+      "max_val": 100.0,
+      "is_catch_all": false,
+      "action": "allow",
+      "max_qty_per_person": null,
+      "max_agg_val": 1000.0,
+      "source": "AR",
+      "verified": true,
+      "override_mode": null,
+      "notes": "ANAC / PSA Argentina: International carry-on liquids, aerosols, and gels must be <=100ml per container in a 1L resealable transparent bag.",
+      "evidence": {
+        "id": "ev_ar_psa_lag_allow",
+        "source_url": "https://www.argentina.gob.ar/seguridad/psa",
+        "quote": "On international flights, liquids, aerosols and gels in carry-on baggage are limited to 100ml containers inside one 1-litre transparent resealable bag.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "ar_lag_carry_gt_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "AR",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 100.0,
+      "max_val": null,
+      "is_catch_all": false,
+      "action": "ban",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "AR",
+      "verified": true,
+      "override_mode": null,
+      "notes": "ANAC / PSA Argentina: Liquid containers >100ml are prohibited in international carry-on baggage.",
+      "evidence": {
+        "id": "ev_ar_psa_lag_ban",
+        "source_url": "https://www.argentina.gob.ar/seguridad/psa",
+        "quote": "Containers over 100ml are not permitted in cabin baggage on international departures from Argentina.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "ar_med_carry",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "AR",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "carry_on",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "AR",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Argentina ANMAT / AFIP Customs: Controlled prescription medications entering Argentina require a valid medical prescription and customs declaration.",
+      "evidence": {
+        "id": "ev_ar_afip_med",
+        "source_url": "https://www.afip.gob.ar/viajeros/",
+        "quote": "Travellers bringing controlled or psychotropic medicines into Argentina must carry a valid medical prescription and declare them to Customs.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "ar_med_checked",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "AR",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "checked",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "AR",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Argentina ANMAT / AFIP Customs: Controlled medications in checked baggage also require a valid medical prescription and customs declaration.",
+      "evidence": {
+        "id": "ev_ar_afip_med",
+        "source_url": "https://www.afip.gob.ar/viajeros/",
+        "quote": "Travellers bringing controlled or psychotropic medicines into Argentina must carry a valid medical prescription and declare them to Customs.",
+        "effective_date": "2026-01-01"
+      }
+    }
+  ]
+}

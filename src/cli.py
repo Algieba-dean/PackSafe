@@ -40,11 +40,14 @@ def cmd_audit_rules(args: argparse.Namespace) -> int:
 def cmd_setup(args: argparse.Namespace) -> int:
     repo_root = Path.cwd().resolve()
     python_exe = sys.executable
+    mcp_args = ["-m", "src.mcp_server", "--db", str(repo_root / "store/packsafe.work.rl")]
+    if getattr(args, "extended", False):
+        mcp_args.append("--extended")
     mcp_entry = {
         "mcpServers": {
             "packsafe": {
                 "command": python_exe,
-                "args": ["-m", "src.mcp_server", "--db", str(repo_root / "store/packsafe.work.rl")],
+                "args": mcp_args,
                 "cwd": str(repo_root),
             }
         }
@@ -213,6 +216,7 @@ def main() -> None:
     p_setup = sub.add_parser("setup", help="Generate & verify MCP config for Claude or Cursor")
     p_setup.add_argument("--agent", choices=["claude", "cursor"], default="claude")
     p_setup.add_argument("--write", action="store_true")
+    p_setup.add_argument("--extended", action="store_true", help="Include --extended in MCP server args")
     p_setup.set_defaults(func=cmd_setup)
 
     p_doc = sub.add_parser("doctor", help="Check PackSafe environment health")

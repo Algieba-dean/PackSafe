@@ -240,8 +240,142 @@ class TestPackSafeMCPServer(unittest.TestCase):
                 r3_compact["compact_stats"]["compact_bytes"],
                 r3_compact["compact_stats"]["full_bytes"],
             )
+            # Compact mode must preserve bag_constraint_violations, requires_violations, advisories, triggered_scopes
+            for key in (
+                "bag_constraint_violations",
+                "requires_violations",
+                "advisories",
+                "triggered_scopes",
+            ):
+                self.assertIn(key, r3_compact)
+            self.assertGreater(len(r3_compact["triggered_scopes"]), 0)
+            self.assertGreater(len(r3_compact["advisories"]), 0)
 
         asyncio.run(_run())
+
+    def test_extended_tools_trip_date_and_cli_setup_flags(self) -> None:
+        from src.cli import main as cli_main
+        from src.mcp_server.__main__ import main as mcp_main
+        import io
+        from contextlib import redirect_stdout
+        from unittest.mock import patch
+
+        ext_server = create_server(db_path=self.db_path, hybrid=False, extended_tools=True)
+
+        async def _run() -> None:
+            tools = await ext_server.list_tools()
+            self.assertEqual(len(tools), 10)
+
+            # Register a future-dated rule (2027-06-01) and verify trip_date passthrough
+            reg = _extract_json_payload(
+                await ext_server.call_tool(
+                    "register_rule_with_evidence",
+                    {
+                        "evidence": {
+                            "source_url": "https://sq.example.com/future",
+                            "quote": "Future ban effective 2027-06-01",
+                            "effective_date": "2027-06-01",
+                        },
+                        "verify": True,
+                        "rule_spec": {
+                            "jurisdiction_code": "SQ",
+                            "enforces_scope": "security_airside",
+                            "reg_category": "LI_BATTERY",
+                            "placement": "carry_on",
+                            "agg_scope": "per_leg_person",
+                            "min_val": 50.0,
+                            "max_val": 100.0,
+                            "action": "ban",
+                        },
+                    },
+                )
+            )
+            rid = reg["created_rule_id"]
+
+            await ext_server.call_tool(
+                "setup_trip_baggage",
+                {
+                    "itinerary": {
+                        "id": "trip_date_mcp",
+                        "name": "PEK -> SIN",
+                        "legs": [
+                            {"leg_order": 1, "flight_no": "SQ801", "origin": "PEK", "destination": "SIN", "airline": "SQ"}
+                        ],
+                    },
+                    "traveler": {"id": "tr_date_mcp", "name": "Date Traveler"},
+                    "bags": [{"id": "bag_co_date", "bag_type": "carry_on"}],
+                    "items": [
+                        {
+                            "packed_unit_id": "pu_pb_date",
+                            "bag_id": "bag_co_date",
+                            "item_id": "item_powerbank",
+                            "qty": 1,
+                            "unit_value": 74.0,
+                        }
+                    ],
+                },
+            )
+
+            # Before effective date -> allow
+            rep_2026 = _extract_json_payload(
+                await ext_server.call_tool(
+                    "check_itinerary_compliance",
+                    {
+                        "itinerary_id": "trip_date_mcp",
+                        "traveler_id": "tr_date_mcp",
+                        "trip_date": "2026-12-01",
+                    },
+                )
+            )
+            self.assertEqual(rep_2026["overall_action"], "allow")
+
+            # After effective date -> ban
+            rep_2027 = _extract_json_payload(
+                await ext_server.call_tool(
+                    "check_itinerary_compliance",
+                    {
+                        "itinerary_id": "trip_date_mcp",
+                        "traveler_id": "tr_date_mcp",
+                        "trip_date": "2027-07-01",
+                    },
+                )
+            )
+            self.assertEqual(rep_2027["overall_action"], "ban")
+
+            # verify_agent_claims passes through trip_date
+            claim_check = _extract_json_payload(
+                await ext_server.call_tool(
+                    "verify_agent_claims",
+                    {
+                        "response_text": f"Rule {rid} bans 74Wh batteries.",
+                        "compliance_report": rep_2027,
+                        "trip_date": "2026-12-01",
+                    },
+                )
+            )
+            self.assertFalse(claim_check["passed"])
+            self.assertTrue(any(i["type"] == "future_effective_date" for i in claim_check["issues"]))
+
+        asyncio.run(_run())
+
+        # Verify __main__.py --extended flag passes extended_tools=True
+        with patch("src.mcp_server.__main__.create_server") as mock_create:
+            mock_server = mock_create.return_value
+            mcp_main(["--db", str(self.db_path), "--no-hybrid", "--extended"])
+            mock_create.assert_called_once_with(
+                db_path=str(self.db_path), hybrid=False, extended_tools=True
+            )
+            mock_server.run.assert_called_once_with(transport="stdio")
+
+        # Verify packsafe setup --extended emits --extended in args
+        buf = io.StringIO()
+        with patch("sys.argv", ["packsafe", "setup", "--extended"]), redirect_stdout(buf):
+            try:
+                cli_main()
+            except SystemExit as exc:
+                self.assertEqual(exc.code, 0)
+        setup_out = json.loads(buf.getvalue())
+        self.assertIn("--extended", setup_out["mcp_config"]["mcpServers"]["packsafe"]["args"])
 
 
 if __name__ == "__main__":

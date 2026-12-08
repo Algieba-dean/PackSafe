@@ -1,0 +1,105 @@
+{
+  "jurisdiction_source": "KE",
+  "rules": [
+    {
+      "id": "ke_lag_carry_0_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "KE",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 0.0,
+      "max_val": 100.0,
+      "is_catch_all": false,
+      "action": "allow",
+      "max_qty_per_person": null,
+      "max_agg_val": 1000.0,
+      "source": "KE",
+      "verified": true,
+      "override_mode": null,
+      "notes": "KCAA Kenya: Carry-on liquids, aerosols, and gels must be <=100ml per container in a 1L resealable transparent bag.",
+      "evidence": {
+        "id": "ev_ke_kcaa_lag_allow",
+        "source_url": "https://www.kcaa.or.ke/",
+        "quote": "Liquids, aerosols and gels in cabin baggage must be in containers of 100ml or less inside one 1-litre transparent resealable bag.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "ke_lag_carry_gt_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "KE",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 100.0,
+      "max_val": null,
+      "is_catch_all": false,
+      "action": "ban",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "KE",
+      "verified": true,
+      "override_mode": null,
+      "notes": "KCAA Kenya: Liquid containers >100ml are prohibited in carry-on baggage.",
+      "evidence": {
+        "id": "ev_ke_kcaa_lag_ban",
+        "source_url": "https://www.kcaa.or.ke/",
+        "quote": "Containers larger than 100ml are not permitted in carry-on baggage at Kenyan airports.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "ke_med_carry",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "KE",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "carry_on",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "KE",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Kenya KRA Customs / Pharmacy and Poisons Board: Controlled prescription medicines entering Kenya require a valid prescription and customs declaration.",
+      "evidence": {
+        "id": "ev_ke_kra_med",
+        "source_url": "https://www.kra.go.ke/customs",
+        "quote": "Travellers entering Kenya with controlled or scheduled medicines must carry a valid medical prescription and declare them at Customs.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "ke_med_checked",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "KE",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "checked",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "KE",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Kenya KRA Customs / Pharmacy and Poisons Board: Controlled medicines in checked baggage also require a valid prescription and customs declaration.",
+      "evidence": {
+        "id": "ev_ke_kra_med",
+        "source_url": "https://www.kra.go.ke/customs",
+        "quote": "Travellers entering Kenya with controlled or scheduled medicines must carry a valid medical prescription and declare them at Customs.",
+        "effective_date": "2026-01-01"
+      }
+    }
+  ]
+}

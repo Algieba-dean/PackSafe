@@ -21,10 +21,32 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e .
+          python -m pip install -e ".[dev]"
 
-      - name: Run Python unit tests
-        run: python -m unittest discover -s src -p "test_*.py"
+      - name: Run Python syntax compile check
+        run: python -m compileall -q src
+
+      - name: Run Python tests (unittest + pytest)
+        run: pytest -q
+
+      - name: Verify seed store & README anti-drift
+        run: python -m src.cli verify --db store/packsafe.seed.rl
+
+      - name: Audit 100% Evidence traceability & rule freshness
+        run: python -m src.cli audit-rules --db store/packsafe.seed.rl --strict
+
+      - name: Run 20-case evaluation suite
+        run: |
+          cp store/packsafe.seed.rl store/packsafe.work.rl
+          python -m src.eval --db store/packsafe.work.rl
+
+      - name: Run PurePythonOracle & 24-case real-world comparison
+        run: |
+          python -m src.eval.oracle
+          python -m src.eval.real_world_12 --db store/packsafe.seed.rl
+
+      - name: Verify benchmark_60 SHA-256
+        run: (cd data && tr -d '\r' < benchmark_60.sha256 | sha256sum -c -)
 
   wasm-verify:
     runs-on: ubuntu-latest

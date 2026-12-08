@@ -652,6 +652,125 @@ if (sharedQueries) {
     throw new Error("Expected dropPackedUnit on nonexistent unit to return error");
   }
 
+  // Verify solveMinimalPackingFix: qty > 1 skips split, allowDrop fallback works, and tripDate filters future rules
+  const dropTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "Drop Fallback Test (PEK -> SIN)",
+    travelerName: "Drop Tester",
+    legs: [{ origin: "PEK", destination: "SIN", airline: "SQ", flight_no: "SQ801" }],
+    items: [{ item_id: "kitchen_knife", bag_type: "carry_on", qty: 2 }],
+  });
+  // Add a banned item in checked too or test allowDrop=true on an item banned in all bags (e.g. compressed_gas_canister)
+  const gasTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "Gas Drop Test",
+    travelerName: "Gas Tester",
+    legs: [{ origin: "PEK", destination: "SIN", airline: "SQ", flight_no: "SQ801" }],
+    items: [{ item_id: "drone_dji_mini", bag_type: "checked", qty: 2 }],
+  });
+  const gasFixNoSplit = solveMinimalPackingFix(execSeed, sharedQueries, gasTrip.itineraryId, gasTrip.travelerId, {
+    apply: false,
+  });
+  if (gasFixNoSplit.steps.some((s) => s.mode === "split")) {
+    throw new Error(`Expected no split step for qty=2 unit, got ${JSON.stringify(gasFixNoSplit.steps)}`);
+  }
+
+  // Test drop fallback when move cannot resolve (200Wh battery >160Wh is banned in both carry_on and checked)
+  const dropOnlyTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "Drop Only Test",
+    travelerName: "Drop Only",
+    legs: [{ origin: "PEK", destination: "SIN", airline: "SQ", flight_no: "SQ801" }],
+    items: [{ item_id: "pb_20000mah_65w", bag_type: "carry_on", qty: 1, unit_value: 200 }],
+  });
+  const noDropFix = solveMinimalPackingFix(execSeed, sharedQueries, dropOnlyTrip.itineraryId, dropOnlyTrip.travelerId, {
+    allowDrop: false,
+    apply: false,
+  });
+  if (noDropFix.found) {
+    throw new Error("Expected allowDrop=false not to find a fix for >160Wh battery banned in all bags");
+  }
+  const withDropFix = solveMinimalPackingFix(execSeed, sharedQueries, dropOnlyTrip.itineraryId, dropOnlyTrip.travelerId, {
+    allowDrop: true,
+    apply: false,
+  });
+  if (!withDropFix.found || withDropFix.steps[0]?.mode !== "drop") {
+    throw new Error(`Expected drop fallback fix, got ${JSON.stringify(withDropFix)}`);
+  }
+  // Verify rollback/undo of drop left the unit intact
+  const stillBannedAfterDropDry = checkItineraryCompliance(execSeed, sharedQueries, dropOnlyTrip.itineraryId, dropOnlyTrip.travelerId);
+  if (stillBannedAfterDropDry.overall_action !== "ban") {
+    throw new Error(`Expected drop dry-run undo to preserve ban, got ${stillBannedAfterDropDry.overall_action}`);
+  }
+
+  // Test tripDate filtering in WASM checkItineraryCompliance & solveMinimalPackingFix
+  const dateTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "Date Filter Test",
+    travelerName: "Date Tester",
+    legs: [{ origin: "PEK", destination: "SIN", airline: "CA", flight_no: "CA975" }],
+    items: [{ item_id: "pb_20000mah_65w", bag_type: "carry_on", qty: 1, unit_value: 74 }],
+  });
+  registerRuleWithEvidence(execSeed, sharedQueries, {
+    verify: true,
+    evidence: {
+      source_url: "https://www.airchina.com/future-rule",
+      quote: "Future 50Wh ban effective 2027-06-01",
+      effective_date: "2027-06-01",
+    },
+    ruleSpec: {
+      jurisdiction_code: "CA",
+      reg_category: "lithium_battery",
+      enforces_scope: "security_airside",
+      placement: "carry_on",
+      agg_scope: "per_leg_person",
+      min_val: 50.0,
+      max_val: 100.0,
+      action: "ban",
+    },
+  });
+  const date2026 = checkItineraryCompliance(execSeed, sharedQueries, dateTrip.itineraryId, dateTrip.travelerId, {
+    tripDate: "2026-12-15",
+  });
+  if (date2026.overall_action !== "allow") {
+    throw new Error(`Expected tripDate=2026-12-15 to ignore 2027 rule, got ${date2026.overall_action}`);
+  }
+  const date2027 = checkItineraryCompliance(execSeed, sharedQueries, dateTrip.itineraryId, dateTrip.travelerId, {
+    tripDate: "2027-07-01",
+  });
+  if (date2027.overall_action !== "ban") {
+    throw new Error(`Expected tripDate=2027-07-01 to enforce 2027 rule, got ${date2027.overall_action}`);
+  }
+  const dateFix2026 = solveMinimalPackingFix(execSeed, sharedQueries, dateTrip.itineraryId, dateTrip.travelerId, {
+    trip_date: "2026-12-15",
+  });
+  if (!dateFix2026.already_compliant) {
+    throw new Error("Expected solveMinimalPackingFix with trip_date=2026-12-15 to report already_compliant");
+  }
+
+  // Verify Depth-2 non-drop + drop combination (split/move + drop) and dry-run rollback
+  const d2DropTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "D2 NonDrop + Drop",
+    travelerName: "D2 Drop Tester",
+    legs: [{ origin: "PEK", destination: "SIN", airline: "CA", flight_no: "CA975" }],
+    items: [
+      { item_id: "drone_dji_mini", bag_type: "checked", qty: 1 },
+      { item_id: "pb_20000mah_65w", bag_type: "carry_on", qty: 1, unit_value: 200 },
+    ],
+  });
+  const d2DropDry = solveMinimalPackingFix(execSeed, sharedQueries, d2DropTrip.itineraryId, d2DropTrip.travelerId, {
+    apply: false,
+    allowDrop: true,
+    maxDepth: 2,
+    tripDate: "2026-12-15",
+  });
+  if (!d2DropDry.found || d2DropDry.steps.length !== 2 || d2DropDry.steps[1].mode !== "drop") {
+    throw new Error(`Expected 2-step non-drop+drop fix, got ${JSON.stringify(d2DropDry.steps)}`);
+  }
+  const d2AfterDryUnits = execSeed(
+    `MATCH (t:Traveler {id: $tid})-[:OWNS]->(:TravelerBag)-[:HOLDS]->(u:PackedUnit) RETURN u.id AS id`,
+    { tid: d2DropTrip.travelerId }
+  ).rows;
+  if (d2AfterDryUnits.length !== 2) {
+    throw new Error(`Expected dry-run non-drop+drop to preserve 2 PackedUnits, got ${d2AfterDryUnits.length}`);
+  }
+
   engineParityChecks = {
     before_overall: before.overall_action,
     after_overall: after.overall_action,

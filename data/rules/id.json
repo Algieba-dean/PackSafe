@@ -1,0 +1,105 @@
+{
+  "jurisdiction_source": "ID",
+  "rules": [
+    {
+      "id": "id_lag_carry_0_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "ID",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 0.0,
+      "max_val": 100.0,
+      "is_catch_all": false,
+      "action": "allow",
+      "max_qty_per_person": null,
+      "max_agg_val": 1000.0,
+      "source": "ID",
+      "verified": true,
+      "override_mode": null,
+      "notes": "DGCA Indonesia: International carry-on liquids, aerosols, and gels must be <=100ml per container in a 1L resealable transparent bag.",
+      "evidence": {
+        "id": "ev_id_dgca_lag_allow",
+        "source_url": "https://hubud.dephub.go.id/",
+        "quote": "Liquids, aerosols and gels in cabin baggage on international flights must be in containers of 100ml or less within a 1-litre transparent bag.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "id_lag_carry_gt_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "ID",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 100.0,
+      "max_val": null,
+      "is_catch_all": false,
+      "action": "ban",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "ID",
+      "verified": true,
+      "override_mode": null,
+      "notes": "DGCA Indonesia: Liquid containers >100ml are prohibited in international carry-on baggage.",
+      "evidence": {
+        "id": "ev_id_dgca_lag_ban",
+        "source_url": "https://hubud.dephub.go.id/",
+        "quote": "Containers larger than 100ml are not permitted in carry-on baggage on international flights.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "id_med_carry",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "ID",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "carry_on",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "ID",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Indonesia Customs (DJBC) / BPOM: Narcotic and psychotropic medications entering Indonesia require a valid medical prescription, doctor's letter, and customs declaration.",
+      "evidence": {
+        "id": "ev_id_djbc_med",
+        "source_url": "https://www.beacukai.go.id/",
+        "quote": "Travellers carrying prescription narcotics or psychotropic medicines into Indonesia must declare them to Customs with a valid doctor's prescription.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "id_med_checked",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "ID",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "checked",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "ID",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Indonesia Customs (DJBC) / BPOM: Controlled medications in checked baggage also require a valid medical prescription and customs declaration.",
+      "evidence": {
+        "id": "ev_id_djbc_med",
+        "source_url": "https://www.beacukai.go.id/",
+        "quote": "Travellers carrying prescription narcotics or psychotropic medicines into Indonesia must declare them to Customs with a valid doctor's prescription.",
+        "effective_date": "2026-01-01"
+      }
+    }
+  ]
+}

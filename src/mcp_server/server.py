@@ -1,4 +1,4 @@
-"""PackSafe 5-tool MCP Server built on mcp.server.mcpserver (mcp>=2.3.0)."""
+"""PackSafe MCP Server (5 core compliance tools + 5 optional extended tools) built on mcp.server.mcpserver (mcp>=2.3.0)."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def create_server(
     hybrid: bool = True,
     extended_tools: bool = False,
 ) -> MCPServer:
-    """Create and configure the PackSafe MCPServer with all 5 compliance tools."""
+    """Create and configure the PackSafe MCPServer (5 core tools, or 10 when extended_tools=True)."""
     resolved_db = ensure_work_db(db_path)
     default_hybrid = bool(hybrid)
 
@@ -101,6 +101,7 @@ def create_server(
         traveler_id: str,
         trip_payload: dict[str, Any] | None = None,
         compact: bool = False,
+        trip_date: str | None = None,
     ) -> dict[str, Any]:
         """Evaluate dual-domain (Airline + Geography) compliance across all legs and transits."""
         conn = open_store(resolved_db, read_only=(trip_payload is None))
@@ -111,6 +112,7 @@ def create_server(
                     itinerary_id=itinerary_id,
                     traveler_id=traveler_id,
                     trip_payload=trip_payload,
+                    trip_date=trip_date,
                 )
             )
             if not compact:
@@ -149,7 +151,11 @@ def create_server(
                 "overall_action": res["overall_action"],
                 "decisions": compact_decisions,
                 "decisive_edges": res.get("decisive_edges", []),
+                "triggered_scopes": res.get("triggered_scopes", []),
                 "aggregation_violations": res.get("aggregation_violations", []),
+                "bag_constraint_violations": res.get("bag_constraint_violations", []),
+                "requires_violations": res.get("requires_violations", []),
+                "advisories": res.get("advisories", []),
                 "unresolved_items": res.get("unresolved_items", []),
                 "elapsed_ms": res.get("elapsed_ms"),
             }
@@ -285,12 +291,21 @@ def create_server(
 
         @mcp.tool()
         def verify_agent_claims(
-            response_text: str, compliance_report: dict[str, Any]
+            response_text: str,
+            compliance_report: dict[str, Any],
+            trip_date: str | None = None,
         ) -> dict[str, Any]:
             """Re-verify cited RuleTier IDs and numeric limits in an agent response."""
             conn = open_store(resolved_db, read_only=True)
             try:
-                return dict(engine_verify_agent_claims(conn, response_text, compliance_report))
+                return dict(
+                    engine_verify_agent_claims(
+                        conn,
+                        response_text,
+                        compliance_report,
+                        trip_date=trip_date,
+                    )
+                )
             finally:
                 conn.close()
 

@@ -1,4 +1,4 @@
-"""CLI entrypoint for the PackSafe 5-tool MCP Server."""
+"""CLI entrypoint for the PackSafe MCP Server."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from src.mcp_server.server import create_server
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run the PackSafe 5-tool MCP Server.")
+    parser = argparse.ArgumentParser(description="Run the PackSafe MCP Server.")
     parser.add_argument(
         "--db",
         default=DEFAULT_DB_PATH,
@@ -35,9 +35,15 @@ def main(argv: list[str] | None = None) -> int:
         default="stdio",
         help="MCP transport protocol (default: stdio).",
     )
+    parser.add_argument(
+        "--extended",
+        action="store_true",
+        default=False,
+        help="Enable extended MCP tools (solver, batch rollback, traveler feedback, claim checker).",
+    )
     args = parser.parse_args(argv)
 
-    server = create_server(db_path=args.db, hybrid=args.hybrid)
+    server = create_server(db_path=args.db, hybrid=args.hybrid, extended_tools=args.extended)
     transport: Literal["stdio", "sse", "streamable-http"] = args.transport
     server.run(transport=transport)
     return 0

@@ -506,6 +506,11 @@ function buildDecisiveEdges(cp, winner, winnerDomain) {
  */
 export function checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, options = {}) {
   const includeUnverified = Boolean(options?.includeUnverified);
+  const tripDateRaw = options?.tripDate ?? options?.trip_date ?? null;
+  const tripDate =
+    tripDateRaw !== null && tripDateRaw !== undefined && String(tripDateRaw).trim() !== ""
+      ? String(tripDateRaw).slice(0, 10)
+      : null;
   const t0 = performance.now();
 
   const legs = runNamed(execCypher, queries, "get_itinerary_legs", {
@@ -571,6 +576,10 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
           airline_codes: airlineCodes,
           reg_categories: regCategories,
         })) {
+          if (tripDate) {
+            const eff = row.effective_from || row.effective_date;
+            if (eff && String(eff).slice(0, 10) > tripDate) continue;
+          }
           const key = `${row.airline_code}|${row.reg_category}|${row.placement}`;
           if (!avIndex.has(key)) avIndex.set(key, []);
           avIndex.get(key).push(row);
@@ -581,6 +590,10 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
           airport_codes: airportCodes,
           reg_categories: regCategories,
         })) {
+          if (tripDate) {
+            const eff = row.effective_from || row.effective_date;
+            if (eff && String(eff).slice(0, 10) > tripDate) continue;
+          }
           const key = `${row.airport_code}|${row.reg_category}|${row.placement}`;
           if (!geoIndex.has(key)) geoIndex.set(key, []);
           geoIndex.get(key).push(row);
@@ -1460,10 +1473,11 @@ export function solveMinimalPackingFix(
   queries,
   itineraryId,
   travelerId,
-  { apply = false, includeUnverified = false } = {}
+  { apply = false, includeUnverified = false, allowDrop = true, maxDepth = 2, tripDate = null, trip_date = null } = {}
 ) {
   const t0 = performance.now();
-  const before = checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, { includeUnverified });
+  const checkOpts = { includeUnverified, tripDate: tripDate ?? trip_date ?? null };
+  const before = checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, checkOpts);
   if (before.overall_action === ACTION_ALLOW) {
     return {
       found: true,
@@ -1482,6 +1496,7 @@ export function solveMinimalPackingFix(
   ).rows || [];
   const units = runNamed(execCypher, queries, "get_traveler_packed_units", { traveler_id: travelerId });
   const attached = runNamed(execCypher, queries, "get_attached_component_exposures", { traveler_id: travelerId });
+  const unitQtyById = new Map(units.map((u) => [String(u.packed_unit_id), Number(u.qty)]));
 
   const nonAllowUnits = new Set(
     (before.decisions || [])
@@ -1496,6 +1511,7 @@ export function solveMinimalPackingFix(
   const candidates = [];
   for (const comp of attached) {
     const puId = String(comp.packed_unit_id);
+    if (unitQtyById.get(puId) !== 1) continue;
     const cid = String(comp.component_id);
     const srcBag = String(comp.bag_id);
     for (const b of bags) {
@@ -1535,7 +1551,24 @@ export function solveMinimalPackingFix(
       });
     }
   }
-  candidates.sort((a, b) => a.cost - b.cost || (a.mode === "split" ? -1 : 1));
+  if (allowDrop) {
+    for (const u of units) {
+      const puId = String(u.packed_unit_id);
+      if (nonAllowUnits.size > 0 && !nonAllowUnits.has(puId)) continue;
+      candidates.push({
+        mode: "drop",
+        packed_unit_id: puId,
+        item_name: u.target_name || puId,
+        source_bag_id: String(u.bag_id),
+        source_bag_type: u.bag_type,
+        target_bag_id: null,
+        target_bag_type: "dropped",
+        cost: 5,
+      });
+    }
+  }
+  const modeRank = (m) => (m === "split" ? 0 : m === "move" ? 1 : 2);
+  candidates.sort((a, b) => a.cost - b.cost || modeRank(a.mode) - modeRank(b.mode));
 
   function tryStep(step) {
     if (step.mode === "move") {
@@ -1543,7 +1576,7 @@ export function solveMinimalPackingFix(
         packed_unit_id: step.packed_unit_id,
         target_bag_id: step.target_bag_id,
       });
-      const rep = checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, { includeUnverified });
+      const rep = checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, checkOpts);
       return {
         rep,
         undo: () =>
@@ -1551,6 +1584,91 @@ export function solveMinimalPackingFix(
             packed_unit_id: step.packed_unit_id,
             target_bag_id: step.source_bag_id,
           }),
+      };
+    }
+    if (step.mode === "drop") {
+      const snapRows = execCypher(
+        `MATCH (b:TravelerBag)-[:HOLDS]->(u:PackedUnit {id: $pu_id})
+         OPTIONAL MATCH (u)-[:INSTANCE_OF]->(target)
+         OPTIONAL MATCH (u)-[:SUB_UNIT_OF]->(parent:PackedUnit)
+         RETURN b.id AS bag_id, u.qty AS qty, u.unit_value AS unit_value,
+                u.unresolved_query AS unresolved_query, u.dropped_components AS dropped_components,
+                target.id AS target_id, parent.id AS parent_id, parent.dropped_components AS parent_dropped_components`,
+        { pu_id: step.packed_unit_id }
+      ).rows || [];
+      const childRows = execCypher(
+        `MATCH (cb:TravelerBag)-[:HOLDS]->(c:PackedUnit)-[:SUB_UNIT_OF]->(u:PackedUnit {id: $pu_id})
+         OPTIONAL MATCH (c)-[:INSTANCE_OF]->(ctarget)
+         RETURN c.id AS child_id, cb.id AS bag_id, c.qty AS qty, c.unit_value AS unit_value,
+                c.unresolved_query AS unresolved_query, ctarget.id AS target_id`,
+        { pu_id: step.packed_unit_id }
+      ).rows || [];
+      runNamed(execCypher, queries, "execute_drop_packed_unit", {
+        packed_unit_id: step.packed_unit_id,
+      });
+      const rep = checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, checkOpts);
+      return {
+        rep,
+        undo: () => {
+          for (const snap of snapRows) {
+            if (snap.target_id) {
+              execCypher(
+                `MATCH (b:TravelerBag {id: $bag_id}), (t {id: $target_id})
+                 CREATE (b)-[:HOLDS]->(u:PackedUnit {id: $pu_id, qty: $qty, unit_value: $unit_value, unresolved_query: $unresolved_query, dropped_components: $dropped_components})-[:INSTANCE_OF]->(t)`,
+                {
+                  bag_id: snap.bag_id,
+                  target_id: snap.target_id,
+                  pu_id: step.packed_unit_id,
+                  qty: snap.qty,
+                  unit_value: snap.unit_value ?? null,
+                  unresolved_query: snap.unresolved_query ?? null,
+                  dropped_components: snap.dropped_components ?? null,
+                }
+              );
+            } else {
+              execCypher(
+                `MATCH (b:TravelerBag {id: $bag_id})
+                 CREATE (b)-[:HOLDS]->(u:PackedUnit {id: $pu_id, qty: $qty, unit_value: $unit_value, unresolved_query: $unresolved_query})`,
+                {
+                  bag_id: snap.bag_id,
+                  pu_id: step.packed_unit_id,
+                  qty: snap.qty,
+                  unit_value: snap.unit_value ?? null,
+                  unresolved_query: snap.unresolved_query ?? null,
+                }
+              );
+            }
+            if (snap.parent_id) {
+              execCypher(
+                `MATCH (u:PackedUnit {id: $pu_id}), (p:PackedUnit {id: $parent_id})
+                 CREATE (u)-[:SUB_UNIT_OF]->(p)
+                 SET p.dropped_components = $parent_dropped_components`,
+                {
+                  pu_id: step.packed_unit_id,
+                  parent_id: snap.parent_id,
+                  parent_dropped_components: snap.parent_dropped_components ?? null,
+                }
+              );
+            }
+          }
+          for (const ch of childRows) {
+            if (ch.target_id) {
+              execCypher(
+                `MATCH (b:TravelerBag {id: $bag_id}), (p:PackedUnit {id: $pu_id}), (t {id: $target_id})
+                 CREATE (b)-[:HOLDS]->(c:PackedUnit {id: $cid, qty: $qty, unit_value: $unit_value, unresolved_query: $unresolved_query})-[:INSTANCE_OF]->(t), (c)-[:SUB_UNIT_OF]->(p)`,
+                {
+                  bag_id: ch.bag_id,
+                  pu_id: step.packed_unit_id,
+                  target_id: ch.target_id,
+                  cid: ch.child_id,
+                  qty: ch.qty,
+                  unit_value: ch.unit_value ?? null,
+                  unresolved_query: ch.unresolved_query ?? null,
+                }
+              );
+            }
+          }
+        },
       };
     }
     const childId = newId("fix_sub");
@@ -1562,7 +1680,7 @@ export function solveMinimalPackingFix(
       split_qty: step.split_qty || 1,
       unit_value: step.unit_value ?? null,
     });
-    const rep = checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, { includeUnverified });
+    const rep = checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, checkOpts);
     return {
       rep,
       undo: () =>
@@ -1576,8 +1694,11 @@ export function solveMinimalPackingFix(
   let bestSev = (ACTION_SEVERITY[bestAfter] ?? 99) + 10 * bestReqViols;
   let tested = 0;
 
-  // Depth 1
-  for (const cand of candidates) {
+  const nonDropCandidates = candidates.filter((a) => a.mode !== "drop");
+  const dropCandidates = candidates.filter((a) => a.mode === "drop");
+
+  // Depth 1 (non-drop)
+  for (const cand of nonDropCandidates) {
     tested += 1;
     const { rep, undo } = tryStep(cand);
     const act = rep.overall_action;
@@ -1600,9 +1721,9 @@ export function solveMinimalPackingFix(
     undo();
   }
 
-  // Depth 2 (only if no depth-1 ALLOW with 0 requires_violations found)
-  if ((bestAfter !== ACTION_ALLOW || bestReqViols > 0) && candidates.length > 1) {
-    const d2Pool = candidates.slice(0, 18);
+  // Depth 2 (non-drop, only if no depth-1 ALLOW with 0 requires_violations found)
+  if (maxDepth >= 2 && (bestAfter !== ACTION_ALLOW || bestReqViols > 0) && nonDropCandidates.length > 1) {
+    const d2Pool = nonDropCandidates.slice(0, 18);
     let foundD2 = false;
     for (const a1 of d2Pool) {
       const s1 = tryStep(a1);
@@ -1645,6 +1766,70 @@ export function solveMinimalPackingFix(
       }
       if (foundD2) break;
       s1.undo();
+    }
+  }
+
+  // Last resort: drop (Depth 1 drop, then Depth 2 non-drop + drop) only if non-drop failed to reach ALLOW
+  if ((bestAfter !== ACTION_ALLOW || bestReqViols > 0) && dropCandidates.length > 0) {
+    let foundDrop = false;
+    for (const d1 of dropCandidates) {
+      tested += 1;
+      const { rep, undo } = tryStep(d1);
+      const act = rep.overall_action;
+      const reqViols = (rep.requires_violations || []).length;
+      const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+      if (act === ACTION_ALLOW && reqViols === 0) {
+        bestSteps = [d1];
+        bestAfter = act;
+        bestReqViols = reqViols;
+        bestSev = sev;
+        foundDrop = true;
+        if (!apply) undo();
+        break;
+      }
+      if (sev < bestSev) {
+        bestSev = sev;
+        bestReqViols = reqViols;
+        bestSteps = [d1];
+        bestAfter = act;
+      }
+      undo();
+    }
+
+    if (!foundDrop && maxDepth >= 2) {
+      const d2NonDrop = nonDropCandidates.slice(0, 12);
+      for (const a1 of d2NonDrop) {
+        const s1 = tryStep(a1);
+        for (const d2 of dropCandidates) {
+          if (a1.packed_unit_id === d2.packed_unit_id) continue;
+          tested += 1;
+          const s2 = tryStep(d2);
+          const act = s2.rep.overall_action;
+          const reqViols = (s2.rep.requires_violations || []).length;
+          const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+          if (act === ACTION_ALLOW && reqViols === 0) {
+            bestSteps = [a1, d2];
+            bestAfter = act;
+            bestReqViols = reqViols;
+            bestSev = sev;
+            foundDrop = true;
+            if (!apply) {
+              s2.undo();
+              s1.undo();
+            }
+            break;
+          }
+          if (sev < bestSev) {
+            bestSev = sev;
+            bestReqViols = reqViols;
+            bestSteps = [a1, d2];
+            bestAfter = act;
+          }
+          s2.undo();
+        }
+        if (foundDrop) break;
+        s1.undo();
+      }
     }
   }
 

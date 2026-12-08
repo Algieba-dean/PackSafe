@@ -386,3 +386,259 @@ def test_claim_checker_effective_date_and_audit_categories(temp_conn) -> None:
     audit = audit_rules(SEED_DB)
     assert "categories_without_rules_count" in audit
     assert audit["categories_without_rules_count"] == 0
+
+
+def test_solver_skips_split_for_qty_gt_1_and_guardrail_all_countries(temp_conn) -> None:
+    # Pack a drone with qty=2 directly via Cypher so PackedUnit.qty == 2 (cannot be split)
+    setup_trip_baggage(
+        temp_conn,
+        itinerary={
+            "id": "itin_qty2",
+            "name": "PEK -> SIN",
+            "legs": [
+                {"leg_order": 1, "flight_no": "SQ801", "origin": "PEK", "destination": "SIN", "airline": "SQ"}
+            ],
+        },
+        traveler={"id": "trav_qty2", "name": "Qty2 Traveler"},
+        bags=[
+            {"id": "bag_co_q2", "bag_type": "carry_on"},
+            {"id": "bag_ch_q2", "bag_type": "checked"},
+        ],
+        items=[],
+    )
+    temp_conn.execute(
+        "MATCH (b:TravelerBag {id: 'bag_ch_q2'}), (i:Item {id: 'drone_dji_mini'}) "
+        "CREATE (b)-[:HOLDS]->(u:PackedUnit {id: 'pu_drone_q2', qty: 2, unit_value: null, unresolved_query: null})-[:INSTANCE_OF]->(i)"
+    )
+    temp_conn.commit()
+
+    plan = solve_minimal_packing_fix(temp_conn, "itin_qty2", "trav_qty2", apply=False)
+    assert plan["found"] is True
+    assert all(step["mode"] != "split" for step in plan["steps"])
+
+    # Guardrail: catch fabricated rule IDs for non-hardcoded countries/airlines (e.g. br_, qf_, ac_)
+    # without false-positiving on normal snake_case words like in_stock, up_to, carry_on.
+    rep = check_itinerary_compliance(temp_conn, "itin_qty2", "trav_qty2")
+    clean_prose = verify_agent_claims(
+        temp_conn,
+        "Your drone is in_stock and up_to standard for carry_on bag_type.",
+        rep,
+    )
+    assert clean_prose["cited_rule_ids"] == []
+
+    fake_br = verify_agent_claims(
+        temp_conn,
+        "Under br_li_carry_ban and qf_li_carry_100_160, 74Wh is banned.",
+        rep,
+    )
+    assert fake_br["passed"] is False
+    assert "br_li_carry_ban" in fake_br["cited_rule_ids"]
+    assert "qf_li_carry_100_160" in fake_br["cited_rule_ids"]
+    assert any(i["type"] == "unknown_rule_id" and i["rule_id"] == "br_li_carry_ban" for i in fake_br["issues"])
+
+
+def test_continental_customs_and_carrier_coverage(temp_conn) -> None:
+    """Verify all 16 newly added continental customs & 10 new carrier rules resolve with Evidence provenance."""
+    scenarios = [
+        ("NZ", "SYD", "AKL", "NZ", "controlled_painkiller", "pre_approval_required", "nz_med_carry"),
+        ("IN", "SIN", "DEL", "AI", "vape_device", "ban", "in_ecig_carry"),
+        ("BR", "MIA", "GRU", "AA", "vape_device", "ban", "br_ecig_carry"),
+        ("ZA", "LHR", "JNB", "BA", "controlled_painkiller", "pre_approval_required", "za_med_carry"),
+        ("MX", "LAX", "MEX", "AM", "vape_device", "ban", "mx_ecig_carry"),
+        ("HK", "NRT", "HKG", "NH", "vape_device", "ban", "hk_ecig_carry"),
+        ("VN", "BKK", "HAN", "TG", "vape_device", "ban", "vn_ecig_carry"),
+        ("SA", "DOH", "RUH", "QR", "controlled_painkiller", "pre_approval_required", "sa_med_carry"),
+        ("ID", "SIN", "CGK", "SQ", "controlled_painkiller", "pre_approval_required", "id_med_carry"),
+        ("MY", "SIN", "KUL", "SQ", "controlled_painkiller", "pre_approval_required", "my_med_carry"),
+        ("AR", "MIA", "EZE", "AA", "controlled_painkiller", "pre_approval_required", "ar_med_carry"),
+        ("CL", "BOG", "SCL", "AV", "controlled_painkiller", "pre_approval_required", "cl_med_carry"),
+        ("EG", "LHR", "CAI", "BA", "controlled_painkiller", "pre_approval_required", "eg_med_carry"),
+        ("KE", "DXB", "NBO", "EK", "controlled_painkiller", "pre_approval_required", "ke_med_carry"),
+        ("NG", "LHR", "LOS", "BA", "controlled_painkiller", "pre_approval_required", "ng_med_carry"),
+        ("TR", "FRA", "IST", "LH", "controlled_painkiller", "pre_approval_required", "tr_med_carry"),
+    ]
+    for idx, (tag, orig, dest, airline, item_id, expected_action, expected_rule) in enumerate(scenarios):
+        itin_id = f"itin_cont_{idx}_{tag}"
+        trav_id = f"trav_cont_{idx}_{tag}"
+        setup_trip_baggage(
+            temp_conn,
+            itinerary={
+                "id": itin_id,
+                "name": f"{orig} -> {dest}",
+                "legs": [
+                    {
+                        "leg_order": 1,
+                        "flight_no": f"{airline}10{idx}",
+                        "origin": orig,
+                        "destination": dest,
+                        "airline": airline,
+                    }
+                ],
+            },
+            traveler={"id": trav_id, "name": f"Continental Tester {tag}"},
+            bags=[
+                {"id": f"bag_co_{idx}_{tag}", "bag_type": "carry_on"},
+                {"id": f"bag_ch_{idx}_{tag}", "bag_type": "checked"},
+            ],
+            items=[{"item_id": item_id, "bag_id": f"bag_co_{idx}_{tag}", "qty": 1}],
+        )
+        rep = check_itinerary_compliance(temp_conn, itin_id, trav_id)
+        assert rep["overall_action"] == expected_action, f"{tag}: got {rep['overall_action']}"
+        rule_ids = {d["rule_id"] for d in rep["decisions"] if d.get("rule_id")}
+        assert expected_rule in rule_ids, f"{tag}: expected {expected_rule} in {rule_ids}"
+        for dec in rep["decisions"]:
+            if dec.get("rule_id") == expected_rule:
+                assert dec.get("evidence"), f"{tag}: missing evidence on {expected_rule}"
+                ev = dec["evidence"][0]
+                assert ev.get("source_url") and ev.get("quote") and ev.get("effective_date")
+
+
+def test_new_carrier_100_160wh_overrides_and_evidence(temp_conn) -> None:
+    """Verify each of the 10 newly added carriers in carriers.json enforces 100-160Wh airline_approval."""
+    carrier_routes = [
+        ("BA", "LHR", "JFK", "ba_li_carry_100_160"),
+        ("NH", "NRT", "LAX", "nh_li_carry_100_160"),
+        ("NZ", "AKL", "SYD", "nz_li_carry_100_160"),
+        ("AI", "DEL", "LHR", "ai_li_carry_100_160"),
+        ("OZ", "ICN", "SFO", "oz_li_carry_100_160"),
+        ("AM", "MEX", "LAX", "am_li_carry_100_160"),
+        ("AV", "BOG", "MIA", "av_li_carry_100_160"),
+        ("CM", "PTY", "MIA", "cm_li_carry_100_160"),
+        ("LX", "ZRH", "JFK", "lx_li_carry_100_160"),
+        ("TG", "BKK", "NRT", "tg_li_carry_100_160"),
+    ]
+    for idx, (airline, orig, dest, expected_rule) in enumerate(carrier_routes):
+        itin_id = f"itin_car_{idx}_{airline}"
+        trav_id = f"trav_car_{idx}_{airline}"
+        setup_trip_baggage(
+            temp_conn,
+            itinerary={
+                "id": itin_id,
+                "name": f"{orig} -> {dest} ({airline})",
+                "legs": [
+                    {
+                        "leg_order": 1,
+                        "flight_no": f"{airline}20{idx}",
+                        "origin": orig,
+                        "destination": dest,
+                        "airline": airline,
+                    }
+                ],
+            },
+            traveler={"id": trav_id, "name": f"Carrier Tester {airline}"},
+            bags=[{"id": f"bag_co_car_{idx}", "bag_type": "carry_on"}],
+            items=[{"item_id": "pb_20000mah_65w", "bag_id": f"bag_co_car_{idx}", "qty": 1, "unit_value": 130.0}],
+        )
+        rep = check_itinerary_compliance(temp_conn, itin_id, trav_id)
+        assert rep["overall_action"] == "airline_approval", f"{airline}: got {rep['overall_action']}"
+        rule_ids = {d["rule_id"] for d in rep["decisions"] if d.get("rule_id")}
+        assert expected_rule in rule_ids, f"{airline}: expected {expected_rule} in {rule_ids}"
+        for dec in rep["decisions"]:
+            if dec.get("rule_id") == expected_rule:
+                assert dec.get("evidence"), f"{airline}: missing evidence on {expected_rule}"
+                ev = dec["evidence"][0]
+                assert ev.get("source_url") and ev.get("quote") and ev.get("effective_date")
+
+
+def test_multileg_transit_split_pack_and_carrier_conflict(temp_conn) -> None:
+    """Boundary case: 2-leg landside transit + Split-Pack + 130Wh carrier rule + dual-country customs."""
+    setup_trip_baggage(
+        temp_conn,
+        itinerary={
+            "id": "itin_pek_hkg_del",
+            "name": "PEK -> HKG -> DEL",
+            "legs": [
+                {
+                    "leg_order": 1,
+                    "flight_no": "CX331",
+                    "origin": "PEK",
+                    "destination": "HKG",
+                    "airline": "CX",
+                    "transit_to_next": {"mode": "landside", "recheck_baggage": True},
+                },
+                {"leg_order": 2, "flight_no": "AI315", "origin": "HKG", "destination": "DEL", "airline": "AI"},
+            ],
+        },
+        traveler={"id": "trav_pek_hkg_del", "name": "Multi-Leg Boundary Traveler"},
+        bags=[
+            {"id": "bag_co_phd", "bag_type": "carry_on"},
+            {"id": "bag_ch_phd", "bag_type": "checked"},
+        ],
+        items=[
+            {"packed_unit_id": "pu_drone_phd", "item_id": "drone_dji_mini", "bag_id": "bag_ch_phd", "qty": 1},
+            {"item_id": "pb_20000mah_65w", "bag_id": "bag_co_phd", "qty": 1, "unit_value": 130.0},
+            {"item_id": "controlled_painkiller", "bag_id": "bag_co_phd", "qty": 1},
+        ],
+    )
+    before = check_itinerary_compliance(temp_conn, "itin_pek_hkg_del", "trav_pek_hkg_del")
+    assert before["overall_action"] == "ban"
+    before_rules = {d["rule_id"] for d in before["decisions"] if d.get("rule_id")}
+    assert "hk_med_carry" in before_rules or "in_med_carry" in before_rules
+    assert "ai_li_carry_100_160" in before_rules or "cx_li_carry_100_160" in before_rules
+
+    # Split-Pack the drone battery from checked to carry-on; remaining strictest rule is customs pre_approval_required
+    apply_split_pack(
+        temp_conn,
+        "split",
+        "pu_drone_phd",
+        "bag_co_phd",
+        component_id="comp_drone_mini_battery_18wh",
+        split_qty=1,
+    )
+
+    after = check_itinerary_compliance(temp_conn, "itin_pek_hkg_del", "trav_pek_hkg_del")
+    assert after["overall_action"] == "pre_approval_required"
+
+
+def test_airside_vs_landside_transit_e_cigarette_hk(temp_conn) -> None:
+    """Airside transit without recheck at HKG avoids HK customs e-cig ban; landside transit triggers it."""
+    setup_trip_baggage(
+        temp_conn,
+        itinerary={
+            "id": "itin_syd_hkg_lhr_air",
+            "name": "SYD -> HKG (airside) -> LHR",
+            "legs": [
+                {
+                    "leg_order": 1,
+                    "flight_no": "CX110",
+                    "origin": "SYD",
+                    "destination": "HKG",
+                    "airline": "CX",
+                    "transit_to_next": {"mode": "airside", "recheck_baggage": False},
+                },
+                {"leg_order": 2, "flight_no": "BA028", "origin": "HKG", "destination": "LHR", "airline": "BA"},
+            ],
+        },
+        traveler={"id": "trav_syd_hkg_lhr_air", "name": "Airside Transit Traveler"},
+        bags=[{"id": "bag_co_shl_air", "bag_type": "carry_on"}],
+        items=[{"item_id": "vape_device", "bag_id": "bag_co_shl_air", "qty": 1}],
+    )
+    rep_air = check_itinerary_compliance(temp_conn, "itin_syd_hkg_lhr_air", "trav_syd_hkg_lhr_air")
+    air_rules = {d["rule_id"] for d in rep_air["decisions"] if d.get("rule_id")}
+    assert "hk_ecig_carry" not in air_rules
+
+    setup_trip_baggage(
+        temp_conn,
+        itinerary={
+            "id": "itin_syd_hkg_lhr_land",
+            "name": "SYD -> HKG (landside) -> LHR",
+            "legs": [
+                {
+                    "leg_order": 1,
+                    "flight_no": "CX110",
+                    "origin": "SYD",
+                    "destination": "HKG",
+                    "airline": "CX",
+                    "transit_to_next": {"mode": "landside", "recheck_baggage": True},
+                },
+                {"leg_order": 2, "flight_no": "BA028", "origin": "HKG", "destination": "LHR", "airline": "BA"},
+            ],
+        },
+        traveler={"id": "trav_syd_hkg_lhr_land", "name": "Landside Transit Traveler"},
+        bags=[{"id": "bag_co_shl_land", "bag_type": "carry_on"}],
+        items=[{"item_id": "vape_device", "bag_id": "bag_co_shl_land", "qty": 1}],
+    )
+    rep_land = check_itinerary_compliance(temp_conn, "itin_syd_hkg_lhr_land", "trav_syd_hkg_lhr_land")
+    assert rep_land["overall_action"] == "ban"
+    land_rules = {d["rule_id"] for d in rep_land["decisions"] if d.get("rule_id")}
+    assert "hk_ecig_carry" in land_rules

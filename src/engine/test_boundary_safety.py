@@ -149,7 +149,7 @@ def test_readonly_db_write_protection(temp_db_path: Path) -> None:
     try:
         # Read queries succeed on read_only=True
         rows = list(ro_conn.execute("MATCH (r:RuleTier) RETURN count(r) AS c"))
-        assert rows[0]["c"] == 83
+        assert rows[0]["c"] >= 167
 
         # Write mutation must raise an exception on read_only=True
         with pytest.raises(Exception):

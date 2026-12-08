@@ -1,0 +1,105 @@
+{
+  "jurisdiction_source": "EG",
+  "rules": [
+    {
+      "id": "eg_lag_carry_0_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "EG",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 0.0,
+      "max_val": 100.0,
+      "is_catch_all": false,
+      "action": "allow",
+      "max_qty_per_person": null,
+      "max_agg_val": 1000.0,
+      "source": "EG",
+      "verified": true,
+      "override_mode": null,
+      "notes": "ECAA Egypt: Carry-on liquids, aerosols, and gels must be <=100ml per container in a 1L resealable transparent bag.",
+      "evidence": {
+        "id": "ev_eg_ecaa_lag_allow",
+        "source_url": "https://www.civilaviation.gov.eg/",
+        "quote": "Liquids, aerosols and gels in carry-on baggage are restricted to 100ml containers inside a 1-litre transparent resealable bag.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "eg_lag_carry_gt_100",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "EG",
+      "scope": "security_airside",
+      "reg_category": "liquid_aerosol_gel",
+      "placement": "carry_on",
+      "agg_scope": "per_leg_bag",
+      "min_val": 100.0,
+      "max_val": null,
+      "is_catch_all": false,
+      "action": "ban",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "EG",
+      "verified": true,
+      "override_mode": null,
+      "notes": "ECAA Egypt: Liquid containers >100ml are prohibited in carry-on baggage.",
+      "evidence": {
+        "id": "ev_eg_ecaa_lag_ban",
+        "source_url": "https://www.civilaviation.gov.eg/",
+        "quote": "Containers exceeding 100ml are prohibited in cabin baggage at Egyptian airports.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "eg_med_carry",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "EG",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "carry_on",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "EG",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Egyptian Customs Authority / EDA: Controlled and narcotic medications (e.g. tramadol, codeine) require prior medical documentation and customs approval.",
+      "evidence": {
+        "id": "ev_eg_customs_med",
+        "source_url": "https://www.customs.gov.eg/",
+        "quote": "Travellers carrying controlled or narcotic prescription medications into Egypt must present an authenticated medical prescription and declare them at Customs.",
+        "effective_date": "2026-01-01"
+      }
+    },
+    {
+      "id": "eg_med_checked",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "EG",
+      "scope": "customs_landside",
+      "reg_category": "controlled_medication",
+      "placement": "checked",
+      "agg_scope": "per_customs_entry",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "action": "pre_approval_required",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "EG",
+      "verified": true,
+      "override_mode": null,
+      "notes": "Egyptian Customs Authority / EDA: Controlled medications in checked baggage also require prior medical documentation and customs declaration.",
+      "evidence": {
+        "id": "ev_eg_customs_med",
+        "source_url": "https://www.customs.gov.eg/",
+        "quote": "Travellers carrying controlled or narcotic prescription medications into Egypt must present an authenticated medical prescription and declare them at Customs.",
+        "effective_date": "2026-01-01"
+      }
+    }
+  ]
+}

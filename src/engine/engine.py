@@ -1756,11 +1756,14 @@ def solve_minimal_packing_fix(
             non_allow_units.add(str(bcv["unit_2_id"]))
 
     # Generate atomic candidate actions (split & move first, drop last)
+    unit_qty_by_id = {str(u["packed_unit_id"]): int(u["qty"]) for u in units}
     atomic_actions: list[dict[str, Any]] = []
-    # 1. Split removable components
+    # 1. Split removable components (requires PackedUnit qty == 1)
     seen_splits: set[tuple[str, str, str]] = set()
     for comp in attached:
         pu_id = str(comp["packed_unit_id"])
+        if unit_qty_by_id.get(pu_id, 0) != 1:
+            continue
         cid = str(comp["component_id"])
         src_bag_id = str(comp["bag_id"])
         for b in bags:
@@ -1853,8 +1856,13 @@ def solve_minimal_packing_fix(
             if prev_ac:
                 conn.autocommit = True
 
-    # Depth 1
-    for a1 in atomic_actions:
+    # Separate non-drop (split/move) from drop (last resort) so Depth 1 & Depth 2
+    # non-destructive fixes are always preferred over dropping an item.
+    non_drop_actions = [a for a in atomic_actions if a["mode"] != "drop"]
+    drop_actions = [a for a in atomic_actions if a["mode"] == "drop"]
+
+    # Depth 1 (non-drop)
+    for a1 in non_drop_actions:
         rep = _test_sequence([a1])
         act = rep["overall_action"]
         req_viols = len(rep.get("requires_violations", []))
@@ -1869,13 +1877,12 @@ def solve_minimal_packing_fix(
             best_after_action = act
             best_plan = [a1]
 
-    # Depth 2 (only if no depth-1 ALLOW found)
+    # Depth 2 (non-drop, only if no depth-1 ALLOW found)
     if (best_after_action != ACTION_ALLOW or best_severity > ACTION_SEVERITY[ACTION_ALLOW]) and max_depth >= 2:
-        non_drop = [a for a in atomic_actions if a["mode"] != "drop"][:18]
-        all_d2 = atomic_actions[:24]
+        non_drop_d2 = non_drop_actions[:18]
         found_d2 = False
-        for i, a1 in enumerate(non_drop):
-            for a2 in all_d2:
+        for a1 in non_drop_d2:
+            for a2 in non_drop_d2:
                 if a1["packed_unit_id"] == a2["packed_unit_id"] and a1["mode"] == a2["mode"] == "move":
                     continue
                 rep = _test_sequence([a1, a2])
@@ -1894,6 +1901,47 @@ def solve_minimal_packing_fix(
                     best_plan = [a1, a2]
             if found_d2:
                 break
+
+    # Last resort: drop (Depth 1 drop, then Depth 2 non-drop + drop) only if non-drop failed to reach ALLOW
+    if (best_after_action != ACTION_ALLOW or best_severity > ACTION_SEVERITY[ACTION_ALLOW]) and drop_actions:
+        found_drop = False
+        for d1 in drop_actions:
+            rep = _test_sequence([d1])
+            act = rep["overall_action"]
+            req_viols = len(rep.get("requires_violations", []))
+            sev = ACTION_SEVERITY.get(act, 99) + (10 * req_viols)
+            if act == ACTION_ALLOW and req_viols == 0:
+                best_plan = [d1]
+                best_after_action = act
+                best_severity = sev
+                found_drop = True
+                break
+            if sev < best_severity:
+                best_severity = sev
+                best_after_action = act
+                best_plan = [d1]
+
+        if not found_drop and max_depth >= 2:
+            for a1 in non_drop_actions[:12]:
+                for d2 in drop_actions:
+                    if a1["packed_unit_id"] == d2["packed_unit_id"]:
+                        continue
+                    rep = _test_sequence([a1, d2])
+                    act = rep["overall_action"]
+                    req_viols = len(rep.get("requires_violations", []))
+                    sev = ACTION_SEVERITY.get(act, 99) + (10 * req_viols)
+                    if act == ACTION_ALLOW and req_viols == 0:
+                        best_plan = [a1, d2]
+                        best_after_action = act
+                        best_severity = sev
+                        found_drop = True
+                        break
+                    if sev < best_severity:
+                        best_severity = sev
+                        best_after_action = act
+                        best_plan = [a1, d2]
+                if found_drop:
+                    break
 
     applied = False
     if apply and best_plan:

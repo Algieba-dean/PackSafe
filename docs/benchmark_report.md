@@ -11,4 +11,4 @@
 
 - **McNemar (Arm 3 vs Arm 1)**: `b=60, c=0, p=0.0`
 - **McNemar (Arm 3 vs Arm 2)**: `b=24, c=0, p=1.2e-07`
-- **Compact MCP Payload Reduction**: `32.4%`
+- **Compact MCP Payload Reduction**: `33.38%`

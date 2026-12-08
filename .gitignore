@@ -32,3 +32,8 @@ Thumbs.db
 
 # Node
 node_modules/
+
+# Workspace / Local Artifacts
+.playwright-mcp/
+TODO.md
+docs/llm_runs/
