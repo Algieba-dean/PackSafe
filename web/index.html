@@ -74,7 +74,8 @@
           </svg>
           <span class="theme-toggle__label">Theme</span>
         </button>
-        <button id="btn-export-json" class="btn btn--secondary btn--sm" type="button" disabled>Export</button>
+        <button id="btn-export-json" class="btn btn--secondary btn--sm" type="button" disabled title="Download live Relate WASM graph + compliance JSON snapshot">Export JSON</button>
+        <button id="btn-export-checklist" class="btn btn--secondary btn--sm" type="button" disabled title="Download printable HTML packing checklist">Checklist</button>
         <button id="btn-reset-wasm" class="btn btn--secondary btn--sm" type="button" disabled title="Reload WASM store (discards unsaved changes)">Reload</button>
       </div>
     </div>
@@ -92,6 +93,10 @@
           <div class="trip-bar__field">
             <label class="field-label" for="select-traveler">Traveler</label>
             <select id="select-traveler" class="select-input"></select>
+          </div>
+          <div class="trip-bar__field">
+            <label class="field-label" for="input-trip-date">Trip Date</label>
+            <input id="input-trip-date" type="date" class="text-input text-input--compact" value="2026-12-09" aria-label="Trip date" />
           </div>
         </div>
         <div class="manifest-toolbar__actions">
@@ -286,6 +291,18 @@
                 </div>
               </div>
 
+              <div class="graph-scenarios-bar" aria-label="One-click graph constraint scenarios">
+                <span class="quick-add-bar__label">Graph Scenarios:</span>
+                <div class="quick-add-chips">
+                  <button id="btn-scenario-incompatible" type="button" class="quick-add-chip scenario-chip" title="Add pressurized aerosol + 120Wh power bank to carry-on to trigger INCOMPATIBLE_WITH & depth-2 Auto-Fix">
+                    Aerosol + Battery Conflict (INCOMPATIBLE_WITH)
+                  </button>
+                  <button id="btn-scenario-requires" type="button" class="quick-add-chip scenario-chip" title="Verify REQUIRES edge blocks dropping a drone's required battery">
+                    Drone Battery Drop (REQUIRES)
+                  </button>
+                </div>
+              </div>
+
               <div id="bag-columns-wrap" class="bag-columns"></div>
 
               <form id="add-item-form" class="add-item-bar">
@@ -321,6 +338,7 @@
                     <button id="btn-add-item" class="btn btn--primary" type="submit">Add to Bag</button>
                   </div>
                 </div>
+                <div id="add-item-spec-preview" class="add-item-spec-preview" aria-live="polite" hidden></div>
               </form>
 
               <details class="advanced-disclosure">
@@ -392,6 +410,11 @@
               <div class="hero-status__right">
                 <div id="hero-delta-pill" class="delta-pill" hidden></div>
               </div>
+            </div>
+
+            <div id="whatif-empty-notice" class="whatif-empty-notice" hidden role="status">
+              <span><strong>What-If Active:</strong> 0 unverified (<code>verify=false</code>) rules in the graph yet.</span>
+              <button id="btn-whatif-simulate-rumor" type="button" class="btn btn--secondary btn--sm">Simulate Rumor Now</button>
             </div>
 
             <div id="agg-violations-wrap" class="manifest-subblock" hidden>
@@ -572,6 +595,13 @@
                   </button>
                 </div>
               </form>
+            </details>
+
+            <details id="mcp-trace-panel" class="advanced-disclosure">
+              <summary class="advanced-disclosure__summary">Agent / MCP Trace (Live 4-Step Pipeline)</summary>
+              <div id="mcp-trace-body" class="advanced-disclosure__body mcp-trace-body">
+                <div class="meta-text">Evaluate an itinerary to inspect the live 4-step MCP call chain.</div>
+              </div>
             </details>
 
             <div class="stepper-panel-footer" data-stepper-footer>

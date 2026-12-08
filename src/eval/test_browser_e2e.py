@@ -96,18 +96,65 @@ def test_browser_wasm_hydration_and_interactive_flows(web_base_url: str) -> None
             before_title = page.inner_text("#hero-status-title")
             assert before_title.strip() != ""
 
-            # 2. If Auto-Fix is available on the demo trip, click it and verify state updates
-            auto_fix_btn = page.locator("#btn-auto-fix")
-            if auto_fix_btn.is_visible():
-                auto_fix_btn.click()
-                page.wait_for_timeout(300)
-                after_title = page.inner_text("#hero-status-title")
-                assert after_title.strip() != ""
+            # 2. Click desktop Auto-Fix (#stub-autofix-btn) and verify Step 2 auto-switch & highlight
+            stub_autofix = page.locator("#stub-autofix-btn")
+            assert stub_autofix.is_visible(), "Desktop Auto-Fix CTA should be visible on demo trip"
+            stub_autofix.click()
+            page.wait_for_timeout(300)
+            after_title = page.inner_text("#hero-status-title")
+            assert after_title.strip() != ""
+            assert not page.locator("#section-split-pack").is_hidden(), "Auto-Fix should switch to Step 2"
+            assert page.locator(".bag-item.is-just-detached").count() >= 1, "Moved/split unit should be highlighted"
 
-            # 3. Toggle What-If unverified checkbox
+            # 2a. Verify drop-mode Auto-Fix label & diff banner rendering (no '-> undefined')
+            page.fill("#add-item-filter", "power_bank_120wh")
+            page.wait_for_timeout(200)
+            page.fill("#add-item-val", "250")
+            page.click("#btn-add-item")
+            page.wait_for_timeout(300)
+            assert stub_autofix.is_visible()
+            assert "Drop" in stub_autofix.inner_text()
+            stub_autofix.click()
+            page.wait_for_timeout(300)
+            diff_text = page.inner_text("#autofix-diff-banner")
+            assert "Drop " in diff_text and "undefined" not in diff_text
+
+            # 2b. Verify trip_date date picker is present and defaults to 2026-12-09
+            trip_date_input = page.locator("#input-trip-date")
+            assert trip_date_input.is_visible()
+            assert trip_date_input.input_value() == "2026-12-09"
+            trip_date_input.fill("2026-12-15")
+            trip_date_input.dispatch_event("change")
+            page.wait_for_timeout(150)
+
+            # 2c. Verify Printable Checklist export triggers download
+            with page.expect_download() as dl_info:
+                page.click("#btn-export-checklist")
+            download = dl_info.value
+            assert download.suggested_filename == "packsafe-packing-checklist.html"
+
+            # 3. Toggle What-If unverified checkbox & check Step 3 Agent/MCP Trace
             whatif = page.locator("#toggle-whatif-unverified")
             whatif.check()
             page.wait_for_timeout(200)
+            whatif.uncheck()
+
+            page.click('button.stepper-step[data-step="3"]')
+            page.click("#mcp-trace-panel summary")
+            mcp_trace_text = page.inner_text("#mcp-trace-body")
+            assert "check_itinerary_compliance(compact=true)" in mcp_trace_text
+            assert "verify_agent_claims" in mcp_trace_text
+
+            # 3a. Simulate Unverified Rumor and verify "Preview in What-If Mode" bridge button
+            page.click("#btn-preset-unverified")
+            page.wait_for_timeout(250)
+            preview_whatif_btn = page.locator("#evidence-result button")
+            assert preview_whatif_btn.count() == 1
+            assert "What-If" in preview_whatif_btn.inner_text()
+            preview_whatif_btn.click()
+            page.wait_for_timeout(250)
+            assert whatif.is_checked()
+            assert not page.locator("#section-verdict").is_hidden()
             whatif.uncheck()
 
             # 3b. Exercise Custom Trip Builder (PEK -> FRA -> JFK EU preset) and Add Item form
@@ -123,13 +170,24 @@ def test_browser_wasm_hydration_and_interactive_flows(web_base_url: str) -> None
                 timeout=15000,
             )
 
-            # Switch to Step 2 (Pack & Fix), filter catalog items, and add one to the bag
+            # Switch to Step 2 (Pack & Fix), filter catalog items (including fulltext alias), and add one to the bag
             page.click('button.stepper-step[data-step="2"]')
+            page.fill("#add-item-filter", "uav")
+            page.wait_for_timeout(200)
+            assert not page.locator("#add-item-spec-preview").is_hidden()
             page.fill("#add-item-filter", "drone")
-            page.wait_for_timeout(150)
+            page.wait_for_timeout(200)
             page.click("#btn-add-item")
             page.wait_for_timeout(300)
             assert page.inner_text("#hero-status-title").strip() != ""
+
+            # 3c. Exercise Graph Scenarios (INCOMPATIBLE_WITH & REQUIRES) + Drop mode rendering
+            page.click("#btn-scenario-incompatible")
+            page.wait_for_timeout(250)
+            assert "INCOMPATIBLE_WITH" in page.inner_text("#split-pack-result")
+            page.click("#btn-scenario-requires")
+            page.wait_for_timeout(250)
+            assert "REQUIRES" in page.inner_text("#split-pack-result")
 
             # 4. Switch to Graph Explorer tab
             page.click("#nav-graph")

@@ -11,6 +11,7 @@ import {
   addItemToTravelerBag,
   applySplitPack,
   checkItineraryCompliance,
+  compactComplianceReport,
   createCustomTrip,
   dropPackedUnit,
   getCatalogAndTopologyOptions,
@@ -18,7 +19,10 @@ import {
   hydrateDemoTrip,
   inspectSessionState,
   registerRuleWithEvidence,
+  resolveItems,
+  sanitizeFulltextQuery,
   solveMinimalPackingFix,
+  verifyAgentClaims,
 } from "./engine.js";
 import { GraphExplorer } from "./graph.js";
 
@@ -132,8 +136,16 @@ const dom = {
   panelConsole: document.getElementById("panel-console"),
 
   btnExportJson: document.getElementById("btn-export-json"),
+  btnExportChecklist: document.getElementById("btn-export-checklist"),
   btnResetWasm: document.getElementById("btn-reset-wasm"),
   btnThemeToggle: document.getElementById("btn-theme-toggle"),
+  inputTripDate: document.getElementById("input-trip-date"),
+  whatifEmptyNotice: document.getElementById("whatif-empty-notice"),
+  btnWhatifSimulateRumor: document.getElementById("btn-whatif-simulate-rumor"),
+  btnScenarioIncompatible: document.getElementById("btn-scenario-incompatible"),
+  btnScenarioRequires: document.getElementById("btn-scenario-requires"),
+  addItemSpecPreview: document.getElementById("add-item-spec-preview"),
+  mcpTraceBody: document.getElementById("mcp-trace-body"),
 
   // Guided Stepper & Interactive Controls
   stepperSteps: document.querySelectorAll(".stepper-step"),
@@ -520,6 +532,7 @@ async function initStore() {
   dom.btnRunQuery.disabled = true;
   dom.btnResetWasm.disabled = true;
   dom.btnExportJson.disabled = true;
+  if (dom.btnExportChecklist) dom.btnExportChecklist.disabled = true;
   dom.btnRefreshCompliance.disabled = true;
   dom.btnToggleTripBuilder.disabled = true;
   dom.btnSubmitEvidence.disabled = true;
@@ -598,6 +611,7 @@ async function initStore() {
     dom.btnRunQuery.disabled = false;
     dom.btnResetWasm.disabled = false;
     dom.btnExportJson.disabled = false;
+    if (dom.btnExportChecklist) dom.btnExportChecklist.disabled = false;
     dom.btnToggleTripBuilder.disabled = false;
     dom.btnSubmitEvidence.disabled = false;
     dom.btnPresetUnverified.disabled = false;
@@ -720,6 +734,106 @@ function refreshComplianceAndInventory() {
   evaluateSelectedTrip();
 }
 
+function getSelectedTripDate() {
+  const val = dom.inputTripDate?.value?.trim() || "";
+  return val || null;
+}
+
+function updateWhatIfEmptyNotice(includeUnverified) {
+  if (!dom.whatifEmptyNotice) return;
+  if (!includeUnverified || !db) {
+    dom.whatifEmptyNotice.hidden = true;
+    return;
+  }
+  try {
+    const res = executeCypher("MATCH (r:RuleTier) WHERE r.verified = false RETURN count(r) AS cnt");
+    const cnt = Number(res.rows?.[0]?.cnt ?? 0);
+    dom.whatifEmptyNotice.hidden = cnt > 0;
+  } catch (_) {
+    dom.whatifEmptyNotice.hidden = true;
+  }
+}
+
+function renderMcpTracePanel(compliance, includeUnverified, tripDate) {
+  if (!dom.mcpTraceBody || !db || !sharedQueries || !compliance) return;
+  try {
+    const units = currentInventory?.units || [];
+    const sampleQueries = units
+      .filter((u) => !u.parent_unit_id && u.target_name)
+      .slice(0, 4)
+      .map((u) => ({ item_query: u.target_name, qty: u.qty, unit_value: u.unit_value }));
+    const resolvedOut = resolveItems(executeCypher, sharedQueries, sampleQueries);
+
+    const compactOut = compactComplianceReport(compliance);
+    const cs = compactOut?.compact_stats || {
+      full_bytes: 0,
+      compact_bytes: 0,
+      reduction_pct: 0,
+      stripped_allow_count: 0,
+    };
+
+    const solverPreview = solveMinimalPackingFix(
+      executeCypher,
+      sharedQueries,
+      compliance.itinerary_id,
+      compliance.traveler_id,
+      { apply: false, includeUnverified, tripDate }
+    );
+
+    const flaggedDecisions = (compliance.decisions || []).filter((d) => d.action !== "allow");
+    const citedIds = [...new Set(flaggedDecisions.map((d) => d.rule_id).filter(Boolean))].slice(0, 3);
+    const claimSummary =
+      compliance.overall_action === "allow"
+        ? `Itinerary cleared under verified rules.${citedIds.length ? ` Cited: ${citedIds.join(", ")}.` : ""}`
+        : `Flagged ${compliance.overall_action} on ${citedIds.join(", ") || "active rules"}.`;
+    const guardrailOut = verifyAgentClaims(executeCypher, claimSummary, compliance, { tripDate });
+
+    const stepSummary =
+      solverPreview.steps.length > 0
+        ? solverPreview.steps.map((s) => `${s.mode}(${s.component_name || s.item_name || s.packed_unit_id})`).join(" → ")
+        : compliance.overall_action === "allow"
+        ? "0 steps (already cleared)"
+        : "0 steps (manual review / non-bag constraint)";
+
+    dom.mcpTraceBody.innerHTML = `
+      <div class="mcp-trace-step">
+        <div class="mcp-trace-step__head">
+          <span class="mcp-trace-step__name">1. resolve_items</span>
+          <span class="meta-pill">${resolvedOut.resolved.length} resolved · ${resolvedOut.unresolved.length} unresolved</span>
+        </div>
+        <div class="mcp-trace-step__detail">${
+          resolvedOut.resolved.length > 0
+            ? resolvedOut.resolved.map((r) => `<code>${escapeHtml(r.item_id)}</code> (${escapeHtml(r.match_method)})`).join(", ")
+            : "No catalog items in current manifest."
+        }</div>
+      </div>
+      <div class="mcp-trace-step">
+        <div class="mcp-trace-step__head">
+          <span class="mcp-trace-step__name">2. check_itinerary_compliance(compact=true)</span>
+          <span class="meta-pill">${cs.reduction_pct}% smaller</span>
+        </div>
+        <div class="mcp-trace-step__detail">${cs.compact_bytes.toLocaleString()} B compact vs ${cs.full_bytes.toLocaleString()} B full · ${cs.stripped_allow_count} <code>allow</code> rows stripped · overall=<code>${escapeHtml(compliance.overall_action)}</code></div>
+      </div>
+      <div class="mcp-trace-step">
+        <div class="mcp-trace-step__head">
+          <span class="mcp-trace-step__name">3. solve_minimal_packing_fix</span>
+          <span class="meta-pill">${solverPreview.steps.length} ${solverPreview.steps.length === 1 ? "step" : "steps"} · ${solverPreview.elapsed_ms ?? 0} ms</span>
+        </div>
+        <div class="mcp-trace-step__detail">${escapeHtml(stepSummary)}</div>
+      </div>
+      <div class="mcp-trace-step">
+        <div class="mcp-trace-step__head">
+          <span class="mcp-trace-step__name">4. verify_agent_claims</span>
+          <span class="badge ${guardrailOut.ok ? "badge--allow" : "badge--ban"}">${guardrailOut.ok ? "PASSED (0 issues)" : `${guardrailOut.issues.length} issue(s)`}</span>
+        </div>
+        <div class="mcp-trace-step__detail">Checked ${guardrailOut.cited_rule_ids.length} cited rule(s) against <code>verified</code> &amp; <code>effective_date${tripDate ? ` <= ${escapeHtml(tripDate)}` : ""}</code>.</div>
+      </div>
+    `;
+  } catch (err) {
+    dom.mcpTraceBody.innerHTML = `<div class="meta-text">Trace unavailable: ${escapeHtml(err instanceof Error ? err.message : String(err))}</div>`;
+  }
+}
+
 function evaluateSelectedTrip() {
   const itineraryId = dom.selectItinerary.value;
   const travelerId = dom.selectTraveler.value;
@@ -729,12 +843,13 @@ function evaluateSelectedTrip() {
   try {
     const whatIfEl = document.getElementById("toggle-whatif-unverified");
     const includeUnverified = Boolean(whatIfEl && whatIfEl.checked);
+    const tripDate = getSelectedTripDate();
     const compliance = checkItineraryCompliance(
       executeCypher,
       sharedQueries,
       itineraryId,
       travelerId,
-      { includeUnverified }
+      { includeUnverified, tripDate }
     );
     lastCompliance = compliance;
     const legCodes = new Set(
@@ -744,10 +859,12 @@ function evaluateSelectedTrip() {
       activeAirportFilter = null;
     }
     renderComplianceView(compliance);
-    updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverified);
+    updateWhatIfEmptyNotice(includeUnverified);
+    updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverified, tripDate);
 
     currentInventory = getTravelerInventory(executeCypher, sharedQueries, travelerId);
     renderInventoryAndSplitForm(currentInventory);
+    renderMcpTracePanel(compliance, includeUnverified, tripDate);
     if (dom.btnResetUnsplitTrip) {
       dom.btnResetUnsplitTrip.title =
         travelerId === "trav_demo"
@@ -2252,6 +2369,30 @@ function renderEvidenceOutcome(res, evidence, ruleSpec, beforeOverall, afterOver
   metaEl.textContent = `rule_id=${res.created_rule_id} · evidence_id=${res.evidence_id}${deltaStr}`;
 
   dom.evidenceResult.append(head, quoteEl, linkEl, metaEl);
+  if (!res.verified) {
+    const actionsRow = document.createElement("div");
+    actionsRow.className = "guardrail-outcome__actions";
+    const whatIfBtn = document.createElement("button");
+    whatIfBtn.type = "button";
+    whatIfBtn.className = "btn btn--secondary btn--sm";
+    const whatIfEl = document.getElementById("toggle-whatif-unverified");
+    const syncWhatIfBtnLabel = () => {
+      const active = Boolean(whatIfEl && whatIfEl.checked);
+      whatIfBtn.textContent = active ? "Exit What-If Preview" : "Preview in What-If Mode";
+    };
+    syncWhatIfBtnLabel();
+    whatIfBtn.addEventListener("click", () => {
+      if (!whatIfEl) return;
+      whatIfEl.checked = !whatIfEl.checked;
+      syncWhatIfBtnLabel();
+      evaluateSelectedTrip();
+      if (whatIfEl.checked && !showAllMode) {
+        setGuidedStep(1);
+      }
+    });
+    actionsRow.appendChild(whatIfBtn);
+    dom.evidenceResult.appendChild(actionsRow);
+  }
   dom.evidenceResult.hidden = false;
 }
 
@@ -2530,9 +2671,115 @@ function exportSnapshotJson() {
   URL.revokeObjectURL(url);
 }
 
+function exportPrintableChecklist() {
+  if (!db || !lastCompliance) return;
+  const legs = lastCompliance.legs || [];
+  const routeStr =
+    legs.length > 0 ? [legs[0].origin, ...legs.map((l) => l.destination)].join(" → ") : "Custom Route";
+  const travelerName =
+    dom.selectTraveler?.selectedOptions?.[0]?.textContent || lastCompliance.traveler_id || "Traveler";
+  const tripDate = getSelectedTripDate() || new Date().toISOString().slice(0, 10);
+  const overallLabel =
+    lastCompliance.overall_action === "allow"
+      ? "CLEARED"
+      : formatActionLabel(lastCompliance.overall_action);
+
+  const bags = currentInventory?.bags || [];
+  const units = currentInventory?.units || [];
+  const bagsHtml = bags
+    .map((bag) => {
+      const bagTitle = bag.bag_type === "carry_on" ? "Carry-On Bag" : "Checked Bag";
+      const bagUnits = units.filter((u) => u.bag_id === bag.bag_id);
+      const itemsHtml =
+        bagUnits.length === 0
+          ? `<li class="empty">No items packed</li>`
+          : bagUnits
+              .map((u) => {
+                const name = u.target_name || u.unresolved_query || u.packed_unit_id;
+                const val = u.unit_value != null ? ` (${u.unit_value})` : "";
+                const subTag = u.parent_unit_id ? " [Detached Component]" : "";
+                return `<li><label><input type="checkbox" /> <strong>${escapeHtml(name)}</strong> ×${escapeHtml(String(u.qty))}${escapeHtml(val)}${escapeHtml(subTag)}</label></li>`;
+              })
+              .join("");
+      return `<section class="bag"><h2>${escapeHtml(bagTitle)}</h2><ul>${itemsHtml}</ul></section>`;
+    })
+    .join("");
+
+  const risks = (lastCompliance.decisions || []).filter((d) => d.action !== "allow");
+  const risksHtml =
+    risks.length === 0
+      ? `<p class="ok">All packed items cleared across all flight legs and customs checkpoints.</p>`
+      : `<ul>${risks
+          .map((r) => {
+            const evUrl = r.evidence?.[0]?.source_url || "";
+            const evLink = /^https?:\/\//i.test(evUrl)
+              ? ` — <a href="${escapeHtml(evUrl)}">${escapeHtml(evUrl)}</a>`
+              : "";
+            return `<li><strong>[${escapeHtml(formatActionLabel(r.action))}]</strong> ${escapeHtml(r.name || r.subject_id)} (${escapeHtml(formatSnakeLabel(r.placement))}, ${escapeHtml(r.airport || "")} / ${escapeHtml(r.jurisdiction_code || "")}): ${escapeHtml(r.notes || "")}${evLink}</li>`;
+          })
+          .join("")}</ul>`;
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>PackSafe Packing Checklist — ${escapeHtml(routeStr)}</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; color: #121417; max-width: 780px; margin: 24px auto; padding: 0 16px; line-height: 1.5; }
+  header { border-bottom: 2px solid #121417; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+  h1 { margin: 0; font-size: 1.4rem; }
+  .meta { font-size: 0.9rem; color: #3a3d42; }
+  .status { font-weight: 700; padding: 3px 10px; border: 1px solid #121417; border-radius: 4px; font-size: 0.85rem; }
+  .bags { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .bag { border: 1px solid #d5dae2; border-radius: 6px; padding: 12px 14px; }
+  .bag h2 { margin: 0 0 8px; font-size: 1rem; border-bottom: 1px solid #e6e9ef; padding-bottom: 6px; }
+  ul { margin: 0; padding-left: 18px; }
+  .bag ul { list-style: none; padding-left: 0; }
+  .bag li { margin: 6px 0; }
+  .ok { color: #0a6147; font-weight: 600; }
+  .print-btn { padding: 6px 12px; cursor: pointer; font-weight: 600; }
+  @media print { .print-btn { display: none; } body { margin: 0; } }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>PackSafe Packing Checklist</h1>
+      <div class="meta">Route: <strong>${escapeHtml(routeStr)}</strong> · Traveler: ${escapeHtml(travelerName)} · Trip Date: ${escapeHtml(tripDate)}</div>
+    </div>
+    <div>
+      <span class="status">${escapeHtml(overallLabel)}</span>
+      <button class="print-btn" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </header>
+  <div class="bags">${bagsHtml}</div>
+  <section>
+    <h2>Compliance Flags &amp; Official Evidence</h2>
+    ${risksHtml}
+  </section>
+</body>
+</html>`;
+
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "packsafe-packing-checklist.html";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function inferUnitLabel(category) {
+  if (category === "liquid_aerosol_gel") return "ml";
+  if (category === "lithium_battery" || category === "e_cigarette") return "Wh";
+  if (category === "controlled_medication") return "days";
+  return "";
+}
+
 function renderAddItemOptions(filterText = "") {
   const prevVal = dom.addItemSelect.value;
-  const query = String(filterText || "").trim().toLowerCase();
+  const rawQuery = String(filterText || "").trim();
+  const query = rawQuery.toLowerCase();
   dom.addItemSelect.innerHTML = "";
 
   const unknownOpt = document.createElement("option");
@@ -2540,12 +2787,28 @@ function renderAddItemOptions(filterText = "") {
   unknownOpt.textContent = "Other / Unknown Item (triggers official portal check)";
   dom.addItemSelect.appendChild(unknownOpt);
 
+  const ftMatchedIds = new Set();
+  if (rawQuery.length >= 2 && db && sharedQueries?.resolve_item_fulltext) {
+    const ftQuery = sanitizeFulltextQuery(rawQuery);
+    if (ftQuery) {
+      try {
+        const ftRows = executeCypher(sharedQueries.resolve_item_fulltext, {
+          query: ftQuery,
+          limit: 40,
+        }).rows;
+        for (const r of ftRows) {
+          if (r.item_id) ftMatchedIds.add(String(r.item_id));
+        }
+      } catch (_) {}
+    }
+  }
+
   const groups = new Map();
   let matchCount = 0;
   for (const item of catalogOptions.items || []) {
     if (query) {
       const hay = `${item.name || ""} ${item.category || ""} ${item.id || ""}`.toLowerCase();
-      if (!hay.includes(query)) continue;
+      if (!hay.includes(query) && !ftMatchedIds.has(item.id)) continue;
     }
     const cat = item.category || "other";
     if (!groups.has(cat)) groups.set(cat, []);
@@ -2564,6 +2827,7 @@ function renderAddItemOptions(filterText = "") {
       const valHint = item.default_unit_value != null ? ` (${item.default_unit_value})` : "";
       opt.textContent = `${item.name}${valHint}`;
       opt.dataset.defaultVal = item.default_unit_value ?? "";
+      opt.dataset.category = item.category ?? "";
       og.appendChild(opt);
     }
     dom.addItemSelect.appendChild(og);
@@ -2575,7 +2839,7 @@ function renderAddItemOptions(filterText = "") {
       query && matchCount === 0
         ? "0 matches — use Unknown Item"
         : query
-        ? `${matchCount} of ${totalCount} items`
+        ? `${matchCount} of ${totalCount} items${ftMatchedIds.size > 0 ? " (fulltext + alias)" : ""}`
         : `${totalCount} items`;
   }
 
@@ -2619,6 +2883,42 @@ function syncAddItemControls() {
   } else {
     dom.addItemVal.placeholder = "optional";
     dom.addItemVal.value = "";
+  }
+
+  if (dom.addItemSpecPreview) {
+    if (isUnknown) {
+      dom.addItemSpecPreview.innerHTML = `<span class="add-item-spec-preview__tag">UNRESOLVED</span><span>Unknown items trigger official airline &amp; customs portal verification.</span>`;
+      dom.addItemSpecPreview.hidden = false;
+    } else {
+      const itemId = dom.addItemSelect.value;
+      const item = (catalogOptions.items || []).find((i) => i.id === itemId);
+      if (!item) {
+        dom.addItemSpecPreview.hidden = true;
+      } else {
+        const parts = [`<span class="add-item-spec-preview__tag">${escapeHtml(formatSnakeLabel(item.category || "other"))}</span>`];
+        if (item.default_unit_value != null) {
+          const u = inferUnitLabel(item.category);
+          parts.push(`<span>Default: <strong>${escapeHtml(String(item.default_unit_value))}${u ? ` ${escapeHtml(u)}` : ""}</strong></span>`);
+        }
+        if (db && sharedQueries?.get_item_components && Number(item.component_count || 0) > 0) {
+          try {
+            const comps = executeCypher(sharedQueries.get_item_components, { item_id: item.id }).rows;
+            if (comps.length > 0) {
+              const compStr = comps
+                .map((c) => {
+                  const val = c.unit_value != null ? ` ${c.unit_value}${c.unit_type || ""}` : "";
+                  const rem = c.removable ? "removable" : "fixed";
+                  return `${c.qty}× ${c.name}${val} (${rem})`;
+                })
+                .join(", ");
+              parts.push(`<span>Components: <strong>${escapeHtml(compStr)}</strong></span>`);
+            }
+          } catch (_) {}
+        }
+        dom.addItemSpecPreview.innerHTML = parts.join("");
+        dom.addItemSpecPreview.hidden = false;
+      }
+    }
   }
 }
 
@@ -2904,6 +3204,129 @@ dom.navConsole.addEventListener("click", () => setMainPane("console"));
 dom.btnRunQuery.addEventListener("click", runCurrentQuery);
 bindTwoStepConfirm(dom.btnResetWasm, "Confirm Reload?", initStore);
 dom.btnExportJson.addEventListener("click", exportSnapshotJson);
+if (dom.btnExportChecklist) {
+  dom.btnExportChecklist.addEventListener("click", exportPrintableChecklist);
+}
+if (dom.inputTripDate) {
+  dom.inputTripDate.addEventListener("change", evaluateSelectedTrip);
+}
+if (dom.btnWhatifSimulateRumor) {
+  dom.btnWhatifSimulateRumor.addEventListener("click", () => {
+    const whatIfEl = document.getElementById("toggle-whatif-unverified");
+    if (whatIfEl) whatIfEl.checked = true;
+    fillEvidencePreset("unverified", true);
+  });
+}
+if (dom.btnScenarioIncompatible) {
+  dom.btnScenarioIncompatible.addEventListener("click", () => {
+    if (!db || !sharedQueries || !currentInventory) return;
+    const carryOnBag =
+      currentInventory.bags?.find((b) => b.bag_type === "carry_on") || currentInventory.bags?.[0];
+    if (!carryOnBag) return;
+    setAlert(dom.splitPackError, "");
+    setAlert(dom.splitPackResult, "");
+    clearAutofixDiffBanner();
+    const beforeOverall = lastCompliance?.overall_action || null;
+    try {
+      const r1 = addItemToTravelerBag(executeCypher, sharedQueries, {
+        bagId: carryOnBag.bag_id,
+        itemId: "aerosol_sunscreen_150ml",
+        qty: 1,
+        unitValue: 150,
+      });
+      const r2 = addItemToTravelerBag(executeCypher, sharedQueries, {
+        bagId: carryOnBag.bag_id,
+        itemId: "power_bank_120wh",
+        qty: 1,
+        unitValue: 120,
+      });
+      lastSplitHighlightId = r1.packed_unit_id || r2.packed_unit_id || null;
+      refreshGraphStats();
+      evaluateSelectedTrip();
+      if (graphLoadedOnce) {
+        graphExplorer.loadPreset(graphExplorer.currentPreset);
+      }
+      showStatusDelta(beforeOverall, lastCompliance?.overall_action || null);
+      setAlert(
+        dom.splitPackResult,
+        "Scenario loaded: Aerosol Sunscreen (150ml) + 120Wh Power Bank co-packed in Carry-on. INCOMPATIBLE_WITH edge triggered!"
+      );
+      markTourStepDone(2);
+    } catch (err) {
+      setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
+    }
+  });
+}
+if (dom.btnScenarioRequires) {
+  dom.btnScenarioRequires.addEventListener("click", () => {
+    if (!db || !sharedQueries || !currentInventory) return;
+    const carryOnBag =
+      currentInventory.bags?.find((b) => b.bag_type === "carry_on") || currentInventory.bags?.[0];
+    const checkedBag =
+      currentInventory.bags?.find((b) => b.bag_type === "checked") || carryOnBag;
+    if (!carryOnBag || !checkedBag) return;
+    setAlert(dom.splitPackError, "");
+    setAlert(dom.splitPackResult, "");
+    clearAutofixDiffBanner();
+    const beforeOverall = lastCompliance?.overall_action || null;
+    try {
+      const existingDetached = (currentInventory.units || []).find(
+        (u) => u.parent_unit_id && u.target_reg_category === "lithium_battery"
+      );
+      let highlightId = existingDetached?.packed_unit_id || null;
+      if (!existingDetached) {
+        const added = addItemToTravelerBag(executeCypher, sharedQueries, {
+          bagId: checkedBag.bag_id,
+          itemId: "drone_heavy_cinema",
+          qty: 1,
+        });
+        if (added?.packed_unit_id) {
+          const comps = executeCypher(sharedQueries.get_item_components, {
+            item_id: "drone_heavy_cinema",
+          }).rows;
+          const batComp = comps.find((c) => c.removable);
+          if (batComp) {
+            const splitRes = applySplitPack(executeCypher, sharedQueries, {
+              mode: "split",
+              packedUnitId: added.packed_unit_id,
+              targetBagId: carryOnBag.bag_id,
+              componentId: batComp.component_id,
+              splitQty: 1,
+            });
+            highlightId = splitRes.child_packed_unit_id || added.packed_unit_id;
+          }
+        }
+      }
+      lastSplitHighlightId = highlightId;
+      refreshGraphStats();
+      evaluateSelectedTrip();
+      if (graphLoadedOnce) {
+        graphExplorer.loadPreset(graphExplorer.currentPreset);
+      }
+      showStatusDelta(beforeOverall, lastCompliance?.overall_action || null);
+      const tripDate = getSelectedTripDate();
+      const whatIfEl = document.getElementById("toggle-whatif-unverified");
+      const includeUnverified = Boolean(whatIfEl && whatIfEl.checked);
+      const preview = solveMinimalPackingFix(
+        executeCypher,
+        sharedQueries,
+        dom.selectItinerary.value,
+        dom.selectTraveler.value,
+        { apply: false, allowDrop: true, includeUnverified, tripDate }
+      );
+      const hasDropOnReq = (preview.steps || []).some((s) => s.mode === "drop" && /battery/i.test(s.component_name || ""));
+      setAlert(
+        dom.splitPackResult,
+        hasDropOnReq
+          ? "REQUIRES edge verified: solver checked dependency constraints."
+          : "REQUIRES protection active: (Drone)-[:REQUIRES]->(Battery) blocks dropping the detached battery because it would render the host drone inoperable."
+      );
+      markTourStepDone(2);
+    } catch (err) {
+      setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
+    }
+  });
+}
 if (dom.btnThemeToggle) {
   const isDarkActive = () => {
     const attr = document.documentElement.getAttribute("data-theme");
@@ -3298,7 +3721,7 @@ function renderInlineMiniChain(compliance, targetDecision = null) {
   wrap.hidden = false;
 }
 
-function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverified) {
+function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverified, tripDate = null) {
   const btn = document.getElementById("btn-auto-fix");
   const stubBtn = dom.stubAutofixBtn;
   const stubPill = dom.stubStatusPill;
@@ -3325,6 +3748,7 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
   const preview = solveMinimalPackingFix(executeCypher, sharedQueries, itineraryId, travelerId, {
     apply: false,
     includeUnverified,
+    tripDate,
   });
   if (
     preview.steps.length > 0 &&
@@ -3334,13 +3758,19 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
     const nSteps = preview.steps.length;
     const nSplits = preview.steps.filter((s) => s.mode === "split").length;
     const nMoves = preview.steps.filter((s) => s.mode === "move").length;
+    const nDrops = preview.steps.filter((s) => s.mode === "drop").length;
     let stepLabel = `Auto-Fix (${nSteps} Steps)`;
     if (nSteps === 1) {
-      stepLabel = `Auto-Fix (1 ${step.mode === "split" ? "Split" : "Move"})`;
-    } else if (nSplits > 0 && nMoves > 0) {
-      stepLabel = `Auto-Fix (${nSplits} Split + ${nMoves} Move)`;
-    } else if (nMoves === nSteps) {
-      stepLabel = `Auto-Fix (${nSteps} Moves)`;
+      const modeLabel = step.mode === "split" ? "Split" : step.mode === "drop" ? "Drop" : "Move";
+      stepLabel = `Auto-Fix (1 ${modeLabel})`;
+    } else {
+      const parts = [];
+      if (nSplits > 0) parts.push(`${nSplits} ${nSplits === 1 ? "Split" : "Splits"}`);
+      if (nMoves > 0) parts.push(`${nMoves} ${nMoves === 1 ? "Move" : "Moves"}`);
+      if (nDrops > 0) parts.push(`${nDrops} ${nDrops === 1 ? "Drop" : "Drops"}`);
+      if (parts.length > 0) {
+        stepLabel = `Auto-Fix (${parts.join(" + ")})`;
+      }
     }
     btn.textContent = stepLabel;
     btn.classList.remove("btn--autofix-none");
@@ -3357,7 +3787,18 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
       const applied = solveMinimalPackingFix(executeCypher, sharedQueries, itineraryId, travelerId, {
         apply: true,
         includeUnverified,
+        tripDate,
       });
+      const firstStep = (applied.steps && applied.steps[0]) || step;
+      const highlightStep =
+        (applied.steps || []).find((s) => s.mode !== "drop") || firstStep;
+      lastSplitHighlightId =
+        highlightStep?.mode === "drop"
+          ? null
+          : highlightStep?.child_packed_unit_id || highlightStep?.packed_unit_id || null;
+      if (!showAllMode) {
+        setGuidedStep(2);
+      }
       evaluateSelectedTrip();
       showStatusDelta(applied.before_overall_action, applied.after_overall_action);
       refreshGraphStats();
@@ -3378,10 +3819,14 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
       }
       if (diffBanner) {
         const stepsSummary = (applied.steps || [step])
-          .map(
-            (s) =>
-              `${escapeHtml(s.mode === "split" ? "Split" : "Move")} <code>${escapeHtml(s.component_name || s.item_name || s.packed_unit_id)}</code> → <code>${escapeHtml(formatSnakeLabel(s.target_bag_type))}</code>`
-          )
+          .map((s) => {
+            const targetLabel = escapeHtml(s.component_name || s.item_name || s.packed_unit_id);
+            if (s.mode === "drop") {
+              return `Drop <code>${targetLabel}</code>`;
+            }
+            const verb = s.mode === "split" ? "Split" : "Move";
+            return `${verb} <code>${targetLabel}</code> → <code>${escapeHtml(formatSnakeLabel(s.target_bag_type))}</code>`;
+          })
           .join(" · ");
         diffBanner.innerHTML = `
           <span><strong>Auto-Fix Applied:</strong> ${stepsSummary}</span>

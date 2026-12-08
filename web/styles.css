@@ -3935,3 +3935,111 @@ a:hover {
     min-height: 36px;
   }
 }
+
+/* --- What-If Empty Notice --- */
+.whatif-empty-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--status-advisory-bg);
+  border: 1px dashed var(--status-advisory-border);
+  color: var(--status-advisory);
+  font-size: var(--type-label);
+}
+
+/* --- Graph Scenarios Bar --- */
+.graph-scenarios-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.scenario-chip {
+  font-size: var(--type-meta);
+}
+
+/* --- Add Item Spec Preview --- */
+.add-item-spec-preview {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: var(--type-meta);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+
+.add-item-spec-preview[hidden] {
+  display: none;
+}
+
+.add-item-spec-preview__tag {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-inset);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}
+
+/* --- Guardrail Outcome Actions --- */
+.guardrail-outcome__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+/* --- Live Agent / MCP Trace --- */
+.mcp-trace-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mcp-trace-step {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.mcp-trace-step__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.mcp-trace-step__name {
+  font-family: var(--font-mono);
+  font-size: var(--type-meta);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mcp-trace-step__detail {
+  font-size: var(--type-meta);
+  color: var(--text-secondary);
+  line-height: 1.45;
+  word-break: break-word;
+}

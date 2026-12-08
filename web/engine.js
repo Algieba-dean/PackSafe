@@ -1858,7 +1858,7 @@ export function solveMinimalPackingFix(
 const LUCENE_SPECIAL = /[+\-!(){}\[\]^"~*?:\\/]/g;
 export const HYBRID_VECTOR_MIN_SCORE = 0.81;
 
-function sanitizeFulltextQuery(raw) {
+export function sanitizeFulltextQuery(raw) {
   return String(raw || "")
     .replace(LUCENE_SPECIAL, " ")
     .trim()
@@ -2006,4 +2006,147 @@ export function resolveItems(
   }
 
   return { resolved, unresolved };
+}
+
+/**
+ * Compact a compliance report (mirrors MCP `check_itinerary_compliance(compact=true)`).
+ */
+export function compactComplianceReport(res) {
+  if (!res) return null;
+  const fullJson = JSON.stringify(res);
+  const fullBytes = new TextEncoder().encode(fullJson).length;
+  const decisions = res.decisions || [];
+  const nonAllow = decisions.filter((d) => d.action !== "allow");
+  const strippedAllowCount = decisions.length - nonAllow.length;
+  const compactKeys = [
+    "packed_unit_id",
+    "item_id",
+    "component_id",
+    "name",
+    "bag_id",
+    "placement",
+    "reg_category",
+    "unit_value",
+    "leg_order",
+    "airport",
+    "airline",
+    "action",
+    "rule_id",
+    "jurisdiction_code",
+    "notes",
+    "evidence",
+    "missing_facts",
+    "official_portals",
+  ];
+  const compactDecisions = nonAllow.map((d) => {
+    const out = {};
+    for (const k of compactKeys) {
+      if (k in d && d[k] !== null && d[k] !== undefined) {
+        if (Array.isArray(d[k]) && d[k].length === 0) continue;
+        if (typeof d[k] === "object" && !Array.isArray(d[k]) && Object.keys(d[k]).length === 0) continue;
+        out[k] = d[k];
+      }
+    }
+    return out;
+  });
+  const compactRes = {
+    itinerary_id: res.itinerary_id,
+    traveler_id: res.traveler_id,
+    overall_action: res.overall_action,
+    decisions: compactDecisions,
+    decisive_edges: res.decisive_edges || [],
+    triggered_scopes: res.triggered_scopes || [],
+    aggregation_violations: res.aggregation_violations || [],
+    bag_constraint_violations: res.bag_constraint_violations || [],
+    requires_violations: res.requires_violations || [],
+    advisories: res.advisories || [],
+    unresolved_items: res.unresolved_items || [],
+    elapsed_ms: res.elapsed_ms,
+  };
+  const compactBytes = new TextEncoder().encode(JSON.stringify(compactRes)).length;
+  const reductionPct =
+    fullBytes > 0 ? Math.round((1.0 - compactBytes / fullBytes) * 1000) / 10 : 0.0;
+  return {
+    ...compactRes,
+    compact_stats: {
+      full_bytes: fullBytes,
+      compact_bytes: compactBytes,
+      reduction_pct: reductionPct,
+      stripped_allow_count: strippedAllowCount,
+    },
+  };
+}
+
+const _HARD_BAN_RE = /\b(banned|prohibited|forbidden|not allowed|strictly illegal)\b/i;
+
+/**
+ * In-browser guardrail check (mirrors `src/engine/guardrails.py:verify_agent_claims`).
+ */
+export function verifyAgentClaims(execCypher, responseText, complianceReport, { tripDate = null } = {}) {
+  const text = String(responseText || "");
+  const citedSet = new Set();
+  for (const m of text.matchAll(/\brule_[A-Za-z0-9_]+\b/g)) {
+    citedSet.add(m[0]);
+  }
+  for (const dec of complianceReport?.decisions || []) {
+    if (dec.rule_id && text.includes(dec.rule_id)) {
+      citedSet.add(String(dec.rule_id));
+    }
+  }
+  const citedRuleIds = [...citedSet].sort();
+  const issues = [];
+  const verifiedRules = [];
+
+  if (citedRuleIds.length > 0) {
+    const rows = execCypher(
+      `MATCH (r:RuleTier) WHERE r.id IN $ids
+       OPTIONAL MATCH (r)-[:BACKED_BY]->(ev:Evidence)
+       RETURN r.id AS rule_id, r.verified AS verified, r.action AS action, ev.effective_date AS effective_date`,
+      { ids: citedRuleIds }
+    ).rows;
+    const byId = new Map(rows.map((r) => [String(r.rule_id), r]));
+    for (const rid of citedRuleIds) {
+      const info = byId.get(rid);
+      if (!info) {
+        issues.push({
+          type: "unknown_rule_id",
+          rule_id: rid,
+          message: `Cited rule_id '${rid}' does not exist in Relate store.`,
+        });
+      } else {
+        verifiedRules.push(info);
+        if (!info.verified && _HARD_BAN_RE.test(text)) {
+          issues.push({
+            type: "unverified_rule_as_hard_ban",
+            rule_id: rid,
+            message: `Unverified rule '${rid}' (verified=false) must not be stated as a hard ban.`,
+          });
+        }
+        const effDate = info.effective_date;
+        if (tripDate && effDate && String(effDate).slice(0, 10) > String(tripDate).slice(0, 10)) {
+          issues.push({
+            type: "future_effective_date",
+            rule_id: rid,
+            effective_date: String(effDate).slice(0, 10),
+            trip_date: String(tripDate).slice(0, 10),
+            message: `Cited rule '${rid}' is not effective until ${String(effDate).slice(0, 10)} (trip_date=${String(tripDate).slice(0, 10)}).`,
+          });
+        }
+      }
+    }
+  }
+
+  if (complianceReport?.overall_action === "allow" && _HARD_BAN_RE.test(text)) {
+    issues.push({
+      type: "verdict_mismatch",
+      message: "Response uses hard-ban language even though graph overall_action is 'allow'.",
+    });
+  }
+
+  return {
+    ok: issues.length === 0,
+    cited_rule_ids: citedRuleIds,
+    verified_rules: verifiedRules,
+    issues,
+  };
 }
