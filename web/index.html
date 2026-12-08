@@ -119,7 +119,7 @@
         <div class="custom-trip-panel__header">
           <div>
             <h2 class="section-title">Custom Multi-Leg Trip Builder</h2>
-            <p class="section-desc">Assemble any 1–4 leg route, airline, and transit sequence in Relate WASM (including EU 3-hop <code>FRA → DE → EU</code>). Pre-loads a starter Carry-on pack (120Wh power bank + 120ml shampoo) for immediate Split-Pack testing.</p>
+            <p class="section-desc">Assemble any 1–8 leg route (up to 9 airports), airline, and transit sequence in Relate WASM. Pre-loads a starter Carry-on pack (120Wh power bank + 120ml shampoo) for immediate Split-Pack testing.</p>
           </div>
           <div class="custom-trip-panel__presets">
             <button id="btn-preset-eu-trip" class="btn btn--secondary btn--sm" type="button">
@@ -143,7 +143,7 @@
           </div>
 
           <div class="trip-legs-header">
-            <span class="field-label">Flight Legs (1–4 legs)</span>
+            <span class="field-label">Flight Legs (1–8 legs) <span id="custom-legs-count" class="meta-chip">2 / 8</span></span>
             <button id="btn-add-leg" class="btn btn--secondary btn--sm" type="button">+ Add Connecting Leg</button>
           </div>
           <div id="custom-legs-list" class="custom-legs-list"></div>

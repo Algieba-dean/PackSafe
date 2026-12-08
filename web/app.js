@@ -948,9 +948,16 @@ function renderRouteMap(compliance) {
   }
 
   const svgWrap = document.createElement("div");
-  svgWrap.className = "flight-arc-wrap";
-  svgWrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="flight-arc-svg" role="img" aria-label="Flight route ${nodes.map((n) => n.code).join(" to ")}">${svgContent}</svg>`;
+  svgWrap.className = count > 4 ? "flight-arc-wrap is-scrollable" : "flight-arc-wrap";
+  const svgMinW = count > 4 ? ` style="min-width:${count * 150}px"` : "";
+  svgWrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="flight-arc-svg"${svgMinW} role="img" aria-label="Flight route ${nodes.map((n) => n.code).join(" to ")}">${svgContent}</svg>`;
   dom.routeMapWrap.appendChild(svgWrap);
+  if (count > 4) {
+    const hint = document.createElement("div");
+    hint.className = "flight-route-scroll-hint";
+    hint.textContent = `Scroll horizontally to inspect all ${count} airports ↔`;
+    dom.routeMapWrap.appendChild(hint);
+  }
 
   svgWrap.querySelectorAll(".flight-node[data-airport-code]").forEach((gEl) => {
     const code = gEl.getAttribute("data-airport-code");
@@ -2762,7 +2769,9 @@ function renderCustomLegsList() {
     dom.customLegsList.appendChild(row);
   });
 
-  dom.btnAddLeg.disabled = customLegs.length >= 4;
+  const legsCountEl = document.getElementById("custom-legs-count");
+  if (legsCountEl) legsCountEl.textContent = `${customLegs.length} / 8`;
+  dom.btnAddLeg.disabled = customLegs.length >= 8;
 }
 
 const prefersReducedMotion = () =>
@@ -2929,11 +2938,17 @@ dom.btnCancelTripBuilder.addEventListener("click", () => {
   dom.btnToggleTripBuilder.setAttribute("aria-expanded", "false");
 });
 dom.btnAddLeg.addEventListener("click", () => {
-  if (customLegs.length >= 4) return;
+  if (customLegs.length >= 8) return;
   const prev = customLegs[customLegs.length - 1];
+  const usedAirports = new Set(customLegs.flatMap((l) => [l.origin, l.destination]));
+  const fallbackHubs = ["LHR", "JFK", "SIN", "FRA", "NRT", "SYD", "DXB", "PEK", "CDG", "ICN"];
+  const nextDest =
+    fallbackHubs.find((ap) => ap !== prev.destination && !usedAirports.has(ap)) ||
+    fallbackHubs.find((ap) => ap !== prev.destination) ||
+    "LHR";
   customLegs.push({
     origin: prev.destination,
-    destination: prev.destination === "LHR" ? "JFK" : "LHR",
+    destination: nextDest,
     airline: prev.airline,
     flight_no: `${prev.airline}${200 + customLegs.length}`,
     transit_mode: "airside",

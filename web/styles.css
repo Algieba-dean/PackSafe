@@ -1302,6 +1302,20 @@ a:hover {
 .flight-arc-wrap {
   width: 100%;
   overflow-x: auto;
+  scrollbar-width: thin;
+  scroll-behavior: smooth;
+}
+
+.flight-route-scroll-hint {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  color: var(--text-muted);
+  text-align: right;
+  margin-top: 2px;
+}
+
+.boarding-pass__stub dd {
+  overflow-wrap: anywhere;
 }
 
 .flight-arc-svg {
