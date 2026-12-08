@@ -15,6 +15,11 @@
       } catch (_) {}
     })();
   </script>
+  <link rel="preload" href="./vendor/relate-wasm/relate_bg.wasm" as="fetch" crossorigin />
+  <link rel="preload" href="./seed/packsafe.demo.cypher" as="fetch" crossorigin />
+  <link rel="modulepreload" href="./app.js" />
+  <link rel="modulepreload" href="./engine.js" />
+  <link rel="modulepreload" href="./graph.js" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>

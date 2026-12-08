@@ -520,19 +520,19 @@ async function initStore() {
   }
 
   try {
-    if (!wasmInitialized) {
-      await initWasm();
-      wasmInitialized = true;
-    }
-
-    const [rlRes, cypherRes, queriesRes] = await Promise.all([
-      fetch(DEFAULT_DB_PATH),
+    const [rlHeadRes, cypherRes, queriesRes] = await Promise.all([
+      fetch(DEFAULT_DB_PATH, { method: "HEAD" }),
       fetch(DEFAULT_SEED_CYPHER_PATH),
       fetch(SHARED_QUERIES_PATH),
+      wasmInitialized
+        ? Promise.resolve()
+        : initWasm().then(() => {
+            wasmInitialized = true;
+          }),
     ]);
 
-    if (!rlRes.ok) {
-      throw new Error(`Failed to fetch ${DEFAULT_DB_PATH} (HTTP ${rlRes.status}). Serve from repo root.`);
+    if (!rlHeadRes.ok) {
+      throw new Error(`Failed to reach ${DEFAULT_DB_PATH} (HTTP ${rlHeadRes.status}). Serve from repo root.`);
     }
     if (!cypherRes.ok) {
       throw new Error(`Failed to fetch ${DEFAULT_SEED_CYPHER_PATH} (HTTP ${cypherRes.status}).`);
@@ -541,8 +541,8 @@ async function initStore() {
       throw new Error(`Failed to fetch ${SHARED_QUERIES_PATH} (HTTP ${queriesRes.status}).`);
     }
 
-    const [rlBuf, seedScript, queriesJson] = await Promise.all([
-      rlRes.arrayBuffer(),
+    const rlByteLength = Number(rlHeadRes.headers.get("content-length") || 0);
+    const [seedScript, queriesJson] = await Promise.all([
       cypherRes.text(),
       queriesRes.json(),
     ]);
@@ -563,7 +563,8 @@ async function initStore() {
 
     const elapsedMs = Math.round(performance.now() - t0);
     dom.loadTiming.textContent = `${elapsedMs} ms`;
-    setBannerState("ready", `${formatBytes(rlBuf.byteLength)} · Ready (${elapsedMs} ms)`);
+    const sizeLabel = rlByteLength > 0 ? `${formatBytes(rlByteLength)} · ` : "";
+    setBannerState("ready", `${sizeLabel}Ready (${elapsedMs} ms)`);
 
     refreshGraphStats();
     populateCatalogAndTopology();
@@ -2185,12 +2186,18 @@ function renderAddItemOptions(filterText = "") {
   syncAddItemControls();
 }
 
+let customLegsRendered = false;
+
 function populateCatalogAndTopology() {
   if (!db) return;
   catalogOptions = getCatalogAndTopologyOptions(executeCypher);
   if (dom.addItemFilter) dom.addItemFilter.value = "";
   renderAddItemOptions("");
-  renderCustomLegsList();
+  customLegsRendered = false;
+  if (dom.customTripPanel && !dom.customTripPanel.hidden) {
+    renderCustomLegsList();
+    customLegsRendered = true;
+  }
 }
 
 function syncAddItemControls() {
@@ -2458,6 +2465,10 @@ dom.btnRefreshCompliance.addEventListener("click", evaluateSelectedTrip);
 dom.btnToggleTripBuilder.addEventListener("click", () => {
   dom.customTripPanel.hidden = !dom.customTripPanel.hidden;
   dom.btnToggleTripBuilder.setAttribute("aria-expanded", String(!dom.customTripPanel.hidden));
+  if (!dom.customTripPanel.hidden && !customLegsRendered) {
+    renderCustomLegsList();
+    customLegsRendered = true;
+  }
 });
 dom.btnCancelTripBuilder.addEventListener("click", () => {
   dom.customTripPanel.hidden = true;
