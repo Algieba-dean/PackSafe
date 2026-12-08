@@ -200,6 +200,8 @@ class CheckItineraryComplianceOutput(TypedDict, total=False):
     decisive_edges: list[dict[str, Any]]
     triggered_scopes: list[dict[str, Any]]
     aggregation_violations: list[dict[str, Any]]
+    bag_constraint_violations: list[dict[str, Any]]
+    requires_violations: list[dict[str, Any]]
     advisories: list[dict[str, Any]]
     unresolved_items: list[dict[str, Any]]
     elapsed_ms: float

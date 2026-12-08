@@ -136,10 +136,29 @@ def evaluate_real_world(
     ps_ev_pass = sum(1 for r in rows if r["packsafe_graph"]["evidence_ok"])
     raw_ev_pass = sum(1 for r in rows if r["raw_cypher"]["evidence_ok"])
 
+    sub12 = rows[:12]
+    n12 = len(sub12)
+
     return {
         "n_cases": n,
         "live_llm_executed": False,
-        "note": "Offline deterministic comparison only. Live paid LLM runs require API keys and are not fabricated.",
+        "note": "Offline deterministic comparison across 24 real-world cases (rw_01-rw_12 also have 9 blind live web-LLM runs in docs/real_world_comparison.md).",
+        "summary_live_12_subset": {
+            "n_cases": n12,
+            "flat_single_leg_baseline": {
+                "accuracy": round(sum(1 for r in sub12 if r["flat_baseline"]["pass"]) / n12, 4),
+                "passed": sum(1 for r in sub12 if r["flat_baseline"]["pass"]),
+            },
+            "raw_1hop_cypher_baseline": {
+                "accuracy": round(sum(1 for r in sub12 if r["raw_cypher"]["pass"]) / n12, 4),
+                "passed": sum(1 for r in sub12 if r["raw_cypher"]["pass"]),
+            },
+            "packsafe_relate_graph": {
+                "accuracy": round(sum(1 for r in sub12 if r["packsafe_graph"]["pass"]) / n12, 4),
+                "passed": sum(1 for r in sub12 if r["packsafe_graph"]["pass"]),
+                "evidence_traceability": round(sum(1 for r in sub12 if r["packsafe_graph"]["evidence_ok"]) / n12, 4),
+            },
+        },
         "summary": {
             "flat_single_leg_baseline": {
                 "accuracy": round(flat_pass / n, 4),
@@ -196,12 +215,20 @@ def write_reports(report: dict[str, Any]) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run 12-case real-world public-rule comparison.")
+    parser = argparse.ArgumentParser(description="Run 24-case real-world public-rule comparison (incl. 12-case live-LLM subset).")
     parser.add_argument("--db", default="store/packsafe.seed.rl")
+    parser.add_argument("--write-json", action="store_true", help="Write docs/real_world_comparison.json")
     args = parser.parse_args()
     report = evaluate_real_world(seed_db=Path(args.db))
-    write_reports(report)
-    print(json.dumps(report["summary"], indent=2))
+    if args.write_json:
+        Path("docs/real_world_comparison.json").write_text(
+            json.dumps(report, indent=2) + "\n", encoding="utf-8"
+        )
+    print(json.dumps({
+        "n_cases": report["n_cases"],
+        "summary_24_offline": report["summary"],
+        "summary_12_live_llm_subset": report["summary_live_12_subset"],
+    }, indent=2))
 
 
 if __name__ == "__main__":

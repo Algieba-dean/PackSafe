@@ -835,6 +835,43 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
     }
   }
 
+  const bagConstraintViolations = [];
+  if (queries.check_bag_incompatibilities) {
+    const incRes = execCypher(queries.check_bag_incompatibilities, { traveler_id: travelerId });
+    for (const row of incRes.rows || []) {
+      bagConstraintViolations.push({
+        bag_id: row.bag_id,
+        bag_type: row.bag_type,
+        unit_1_id: row.unit_1_id,
+        item_1_id: row.item_1_id,
+        item_1_name: row.item_1_name,
+        unit_2_id: row.unit_2_id,
+        item_2_id: row.item_2_id,
+        item_2_name: row.item_2_name,
+        incompatible_reg_category: row.incompatible_reg_category,
+        action: ACTION_BAN,
+        reason: row.reason,
+      });
+    }
+  }
+
+  const requiresViolations = [];
+  if (queries.check_requires_dependencies) {
+    const reqRes = execCypher(queries.check_requires_dependencies, { traveler_id: travelerId });
+    for (const row of reqRes.rows || []) {
+      requiresViolations.push({
+        bag_id: row.bag_id,
+        packed_unit_id: row.packed_unit_id,
+        item_id: row.item_id,
+        item_name: row.item_name,
+        required_id: row.required_id,
+        required_name: row.required_name,
+        action: "inoperable_dependency",
+        reason: row.reason,
+      });
+    }
+  }
+
   const topDecisiveEdges = [];
   const seenEdgeKeys = new Set();
   for (const dec of decisions) {
@@ -848,10 +885,27 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       }
     }
   }
+  for (const bcv of bagConstraintViolations) {
+    const lbl = `(${bcv.item_1_name}) -[:INCOMPATIBLE_WITH]-> (${bcv.incompatible_reg_category} in ${bcv.bag_type})`;
+    const ek = `INCOMPATIBLE_WITH|${lbl}`;
+    if (!seenEdgeKeys.has(ek)) {
+      seenEdgeKeys.add(ek);
+      topDecisiveEdges.push({ edge_type: "INCOMPATIBLE_WITH", label: lbl });
+    }
+  }
+  for (const rv of requiresViolations) {
+    const lbl = `(${rv.item_name}) -[:REQUIRES]-> (${rv.required_name}) [MISSING]`;
+    const ek = `REQUIRES|${lbl}`;
+    if (!seenEdgeKeys.has(ek)) {
+      seenEdgeKeys.add(ek);
+      topDecisiveEdges.push({ edge_type: "REQUIRES", label: lbl });
+    }
+  }
 
   const allActions = [
     ...decisions.map((d) => d.action),
     ...aggregationViolations.map((v) => v.action),
+    ...bagConstraintViolations.map((v) => v.action),
     ...unresolvedItems.map((u) => u.action),
   ];
 
@@ -864,6 +918,8 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
     decisive_edges: topDecisiveEdges,
     triggered_scopes: triggeredScopes,
     aggregation_violations: aggregationViolations,
+    bag_constraint_violations: bagConstraintViolations,
+    requires_violations: requiresViolations,
     advisories: allAdvisories,
     unresolved_items: unresolvedItems,
     elapsed_ms: Math.round((performance.now() - t0) * 100) / 100,
@@ -1432,6 +1488,10 @@ export function solveMinimalPackingFix(
       .filter((d) => d.action !== ACTION_ALLOW && d.packed_unit_id)
       .map((d) => String(d.packed_unit_id))
   );
+  for (const bcv of before.bag_constraint_violations || []) {
+    if (bcv.unit_1_id) nonAllowUnits.add(String(bcv.unit_1_id));
+    if (bcv.unit_2_id) nonAllowUnits.add(String(bcv.unit_2_id));
+  }
 
   const candidates = [];
   for (const comp of attached) {
@@ -1512,7 +1572,8 @@ export function solveMinimalPackingFix(
 
   let bestSteps = [];
   let bestAfter = before.overall_action;
-  let bestSev = ACTION_SEVERITY[bestAfter] ?? 99;
+  let bestReqViols = (before.requires_violations || []).length;
+  let bestSev = (ACTION_SEVERITY[bestAfter] ?? 99) + 10 * bestReqViols;
   let tested = 0;
 
   // Depth 1
@@ -1520,23 +1581,27 @@ export function solveMinimalPackingFix(
     tested += 1;
     const { rep, undo } = tryStep(cand);
     const act = rep.overall_action;
-    const sev = ACTION_SEVERITY[act] ?? 99;
-    if (act === ACTION_ALLOW) {
+    const reqViols = (rep.requires_violations || []).length;
+    const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+    if (act === ACTION_ALLOW && reqViols === 0) {
       bestSteps = [cand];
       bestAfter = act;
+      bestReqViols = reqViols;
+      bestSev = sev;
       if (!apply) undo();
       break;
     }
     if (sev < bestSev) {
       bestSev = sev;
+      bestReqViols = reqViols;
       bestSteps = [cand];
       bestAfter = act;
     }
     undo();
   }
 
-  // Depth 2 (only if no depth-1 ALLOW found)
-  if (bestAfter !== ACTION_ALLOW && candidates.length > 1) {
+  // Depth 2 (only if no depth-1 ALLOW with 0 requires_violations found)
+  if ((bestAfter !== ACTION_ALLOW || bestReqViols > 0) && candidates.length > 1) {
     const d2Pool = candidates.slice(0, 18);
     let foundD2 = false;
     for (const a1 of d2Pool) {
@@ -1545,13 +1610,24 @@ export function solveMinimalPackingFix(
         if (a1.packed_unit_id === a2.packed_unit_id && a1.mode === "move" && a2.mode === "move") {
           continue;
         }
+        if (
+          a1.packed_unit_id === a2.packed_unit_id &&
+          a1.mode === "split" &&
+          a2.mode === "split" &&
+          a1.component_id === a2.component_id
+        ) {
+          continue;
+        }
         tested += 1;
         const s2 = tryStep(a2);
         const act = s2.rep.overall_action;
-        const sev = ACTION_SEVERITY[act] ?? 99;
-        if (act === ACTION_ALLOW) {
+        const reqViols = (s2.rep.requires_violations || []).length;
+        const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+        if (act === ACTION_ALLOW && reqViols === 0) {
           bestSteps = [a1, a2];
           bestAfter = act;
+          bestReqViols = reqViols;
+          bestSev = sev;
           foundD2 = true;
           if (!apply) {
             s2.undo();
@@ -1561,6 +1637,7 @@ export function solveMinimalPackingFix(
         }
         if (sev < bestSev) {
           bestSev = sev;
+          bestReqViols = reqViols;
           bestSteps = [a1, a2];
           bestAfter = act;
         }
@@ -1572,17 +1649,17 @@ export function solveMinimalPackingFix(
   }
 
   let applied = false;
-  if (apply && bestSteps.length > 0 && bestAfter !== ACTION_ALLOW) {
+  if (apply && bestSteps.length > 0 && (bestAfter !== ACTION_ALLOW || bestReqViols > 0)) {
     for (const st of bestSteps) {
       tryStep(st);
     }
     applied = true;
-  } else if (apply && bestSteps.length > 0 && bestAfter === ACTION_ALLOW) {
+  } else if (apply && bestSteps.length > 0 && bestAfter === ACTION_ALLOW && bestReqViols === 0) {
     applied = true;
   }
 
   return {
-    found: bestAfter === ACTION_ALLOW,
+    found: bestAfter === ACTION_ALLOW && bestReqViols === 0,
     already_compliant: false,
     before_overall_action: before.overall_action,
     after_overall_action: bestAfter,

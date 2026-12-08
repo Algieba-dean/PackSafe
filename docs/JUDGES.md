@@ -1,0 +1,54 @@
+# PackSafe — 30-Second Judge Guide
+
+> **Live Zero-Install Relate WASM Workbench:** **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io/PackSafe/)**
+> **One-Command Local Verification:** `bash scripts/judge-demo.sh` (or `make verify`)
+
+---
+
+## 1. 30-Second Browser Demo (Zero Clone)
+
+Open **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io/PackSafe/)**:
+
+1. **Default Multi-Leg Conflict (`PEK -> SIN (recheck=true) -> LHR`):** Preloaded from `store/packsafe.rl` (`@relate/relate-wasm@1.5.0` running 100% in-browser).
+2. **Click `Auto-Fix` (Relate Transactional Rollback Solver):**
+   - Uses `autocommit=False` + `ROLLBACK` search to detach the drone's `18.9Wh` battery via `(:PackedUnit)-[:SUB_UNIT_OF]->(:PackedUnit)` into `carry_on`, flipping the checked-baggage `ban` while preserving the drone chassis.
+   - Inspect **Mini Relationship Chain** and **Official Evidence** (`source_url`, `quote`, `effective_date`) on every decision.
+3. **Explore the Property Graph:** Click **Graph Explorer** to inspect `Airport -> Country -> Bloc` (`FRA -> DE -> EU`), `SUB_UNIT_OF`, `REQUIRES`, `INCOMPATIBLE_WITH`, `ENFORCES`, and `BACKED_BY` edges, or run Cypher in **Cypher Console**.
+4. **Modify & Export:** Use **Remove** / **Add Item** / **New Custom Trip** and **Export** a printable packing checklist.
+
+---
+
+## 2. One-Command Local Verification (`scripts/judge-demo.sh`)
+
+```bash
+bash scripts/judge-demo.sh
+```
+
+Runs 4 checks end-to-end in ~30 seconds:
+1. **SHA-256 & Provenance Audit (`src.cli verify`):** Confirms `store/packsafe.seed.rl` matches `data/rules/*.json` + `data/items_catalog.json`, `data/benchmark_60.json` matches `data/benchmark_60.sha256`, `0` missing/invalid `Evidence` nodes, and `0` PII leaks.
+2. **24-Case Real-World Public-Rule Comparison (`src.eval.real_world_12`):**
+   - **24-Case Offline (`rw_01`–`rw_24`):** Flat Keyword **62.5% (15/24)** vs. Raw 1-Hop Cypher **75.0% (18/24)** vs. PackSafe + Relate **100.0% (24/24, 100% evidence)**.
+   - **12-Case Live Web-LLM Subset (`rw_01`–`rw_12`, 9 blind runs of ChatGPT Web, Gemini 4 Neon, Gemini 4 Hydrogen):** Live LLMs scored **66.7%–91.7%** accuracy and **0.0%–33.3%** full evidence traceability vs. PackSafe **100.0% / 100.0%** ([docs/real_world_comparison.md](./real_world_comparison.md)).
+3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.5.0` executes the exact same `src/engine/queries.json` Cypher contract with identical node/edge counts (`4,861` nodes / `4,845` edges).
+4. **Full Pytest Suite (`pytest -q`):** Verifies `REQUIRES` / `INCOMPATIBLE_WITH` multi-step rollback solving, cross-bag aggregation, boundary safety, Neo4j 5.x Cypher compatibility (`src/engine/test_neo4j_compat.py`), and MCP server tools.
+
+---
+
+## 3. Why Relate Property Graph (Instead of SQL)
+
+- **Physical Component Decomposition (`SUB_UNIT_OF`):** Detaching a drone battery subtracts `COALESCE(SUM(child.qty), 0)` in Cypher (`evaluate_itinerary_compliance_graph`, `get_attached_component_exposures`) so the battery is never double-counted.
+- **Cross-Item & Cross-Bag Constraint Edges (`REQUIRES` / `INCOMPATIBLE_WITH`):**
+  - `(Drone)-[:REQUIRES]->(Battery)`: Dropping a detached battery flags the host drone as inoperable (`check_requires_dependencies`), preventing the solver from accepting a broken drop.
+  - `(Aerosol)-[:INCOMPATIBLE_WITH]->(RegCategory {code: 'lithium_battery'})`: Co-packing pressurized aerosols with lithium batteries or detached drone batteries in the same `TravelerBag` triggers a `ban` (`check_bag_incompatibilities`), forcing depth-2 multi-bag solutions (`move` + `split`).
+- **Transactional Rollback Search (`solve_minimal_packing_fix`):** Evaluates candidate `split`/`move`/`drop` sequences inside native Relate transactions (`autocommit=False` + `ROLLBACK`) without mutating the store.
+- **Neo4j 5.x Portability:** `src/engine/test_neo4j_compat.py` verifies `src/engine/queries.json` and `web/seed/packsafe.seed.cypher` against Neo4j 5.x syntax (with optional live `NEO4J_URI` parity execution).
+
+---
+
+## 4. Key Artifacts
+
+- [README.md](../README.md) — Architecture, 30-second summary, and evaluation tables
+- [docs/mcp-session.md](./mcp-session.md) — Real 5-tool MCP Agent end-to-end session (`compact=true` payload reduction)
+- [docs/real_world_comparison.md](./real_world_comparison.md) — 24-case offline + 12-case live web-LLM comparison
+- [docs/benchmark_report.md](./benchmark_report.md) — 60-scenario pre-registered McNemar benchmark (`60/60`, `p = 1.2e-07`)
+- [src/engine/queries.json](../src/engine/queries.json) — Shared Cypher contract across Python CLI, MCP Server, Relate WASM, and Neo4j 5.x

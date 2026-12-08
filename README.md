@@ -5,11 +5,11 @@
 > **Live Browser Workbench (Zero Install, 100% In-Browser `@relate/relate-wasm@1.5.0`):** **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io/PackSafe/)**
 
 > **30-Second Judge Summary**
-> 1. **Core Principle:** *"Search proposes, relationships prove."* Hybrid vector + fulltext search proposes candidate items, and a single end-to-end Cypher query (`evaluate_itinerary_compliance_graph`) propagates state across every flight leg, transit `recheck_baggage` border, `SUB_UNIT_OF` component detachment, and `CONFLICTS_WITH` rule conflict.
-> 2. **Graph & Multi-Hop Advantage:** 4,861-node / 4,742-edge seed (4,875-node / 4,765-edge preloaded) Relate graph (248 countries, 3,500 airports, 250 airlines, 83 `RuleTier`s, 640 catalog items with 384-dim `BAAI/bge-small-en-v1.5` vector index) with multi-leg transit state propagation, `SUB_UNIT_OF` anti-ghost split-pack, `CONFLICTS_WITH` conflict graph, and `Evidence` `effective_date` provenance.
-> 3. **Eval, Real-World Public Rules & 60-Scenario Benchmark:** **20/20 (100% pass)** on regression eval, **12/12 (100% pass, 100% evidence traceability)** on real-world public-rule cases (vs **66.7%–91.7%** accuracy and **0%–33.3%** full evidence traceability across 9 live web-LLM runs of Gemini 4 Neon, Gemini 4 Hydrogen, and ChatGPT), **60/60 (100%, 95% Wilson CI [0.9398, 1.0], McNemar p = 1.2e-07 vs raw Cypher)** on the pre-registered 60-scenario benchmark, and **10/10** cross-checked against an independent pure-Python oracle.
-> 4. **Minimal Packing Fix Solver:** Uses Relate transactions (`autocommit=False` / `ROLLBACK`) to enumerate `split`/`move`/`drop` sequences and return a verified all-green packing plan without mutating the store.
-> 5. **Zero-Clone Verification:** `make verify` (SHA-256 sync + strict `Evidence` provenance audit + zero-PII + full pytest incl. boundary/Neo4j-5.x compat + `@relate/relate-wasm` parity).
+> 1. **Core Principle:** *"Search proposes, relationships prove."* Hybrid vector + fulltext search proposes candidate items, and end-to-end Cypher queries (`evaluate_itinerary_compliance_graph`, `check_bag_incompatibilities`, `check_requires_dependencies`) propagate state across every flight leg, transit `recheck_baggage` border, `SUB_UNIT_OF` component detachment, `REQUIRES` / `INCOMPATIBLE_WITH` constraints, and `CONFLICTS_WITH` rule conflicts.
+> 2. **Graph & Multi-Hop Advantage:** 4,861-node / 4,845-edge seed (4,875-node / 4,868-edge preloaded) Relate graph (248 countries, 3,500 airports, 250 airlines, 83 `RuleTier`s, 640 catalog items with 384-dim `BAAI/bge-small-en-v1.5` vector index) with multi-leg transit state propagation, `SUB_UNIT_OF` anti-ghost split-pack, `REQUIRES` / `INCOMPATIBLE_WITH` cross-item/bag constraints, `CONFLICTS_WITH` conflict graph, and `Evidence` `effective_date` provenance.
+> 3. **Eval, Real-World Public Rules & 60-Scenario Benchmark:** **20/20 (100% pass)** on regression eval, **24/24 (100% pass, 100% evidence)** on real-world public-rule cases (including **12/12** on the live-LLM subset vs **66.7%–91.7%** accuracy and **0%–33.3%** full evidence traceability across 9 blind runs of Gemini 4 Neon, Gemini 4 Hydrogen, and ChatGPT), **60/60 (100%, 95% Wilson CI [0.9398, 1.0], McNemar p = 1.2e-07 vs raw Cypher)** on the pre-registered 60-scenario benchmark, and **10/10** cross-checked against an independent pure-Python oracle.
+> 4. **Minimal Packing Fix Solver:** Uses Relate transactions (`autocommit=False` / `ROLLBACK`) to enumerate `split`/`move`/`drop` sequences on the multi-item, multi-bag constraint network without mutating the store.
+> 5. **One-Command Judge Verification:** `bash scripts/judge-demo.sh` (or `make verify`) + [docs/JUDGES.md](./docs/JUDGES.md) + [docs/mcp-session.md](./docs/mcp-session.md).
 
 **Offline-first cross-border travel compliance graph memory and multi-hop Cypher reasoning engine for AI Agents, powered by Relate.**
 
@@ -231,8 +231,8 @@ On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fullt
 
 ## Where the data lives
 
-- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`4,875` nodes / `4,765` relationships) — ready out of the box with 248 countries, 250 airlines, 3,500 airports, 83 `RuleTier`s, 640 catalog items, 1 multi-leg itinerary (`PEK -> SIN -> LHR`), 1 `Split-Pack` (`SUB_UNIT_OF`) topology, and 2 `(:Evidence)`-backed learned rules. Rebuild deterministically via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl` (or `make reset-demo`).
-- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — contains only baseline rules, items, and official `Evidence` nodes (`4,861` nodes / `4,742` edges, `0` session nodes). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl` (or `make ingest`).
+- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`4,875` nodes / `4,868` relationships) — ready out of the box with 248 countries, 250 airlines, 3,500 airports, 83 `RuleTier`s, 640 catalog items, 1 multi-leg itinerary (`PEK -> SIN -> LHR`), 1 `Split-Pack` (`SUB_UNIT_OF`) topology, and 2 `(:Evidence)`-backed learned rules. Rebuild deterministically via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl` (or `make reset-demo`).
+- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — contains only baseline rules, items, and official `Evidence` nodes (`4,861` nodes / `4,845` edges, `0` session nodes). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl` (or `make ingest`).
 - **Mutable working store:** `store/packsafe.work.rl` (`.gitignore`d) — auto-initialized from `store/packsafe.seed.rl` by `make demo`, `make eval`, and `make reset` so `store/packsafe.rl` is never mutated during local runs.
 - **Rule & item sources:** [data/rules/](./data/rules/), [data/items_catalog.json](./data/items_catalog.json), [data/eval_cases.json](./data/eval_cases.json).
 
@@ -241,7 +241,9 @@ On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fullt
 ## Evaluation, Coverage Boundaries & Disclosures
 
 - **Fixed-seed evaluation ([docs/eval_report.md](./docs/eval_report.md) · [docs/eval_report.json](./docs/eval_report.json)):** **20/20 (100.0%)** pass rate, **0/15 (0.0%)** false negatives on hazards/controlled meds, **0.0%** false positives, **100.0%** evidence traceability, **100.0%** scope matrix match; **0/20 (53.3% FNR, 20.0% FPR)** on the flat single-leg keyword baseline (`python -m src.eval.baseline_vs_graph`) and **10/10** match against `PurePythonOracle` (`python -m src.eval.oracle`).
-- **12-Case Real-World Public-Rule Comparison ([docs/real_world_comparison.md](./docs/real_world_comparison.md) · `python -m src.eval.real_world_12`):**
+- **24-Case Real-World Public-Rule Comparison ([docs/real_world_comparison.md](./docs/real_world_comparison.md) · `python -m src.eval.real_world_12`):**
+  - **24-Case Offline (`rw_01`–`rw_24`):** Flat Single-Leg Keyword **62.5% (15/24, 0% evidence)** vs. Raw 1-Hop Cypher **75.0% (18/24, 83.3% evidence)** vs. **PackSafe + Relate Graph Engine 100.0% (24/24, 100.0% evidence)**.
+  - **12-Case Live Web-LLM Blind Subset (`rw_01`–`rw_12`, 9 runs):**
 
 | Approach | Accuracy | Passed | False-Allow Hallucinations | Full Evidence Traceability (`source_url` + `quote` + `effective_date`) |
 | :--- | ---: | ---: | ---: | ---: |

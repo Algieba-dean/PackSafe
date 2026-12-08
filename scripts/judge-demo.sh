@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+START_TS=$(date +%s)
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT"
+
+if [ -x ".venv/bin/python" ]; then
+  PY=".venv/bin/python"
+elif [ -x ".venv/Scripts/python.exe" ]; then
+  PY=".venv/Scripts/python.exe"
+elif command -v python3 >/dev/null 2>&1; then
+  PY="python3"
+else
+  PY="python"
+fi
+
+echo "============================================================"
+echo " PackSafe — 30-Second Judge Verification & Demo"
+echo " Python: $("$PY" --version 2>&1)"
+echo "============================================================"
+
+echo ""
+echo "[1/4] SHA-256 Manifest Sync + Evidence Provenance + Zero-PII..."
+"$PY" -m src.cli verify --db store/packsafe.seed.rl
+
+echo ""
+echo "[1b] Verifying benchmark_60.json SHA-256..."
+"$PY" -c "import hashlib, pathlib; expected=pathlib.Path('data/benchmark_60.sha256').read_text(encoding='utf-8').strip().split()[0]; actual=hashlib.sha256(pathlib.Path('data/benchmark_60.json').read_text(encoding='utf-8').replace('\r\n', '\n').encode('utf-8')).hexdigest(); assert actual==expected, f'{actual} != {expected}'; print('benchmark_60.json SHA-256 OK:', actual)"
+
+echo ""
+echo "[2/4] 24-Case Real-World Public-Rule 3-Way Comparison (incl. 12-Case Live-LLM Subset)..."
+"$PY" -m src.eval.real_world_12 --db store/packsafe.seed.rl
+
+echo ""
+echo "[3/4] @relate/relate-wasm@1.5.0 Browser Parity Check..."
+if command -v node >/dev/null 2>&1; then
+  node web/verify_wasm.mjs
+else
+  echo "SKIP: node not found in PATH"
+fi
+
+echo ""
+echo "[4/4] Running Full Pytest Suite (Graph Constraints, Neo4j 5.x Compat, Boundary Safety, MCP)..."
+"$PY" -m pytest -q
+
+END_TS=$(date +%s)
+ELAPSED=$((END_TS - START_TS))
+echo ""
+echo "============================================================"
+echo " ALL CHECKS PASSED in ${ELAPSED}s!"
+echo " Live Relate WASM Workbench: https://algieba-dean.github.io/PackSafe/"
+echo " Judge Guide: docs/JUDGES.md | MCP Transcript: docs/mcp-session.md"
+echo "============================================================"

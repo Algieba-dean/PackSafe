@@ -336,6 +336,19 @@ def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) 
                         "unit_value": comp.get("unit_value"),
                     },
                 )
+                if comp["reg_category"] == "lithium_battery":
+                    db.execute(
+                        """
+                        MATCH (i:Item {id: $item_id}), (c:Component {id: $comp_id})
+                        MERGE (i)-[req:REQUIRES]->(c)
+                        SET req.reason = $reason
+                        """,
+                        {
+                            "item_id": item["id"],
+                            "comp_id": comp["id"],
+                            "reason": "Flight/device battery required for operation; dropping the battery renders the host item inoperable.",
+                        },
+                    )
         else:
             db.execute(
                 """
@@ -346,6 +359,28 @@ def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) 
                 {
                     "item_id": item["id"],
                     "reg_category": item["reg_category"],
+                },
+            )
+
+        # Cross-item/category co-location incompatibility edges (pressurized aerosols vs lithium batteries / e-cigs)
+        item_text_l = f"{item['id']} {item['name']}".lower()
+        incompat_cats = list(item.get("incompatible_reg_categories") or [])
+        if "aerosol" in item_text_l and not incompat_cats:
+            incompat_cats = ["lithium_battery", "e_cigarette"]
+        for inc_rc in incompat_cats:
+            db.execute(
+                """
+                MATCH (i:Item {id: $item_id}), (rc:RegCategory {code: $rc_code})
+                MERGE (i)-[inc:INCOMPATIBLE_WITH]->(rc)
+                SET inc.reason = $reason
+                """,
+                {
+                    "item_id": item["id"],
+                    "rc_code": inc_rc,
+                    "reason": (
+                        f"Pressurized aerosol '{item['name']}' must not be co-packed in the same "
+                        f"TravelerBag as {inc_rc} items due to thermal-runaway ignition risk."
+                    ),
                 },
             )
     return len(items)

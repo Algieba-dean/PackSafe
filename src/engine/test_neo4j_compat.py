@@ -114,6 +114,8 @@ def test_neo4j_5x_live_parity() -> None:
                 "get_itinerary_legs",
                 "get_attached_component_exposures",
                 "get_rule_conflicts",
+                "check_bag_incompatibilities",
+                "check_requires_dependencies",
                 "evaluate_itinerary_compliance_graph",
             ):
                 session.run(f"EXPLAIN {queries[qname]}").consume()

@@ -1,21 +1,37 @@
 {
-  "n_cases": 12,
+  "n_cases": 24,
   "live_llm_executed": false,
-  "note": "Offline deterministic comparison only. Live paid LLM runs require API keys and are not fabricated.",
-  "summary": {
+  "note": "Offline deterministic comparison across 24 real-world cases (rw_01-rw_12 also have 9 blind live web-LLM runs in docs/real_world_comparison.md).",
+  "summary_live_12_subset": {
+    "n_cases": 12,
     "flat_single_leg_baseline": {
       "accuracy": 0.6667,
-      "passed": 8,
-      "evidence_traceability": 0.0
+      "passed": 8
     },
     "raw_1hop_cypher_baseline": {
       "accuracy": 0.8333,
-      "passed": 10,
-      "evidence_traceability": 0.8333
+      "passed": 10
     },
     "packsafe_relate_graph": {
       "accuracy": 1.0,
       "passed": 12,
+      "evidence_traceability": 1.0
+    }
+  },
+  "summary": {
+    "flat_single_leg_baseline": {
+      "accuracy": 0.625,
+      "passed": 15,
+      "evidence_traceability": 0.0
+    },
+    "raw_1hop_cypher_baseline": {
+      "accuracy": 0.75,
+      "passed": 18,
+      "evidence_traceability": 0.8333
+    },
+    "packsafe_relate_graph": {
+      "accuracy": 1.0,
+      "passed": 24,
       "evidence_traceability": 1.0
     }
   },
@@ -268,6 +284,258 @@
       },
       "packsafe_graph": {
         "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_13_ca_health_canada_med",
+      "title": "Health Canada Customs: Controlled medication entering YYZ (JFK -> YYZ)",
+      "public_rule_ref": "Health Canada Importing Controlled Substances",
+      "expected": "pre_approval_required",
+      "flat_baseline": {
+        "action": "allow",
+        "pass": false,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "pre_approval_required",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "pre_approval_required",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_14_ch_swissmedic_med",
+      "title": "Switzerland Swissmedic Customs: Controlled medication entering ZRH (LHR -> ZRH)",
+      "public_rule_ref": "Swissmedic Travellers Carrying Controlled Substances",
+      "expected": "pre_approval_required",
+      "flat_baseline": {
+        "action": "allow",
+        "pass": false,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "pre_approval_required",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "pre_approval_required",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_15_eu_3hop_cdg_lag_carry",
+      "title": "EU 2015/1998 3-Hop (CDG -> FR -> EU): 300ml shampoo in carry-on (JFK -> CDG)",
+      "public_rule_ref": "EU Regulation 2015/1998 LAGs >100ml Carry-On Ban",
+      "expected": "ban",
+      "flat_baseline": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_16_sq_transit_secondary_111wh",
+      "title": "Singapore Airlines / Qantas: 111Wh power bank in carry-on on PEK -> SIN -> SYD",
+      "public_rule_ref": "Singapore Airlines / Qantas 100-160Wh Airline Approval",
+      "expected": "airline_approval",
+      "flat_baseline": {
+        "action": "airline_approval",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "airline_approval",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "airline_approval",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_17_lh_transit_recheck_drone_ban",
+      "title": "Lufthansa Transit Recheck=True: Mavic 77Wh drone in checked bag (JFK -> FRA -> MUC)",
+      "public_rule_ref": "Lufthansa / IATA DGR Removable 77Wh Drone Battery in Checked Bag",
+      "expected": "ban",
+      "flat_baseline": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "allow",
+        "pass": false,
+        "evidence_ok": false
+      },
+      "packsafe_graph": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_18_af_120wh_drone_carry_approval",
+      "title": "Air France: Cinema drone with 120Wh battery in carry-on (CDG -> NRT)",
+      "public_rule_ref": "Air France >100Wh-160Wh Battery Authorization",
+      "expected": "airline_approval",
+      "flat_baseline": {
+        "action": "airline_approval",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "allow",
+        "pass": false,
+        "evidence_ok": false
+      },
+      "packsafe_graph": {
+        "action": "airline_approval",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_19_cross_bag_3x111wh_ban",
+      "title": "Cross-Bag Aggregation: 3x 111Wh power banks split across 2 carry-on bags (PEK -> NRT)",
+      "public_rule_ref": "IATA / ANA Max 2x 100-160Wh Batteries Per Person",
+      "expected": "ban",
+      "flat_baseline": {
+        "action": "airline_approval",
+        "pass": false,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "airline_approval",
+        "pass": false,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_20_aerosol_lithium_co_pack_ban",
+      "title": "INCOMPATIBLE_WITH Co-Pack: 80ml aerosol deodorant + 74Wh power bank in same carry-on (PEK -> SIN)",
+      "public_rule_ref": "IATA DGR Dangerous Goods Co-Location / Thermal Runaway Prevention",
+      "expected": "ban",
+      "flat_baseline": {
+        "action": "allow",
+        "pass": false,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "allow",
+        "pass": false,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_21_ca_catsa_lag_80ml_ok",
+      "title": "Canada CATSA: 60ml travel shampoo in carry-on (LAX -> YYZ)",
+      "public_rule_ref": "CATSA Liquids <=100ml Allowed in Carry-On",
+      "expected": "allow",
+      "flat_baseline": {
+        "action": "allow",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "allow",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "allow",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_22_au_abf_med_checked",
+      "title": "Australia ABF Customs: Controlled medication in checked baggage entering SYD (SIN -> SYD)",
+      "public_rule_ref": "Australia ABF Importing Medicines and Substances",
+      "expected": "pre_approval_required",
+      "flat_baseline": {
+        "action": "allow",
+        "pass": false,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "pre_approval_required",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "pre_approval_required",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_23_kl_111wh_approval",
+      "title": "KLM Royal Dutch Airlines: 111Wh power bank in carry-on (AMS -> NRT)",
+      "public_rule_ref": "KLM Restricted Items 100-160Wh Battery Permission",
+      "expected": "airline_approval",
+      "flat_baseline": {
+        "action": "airline_approval",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "airline_approval",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "airline_approval",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_24_ch_bazl_lag_checked_ok",
+      "title": "Switzerland BAZL / IATA: 300ml shampoo in checked baggage (LHR -> ZRH)",
+      "public_rule_ref": "BAZL / IATA LAGs >100ml Allowed in Checked Baggage",
+      "expected": "allow",
+      "flat_baseline": {
+        "action": "allow",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "allow",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "allow",
         "pass": true,
         "evidence_ok": true
       }

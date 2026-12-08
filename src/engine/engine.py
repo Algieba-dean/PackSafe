@@ -1216,6 +1216,46 @@ def check_itinerary_compliance(
                 }
             )
 
+    # Graph-level cross-item / cross-bag constraint checks (INCOMPATIBLE_WITH & REQUIRES)
+    incompat_rows = run_query(
+        conn, "check_bag_incompatibilities", {"traveler_id": traveler_id}
+    )
+    bag_constraint_violations: list[dict[str, Any]] = []
+    for row in incompat_rows:
+        bag_constraint_violations.append(
+            {
+                "bag_id": row["bag_id"],
+                "bag_type": row["bag_type"],
+                "unit_1_id": row["unit_1_id"],
+                "item_1_id": row["item_1_id"],
+                "item_1_name": row["item_1_name"],
+                "unit_2_id": row["unit_2_id"],
+                "item_2_id": row["item_2_id"],
+                "item_2_name": row["item_2_name"],
+                "incompatible_reg_category": row["incompatible_reg_category"],
+                "action": ACTION_BAN,
+                "reason": row["reason"],
+            }
+        )
+
+    requires_rows = run_query(
+        conn, "check_requires_dependencies", {"traveler_id": traveler_id}
+    )
+    requires_violations: list[dict[str, Any]] = []
+    for row in requires_rows:
+        requires_violations.append(
+            {
+                "bag_id": row["bag_id"],
+                "packed_unit_id": row["packed_unit_id"],
+                "item_id": row["item_id"],
+                "item_name": row["item_name"],
+                "required_id": row["required_id"],
+                "required_name": row["required_name"],
+                "action": "inoperable_dependency",
+                "reason": row["reason"],
+            }
+        )
+
     top_decisive_edges: list[dict[str, Any]] = []
     seen_edge_keys: set[tuple[str, str]] = set()
     for dec in decisions:
@@ -1226,9 +1266,22 @@ def check_itinerary_compliance(
             if ek not in seen_edge_keys:
                 seen_edge_keys.add(ek)
                 top_decisive_edges.append(edge)
+    for bcv in bag_constraint_violations:
+        lbl = f"({bcv['item_1_name']}) -[:INCOMPATIBLE_WITH]-> ({bcv['incompatible_reg_category']} in {bcv['bag_type']})"
+        ek = ("INCOMPATIBLE_WITH", lbl)
+        if ek not in seen_edge_keys:
+            seen_edge_keys.add(ek)
+            top_decisive_edges.append({"edge_type": "INCOMPATIBLE_WITH", "label": lbl})
+    for rv in requires_violations:
+        lbl = f"({rv['item_name']}) -[:REQUIRES]-> ({rv['required_name']}) [MISSING]"
+        ek = ("REQUIRES", lbl)
+        if ek not in seen_edge_keys:
+            seen_edge_keys.add(ek)
+            top_decisive_edges.append({"edge_type": "REQUIRES", "label": lbl})
 
     all_actions = [d["action"] for d in decisions]
     all_actions.extend(v["action"] for v in aggregation_violations)
+    all_actions.extend(v["action"] for v in bag_constraint_violations)
     all_actions.extend(u["action"] for u in unresolved_items)
     overall_action = _max_action(all_actions)
 
@@ -1241,6 +1294,8 @@ def check_itinerary_compliance(
         "decisive_edges": top_decisive_edges,
         "triggered_scopes": triggered_scopes,
         "aggregation_violations": aggregation_violations,
+        "bag_constraint_violations": bag_constraint_violations,
+        "requires_violations": requires_violations,
         "advisories": all_advisories,
         "unresolved_items": unresolved_items,
         "elapsed_ms": elapsed_ms,
@@ -1688,12 +1743,17 @@ def solve_minimal_packing_fix(
     units = run_query(conn, "get_traveler_packed_units", {"traveler_id": traveler_id})
     attached = run_query(conn, "get_attached_component_exposures", {"traveler_id": traveler_id})
 
-    # Identify problematic packed_unit_ids from current compliance decisions
+    # Identify problematic packed_unit_ids from current compliance decisions + bag constraints
     non_allow_units = {
         str(d.get("packed_unit_id"))
         for d in before_rep.get("decisions", [])
         if d.get("action") != ACTION_ALLOW and d.get("packed_unit_id")
     }
+    for bcv in before_rep.get("bag_constraint_violations", []):
+        if bcv.get("unit_1_id"):
+            non_allow_units.add(str(bcv["unit_1_id"]))
+        if bcv.get("unit_2_id"):
+            non_allow_units.add(str(bcv["unit_2_id"]))
 
     # Generate atomic candidate actions (split & move first, drop last)
     atomic_actions: list[dict[str, Any]] = []
@@ -1797,10 +1857,12 @@ def solve_minimal_packing_fix(
     for a1 in atomic_actions:
         rep = _test_sequence([a1])
         act = rep["overall_action"]
-        sev = ACTION_SEVERITY.get(act, 99)
-        if act == ACTION_ALLOW:
+        req_viols = len(rep.get("requires_violations", []))
+        sev = ACTION_SEVERITY.get(act, 99) + (10 * req_viols)
+        if act == ACTION_ALLOW and req_viols == 0:
             best_plan = [a1]
             best_after_action = act
+            best_severity = sev
             break
         if sev < best_severity:
             best_severity = sev
@@ -1808,7 +1870,7 @@ def solve_minimal_packing_fix(
             best_plan = [a1]
 
     # Depth 2 (only if no depth-1 ALLOW found)
-    if best_after_action != ACTION_ALLOW and max_depth >= 2:
+    if (best_after_action != ACTION_ALLOW or best_severity > ACTION_SEVERITY[ACTION_ALLOW]) and max_depth >= 2:
         non_drop = [a for a in atomic_actions if a["mode"] != "drop"][:18]
         all_d2 = atomic_actions[:24]
         found_d2 = False
@@ -1818,10 +1880,12 @@ def solve_minimal_packing_fix(
                     continue
                 rep = _test_sequence([a1, a2])
                 act = rep["overall_action"]
-                sev = ACTION_SEVERITY.get(act, 99)
-                if act == ACTION_ALLOW:
+                req_viols = len(rep.get("requires_violations", []))
+                sev = ACTION_SEVERITY.get(act, 99) + (10 * req_viols)
+                if act == ACTION_ALLOW and req_viols == 0:
                     best_plan = [a1, a2]
                     best_after_action = act
+                    best_severity = sev
                     found_d2 = True
                     break
                 if sev < best_severity:

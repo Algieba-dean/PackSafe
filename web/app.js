@@ -397,6 +397,7 @@ function formatActionLabel(action) {
   if (action === "airline_approval") return "AIRLINE APPROVAL";
   if (action === "VERIFY_OFFICIAL_PORTAL") return "VERIFY PORTAL";
   if (action === "ADVISORY") return "ADVISORY";
+  if (action === "inoperable_dependency") return "INOPERABLE";
   return String(action || "--");
 }
 
@@ -430,7 +431,8 @@ function makeBadge(text, cls, displayLabel = null) {
     text === "pre_approval_required" ||
     text === "airline_approval" ||
     text === "VERIFY_OFFICIAL_PORTAL" ||
-    text === "ADVISORY"
+    text === "ADVISORY" ||
+    text === "inoperable_dependency"
   ) {
     span.textContent = formatActionLabel(text);
   } else {
@@ -1061,6 +1063,79 @@ function buildGraphPathElement(d) {
 function renderDecisionsList(compliance) {
   const allRows = [
     ...compliance.decisions,
+    ...(compliance.bag_constraint_violations || []).map((bcv) => ({
+      name: `Co-Pack Ban: ${bcv.item_1_name} + ${bcv.item_2_name}`,
+      placement: bcv.bag_type,
+      bag_id: bcv.bag_id,
+      leg_order: null,
+      airport: null,
+      airline: null,
+      domain: "graph_constraint",
+      enforces_scope: "INCOMPATIBLE_WITH",
+      action: bcv.action || "ban",
+      rule_id: "INCOMPATIBLE_WITH",
+      source: "Relate Graph Constraint",
+      override_mode: null,
+      reg_category: bcv.incompatible_reg_category,
+      unit_value: null,
+      jurisdiction_code: bcv.bag_type,
+      depth: null,
+      notes: bcv.reason || "Incompatible items packed in the same TravelerBag.",
+      evidence: [],
+      decisive_edges: [
+        {
+          edge_type: "INCOMPATIBLE_WITH",
+          label: `(${bcv.item_1_name}) -[:INCOMPATIBLE_WITH]-> (${bcv.incompatible_reg_category} in ${bcv.bag_type})`,
+        },
+      ],
+    })),
+    ...(compliance.requires_violations || []).map((rv) => ({
+      name: `Missing Dependency: ${rv.item_name} requires ${rv.required_name}`,
+      placement: "checked",
+      bag_id: rv.bag_id,
+      leg_order: null,
+      airport: null,
+      airline: null,
+      domain: "graph_constraint",
+      enforces_scope: "REQUIRES",
+      action: rv.action || "inoperable_dependency",
+      rule_id: "REQUIRES",
+      source: "Relate Graph Constraint",
+      override_mode: null,
+      reg_category: "dependency",
+      unit_value: null,
+      jurisdiction_code: rv.bag_id,
+      depth: null,
+      notes: rv.reason || "Required component was dropped; host item is inoperable.",
+      evidence: [],
+      decisive_edges: [
+        {
+          edge_type: "REQUIRES",
+          label: `(${rv.item_name}) -[:REQUIRES]-> (${rv.required_name}) [MISSING]`,
+        },
+      ],
+    })),
+    ...(compliance.aggregation_violations || []).map((agg) => ({
+      name: `Aggregate Limit Exceeded (${agg.reg_category})`,
+      placement: agg.placement || "carry_on",
+      bag_id: agg.bag_id || null,
+      leg_order: agg.leg_order ?? null,
+      airport: agg.airport || null,
+      airline: agg.airline || null,
+      domain: "aggregation",
+      enforces_scope: agg.agg_scope || "per_leg_person",
+      action: agg.action || "ban",
+      rule_id: agg.rule_id || null,
+      source: agg.jurisdiction_code || "Aggregation",
+      override_mode: null,
+      reg_category: agg.reg_category,
+      unit_value: agg.total_val ?? null,
+      jurisdiction_code: agg.jurisdiction_code || null,
+      depth: null,
+      notes: `Cross-bag total: qty=${agg.total_qty ?? "--"}${agg.max_qty_per_person ? ` (max ${agg.max_qty_per_person})` : ""}, val=${agg.total_val ?? "--"}${agg.max_agg_val ? ` (max ${agg.max_agg_val})` : ""}.`,
+      evidence: [],
+      decisive_edges: [],
+    })),
     ...compliance.unresolved_items.map((u) => ({
       name: `Unresolved: ${u.unresolved_query}`,
       placement: u.placement,
@@ -2944,10 +3019,17 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
   ) {
     const step = preview.steps[0];
     const nSteps = preview.steps.length;
-    btn.textContent =
-      nSteps === 1
-        ? `Auto-Fix (1 ${step.mode === "split" ? "Split" : "Move"})`
-        : `Auto-Fix (${nSteps} Moves)`;
+    const nSplits = preview.steps.filter((s) => s.mode === "split").length;
+    const nMoves = preview.steps.filter((s) => s.mode === "move").length;
+    let stepLabel = `Auto-Fix (${nSteps} Steps)`;
+    if (nSteps === 1) {
+      stepLabel = `Auto-Fix (1 ${step.mode === "split" ? "Split" : "Move"})`;
+    } else if (nSplits > 0 && nMoves > 0) {
+      stepLabel = `Auto-Fix (${nSplits} Split + ${nMoves} Move)`;
+    } else if (nMoves === nSteps) {
+      stepLabel = `Auto-Fix (${nSteps} Moves)`;
+    }
+    btn.textContent = stepLabel;
     btn.classList.remove("btn--autofix-none");
     btn.title = "Apply minimal Split-Pack fix to resolve flagged risks";
     btn.hidden = false;

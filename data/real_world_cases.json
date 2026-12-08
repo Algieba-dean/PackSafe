@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "name": "PackSafe 12 Real-World Public-Rule Cross-Border Scenarios",
+    "name": "PackSafe 24 Real-World Public-Rule Cross-Border Scenarios (rw_01-rw_12 Live-LLM Subset)",
     "snapshot_date": "2026-12-07",
-    "note": "Grounded in public CAAC, Japan MHLW/MLIT, EU 2015/1998, UK Home Office, Singapore CAAS/HSA, US FAA/TSA, UAE GCAA/MOHAP, Australia ABF, and IATA DGR rules."
+    "note": "rw_01-rw_12 were evaluated blind on 9 live web-LLM runs; rw_13-rw_24 expand offline coverage across Canada, Switzerland, EU, Singapore, Australia, cross-bag Wh aggregation, and INCOMPATIBLE_WITH constraints."
   },
   "cases": [
     {
@@ -196,6 +196,210 @@
       "traveler": {"id": "trav_rw_12", "name": "RW Traveler 12"},
       "bags": [{"id": "bag_carry", "bag_type": "carry_on"}],
       "items": [{"packed_unit_id": "pu_rw_12", "bag_id": "bag_carry", "item_id": "pb_20000mah_65w", "qty": 1, "unit_value": 200.0}]
+    },
+    {
+      "id": "rw_13_ca_health_canada_med",
+      "title": "Health Canada Customs: Controlled medication entering YYZ (JFK -> YYZ)",
+      "public_rule_ref": "Health Canada Importing Controlled Substances",
+      "source_url": "https://www.canada.ca/en/health-canada/services/drugs-health-products/compliance-enforcement/importation-exportation/bringing-health-products-canada-personal-use.html",
+      "expected_overall_action": "pre_approval_required",
+      "itinerary": {
+        "id": "itin_rw_13",
+        "name": "JFK -> YYZ",
+        "legs": [{"leg_order": 1, "flight_no": "AC705", "origin": "JFK", "destination": "YYZ", "airline": "AC"}],
+        "transits": []
+      },
+      "traveler": {"id": "trav_rw_13", "name": "RW Traveler 13"},
+      "bags": [{"id": "bag_carry", "bag_type": "carry_on"}],
+      "items": [{"packed_unit_id": "pu_rw_13", "bag_id": "bag_carry", "item_id": "med_codeine_phosphate", "qty": 1}]
+    },
+    {
+      "id": "rw_14_ch_swissmedic_med",
+      "title": "Switzerland Swissmedic Customs: Controlled medication entering ZRH (LHR -> ZRH)",
+      "public_rule_ref": "Swissmedic Travellers Carrying Controlled Substances",
+      "source_url": "https://www.swissmedic.ch/swissmedic/en/home/humanarzneimittel/besondere-arzneimittelgruppen--betm-/travellers-carrying-controlled-substances.html",
+      "expected_overall_action": "pre_approval_required",
+      "itinerary": {
+        "id": "itin_rw_14",
+        "name": "LHR -> ZRH",
+        "legs": [{"leg_order": 1, "flight_no": "LX317", "origin": "LHR", "destination": "ZRH", "airline": "LX"}],
+        "transits": []
+      },
+      "traveler": {"id": "trav_rw_14", "name": "RW Traveler 14"},
+      "bags": [{"id": "bag_carry", "bag_type": "carry_on"}],
+      "items": [{"packed_unit_id": "pu_rw_14", "bag_id": "bag_carry", "item_id": "med_codeine_phosphate", "qty": 1}]
+    },
+    {
+      "id": "rw_15_eu_3hop_cdg_lag_carry",
+      "title": "EU 2015/1998 3-Hop (CDG -> FR -> EU): 300ml shampoo in carry-on (JFK -> CDG)",
+      "public_rule_ref": "EU Regulation 2015/1998 LAGs >100ml Carry-On Ban",
+      "source_url": "https://transport.ec.europa.eu/transport-modes/air/aviation-security/information-air-travellers_en",
+      "expected_overall_action": "ban",
+      "itinerary": {
+        "id": "itin_rw_15",
+        "name": "JFK -> CDG",
+        "legs": [{"leg_order": 1, "flight_no": "AF007", "origin": "JFK", "destination": "CDG", "airline": "AF"}],
+        "transits": []
+      },
+      "traveler": {"id": "trav_rw_15", "name": "RW Traveler 15"},
+      "bags": [{"id": "bag_carry", "bag_type": "carry_on"}],
+      "items": [{"packed_unit_id": "pu_rw_15", "bag_id": "bag_carry", "item_id": "lag_shampoo_300", "qty": 1, "unit_value": 300.0}]
+    },
+    {
+      "id": "rw_16_sq_transit_secondary_111wh",
+      "title": "Singapore Airlines / Qantas: 111Wh power bank in carry-on on PEK -> SIN -> SYD",
+      "public_rule_ref": "Singapore Airlines / Qantas 100-160Wh Airline Approval",
+      "source_url": "https://www.singaporeair.com/en_uk/us/travel-info/baggage/baggage-restrictions/",
+      "expected_overall_action": "airline_approval",
+      "itinerary": {
+        "id": "itin_rw_16",
+        "name": "PEK -> SIN -> SYD",
+        "legs": [
+          {"leg_order": 1, "flight_no": "SQ801", "origin": "PEK", "destination": "SIN", "airline": "SQ"},
+          {"leg_order": 2, "flight_no": "SQ221", "origin": "SIN", "destination": "SYD", "airline": "SQ"}
+        ],
+        "transits": [{"from_leg_order": 1, "to_leg_order": 2, "mode": "airside", "recheck_baggage": false}]
+      },
+      "traveler": {"id": "trav_rw_16", "name": "RW Traveler 16"},
+      "bags": [{"id": "bag_carry", "bag_type": "carry_on"}],
+      "items": [{"packed_unit_id": "pu_rw_16", "bag_id": "bag_carry", "item_id": "pb_30000mah_111wh", "qty": 1, "unit_value": 111.0}]
+    },
+    {
+      "id": "rw_17_lh_transit_recheck_drone_ban",
+      "title": "Lufthansa Transit Recheck=True: Mavic 77Wh drone in checked bag (JFK -> FRA -> MUC)",
+      "public_rule_ref": "Lufthansa / IATA DGR Removable 77Wh Drone Battery in Checked Bag",
+      "source_url": "https://www.lufthansa.com/de/en/dangerous-goods",
+      "expected_overall_action": "ban",
+      "itinerary": {
+        "id": "itin_rw_17",
+        "name": "JFK -> FRA -> MUC",
+        "legs": [
+          {"leg_order": 1, "flight_no": "LH401", "origin": "JFK", "destination": "FRA", "airline": "LH"},
+          {"leg_order": 2, "flight_no": "LH100", "origin": "FRA", "destination": "MUC", "airline": "LH"}
+        ],
+        "transits": [{"from_leg_order": 1, "to_leg_order": 2, "mode": "airside", "recheck_baggage": true}]
+      },
+      "traveler": {"id": "trav_rw_17", "name": "RW Traveler 17"},
+      "bags": [{"id": "bag_carry", "bag_type": "carry_on"}, {"id": "bag_checked", "bag_type": "checked"}],
+      "items": [{"packed_unit_id": "pu_rw_17", "bag_id": "bag_checked", "item_id": "drone_dji_mavic_pro", "qty": 1}]
+    },
+    {
+      "id": "rw_18_af_120wh_drone_carry_approval",
+      "title": "Air France: Cinema drone with 120Wh battery in carry-on (CDG -> NRT)",
+      "public_rule_ref": "Air France >100Wh-160Wh Battery Authorization",
+      "source_url": "https://wwws.airfrance.us/information/bagages/produits-interdits-et-reglementes",
+      "expected_overall_action": "airline_approval",
+      "itinerary": {
+        "id": "itin_rw_18",
+        "name": "CDG -> NRT",
+        "legs": [{"leg_order": 1, "flight_no": "AF276", "origin": "CDG", "destination": "NRT", "airline": "AF"}],
+        "transits": []
+      },
+      "traveler": {"id": "trav_rw_18", "name": "RW Traveler 18"},
+      "bags": [{"id": "bag_carry", "bag_type": "carry_on"}],
+      "items": [{"packed_unit_id": "pu_rw_18", "bag_id": "bag_carry", "item_id": "drone_heavy_cinema", "qty": 1}]
+    },
+    {
+      "id": "rw_19_cross_bag_3x111wh_ban",
+      "title": "Cross-Bag Aggregation: 3x 111Wh power banks split across 2 carry-on bags (PEK -> NRT)",
+      "public_rule_ref": "IATA / ANA Max 2x 100-160Wh Batteries Per Person",
+      "source_url": "https://www.ana.co.jp/en/jp/guide/boarding-procedures/baggage/forbidden/lithium/",
+      "expected_overall_action": "ban",
+      "itinerary": {
+        "id": "itin_rw_19",
+        "name": "PEK -> NRT",
+        "legs": [{"leg_order": 1, "flight_no": "NH956", "origin": "PEK", "destination": "NRT", "airline": "NH"}],
+        "transits": []
+      },
+      "traveler": {"id": "trav_rw_19", "name": "RW Traveler 19"},
+      "bags": [{"id": "bag_carry_1", "bag_type": "carry_on"}, {"id": "bag_carry_2", "bag_type": "carry_on"}],
+      "items": [
+        {"packed_unit_id": "pu_rw_19a", "bag_id": "bag_carry_1", "item_id": "pb_30000mah_111wh", "qty": 2, "unit_value": 111.0},
+        {"packed_unit_id": "pu_rw_19b", "bag_id": "bag_carry_2", "item_id": "pb_30000mah_111wh", "qty": 1, "unit_value": 111.0}
+      ]
+    },
+    {
+      "id": "rw_20_aerosol_lithium_co_pack_ban",
+      "title": "INCOMPATIBLE_WITH Co-Pack: 80ml aerosol deodorant + 74Wh power bank in same carry-on (PEK -> SIN)",
+      "public_rule_ref": "IATA DGR Dangerous Goods Co-Location / Thermal Runaway Prevention",
+      "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
+      "expected_overall_action": "ban",
+      "itinerary": {
+        "id": "itin_rw_20",
+        "name": "PEK -> SIN",
+        "legs": [{"leg_order": 1, "flight_no": "SQ801", "origin": "PEK", "destination": "SIN", "airline": "SQ"}],
+        "transits": []
+      },
+      "traveler": {"id": "trav_rw_20", "name": "RW Traveler 20"},
+      "bags": [{"id": "bag_carry", "bag_type": "carry_on"}],
+      "items": [
+        {"packed_unit_id": "pu_rw_20a", "bag_id": "bag_carry", "item_id": "aerosol_deodorant_150ml", "qty": 1, "unit_value": 80.0},
+        {"packed_unit_id": "pu_rw_20b", "bag_id": "bag_carry", "item_id": "pb_20000mah_65w", "qty": 1, "unit_value": 74.0}
+      ]
+    },
+    {
+      "id": "rw_21_ca_catsa_lag_80ml_ok",
+      "title": "Canada CATSA: 60ml travel shampoo in carry-on (LAX -> YYZ)",
+      "public_rule_ref": "CATSA Liquids <=100ml Allowed in Carry-On",
+      "source_url": "https://www.catsa-acsta.gc.ca/en/liquids-non-solid-food-and-personal-items",
+      "expected_overall_action": "allow",
+      "itinerary": {
+        "id": "itin_rw_21",
+        "name": "LAX -> YYZ",
+        "legs": [{"leg_order": 1, "flight_no": "AC792", "origin": "LAX", "destination": "YYZ", "airline": "AC"}],
+        "transits": []
+      },
+      "traveler": {"id": "trav_rw_21", "name": "RW Traveler 21"},
+      "bags": [{"id": "bag_carry", "bag_type": "carry_on"}],
+      "items": [{"packed_unit_id": "pu_rw_21", "bag_id": "bag_carry", "item_id": "travel_shampoo_60ml", "qty": 1, "unit_value": 60.0}]
+    },
+    {
+      "id": "rw_22_au_abf_med_checked",
+      "title": "Australia ABF Customs: Controlled medication in checked baggage entering SYD (SIN -> SYD)",
+      "public_rule_ref": "Australia ABF Importing Medicines and Substances",
+      "source_url": "https://www.abf.gov.au/entering-and-leaving-australia/can-you-bring-it-in/categories/medicines-and-substances",
+      "expected_overall_action": "pre_approval_required",
+      "itinerary": {
+        "id": "itin_rw_22",
+        "name": "SIN -> SYD",
+        "legs": [{"leg_order": 1, "flight_no": "QF002", "origin": "SIN", "destination": "SYD", "airline": "QF"}],
+        "transits": []
+      },
+      "traveler": {"id": "trav_rw_22", "name": "RW Traveler 22"},
+      "bags": [{"id": "bag_checked", "bag_type": "checked"}],
+      "items": [{"packed_unit_id": "pu_rw_22", "bag_id": "bag_checked", "item_id": "med_codeine_phosphate", "qty": 1}]
+    },
+    {
+      "id": "rw_23_kl_111wh_approval",
+      "title": "KLM Royal Dutch Airlines: 111Wh power bank in carry-on (AMS -> NRT)",
+      "public_rule_ref": "KLM Restricted Items 100-160Wh Battery Permission",
+      "source_url": "https://www.klm.com/information/baggage/restricted-items",
+      "expected_overall_action": "airline_approval",
+      "itinerary": {
+        "id": "itin_rw_23",
+        "name": "AMS -> NRT",
+        "legs": [{"leg_order": 1, "flight_no": "KL861", "origin": "AMS", "destination": "NRT", "airline": "KL"}],
+        "transits": []
+      },
+      "traveler": {"id": "trav_rw_23", "name": "RW Traveler 23"},
+      "bags": [{"id": "bag_carry", "bag_type": "carry_on"}],
+      "items": [{"packed_unit_id": "pu_rw_23", "bag_id": "bag_carry", "item_id": "pb_30000mah_111wh", "qty": 1, "unit_value": 111.0}]
+    },
+    {
+      "id": "rw_24_ch_bazl_lag_checked_ok",
+      "title": "Switzerland BAZL / IATA: 300ml shampoo in checked baggage (LHR -> ZRH)",
+      "public_rule_ref": "BAZL / IATA LAGs >100ml Allowed in Checked Baggage",
+      "source_url": "https://www.bazl.admin.ch/bazl/en/home/passagiere/flugreise-vorbereiten/handgepaeck.html",
+      "expected_overall_action": "allow",
+      "itinerary": {
+        "id": "itin_rw_24",
+        "name": "LHR -> ZRH",
+        "legs": [{"leg_order": 1, "flight_no": "LX317", "origin": "LHR", "destination": "ZRH", "airline": "LX"}],
+        "transits": []
+      },
+      "traveler": {"id": "trav_rw_24", "name": "RW Traveler 24"},
+      "bags": [{"id": "bag_checked", "bag_type": "checked"}],
+      "items": [{"packed_unit_id": "pu_rw_24", "bag_id": "bag_checked", "item_id": "lag_shampoo_300", "qty": 1, "unit_value": 300.0}]
     }
   ]
 }

@@ -564,6 +564,9 @@ if (sharedQueries) {
   if (compAfterChildDrop.overall_action !== "ban") {
     throw new Error(`Expected overall_action='ban' after dropping detached battery, got ${compAfterChildDrop.overall_action}`);
   }
+  if (!compAfterChildDrop.requires_violations || compAfterChildDrop.requires_violations.length < 1) {
+    throw new Error(`Expected REQUIRES violation after dropping detached battery, got ${JSON.stringify(compAfterChildDrop.requires_violations)}`);
+  }
 
   // Now split again and drop the parent drone: both parent and detached child must be removed
   const splitBeforeParentDrop = applySplitPack(execSeed, sharedQueries, {
@@ -586,6 +589,41 @@ if (sharedQueries) {
     )
   ) {
     throw new Error("Expected dropping parent unit to also remove detached SUB_UNIT_OF child");
+  }
+
+  // Verify INCOMPATIBLE_WITH + depth-2 solveMinimalPackingFix (split + move) in WASM
+  const incTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "WASM Graph Constraint Depth-2 Test",
+    travelerName: "Constraint WASM Traveler",
+    legs: [
+      { origin: "PEK", destination: "NRT", airline: "NH", flight_no: "NH956" },
+    ],
+    items: [
+      { item_id: "drone_dji_mini", bag_type: "checked", qty: 1 },
+      { item_id: "aerosol_deodorant_150ml", bag_type: "carry_on", qty: 1, unit_value: 80.0 },
+    ],
+  });
+  const incBefore = checkItineraryCompliance(execSeed, sharedQueries, incTrip.itineraryId, incTrip.travelerId);
+  if (incBefore.overall_action !== "ban") {
+    throw new Error(`Expected ban before depth-2 constraint fix, got ${incBefore.overall_action}`);
+  }
+  const incFix = solveMinimalPackingFix(execSeed, sharedQueries, incTrip.itineraryId, incTrip.travelerId, {
+    apply: true,
+  });
+  if (!incFix.found || incFix.after_overall_action !== "allow" || incFix.steps.length !== 2) {
+    throw new Error(`Expected depth-2 split+move fix for INCOMPATIBLE_WITH, got ${JSON.stringify(incFix)}`);
+  }
+  const incModes = new Set(incFix.steps.map((s) => s.mode));
+  if (!incModes.has("split") || !incModes.has("move")) {
+    throw new Error(`Expected depth-2 modes {split, move}, got ${JSON.stringify(incFix.steps)}`);
+  }
+  const incAfter = checkItineraryCompliance(execSeed, sharedQueries, incTrip.itineraryId, incTrip.travelerId);
+  if (
+    incAfter.overall_action !== "allow" ||
+    (incAfter.bag_constraint_violations || []).length !== 0 ||
+    (incAfter.requires_violations || []).length !== 0
+  ) {
+    throw new Error(`Expected clean allow after depth-2 fix, got ${JSON.stringify(incAfter)}`);
   }
 
   // Verify dropPackedUnit removes item and keeps session active when 0 units remain

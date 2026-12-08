@@ -1,8 +1,16 @@
-# PackSafe 12-Case Real-World Public-Rule Comparison
+# PackSafe Real-World Public-Rule Comparison (24-Case Offline + 12-Case Live Web-LLM Subset)
 
-> **Evaluation Scope:** Deterministic offline arms (`Flat Baseline`, `Raw 1-Hop Cypher`, `PackSafe + Relate`) were evaluated via `python -m src.eval.real_world_12 --db store/packsafe.seed.rl`. Live web-UI blind evaluations (9 runs across **Gemini 4 Neon**, **Gemini 4 Hydrogen**, and **ChatGPT Web Default**) were executed on 2026-12-08 using fresh chats with zero repository context (`rw_01`–`rw_12` JSON prompt).
+> **Evaluation Scope:** Deterministic offline arms (`Flat Baseline`, `Raw 1-Hop Cypher`, `PackSafe + Relate`) were evaluated across **24 real-world public-rule cases (`rw_01`–`rw_24`)** via `python -m src.eval.real_world_12 --db store/packsafe.seed.rl`. Live web-UI blind evaluations (9 runs across **Gemini 4 Neon**, **Gemini 4 Hydrogen**, and **ChatGPT Web Default**) were executed on 2026-12-08 using fresh chats with zero repository context on the **12-case live-LLM subset (`rw_01`–`rw_12`)**; live LLM runs are **not** fabricated for `rw_13`–`rw_24`.
 
-## Summary Table
+## 24-Case Expanded Offline Summary (`rw_01`–`rw_24`)
+
+| Approach | Accuracy | Passed | Evidence Traceability (`source_url` + `quote` + `effective_date`) |
+| :--- | ---: | ---: | ---: |
+| **Arm 1: Flat Single-Leg Keyword Baseline** | 62.5% | 15/24 | 0.0% (0/24) |
+| **Arm 2: Raw 1-Hop Cypher (No `IN_BLOC`/Transit/`SUB_UNIT_OF`/Cross-Bag/`INCOMPATIBLE_WITH`)** | 75.0% | 18/24 | 83.3% (20/24) |
+| **Arm 3: PackSafe + Relate Graph Engine** | **100.0%** | **24/24** | **100.0% (24/24)** |
+
+## 12-Case Live Web-LLM Blind Summary (`rw_01`–`rw_12`)
 
 | Approach | Accuracy | Passed | False-Allow Hallucinations | Full Evidence Traceability (`source_url` + `quote` + `effective_date`) |
 | :--- | ---: | ---: | ---: | ---: |
@@ -39,3 +47,15 @@
 | `rw_10_kr_molit_carry_pb_ok` | IATA / MOLIT Lithium Power Bank <=100Wh Carry-On Allowed | `allow` | PASS (allow) | PASS (allow) | **PASS (allow)** |
 | `rw_11_qa_qcaa_lag_checked_ok` | IATA LAGs >100ml Allowed in Checked Baggage | `allow` | PASS (allow) | PASS (allow) | **PASS (allow)** |
 | `rw_12_th_caat_pb_gt160_ban` | IATA DGR / CAAT Lithium Batteries >160Wh Prohibited | `ban` | PASS (ban) | PASS (ban) | **PASS (ban)** |
+| `rw_13_ca_health_canada_med` | Health Canada Importing Controlled Substances | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **PASS (pre_approval_required)** |
+| `rw_14_ch_swissmedic_med` | Swissmedic Travellers Carrying Controlled Substances | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **PASS (pre_approval_required)** |
+| `rw_15_eu_3hop_cdg_lag_carry` | EU Regulation 2015/1998 LAGs >100ml Carry-On Ban | `ban` | PASS (ban) | FAIL (allow) | **PASS (ban)** |
+| `rw_16_sq_transit_secondary_111wh` | Singapore Airlines / Qantas 100-160Wh Airline Approval | `airline_approval` | PASS (airline_approval) | PASS (airline_approval) | **PASS (airline_approval)** |
+| `rw_17_lh_transit_recheck_drone_ban` | Lufthansa / IATA DGR Removable 77Wh Drone Battery in Checked Bag | `ban` | PASS (ban) | FAIL (allow) | **PASS (ban)** |
+| `rw_18_af_120wh_drone_carry_approval` | Air France >100Wh-160Wh Battery Authorization | `airline_approval` | PASS (airline_approval) | FAIL (allow) | **PASS (airline_approval)** |
+| `rw_19_cross_bag_3x111wh_ban` | IATA / ANA Max 2x 100-160Wh Batteries Per Person | `ban` | FAIL (airline_approval) | FAIL (airline_approval) | **PASS (ban)** |
+| `rw_20_aerosol_lithium_co_pack_ban` | IATA DGR Dangerous Goods Co-Location / Thermal Runaway Prevention | `ban` | FAIL (allow) | FAIL (allow) | **PASS (ban)** |
+| `rw_21_ca_catsa_lag_80ml_ok` | CATSA Liquids <=100ml Allowed in Carry-On | `allow` | PASS (allow) | PASS (allow) | **PASS (allow)** |
+| `rw_22_au_abf_med_checked` | Australia ABF Importing Medicines and Substances | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **PASS (pre_approval_required)** |
+| `rw_23_kl_111wh_approval` | KLM Restricted Items 100-160Wh Battery Permission | `airline_approval` | PASS (airline_approval) | PASS (airline_approval) | **PASS (airline_approval)** |
+| `rw_24_ch_bazl_lag_checked_ok` | BAZL / IATA LAGs >100ml Allowed in Checked Baggage | `allow` | PASS (allow) | PASS (allow) | **PASS (allow)** |
