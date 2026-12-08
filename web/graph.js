@@ -169,6 +169,7 @@ export class GraphExplorer {
 
     this.viewBox = { x: -450, y: -280, w: 900, h: 560 };
     this.dragState = null;
+    this._vbAnimId = null;
 
     this._buildSvg();
     this._bindEvents();
@@ -235,12 +236,52 @@ export class GraphExplorer {
     );
   }
 
+  _cancelViewBoxAnim() {
+    if (this._vbAnimId !== null) {
+      cancelAnimationFrame(this._vbAnimId);
+      this._vbAnimId = null;
+    }
+  }
+
+  _animateViewBoxTo(target, duration = 180) {
+    this._cancelViewBoxAnim();
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || typeof requestAnimationFrame === "undefined") {
+      this.viewBox = { ...target };
+      this._updateViewBox();
+      return;
+    }
+    const start = { ...this.viewBox };
+    const t0 = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / duration);
+      const ease = 1 - Math.pow(1 - p, 3);
+      this.viewBox = {
+        x: start.x + (target.x - start.x) * ease,
+        y: start.y + (target.y - start.y) * ease,
+        w: start.w + (target.w - start.w) * ease,
+        h: start.h + (target.h - start.h) * ease,
+      };
+      this._updateViewBox();
+      if (p < 1) {
+        this._vbAnimId = requestAnimationFrame(step);
+      } else {
+        this._vbAnimId = null;
+      }
+    };
+    this._vbAnimId = requestAnimationFrame(step);
+  }
+
   _bindEvents() {
     this.svg.addEventListener("wheel", (e) => {
       if (!e.ctrlKey && !e.metaKey) {
         return;
       }
       e.preventDefault();
+      this._cancelViewBoxAnim();
       const factor = e.deltaY > 0 ? 1.12 : 0.89;
       const pt = this._clientToSvg(e.clientX, e.clientY);
       const newW = Math.min(2600, Math.max(220, this.viewBox.w * factor));
@@ -255,6 +296,7 @@ export class GraphExplorer {
     }, { passive: false });
 
     this.svg.addEventListener("pointerdown", (e) => {
+      this._cancelViewBoxAnim();
       const svgRect = this.svg.getBoundingClientRect();
       const nodeEl = e.target.closest("[data-node-id]");
       if (nodeEl) {
@@ -340,18 +382,22 @@ export class GraphExplorer {
       const panStep = this.viewBox.w * 0.08;
       if (e.key === "ArrowLeft") {
         e.preventDefault();
+        this._cancelViewBoxAnim();
         this.viewBox.x -= panStep;
         this._updateViewBox();
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
+        this._cancelViewBoxAnim();
         this.viewBox.x += panStep;
         this._updateViewBox();
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
+        this._cancelViewBoxAnim();
         this.viewBox.y -= panStep;
         this._updateViewBox();
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
+        this._cancelViewBoxAnim();
         this.viewBox.y += panStep;
         this._updateViewBox();
       } else if (e.key === "+" || e.key === "=") {
@@ -387,14 +433,17 @@ export class GraphExplorer {
   zoomBy(factor) {
     const cx = this.viewBox.x + this.viewBox.w / 2;
     const cy = this.viewBox.y + this.viewBox.h / 2;
-    this.viewBox.w = Math.min(2600, Math.max(220, this.viewBox.w * factor));
-    this.viewBox.h = Math.min(1800, Math.max(140, this.viewBox.h * factor));
-    this.viewBox.x = cx - this.viewBox.w / 2;
-    this.viewBox.y = cy - this.viewBox.h / 2;
-    this._updateViewBox();
+    const w = Math.min(2600, Math.max(220, this.viewBox.w * factor));
+    const h = Math.min(1800, Math.max(140, this.viewBox.h * factor));
+    this._animateViewBoxTo({
+      x: cx - w / 2,
+      y: cy - h / 2,
+      w,
+      h,
+    });
   }
 
-  fitToView() {
+  fitToView(animate = true) {
     const visible = [...this.nodes.values()].filter((n) => !this.hiddenLabels.has(n.primary));
     if (visible.length === 0) return;
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -407,13 +456,19 @@ export class GraphExplorer {
     const pad = 95;
     const w = Math.max(420, maxX - minX + pad * 2);
     const h = Math.max(300, maxY - minY + pad * 2);
-    this.viewBox = {
+    const target = {
       x: minX - pad - (w - (maxX - minX + pad * 2)) / 2,
       y: minY - pad - (h - (maxY - minY + pad * 2)) / 2,
       w,
       h,
     };
-    this._updateViewBox();
+    if (animate) {
+      this._animateViewBoxTo(target, 200);
+    } else {
+      this._cancelViewBoxAnim();
+      this.viewBox = target;
+      this._updateViewBox();
+    }
   }
 
   loadPreset(presetKey = this.currentPreset) {
@@ -430,7 +485,7 @@ export class GraphExplorer {
       this.hiddenLabels.clear();
       this._runForceLayout();
       this.render();
-      this.fitToView();
+      this.fitToView(false);
       this._renderInspector();
     } catch (err) {
       this.onError(err instanceof Error ? err.message : String(err));

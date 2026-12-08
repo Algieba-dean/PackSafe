@@ -1790,11 +1790,11 @@ function renderInventoryAndSplitForm(inv) {
     dropHint.className = "bag-col__drop-hint";
     dropHint.textContent = `Drop to move to ${isCarryOn ? "Carry-on Bag" : "Checked Bag"}`;
 
-    let dragEnterDepth = 0;
+    col.dataset.dragDepth = "0";
     col.addEventListener("dragenter", (e) => {
       if (!draggedBagPayload || draggedBagPayload.fromBagId === bag.bag_id) return;
       e.preventDefault();
-      dragEnterDepth += 1;
+      col.dataset.dragDepth = String(Number(col.dataset.dragDepth || 0) + 1);
       col.classList.add("is-drop-target");
     });
     col.addEventListener("dragover", (e) => {
@@ -1803,14 +1803,15 @@ function renderInventoryAndSplitForm(inv) {
       if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
     });
     col.addEventListener("dragleave", () => {
-      dragEnterDepth = Math.max(0, dragEnterDepth - 1);
-      if (dragEnterDepth === 0) {
+      const nextDepth = Math.max(0, Number(col.dataset.dragDepth || 0) - 1);
+      col.dataset.dragDepth = String(nextDepth);
+      if (nextDepth === 0) {
         col.classList.remove("is-drop-target");
       }
     });
     col.addEventListener("drop", (e) => {
       e.preventDefault();
-      dragEnterDepth = 0;
+      col.dataset.dragDepth = "0";
       col.classList.remove("is-drop-target");
       const unitId =
         (e.dataTransfer && e.dataTransfer.getData("text/plain")) ||
@@ -1889,7 +1890,8 @@ function renderInventoryAndSplitForm(inv) {
         itemEl.addEventListener("dragend", () => {
           itemEl.classList.remove("is-dragging");
           draggedBagPayload = null;
-          dom.bagColumnsWrap.querySelectorAll(".bag-col.is-drop-target").forEach((el) => {
+          dom.bagColumnsWrap.querySelectorAll(".bag-col").forEach((el) => {
+            el.dataset.dragDepth = "0";
             el.classList.remove("is-drop-target");
           });
         });
@@ -3175,6 +3177,10 @@ if (dom.quickAddChips) {
       const bagLbl = bagObj?.bag_type === "checked" ? "Checked Bag" : "Carry-on Bag";
       setAlert(dom.splitPackResult, `Quick-added "${label}" to ${bagLbl}.`);
       markTourStepDone(2);
+      chip.classList.remove("is-added");
+      void chip.offsetWidth;
+      chip.classList.add("is-added");
+      setTimeout(() => chip.classList.remove("is-added"), 450);
     } catch (err) {
       setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
     }
@@ -3291,11 +3297,6 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
       stubBtn.onclick = null;
     }
     if (stubPill) {
-      stubPill.textContent = "MANUAL REVIEW";
-      stubPill.classList.add("stub-status-pill--warn");
-      stubPill.hidden = false;
-    }
-    if (stubPill) {
       stubPill.textContent = "CUSTOMS CLEARED";
       stubPill.classList.remove("stub-status-pill--warn");
       stubPill.hidden = !compliance;
@@ -3355,6 +3356,11 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
         void badge.offsetWidth;
         badge.classList.add("is-autofix-flash");
       }
+      if (stubPill && !stubPill.hidden) {
+        stubPill.classList.remove("is-stamp-updating");
+        void stubPill.offsetWidth;
+        stubPill.classList.add("is-stamp-updating");
+      }
       if (diffBanner) {
         const stepsSummary = (applied.steps || [step])
           .map(
@@ -3367,6 +3373,9 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
           <span><strong>${escapeHtml(formatActionLabel(applied.before_overall_action))}</strong> → <strong>${escapeHtml(formatActionLabel(applied.after_overall_action))}</strong> (${applied.elapsed_ms} ms)</span>
         `;
         diffBanner.hidden = false;
+        diffBanner.classList.remove("is-step-entering");
+        void diffBanner.offsetWidth;
+        diffBanner.classList.add("is-step-entering");
       }
     };
   } else {
