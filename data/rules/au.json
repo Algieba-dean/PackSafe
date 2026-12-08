@@ -23,7 +23,8 @@
         "id": "ev_au_lag_limit",
         "source_url": "https://www.homeaffairs.gov.au/about-us/what-we-do/travelsecure/carry-on-baggage/travelling-with-powders-liquids-aerosols-and-gels",
         "quote": "Each container of liquids, aerosols or gels in carry-on baggage on international flights must be 100ml or less.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-02-10",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_au_lag_ban",
         "source_url": "https://www.homeaffairs.gov.au/about-us/what-we-do/travelsecure/carry-on-baggage/travelling-with-powders-liquids-aerosols-and-gels",
         "quote": "Containers larger than 100ml are not permitted in carry-on baggage for international departures.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-02-10",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_au_abf_med",
         "source_url": "https://www.abf.gov.au/entering-and-leaving-australia/can-you-bring-it-in/categories/medicines-and-substances",
         "quote": "Travellers bringing prescription or controlled medicines into Australia must carry a prescription or letter from their doctor and declare them.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-02-10",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_au_abf_med",
         "source_url": "https://www.abf.gov.au/entering-and-leaving-australia/can-you-bring-it-in/categories/medicines-and-substances",
         "quote": "Travellers bringing prescription or controlled medicines into Australia must carry a prescription or letter from their doctor and declare them.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-02-10",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -123,7 +127,8 @@
         "id": "ev_qf_li_100_160",
         "source_url": "https://www.qantas.com/au/en/travel-info/baggage/dangerous-goods/batteries.html",
         "quote": "Lithium-ion batteries between 101Wh and 160Wh require Qantas approval and are limited to two spare batteries in carry-on baggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-02-10",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

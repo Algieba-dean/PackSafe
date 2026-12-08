@@ -23,7 +23,8 @@
         "id": "ev_vn_caav_lag_allow",
         "source_url": "https://caa.gov.vn/",
         "quote": "Liquids, aerosols and gels in cabin baggage on international flights must be in containers of 100ml or less inside one 1-litre transparent bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_vn_caav_lag_ban",
         "source_url": "https://caa.gov.vn/",
         "quote": "Containers exceeding 100ml are prohibited in carry-on baggage on international flights.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_vn_customs_ecig",
         "source_url": "https://www.customs.gov.vn/",
         "quote": "Under Resolution 173/2024/QH15, the import, transport, and use of electronic cigarettes and heated tobacco products in Vietnam are prohibited.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_vn_customs_ecig",
         "source_url": "https://www.customs.gov.vn/",
         "quote": "Under Resolution 173/2024/QH15, the import, transport, and use of electronic cigarettes and heated tobacco products in Vietnam are prohibited.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -123,7 +127,8 @@
         "id": "ev_vn_customs_med",
         "source_url": "https://www.customs.gov.vn/",
         "quote": "Travellers bringing narcotic or psychotropic medications into Vietnam must carry a valid medical prescription and declare them to Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -148,7 +153,8 @@
         "id": "ev_vn_customs_med",
         "source_url": "https://www.customs.gov.vn/",
         "quote": "Travellers bringing narcotic or psychotropic medications into Vietnam must carry a valid medical prescription and declare them to Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

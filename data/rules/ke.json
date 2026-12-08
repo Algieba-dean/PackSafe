@@ -23,7 +23,8 @@
         "id": "ev_ke_kcaa_lag_allow",
         "source_url": "https://www.kcaa.or.ke/",
         "quote": "Liquids, aerosols and gels in cabin baggage must be in containers of 100ml or less inside one 1-litre transparent resealable bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_ke_kcaa_lag_ban",
         "source_url": "https://www.kcaa.or.ke/",
         "quote": "Containers larger than 100ml are not permitted in carry-on baggage at Kenyan airports.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_ke_kra_med",
         "source_url": "https://www.kra.go.ke/customs",
         "quote": "Travellers entering Kenya with controlled or scheduled medicines must carry a valid medical prescription and declare them at Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_ke_kra_med",
         "source_url": "https://www.kra.go.ke/customs",
         "quote": "Travellers entering Kenya with controlled or scheduled medicines must carry a valid medical prescription and declare them at Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

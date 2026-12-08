@@ -23,7 +23,8 @@
         "id": "ev_tr_shgm_lag_allow",
         "source_url": "https://web.shgm.gov.tr/en",
         "quote": "Liquids, aerosols and gels in cabin baggage on international flights must be in containers of 100ml or less inside one 1-litre resealable bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_tr_shgm_lag_ban",
         "source_url": "https://web.shgm.gov.tr/en",
         "quote": "Containers larger than 100ml are prohibited in carry-on baggage on international departures.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_tr_customs_med",
         "source_url": "https://ticaret.gov.tr/english",
         "quote": "Travellers bringing controlled or psychotropic prescription medicines into Turkey must carry a valid medical prescription and declare them at Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_tr_customs_med",
         "source_url": "https://ticaret.gov.tr/english",
         "quote": "Travellers bringing controlled or psychotropic prescription medicines into Turkey must carry a valid medical prescription and declare them at Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

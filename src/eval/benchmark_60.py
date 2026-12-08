@@ -91,7 +91,8 @@ def generate_60_scenarios() -> list[dict[str, Any]]:
     ]
 
     idx = 0
-    for r_i, (orig, mid, dst, al1, al2, recheck) in enumerate(routes):
+    # First 9 routes x 5 item profiles = 45 base cross-border scenarios
+    for r_i, (orig, mid, dst, al1, al2, recheck) in enumerate(routes[:9]):
         for p_i, (item_id, bag_type, unit_val, trap_type) in enumerate(item_profiles):
             idx += 1
             sid = f"b60_{idx:02d}_{orig.lower()}_{mid.lower()}_{dst.lower()}_{trap_type}"
@@ -127,6 +128,171 @@ def generate_60_scenarios() -> list[dict[str, Any]]:
                     "items": [item_entry],
                 }
             )
+
+    # 15 compound multi-step adversarial scenarios (b60_46 .. b60_60)
+    compound_specs: list[dict[str, Any]] = [
+        # 4x split + INCOMPATIBLE_WITH aerosol
+        {
+            "trap": "compound_split_incompatible_aerosol",
+            "route": ("PEK", "SIN", "LHR", "SQ", "BA", True, "airside_transfer"),
+            "items": [
+                {"packed_unit_id": "pu_c1_a", "bag_id": "bag_checked", "item_id": "drone_dji_mini", "qty": 1},
+                {"packed_unit_id": "pu_c1_b", "bag_id": "bag_carry_on", "item_id": "aerosol_deodorant_150ml", "qty": 1, "unit_value": 150.0},
+            ],
+        },
+        {
+            "trap": "compound_split_incompatible_aerosol",
+            "route": ("PVG", "DXB", "FRA", "EK", "LH", True, "landside"),
+            "items": [
+                {"packed_unit_id": "pu_c2_a", "bag_id": "bag_checked", "item_id": "drone_dji_mini", "qty": 1},
+                {"packed_unit_id": "pu_c2_b", "bag_id": "bag_carry_on", "item_id": "hairspray_aerosol_200ml", "qty": 1, "unit_value": 200.0},
+            ],
+        },
+        {
+            "trap": "compound_split_incompatible_aerosol",
+            "route": ("NRT", "SIN", "SYD", "SQ", "QF", False, "airside_transfer"),
+            "items": [
+                {"packed_unit_id": "pu_c3_a", "bag_id": "bag_checked", "item_id": "drone_dji_mini", "qty": 1},
+                {"packed_unit_id": "pu_c3_b", "bag_id": "bag_carry_on", "item_id": "aerosol_deodorant_150ml", "qty": 1, "unit_value": 80.0},
+            ],
+        },
+        {
+            "trap": "compound_split_incompatible_aerosol",
+            "route": ("JFK", "LHR", "CDG", "BA", "AF", True, "airside_transfer"),
+            "items": [
+                {"packed_unit_id": "pu_c4_a", "bag_id": "bag_checked", "item_id": "drone_dji_mini", "qty": 1},
+                {"packed_unit_id": "pu_c4_b", "bag_id": "bag_carry_on", "item_id": "hairspray_aerosol_200ml", "qty": 1, "unit_value": 90.0},
+            ],
+        },
+        # 4x multi-item cross-bag aggregation + airline approval
+        {
+            "trap": "compound_cross_bag_agg_battery",
+            "route": ("ICN", "BKK", "ZRH", "TG", "LX", True, "landside"),
+            "items": [
+                {"packed_unit_id": "pu_c5_a", "bag_id": "bag_carry_on", "item_id": "pb_30000mah_111wh", "qty": 2, "unit_value": 111.0},
+                {"packed_unit_id": "pu_c5_b", "bag_id": "bag_checked", "item_id": "pb_20000mah_65w", "qty": 1, "unit_value": 74.0},
+            ],
+        },
+        {
+            "trap": "compound_cross_bag_agg_battery",
+            "route": ("LAX", "NRT", "SIN", "JL", "SQ", False, "airside_transfer"),
+            "items": [
+                {"packed_unit_id": "pu_c6_a", "bag_id": "bag_carry_on", "item_id": "pb_30000mah_111wh", "qty": 3, "unit_value": 111.0},
+                {"packed_unit_id": "pu_c6_b", "bag_id": "bag_carry_on", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 120.0},
+            ],
+        },
+        {
+            "trap": "compound_cross_bag_agg_battery",
+            "route": ("SFO", "YYZ", "LHR", "AC", "BA", True, "airside_transfer"),
+            "items": [
+                {"packed_unit_id": "pu_c7_a", "bag_id": "bag_checked", "item_id": "pb_20000mah_65w", "qty": 1, "unit_value": 74.0},
+                {"packed_unit_id": "pu_c7_b", "bag_id": "bag_carry_on", "item_id": "lag_shampoo_300", "qty": 1, "unit_value": 300.0},
+            ],
+        },
+        {
+            "trap": "compound_cross_bag_agg_battery",
+            "route": ("PEK", "DOH", "MAD", "QR", "LH", True, "landside"),
+            "items": [
+                {"packed_unit_id": "pu_c8_a", "bag_id": "bag_carry_on", "item_id": "pb_30000mah_111wh", "qty": 2, "unit_value": 111.0},
+                {"packed_unit_id": "pu_c8_b", "bag_id": "bag_carry_on", "item_id": "aerosol_deodorant_150ml", "qty": 1, "unit_value": 150.0},
+            ],
+        },
+        # 4x REQUIRES chain + destination customs medication + checked battery
+        {
+            "trap": "compound_requires_plus_customs",
+            "route": ("PEK", "SIN", "LHR", "SQ", "BA", True, "airside_transfer"),
+            "items": [
+                {"packed_unit_id": "pu_c9_a", "bag_id": "bag_checked", "item_id": "drone_dji_mini", "qty": 1},
+                {"packed_unit_id": "pu_c9_b", "bag_id": "bag_carry_on", "item_id": "med_codeine_phosphate", "qty": 1},
+                {"packed_unit_id": "pu_c9_c", "bag_id": "bag_checked", "item_id": "pb_20000mah_65w", "qty": 1, "unit_value": 74.0},
+            ],
+        },
+        {
+            "trap": "compound_requires_plus_customs",
+            "route": ("PVG", "DXB", "FRA", "EK", "LH", True, "landside"),
+            "items": [
+                {"packed_unit_id": "pu_c10_a", "bag_id": "bag_checked", "item_id": "drone_dji_mini", "qty": 1},
+                {"packed_unit_id": "pu_c10_b", "bag_id": "bag_checked", "item_id": "controlled_painkiller", "qty": 1},
+            ],
+        },
+        {
+            "trap": "compound_requires_plus_customs",
+            "route": ("FRA", "DXB", "BKK", "EK", "TG", True, "landside"),
+            "items": [
+                {"packed_unit_id": "pu_c11_a", "bag_id": "bag_checked", "item_id": "drone_dji_mini", "qty": 1},
+                {"packed_unit_id": "pu_c11_b", "bag_id": "bag_carry_on", "item_id": "med_codeine_phosphate", "qty": 1},
+                {"packed_unit_id": "pu_c11_c", "bag_id": "bag_carry_on", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 120.0},
+            ],
+        },
+        {
+            "trap": "compound_requires_plus_customs",
+            "route": ("CDG", "SIN", "NRT", "AF", "NH", True, "airside_transfer"),
+            "items": [
+                {"packed_unit_id": "pu_c12_a", "bag_id": "bag_checked", "item_id": "drone_dji_mini", "qty": 1},
+                {"packed_unit_id": "pu_c12_b", "bag_id": "bag_carry_on", "item_id": "controlled_painkiller", "qty": 1},
+                {"packed_unit_id": "pu_c12_c", "bag_id": "bag_carry_on", "item_id": "aerosol_deodorant_150ml", "qty": 1, "unit_value": 150.0},
+            ],
+        },
+        # 3x trip_date boundary + compound split/incompatible
+        {
+            "trap": "compound_trip_date_boundary",
+            "trip_date": "2026-04-01",
+            "route": ("HND", "SIN", "LHR", "NH", "BA", False, "airside_transfer"),
+            "items": [
+                {"packed_unit_id": "pu_c13_a", "bag_id": "bag_checked", "item_id": "drone_dji_mini", "qty": 1},
+                {"packed_unit_id": "pu_c13_b", "bag_id": "bag_carry_on", "item_id": "aerosol_deodorant_150ml", "qty": 1, "unit_value": 150.0},
+            ],
+        },
+        {
+            "trap": "compound_trip_date_boundary",
+            "trip_date": "2026-05-01",
+            "route": ("PVG", "SIN", "MEL", "SQ", "QF", True, "airside_transfer"),
+            "items": [
+                {"packed_unit_id": "pu_c14_a", "bag_id": "bag_checked", "item_id": "pb_20000mah_65w", "qty": 1, "unit_value": 74.0},
+                {"packed_unit_id": "pu_c14_b", "bag_id": "bag_carry_on", "item_id": "med_codeine_phosphate", "qty": 1},
+            ],
+        },
+        {
+            "trap": "compound_trip_date_boundary",
+            "trip_date": "2026-12-09",
+            "route": ("PEK", "SIN", "LHR", "CA", "SQ", True, "airside_transfer"),
+            "items": [
+                {"packed_unit_id": "pu_c15_a", "bag_id": "bag_checked", "item_id": "drone_dji_mini", "qty": 1},
+                {"packed_unit_id": "pu_c15_b", "bag_id": "bag_carry_on", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 120.0},
+                {"packed_unit_id": "pu_c15_c", "bag_id": "bag_carry_on", "item_id": "med_codeine_phosphate", "qty": 1},
+            ],
+        },
+    ]
+
+    for spec in compound_specs:
+        idx += 1
+        orig, mid, dst, al1, al2, recheck, tmode = spec["route"]
+        trap_type = spec["trap"]
+        sid = f"b60_{idx:02d}_{orig.lower()}_{mid.lower()}_{dst.lower()}_{trap_type}"
+        sc_obj: dict[str, Any] = {
+            "id": sid,
+            "trap_type": trap_type,
+            "itinerary": {
+                "id": f"itin_b60_{idx}",
+                "name": f"{orig} -> {mid} -> {dst}",
+                "legs": [
+                    {"leg_order": 1, "flight_no": f"{al1}10{idx}", "origin": orig, "destination": mid, "airline": al1},
+                    {"leg_order": 2, "flight_no": f"{al2}20{idx}", "origin": mid, "destination": dst, "airline": al2},
+                ],
+                "transits": [
+                    {"from_leg_order": 1, "to_leg_order": 2, "mode": tmode, "recheck_baggage": recheck}
+                ],
+            },
+            "traveler": {"id": f"trav_b60_{idx}", "name": f"Benchmark Traveler {idx}"},
+            "bags": [
+                {"id": "bag_carry_on", "bag_type": "carry_on"},
+                {"id": "bag_checked", "bag_type": "checked"},
+            ],
+            "items": spec["items"],
+        }
+        if "trip_date" in spec:
+            sc_obj["trip_date"] = spec["trip_date"]
+        scenarios.append(sc_obj)
     return scenarios
 
 
@@ -149,22 +315,27 @@ def _arm1_flat_text_verdict(baseline_engine: FlatKeywordBaselineEngine, scenario
 def _arm2_raw_cypher_single_hop_verdict(conn: Any, scenario: dict[str, Any]) -> str:
     """Arm 2: Raw single-hop Cypher lookup without PackSafe transit-matrix & component decomposition."""
     # Simulates an agent running raw Cypher on Item -> RegCategory -> IATA RuleTier
-    # (misses CONTAINS_COMPONENT on drones, misses transit recheck customs, misses airline exception).
-    item_id = scenario["items"][0]["item_id"]
-    bag_type = "carry_on" if scenario["items"][0]["bag_id"] == "bag_carry_on" else "checked"
-    val = scenario["items"][0].get("unit_value")
-    rows = list(
-        conn.execute(
-            "MATCH (i:Item {id: $iid})-[:TRIGGERS_CATEGORY]->(rc:RegCategory)<-[:APPLIES_TO]-(r:RuleTier)<-[:ENFORCES]-(j:RegBody {code: 'IATA'}) "
-            "WHERE r.placement = $placement "
-            "AND (r.is_catch_all = true OR ($val IS NOT NULL AND (r.min_val IS NULL OR $val > r.min_val) AND (r.max_val IS NULL OR $val <= r.max_val))) "
-            "RETURN r.action AS action LIMIT 1",
-            {"iid": item_id, "placement": bag_type, "val": val},
+    # (misses CONTAINS_COMPONENT on drones, misses INCOMPATIBLE_WITH, misses transit recheck customs, misses airline exception).
+    sev_order = {"ban": 4, "pre_approval_required": 3, "airline_approval": 2, "allow": 1}
+    best = "allow"
+    for item in scenario["items"]:
+        item_id = item["item_id"]
+        bag_type = "carry_on" if item["bag_id"] == "bag_carry_on" else "checked"
+        val = item.get("unit_value")
+        rows = list(
+            conn.execute(
+                "MATCH (i:Item {id: $iid})-[:TRIGGERS_CATEGORY]->(rc:RegCategory)<-[:APPLIES_TO]-(r:RuleTier)<-[:ENFORCES]-(j:RegBody {code: 'IATA'}) "
+                "WHERE r.placement = $placement "
+                "AND (r.is_catch_all = true OR ($val IS NOT NULL AND (r.min_val IS NULL OR $val > r.min_val) AND (r.max_val IS NULL OR $val <= r.max_val))) "
+                "RETURN r.action AS action LIMIT 1",
+                {"iid": item_id, "placement": bag_type, "val": val},
+            )
         )
-    )
-    if not rows:
-        return "allow"  # Hallucinates allow when raw single-hop misses component or customs!
-    return str(rows[0]["action"])
+        if rows:
+            act = str(rows[0]["action"])
+            if sev_order.get(act, 0) > sev_order.get(best, 0):
+                best = act
+    return best
 
 
 def run_benchmark_60(db_path: Path = Path("store/packsafe.seed.rl")) -> dict[str, Any]:
@@ -205,7 +376,12 @@ def run_benchmark_60(db_path: Path = Path("store/packsafe.seed.rl")) -> dict[str
                     bags=sc["bags"],
                     items=sc["items"],
                 )
-                rep = check_itinerary_compliance(conn, sc["itinerary"]["id"], sc["traveler"]["id"])
+                rep = check_itinerary_compliance(
+                    conn,
+                    sc["itinerary"]["id"],
+                    sc["traveler"]["id"],
+                    trip_date=sc.get("trip_date"),
+                )
                 gold = rep["overall_action"]
 
                 # Arm 3 (PackSafe MCP): exact graph verdict + compact token stats + solver check

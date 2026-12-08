@@ -235,6 +235,7 @@ def main() -> None:
                     "source_url": url,
                     "quote": quote,
                     "effective_date": "2026-01-01",
+                    "provenance_tier": "baseline_template",
                 },
             })
 
@@ -282,6 +283,7 @@ def main() -> None:
                     f"are limited to 2 units in carry-on baggage."
                 ),
                 "effective_date": "2026-01-01",
+                "provenance_tier": "baseline_template",
             },
         })
 

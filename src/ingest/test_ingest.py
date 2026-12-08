@@ -378,7 +378,9 @@ class TestIngestion:
                 )[0]["emb"]
                 vec_hits = list(
                     db.execute(
-                        "CALL db.index.vector.queryNodes('item_vec', 3, $vec) YIELD node, score RETURN node.id AS id, score",
+                        "MATCH (node:Item) WHERE node.embedding IS NOT NULL "
+                        "WITH node, vector.similarity.cosine(node.embedding, $vec) AS score "
+                        "RETURN node.id AS id, score ORDER BY score DESC LIMIT 3",
                         {"vec": sample_emb},
                     )
                 )

@@ -483,6 +483,7 @@ def _pick_domain_winner(
                             "source_url": row.get("source_url"),
                             "quote": row.get("quote"),
                             "effective_date": row.get("effective_date"),
+                            "provenance_tier": row.get("provenance_tier"),
                         }
                         if row.get("evidence_id")
                         else None
@@ -493,15 +494,9 @@ def _pick_domain_winner(
     if not verified_rows:
         return None, advisories
 
-    # Rows are already ordered by depth ASC, override_mode='exception' first.
-    # Verify explicitly in Python so order is guaranteed.
-    verified_rows.sort(
-        key=lambda r: (
-            int(r["depth"]),
-            0 if r.get("override_mode") == OVERRIDE_MODE_EXCEPTION else 1,
-        )
-    )
-    return verified_rows[0], advisories
+    # Cypher ORDER BY already ranks override_mode='exception', severity, and specificity.
+    # Pick minimum jurisdiction depth (Python min/sort is stable).
+    return min(verified_rows, key=lambda r: int(r["depth"])), advisories
 
 
 def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[str, Any]]:
@@ -918,13 +913,13 @@ def check_itinerary_compliance(
         graph_rows = run_query(
             conn,
             "evaluate_itinerary_compliance_graph",
-            {"itinerary_id": itinerary_id, "traveler_id": traveler_id},
+            {
+                "itinerary_id": itinerary_id,
+                "traveler_id": traveler_id,
+                "trip_date": str(trip_date)[:10] if trip_date is not None else None,
+            },
         )
         for row in graph_rows:
-            if trip_date is not None:
-                eff = row.get("effective_from") or row.get("effective_date")
-                if eff and str(eff)[:10] > str(trip_date)[:10]:
-                    continue
             leg_ord = int(row["leg_order"])
             rc_code = str(row["reg_category"])
             pl = str(row["placement"])
@@ -1006,6 +1001,7 @@ def check_itinerary_compliance(
                         "source_url": winner["source_url"],
                         "quote": winner["quote"],
                         "effective_date": winner.get("effective_date"),
+                        "provenance_tier": winner.get("provenance_tier"),
                     }
                 ]
                 if winner.get("evidence_id")
@@ -1554,6 +1550,7 @@ def register_rule_with_evidence(
                 "source_url": str(evidence["source_url"]),
                 "quote": str(evidence["quote"]),
                 "effective_date": effective_date,
+                "provenance_tier": str(evidence.get("provenance_tier") or "primary_excerpt"),
                 "learned_at": learned_at,
             },
         )

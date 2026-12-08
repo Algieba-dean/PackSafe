@@ -1,5 +1,5 @@
-relate-db==1.5.0
-mcp==2.3.0
+relate-db==1.6.0
+mcp>=1.0.0,<3.0.0
 fastembed>=0.4.0
 pytest>=8.0.0
 hypothesis>=6.0.0

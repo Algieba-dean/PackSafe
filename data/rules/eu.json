@@ -23,7 +23,8 @@
         "id": "ev_eu_lh_li_100_160",
         "source_url": "https://www.lufthansa.com/de/en/dangerous-goods",
         "quote": "Lithium-ion batteries with a watt-hour rating exceeding 100Wh up to 160Wh require Lufthansa approval and are limited to 2 spare batteries in carry-on.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2025-12-20",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_eu_lags_limit",
         "source_url": "https://transport.ec.europa.eu/transport-modes/air/aviation-security/information-air-travellers_en",
         "quote": "Liquids, aerosols and gels must be in individual containers with a capacity no greater than 100ml placed in a transparent 1-litre bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2025-12-20",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_eu_lags_ban",
         "source_url": "https://transport.ec.europa.eu/transport-modes/air/aviation-security/information-air-travellers_en",
         "quote": "Containers larger than 100ml are not permitted in hand luggage through EU aviation security.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2025-12-20",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_eu_controlled_med",
         "source_url": "https://europa.eu/youreurope/citizens/travel/carry/index_en.htm",
         "quote": "Travellers carrying narcotic or psychotropic medicines into EU member states must present an authenticated medical certificate or prior authorization.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2025-12-20",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -123,7 +127,8 @@
         "id": "ev_eu_controlled_med",
         "source_url": "https://europa.eu/youreurope/citizens/travel/carry/index_en.htm",
         "quote": "Travellers carrying narcotic or psychotropic medicines into EU member states must present an authenticated medical certificate or prior authorization.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2025-12-20",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

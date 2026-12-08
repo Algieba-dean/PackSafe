@@ -23,7 +23,8 @@
         "id": "ev_id_dgca_lag_allow",
         "source_url": "https://hubud.dephub.go.id/",
         "quote": "Liquids, aerosols and gels in cabin baggage on international flights must be in containers of 100ml or less within a 1-litre transparent bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_id_dgca_lag_ban",
         "source_url": "https://hubud.dephub.go.id/",
         "quote": "Containers larger than 100ml are not permitted in carry-on baggage on international flights.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_id_djbc_med",
         "source_url": "https://www.beacukai.go.id/",
         "quote": "Travellers carrying prescription narcotics or psychotropic medicines into Indonesia must declare them to Customs with a valid doctor's prescription.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_id_djbc_med",
         "source_url": "https://www.beacukai.go.id/",
         "quote": "Travellers carrying prescription narcotics or psychotropic medicines into Indonesia must declare them to Customs with a valid doctor's prescription.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

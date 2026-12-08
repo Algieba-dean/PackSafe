@@ -23,7 +23,8 @@
         "id": "ev_eg_ecaa_lag_allow",
         "source_url": "https://www.civilaviation.gov.eg/",
         "quote": "Liquids, aerosols and gels in carry-on baggage are restricted to 100ml containers inside a 1-litre transparent resealable bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_eg_ecaa_lag_ban",
         "source_url": "https://www.civilaviation.gov.eg/",
         "quote": "Containers exceeding 100ml are prohibited in cabin baggage at Egyptian airports.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_eg_customs_med",
         "source_url": "https://www.customs.gov.eg/",
         "quote": "Travellers carrying controlled or narcotic prescription medications into Egypt must present an authenticated medical prescription and declare them at Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_eg_customs_med",
         "source_url": "https://www.customs.gov.eg/",
         "quote": "Travellers carrying controlled or narcotic prescription medications into Egypt must present an authenticated medical prescription and declare them at Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

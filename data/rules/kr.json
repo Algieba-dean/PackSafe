@@ -23,7 +23,8 @@
         "id": "ev_kr_molit_lag_allow",
         "source_url": "https://www.airport.kr/ap_en/1496/subview.do",
         "quote": "Liquids, gels and aerosols in carry-on baggage must be in containers of 100ml or less inside one 1L transparent resealable bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-03-10",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_kr_molit_lag_ban",
         "source_url": "https://www.airport.kr/ap_en/1496/subview.do",
         "quote": "Containers exceeding 100ml are prohibited in cabin baggage and must be placed in checked luggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-03-10",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_kr_mfds_med",
         "source_url": "https://www.customs.go.kr/english/cm/cntnts/cntntsView.do?mi=8042&cntntsId=2725",
         "quote": "Travellers carrying narcotics or psychotropic medications into Korea must obtain prior import approval from the Ministry of Food and Drug Safety.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-03-10",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_kr_mfds_med",
         "source_url": "https://www.customs.go.kr/english/cm/cntnts/cntntsView.do?mi=8042&cntntsId=2725",
         "quote": "Travellers carrying narcotics or psychotropic medications into Korea must obtain prior import approval from the Ministry of Food and Drug Safety.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-03-10",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -123,7 +127,8 @@
         "id": "ev_ke_li_100_160",
         "source_url": "https://www.koreanair.com/contents/plan-your-travel/baggage/restricted-items",
         "quote": "Lithium-ion batteries over 100Wh up to 160Wh require Korean Air approval and are limited to 2 spare units in carry-on.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-03-10",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

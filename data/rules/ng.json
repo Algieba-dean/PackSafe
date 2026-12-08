@@ -23,7 +23,8 @@
         "id": "ev_ng_ncaa_lag_allow",
         "source_url": "https://ncaa.gov.ng/",
         "quote": "Liquids, aerosols and gels in cabin baggage on international flights must not exceed 100ml per container within a 1-litre resealable bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_ng_ncaa_lag_ban",
         "source_url": "https://ncaa.gov.ng/",
         "quote": "Containers exceeding 100ml are prohibited in carry-on baggage on international departures from Nigeria.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_ng_customs_med",
         "source_url": "https://customs.gov.ng/",
         "quote": "Travellers bringing controlled or psychotropic medicines into Nigeria must carry a valid medical prescription and declare them to Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_ng_customs_med",
         "source_url": "https://customs.gov.ng/",
         "quote": "Travellers bringing controlled or psychotropic medicines into Nigeria must carry a valid medical prescription and declare them to Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

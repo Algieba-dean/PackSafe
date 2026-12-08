@@ -12,6 +12,7 @@ VALID_SCOPES = {"security_airside", "customs_landside", "all"}
 VALID_PLACEMENTS = {"carry_on", "checked"}
 VALID_AGG_SCOPES = {"per_leg_bag", "per_leg_person", "per_customs_entry", "per_trip"}
 VALID_ACTIONS = {"allow", "airline_approval", "pre_approval_required", "ban"}
+VALID_PROVENANCE_TIERS = {"primary_excerpt", "baseline_template"}
 _NON_ENGLISH_RE = re.compile(r"[\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uff00-\uffef]")
 
 
@@ -159,7 +160,12 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
             eff_date = ev.get("effective_date")
             if eff_date is not None and not re.match(r"^\d{4}-\d{2}-\d{2}$", str(eff_date)):
                 errors.append(f"Evidence {ev['id']} effective_date must be YYYY-MM-DD, got {eff_date!r}")
-            ev_sig = (ev["source_url"], ev["quote"], eff_date)
+            prov_tier = ev.get("provenance_tier")
+            if prov_tier is not None and prov_tier not in VALID_PROVENANCE_TIERS:
+                errors.append(
+                    f"Evidence {ev['id']} provenance_tier must be one of {sorted(VALID_PROVENANCE_TIERS)}, got {prov_tier!r}"
+                )
+            ev_sig = (ev["source_url"], ev["quote"], eff_date, prov_tier)
             if ev["id"] in seen_evidence and seen_evidence[ev["id"]] != ev_sig:
                 errors.append(
                     f"Conflicting Evidence id {ev['id']!r} in rule {rid}: "

@@ -1,5 +1,5 @@
 /* @ts-self-types="./relate.d.ts" */
-import { prepareOpfs, slotClose, slotFlush, slotRead, slotSize, slotTruncate, slotWrite } from './snippets/relate-wasm-a53e75858bb6d8c3/js/opfs.js';
+import { prepareOpfs, slotClose, slotFlush, slotRead, slotSize, slotTruncate, slotWrite } from './snippets/relate-wasm-790feba5c64d2149/js/opfs.js';
 
 
 /**
@@ -23,6 +23,79 @@ export class RelateDb {
     free() {
         const ptr = this.__destroy_into_raw();
         wasm.__wbg_relatedb_free(ptr, 0);
+    }
+    /**
+     * Start an explicit transaction (ADR-0028, ADR-0775). Every
+     * `execute` / `executeScript` statement until the end runs inside
+     * it on the handle's one connection: reads see the pinned snapshot
+     * plus the transaction's own writes, per-statement stats are
+     * unchanged, and nothing is durable until [`Self::commit`]. Nested
+     * `begin` throws `already in a transaction`. `BEGIN` as Cypher is
+     * a parse error (ADR-0028 §8) — this method is the surface.
+     */
+    begin() {
+        const ret = wasm.relatedb_begin(this.__wbg_ptr);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Classify one statement without executing it (`relate::classify_wire`,
+     * ADR-0773): the wire envelope of the statement **as sent** — no
+     * columns or rows, the structured plan and the plan-time
+     * notifications, plus `queryType`, the plan-derived classification
+     * the envelope carries only here. A caller-typed `PROFILE`
+     * classifies as the statement it wraps and never runs; a syntax
+     * error echoes the caller's own statement, caret included, exactly
+     * as `execute` reports it.
+     * @param {string} query
+     * @param {string | null} [params_json]
+     * @returns {string}
+     */
+    classify(query, params_json) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passStringToWasm0(query, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = isLikeNone(params_json) ? 0 : passStringToWasm0(params_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            const ret = wasm.relatedb_classify(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            deferred3_0 = ret[0];
+            deferred3_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+        }
+    }
+    /**
+     * Durably commit the explicit transaction and return its bookmark
+     * (ADR-0502 §7): the engine's commit sequence spelled `relate:<n>`
+     * (ADR-0310), monotonic per store — or `undefined` when the
+     * transaction committed nothing (it wrote nothing): no bookmark is
+     * fabricated for a commit that crossed no WAL boundary. Throws `no
+     * transaction` when none is open, and `transaction failed; rollback
+     * required` when a statement error failed it.
+     * @returns {string | undefined}
+     */
+    commit() {
+        const ret = wasm.relatedb_commit(this.__wbg_ptr);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        let v1;
+        if (ret[0] !== 0) {
+            v1 = getStringFromWasm0(ret[0], ret[1]);
+            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        }
+        return v1;
     }
     /**
      * Run a script of one or more statements (`relate::run_script_wire`,
@@ -50,12 +123,19 @@ export class RelateDb {
         return v3;
     }
     /**
-     * Run one statement (`relate::execute_wire`): its wire envelope.
+     * Run one statement (`relate::execute_wire_with_options`, ADR-0816):
+     * its wire envelope. `options` is an optional object; `{ readOnly:
+     * true }` runs this statement under the read access mode on a
+     * writable handle — a statement that would write is refused as an
+     * `error` in the envelope with no stats, and the handle's mode is
+     * unchanged afterwards. An unknown key or wrong type is an `error`
+     * envelope too, and the statement does not run.
      * @param {string} query
      * @param {string | null} [params_json]
+     * @param {any | null} [options]
      * @returns {string}
      */
-    execute(query, params_json) {
+    execute(query, params_json, options) {
         let deferred3_0;
         let deferred3_1;
         try {
@@ -70,7 +150,7 @@ export class RelateDb {
                 if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
                 throw e;
             }
-            const ret = wasm.relatedb_execute(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            const ret = wasm.relatedb_execute(this.__wbg_ptr, ptr0, len0, ptr1, len1, isLikeNone(options) ? 0 : addToExternrefTable0(options));
             deferred3_0 = ret[0];
             deferred3_1 = ret[1];
             return getStringFromWasm0(ret[0], ret[1]);
@@ -85,13 +165,19 @@ export class RelateDb {
      * feature-name list, the same grammar as the CLI's `--preview`; the
      * only opt-in source a wasm host has, unioned at the open with the
      * store's own `relate.yaml`. A bad name fails the construction.
+     * `options` is a plain object of the engine knobs that are environment
+     * variables elsewhere (`maxTraversalDepth`, `expressionMemoryLimit`,
+     * `expressionMemoBudget`, `logicalGraphSizeLimit`,
+     * `concurrentLogicalWorkspaceLimit`, `safeMode`); an unknown key or a
+     * value the engine refuses fails the construction.
      * @param {boolean | null} [read_only]
      * @param {string | null} [preview]
+     * @param {any | null} [options]
      */
-    constructor(read_only, preview) {
+    constructor(read_only, preview, options) {
         var ptr0 = isLikeNone(preview) ? 0 : passStringToWasm0(preview, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         var len0 = WASM_VECTOR_LEN;
-        const ret = wasm.relatedb_new(isLikeNone(read_only) ? 0xFFFFFF : read_only ? 1 : 0, ptr0, len0);
+        const ret = wasm.relatedb_new(isLikeNone(read_only) ? 0xFFFFFF : read_only ? 1 : 0, ptr0, len0, isLikeNone(options) ? 0 : addToExternrefTable0(options));
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
@@ -107,13 +193,15 @@ export class RelateDb {
      * loads once and refuses writes (ADR-0136); omit it to stay writable.
      * `preview` is the typed preview opt-in (ADR-0719) — the same grammar
      * as the constructor's, the only opt-in source a wasm host has,
-     * unioned at the open with the store's own `relate.yaml`.
+     * unioned at the open with the store's own `relate.yaml`. `options` is
+     * the constructor's engine-knob object.
      * @param {string} uri
      * @param {boolean | null} [read_only]
      * @param {string | null} [preview]
+     * @param {any | null} [options]
      * @returns {Promise<RelateDb>}
      */
-    static open(uri, read_only, preview) {
+    static open(uri, read_only, preview, options) {
         let ptr0, len0, ptr1, len1;
         try {
             ptr0 = passStringToWasm0(uri, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
@@ -125,7 +213,7 @@ export class RelateDb {
             if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
             throw e;
         }
-        const ret = wasm.relatedb_open(ptr0, len0, isLikeNone(read_only) ? 0xFFFFFF : read_only ? 1 : 0, ptr1, len1);
+        const ret = wasm.relatedb_open(ptr0, len0, isLikeNone(read_only) ? 0xFFFFFF : read_only ? 1 : 0, ptr1, len1, isLikeNone(options) ? 0 : addToExternrefTable0(options));
         return ret;
     }
     /**
@@ -136,6 +224,32 @@ export class RelateDb {
      */
     reset() {
         const ret = wasm.relatedb_reset(this.__wbg_ptr);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Discard the explicit transaction's writes (ADR-0028): nothing is
+     * appended. Throws `no transaction` when none is open. Connection
+     * drop — including [`Self::reset`] — is the implicit rollback, so
+     * an open transaction is never checkpointed.
+     */
+    rollback() {
+        const ret = wasm.relatedb_rollback(this.__wbg_ptr);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Bound each following statement to `ms` milliseconds (ADR-0815): past
+     * it the statement ends with the `TimedOut` envelope and the database
+     * stays usable. `0` or `undefined` clears the bound. The deadline is
+     * checked as the executor works, so a statement ends at its next poll,
+     * not mid-instruction.
+     * @param {number | null} [ms]
+     */
+    setStatementTimeout(ms) {
+        const ret = wasm.relatedb_setStatementTimeout(this.__wbg_ptr, !isLikeNone(ms), isLikeNone(ms) ? 0 : ms);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -184,6 +298,10 @@ function __wbg_get_imports() {
         },
         __wbg___wbindgen_is_function_741ff2bb612836f5: function(arg0) {
             const ret = typeof(arg0) === 'function';
+            return ret;
+        },
+        __wbg___wbindgen_is_null_c22311b1cc228e3a: function(arg0) {
+            const ret = arg0 === null;
             return ret;
         },
         __wbg___wbindgen_is_object_8b968c3ab8e96595: function(arg0) {
@@ -276,6 +394,10 @@ function __wbg_get_imports() {
             const ret = arg0.length;
             return ret;
         },
+        __wbg_message_43d8c8f1d543a349: function(arg0) {
+            const ret = arg0.message;
+            return ret;
+        },
         __wbg_msCrypto_d5f06fad6bf1409b: function(arg0) {
             const ret = arg0.msCrypto;
             return ret;
@@ -299,7 +421,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return wasm_bindgen_812f7447244f74ab___convert__closures_____invoke___js_sys_2284bac23744b709___Function_fn_wasm_bindgen_812f7447244f74ab___JsValue_____wasm_bindgen_812f7447244f74ab___sys__Undefined___js_sys_2284bac23744b709___Function_fn_wasm_bindgen_812f7447244f74ab___JsValue_____wasm_bindgen_812f7447244f74ab___sys__Undefined_______true_(a, state0.b, arg0, arg1);
+                        return wasm_bindgen_19529f50b415a0bd___convert__closures_____invoke___js_sys_42412560341e9281___Function_fn_wasm_bindgen_19529f50b415a0bd___JsValue_____wasm_bindgen_19529f50b415a0bd___sys__Undefined___js_sys_42412560341e9281___Function_fn_wasm_bindgen_19529f50b415a0bd___JsValue_____wasm_bindgen_19529f50b415a0bd___sys__Undefined_______true_(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -330,7 +452,7 @@ function __wbg_get_imports() {
             const ret = arg0.performance;
             return ret;
         },
-        __wbg_prepareOpfs_11ba6fb12eecb4de: function() { return handleError(function (arg0, arg1) {
+        __wbg_prepareOpfs_2994aa197706fb27: function() { return handleError(function (arg0, arg1) {
             const ret = prepareOpfs(getStringFromWasm0(arg0, arg1));
             return ret;
         }, arguments); },
@@ -363,24 +485,24 @@ function __wbg_get_imports() {
             const ret = Promise.resolve(arg0);
             return ret;
         },
-        __wbg_slotClose_0a0909fbb766baae: function() { return handleError(function (arg0) {
+        __wbg_slotClose_55d7f80b8bf959a5: function() { return handleError(function (arg0) {
             slotClose(arg0 >>> 0);
         }, arguments); },
-        __wbg_slotFlush_a524e5d39d09b2ab: function() { return handleError(function (arg0) {
+        __wbg_slotFlush_f483469fe5095dbf: function() { return handleError(function (arg0) {
             slotFlush(arg0 >>> 0);
         }, arguments); },
-        __wbg_slotRead_97f75ad0f8fdc116: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
+        __wbg_slotRead_6e6afb5fe5f54ca0: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
             const ret = slotRead(arg0 >>> 0, arg1, arg2 >>> 0, arg3 >>> 0, arg4);
             return ret;
         }, arguments); },
-        __wbg_slotSize_0a119431553b8ffe: function() { return handleError(function (arg0) {
+        __wbg_slotSize_d16fec68b31b7b8d: function() { return handleError(function (arg0) {
             const ret = slotSize(arg0 >>> 0);
             return ret;
         }, arguments); },
-        __wbg_slotTruncate_cb934995d32ac14b: function() { return handleError(function (arg0, arg1) {
+        __wbg_slotTruncate_0bd4fbbba70c6d47: function() { return handleError(function (arg0, arg1) {
             slotTruncate(arg0 >>> 0, arg1);
         }, arguments); },
-        __wbg_slotWrite_58e870c82669bd78: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
+        __wbg_slotWrite_880e136c52bfd511: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
             const ret = slotWrite(arg0 >>> 0, arg1, arg2 >>> 0, arg3 >>> 0, arg4);
             return ret;
         }, arguments); },
@@ -407,6 +529,10 @@ function __wbg_get_imports() {
             const ret = typeof window === 'undefined' ? undefined : window;
             return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
         },
+        __wbg_stringify_0a0fbf2ef722380a: function() { return handleError(function (arg0) {
+            const ret = JSON.stringify(arg0);
+            return ret;
+        }, arguments); },
         __wbg_subarray_58f388a9247ac0bb: function(arg0, arg1, arg2) {
             const ret = arg0.subarray(arg1 >>> 0, arg2 >>> 0);
             return ret;
@@ -424,8 +550,8 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 2404, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_812f7447244f74ab___convert__closures_____invoke___wasm_bindgen_812f7447244f74ab___JsValue__core_37ee0ce0c4cd57d5___result__Result_____wasm_bindgen_812f7447244f74ab___JsError___true_);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 4006, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_19529f50b415a0bd___convert__closures_____invoke___wasm_bindgen_19529f50b415a0bd___JsValue__core_37ee0ce0c4cd57d5___result__Result_____wasm_bindgen_19529f50b415a0bd___JsError___true_);
             return ret;
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -458,15 +584,15 @@ function __wbg_get_imports() {
     };
 }
 
-function wasm_bindgen_812f7447244f74ab___convert__closures_____invoke___wasm_bindgen_812f7447244f74ab___JsValue__core_37ee0ce0c4cd57d5___result__Result_____wasm_bindgen_812f7447244f74ab___JsError___true_(arg0, arg1, arg2) {
-    const ret = wasm.wasm_bindgen_812f7447244f74ab___convert__closures_____invoke___wasm_bindgen_812f7447244f74ab___JsValue__core_37ee0ce0c4cd57d5___result__Result_____wasm_bindgen_812f7447244f74ab___JsError___true_(arg0, arg1, arg2);
+function wasm_bindgen_19529f50b415a0bd___convert__closures_____invoke___wasm_bindgen_19529f50b415a0bd___JsValue__core_37ee0ce0c4cd57d5___result__Result_____wasm_bindgen_19529f50b415a0bd___JsError___true_(arg0, arg1, arg2) {
+    const ret = wasm.wasm_bindgen_19529f50b415a0bd___convert__closures_____invoke___wasm_bindgen_19529f50b415a0bd___JsValue__core_37ee0ce0c4cd57d5___result__Result_____wasm_bindgen_19529f50b415a0bd___JsError___true_(arg0, arg1, arg2);
     if (ret[1]) {
         throw takeFromExternrefTable0(ret[0]);
     }
 }
 
-function wasm_bindgen_812f7447244f74ab___convert__closures_____invoke___js_sys_2284bac23744b709___Function_fn_wasm_bindgen_812f7447244f74ab___JsValue_____wasm_bindgen_812f7447244f74ab___sys__Undefined___js_sys_2284bac23744b709___Function_fn_wasm_bindgen_812f7447244f74ab___JsValue_____wasm_bindgen_812f7447244f74ab___sys__Undefined_______true_(arg0, arg1, arg2, arg3) {
-    wasm.wasm_bindgen_812f7447244f74ab___convert__closures_____invoke___js_sys_2284bac23744b709___Function_fn_wasm_bindgen_812f7447244f74ab___JsValue_____wasm_bindgen_812f7447244f74ab___sys__Undefined___js_sys_2284bac23744b709___Function_fn_wasm_bindgen_812f7447244f74ab___JsValue_____wasm_bindgen_812f7447244f74ab___sys__Undefined_______true_(arg0, arg1, arg2, arg3);
+function wasm_bindgen_19529f50b415a0bd___convert__closures_____invoke___js_sys_42412560341e9281___Function_fn_wasm_bindgen_19529f50b415a0bd___JsValue_____wasm_bindgen_19529f50b415a0bd___sys__Undefined___js_sys_42412560341e9281___Function_fn_wasm_bindgen_19529f50b415a0bd___JsValue_____wasm_bindgen_19529f50b415a0bd___sys__Undefined_______true_(arg0, arg1, arg2, arg3) {
+    wasm.wasm_bindgen_19529f50b415a0bd___convert__closures_____invoke___js_sys_42412560341e9281___Function_fn_wasm_bindgen_19529f50b415a0bd___JsValue_____wasm_bindgen_19529f50b415a0bd___sys__Undefined___js_sys_42412560341e9281___Function_fn_wasm_bindgen_19529f50b415a0bd___JsValue_____wasm_bindgen_19529f50b415a0bd___sys__Undefined_______true_(arg0, arg1, arg2, arg3);
 }
 
 const RelateDbFinalization = (typeof FinalizationRegistry === 'undefined')

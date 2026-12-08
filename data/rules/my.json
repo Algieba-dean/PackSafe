@@ -23,7 +23,8 @@
         "id": "ev_my_caam_lag_allow",
         "source_url": "https://www.caam.gov.my/",
         "quote": "Liquids, aerosols and gels in cabin baggage on international flights must be in containers of 100ml or less inside one 1-litre transparent bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_my_caam_lag_ban",
         "source_url": "https://www.caam.gov.my/",
         "quote": "Containers exceeding 100ml are not allowed in carry-on baggage on international flights.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_my_jkdm_med",
         "source_url": "https://www.customs.gov.my/",
         "quote": "Travellers bringing controlled or psychotropic medicines into Malaysia must carry a valid prescription and declare them at Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_my_jkdm_med",
         "source_url": "https://www.customs.gov.my/",
         "quote": "Travellers bringing controlled or psychotropic medicines into Malaysia must carry a valid prescription and declare them at Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

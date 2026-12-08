@@ -15,28 +15,29 @@ from src.ingest.audit import compute_rules_manifest
 from src.ingest.validate_rules import _intervals_overlap, load_all_rules, validate_items_catalog, validate_rules
 
 
-SCHEMA_STATEMENTS = [
-    "CREATE CONSTRAINT reg_cat_code IF NOT EXISTS FOR (n:RegCategory) REQUIRE n.code IS UNIQUE",
-    "CREATE CONSTRAINT reg_body_code IF NOT EXISTS FOR (n:RegBody) REQUIRE n.code IS UNIQUE",
-    "CREATE CONSTRAINT airline_code IF NOT EXISTS FOR (n:Airline) REQUIRE n.code IS UNIQUE",
-    "CREATE CONSTRAINT country_code IF NOT EXISTS FOR (n:Country) REQUIRE n.code IS UNIQUE",
-    "CREATE CONSTRAINT bloc_code IF NOT EXISTS FOR (n:Bloc) REQUIRE n.code IS UNIQUE",
-    "CREATE CONSTRAINT airport_code IF NOT EXISTS FOR (n:Airport) REQUIRE n.code IS UNIQUE",
-    "CREATE CONSTRAINT rule_tier_id IF NOT EXISTS FOR (n:RuleTier) REQUIRE n.id IS UNIQUE",
-    "CREATE CONSTRAINT evidence_id IF NOT EXISTS FOR (n:Evidence) REQUIRE n.id IS UNIQUE",
-    "CREATE CONSTRAINT item_id IF NOT EXISTS FOR (n:Item) REQUIRE n.id IS UNIQUE",
-    "CREATE CONSTRAINT comp_id IF NOT EXISTS FOR (n:Component) REQUIRE n.id IS UNIQUE",
-    "CREATE CONSTRAINT itin_id IF NOT EXISTS FOR (n:Itinerary) REQUIRE n.id IS UNIQUE",
-    "CREATE CONSTRAINT feedback_id IF NOT EXISTS FOR (n:TravelerFeedback) REQUIRE n.id IS UNIQUE",
-    "CREATE CONSTRAINT batch_id IF NOT EXISTS FOR (n:LearningBatch) REQUIRE n.id IS UNIQUE",
-    "CREATE CONSTRAINT manifest_id IF NOT EXISTS FOR (n:StoreManifest) REQUIRE n.id IS UNIQUE",
-    "CREATE FULLTEXT INDEX item_ft IF NOT EXISTS FOR (n:Item) ON EACH [n.name, n.aliases_text, n.description]",
-]
+SCHEMA_PATH = Path("schema.cypher")
 
 
-def ensure_schema(db: relate.connection.Connection) -> None:
-    """Create unique constraints and Fulltext indexes if they do not exist."""
-    for stmt in SCHEMA_STATEMENTS:
+def load_schema_statements(schema_path: Path = SCHEMA_PATH) -> list[str]:
+    """Load Cypher DDL statements from schema.cypher (ignoring comments and blank lines)."""
+    if not schema_path.exists():
+        raise FileNotFoundError(f"Schema file not found: {schema_path}")
+    lines = [
+        ln.strip()
+        for ln in schema_path.read_text(encoding="utf-8").splitlines()
+        if ln.strip() and not ln.strip().startswith("//")
+    ]
+    joined = "\n".join(lines)
+    return [stmt.strip() for stmt in joined.split(";") if stmt.strip()]
+
+
+def ensure_schema(db: relate.connection.Connection, schema_path: Path = SCHEMA_PATH) -> None:
+    """Create unique/node-key constraints, ontology invariants, and Fulltext indexes from schema.cypher."""
+    # Backfill provenance_tier on any legacy Evidence nodes so ev_tier_nn is idempotent on existing stores.
+    db.execute(
+        "MATCH (ev:Evidence) WHERE ev.provenance_tier IS NULL SET ev.provenance_tier = 'primary_excerpt'"
+    )
+    for stmt in load_schema_statements(schema_path):
         db.execute(stmt)
 
 
@@ -238,6 +239,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 SET ev.source_url = $source_url,
                     ev.quote = $quote,
                     ev.effective_date = $effective_date,
+                    ev.provenance_tier = $provenance_tier,
                     ev.learned_at = $learned_at
                 MERGE (r)-[:BACKED_BY]->(ev)
                 """,
@@ -247,6 +249,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                     "source_url": ev["source_url"],
                     "quote": ev["quote"],
                     "effective_date": ev.get("effective_date", "2026-01-01"),
+                    "provenance_tier": ev.get("provenance_tier", "primary_excerpt"),
                     "learned_at": ev.get("learned_at", "2026-12-07T00:00:00Z"),
                 },
             )
@@ -405,18 +408,13 @@ def ingest_item_embeddings(
     embeddings = [vec.tolist() for vec in model.embed(texts)]
     dim = len(embeddings[0])
 
-    for item, emb in zip(items, embeddings):
-        db.execute(
-            """
-            MATCH (i:Item {id: $id})
-            SET i.embedding = $embedding
-            """,
-            {"id": item["id"], "embedding": emb},
-        )
-
     db.execute(
-        f"CREATE VECTOR INDEX item_vec IF NOT EXISTS FOR (n:Item) ON (n.embedding) "
-        f"OPTIONS {{indexConfig: {{`vector.dimensions`: {dim}, `vector.similarity_function`: 'cosine'}}}}"
+        """
+        UNWIND $rows AS row
+        MATCH (i:Item {id: row.id})
+        SET i.embedding = row.embedding
+        """,
+        {"rows": [{"id": item["id"], "embedding": emb} for item, emb in zip(items, embeddings)]},
     )
     return dim
 

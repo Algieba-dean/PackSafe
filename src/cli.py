@@ -258,6 +258,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
                 "evidence_audit_ok": evidence_audit_ok,
                 "missing_evidence_count": audit_res["missing_evidence_count"],
                 "invalid_evidence_count": audit_res["invalid_evidence_count"],
+                "provenance_tier_counts": audit_res["provenance_tier_counts"],
             },
             indent=2,
         )

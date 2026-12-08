@@ -189,6 +189,7 @@ if (sharedQueries) {
     enforces_scopes: ["security_airside", "all"],
     placement: "carry_on",
     val: 80.0,
+    trip_date: null,
   });
   const qGeoRules = runOn(seedDb, sharedQueries.match_geography_rules, {
     airport_code: "LHR",
@@ -196,6 +197,7 @@ if (sharedQueries) {
     enforces_scopes: ["customs_landside", "all"],
     placement: "carry_on",
     val: null,
+    trip_date: null,
   });
   const qAtomicExp = runOn(seedDb, sharedQueries.get_atomic_and_detached_exposures, { traveler_id: "traveler_demo" });
   const qAttachedExp = runOn(seedDb, sharedQueries.get_attached_component_exposures, { traveler_id: "traveler_demo" });
@@ -228,12 +230,14 @@ if (sharedQueries) {
 let engineParityChecks = null;
 if (sharedQueries) {
   const execSeed = (q, p = null) => runOn(seedDb, q, p);
+  execSeed.db = seedDb;
   const { itineraryId, travelerId } = hydrateDemoTrip(execSeed, sharedQueries);
 
   const before = checkItineraryCompliance(execSeed, sharedQueries, itineraryId, travelerId);
   const e2eGraphRows = execSeed(sharedQueries.evaluate_itinerary_compliance_graph, {
     itinerary_id: itineraryId,
     traveler_id: travelerId,
+    trip_date: null,
   });
   if (e2eGraphRows.rows.length === 0) {
     throw new Error("Expected evaluate_itinerary_compliance_graph to return rows in WASM");
@@ -483,7 +487,7 @@ if (sharedQueries) {
   const fixPreview = solveMinimalPackingFix(execSeed, sharedQueries, fixTrip.itineraryId, fixTrip.travelerId, {
     apply: false,
   });
-  if (!fixPreview.found || fixPreview.steps.length !== 1 || fixPreview.steps[0].mode !== "move") {
+  if (!fixPreview.found || fixPreview.steps.length !== 1 || fixPreview.steps[0].mode !== "move" || !fixPreview.verified_via_rollback) {
     throw new Error(`Unexpected solveMinimalPackingFix preview: ${JSON.stringify(fixPreview)}`);
   }
   const fixApplied = solveMinimalPackingFix(execSeed, sharedQueries, fixTrip.itineraryId, fixTrip.travelerId, {
@@ -853,10 +857,13 @@ if (demoItins.length < 1 || demoSplits < 1 || demoLearned < 2) {
 }
 demoDb.free();
 
+const wasmVersionLine = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "vendor/relate-wasm/package.json"), "utf-8")
+).version;
 console.log(
   JSON.stringify(
     {
-      wasm_version: "1.5.0",
+      wasm_version: wasmVersionLine,
       t0_1_ok: true,
       "2_multi_label_nodes": r2.rows.length,
       "3_optional_match_coalesce": r3.rows[0].remaining_qty,

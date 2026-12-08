@@ -17,12 +17,12 @@ PackSafe is a local-first, dual-domain travel compliance reasoning workbench pow
 
 ## Positioning
 
-Unlike flat single-leg keyword checklists, PackSafe models dual-domain rules (Airside Security vs. Landside Customs), transit `recheck_baggage` boundaries, half-open `RuleTier` intervals `(min_val, max_val]`, and anti-ghost `SUB_UNIT_OF` detachment identically across Python (`relate-db==1.5.0`) and Browser `@relate/relate-wasm@1.5.0`.
+Unlike flat single-leg keyword checklists, PackSafe models dual-domain rules (Airside Security vs. Landside Customs), transit `recheck_baggage` boundaries, half-open `RuleTier` intervals `(min_val, max_val]`, and anti-ghost `SUB_UNIT_OF` detachment identically across Python (`relate-db==1.6.0`) and Browser `@relate/relate-wasm@1.6.0`.
 
 ## Operating Context
 
-- Runs 100% client-side in the browser on an in-memory WASM copy of `store/packsafe.rl` (`17.4 MB`, `6,035` seed nodes / `6,932` relationships; `6,049` nodes / `6,955` relationships in demo cartridge) with zero external paid API keys.
-- Core user tasks: (1) inspect multi-leg itinerary verdicts, (2) move/split removable components (`Split-Pack`) or build a 1–4 leg custom trip, (3) test verified vs. unverified evidence guardrails, (4) inspect minimal causal graph paths and Cypher console output.
+- Runs 100% client-side in the browser on an in-memory WASM copy (`web/seed/packsafe.demo.cypher`, mirroring `store/packsafe.rl`: `17.5 MB` with precomputed 384-dim embeddings; `4.2 MB` graph-only, `6,035` seed nodes / `6,932` relationships; `6,049` nodes / `6,955` relationships in demo cartridge) with zero external paid API keys.
+- Core user tasks: (1) inspect multi-leg itinerary verdicts, (2) move/split removable components (`Split-Pack`) or build a 1–8 leg custom trip, (3) test verified vs. unverified evidence guardrails, (4) inspect minimal causal graph paths and Cypher console output.
 
 ## Capabilities and Constraints
 
@@ -35,8 +35,8 @@ Unlike flat single-leg keyword checklists, PackSafe models dual-domain rules (Ai
 
 ## Evidence on Hand
 
-- `store/packsafe.rl` (`17.4 MB`) & `store/packsafe.seed.rl` (`17.4 MB`)
-- `web/verify_wasm.mjs` (verified passing on `@relate/relate-wasm@1.5.0`)
+- `store/packsafe.rl` (`17.5 MB`) & `store/packsafe.seed.rl` (`17.5 MB`)
+- `web/verify_wasm.mjs` (verified passing on `@relate/relate-wasm@1.6.0`)
 - `docs/eval_report.md` (20/20 eval cases, 0.51s)
 - `docs/workbench-preview.png` (incumbent UI capture)
 

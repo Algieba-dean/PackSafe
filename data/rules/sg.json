@@ -23,7 +23,8 @@
         "id": "ev_sq_li_100_160",
         "source_url": "https://www.singaporeair.com/en_uk/us/travel-info/baggage/baggage-restrictions/",
         "quote": "Lithium-ion batteries >100Wh up to 160Wh require Singapore Airlines approval and are limited to 2 spare batteries in carry-on baggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-03-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_sg_lags_carry_limit",
         "source_url": "https://www.changiairport.com/en/airport-guide/departing/security-and-customs.html",
         "quote": "Liquids, aerosols and gels in carry-on baggage must be in containers of 100ml or less in a 1-litre transparent bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-03-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_sg_lags_carry_ban",
         "source_url": "https://www.changiairport.com/en/airport-guide/departing/security-and-customs.html",
         "quote": "Containers over 100ml are not allowed in carry-on baggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-03-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_sg_hsa_med",
         "source_url": "https://www.hsa.gov.sg/personal-medication",
         "quote": "Travellers bringing in medications containing controlled or psychotropic substances must obtain prior approval from HSA.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-03-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -123,7 +127,8 @@
         "id": "ev_sg_hsa_med",
         "source_url": "https://www.hsa.gov.sg/personal-medication",
         "quote": "Travellers bringing in medications containing controlled or psychotropic substances must obtain prior approval from HSA.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-03-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -148,7 +153,8 @@
         "id": "ev_sg_vape_ban",
         "source_url": "https://www.ica.gov.sg/enter-transit-depart/at-our-checkpoints/for-travellers/prohibited-controlled-dutiable-goods",
         "quote": "E-vaporisers and imitation tobacco products are strictly prohibited in Singapore.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-03-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -173,7 +179,8 @@
         "id": "ev_sg_vape_ban",
         "source_url": "https://www.ica.gov.sg/enter-transit-depart/at-our-checkpoints/for-travellers/prohibited-controlled-dutiable-goods",
         "quote": "E-vaporisers and imitation tobacco products are strictly prohibited in Singapore.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-03-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

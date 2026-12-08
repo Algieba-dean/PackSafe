@@ -23,7 +23,8 @@
         "id": "ev_br_anac_lag_allow",
         "source_url": "https://www.gov.br/anac/en/topics/passengers/baggage",
         "quote": "On international flights, liquids in carry-on baggage must be in containers of up to 100ml inside a transparent resealable plastic bag of up to 1 litre.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_br_anac_lag_ban",
         "source_url": "https://www.gov.br/anac/en/topics/passengers/baggage",
         "quote": "Liquid containers exceeding 100ml are prohibited in cabin baggage on international flights departing Brazil.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_br_anvisa_ecig",
         "source_url": "https://www.gov.br/anvisa/pt-br/assuntos/tabaco/cigarro-eletronico",
         "quote": "ANVISA Resolution RDC 855/2024 prohibits the importation of any electronic smoking device into Brazil, including for personal use in traveller baggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_br_anvisa_ecig",
         "source_url": "https://www.gov.br/anvisa/pt-br/assuntos/tabaco/cigarro-eletronico",
         "quote": "ANVISA Resolution RDC 855/2024 prohibits the importation of any electronic smoking device into Brazil, including for personal use in traveller baggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -123,7 +127,8 @@
         "id": "ev_br_customs_med",
         "source_url": "https://www.gov.br/receitafederal/en/subjects/customs/travellers",
         "quote": "Travellers bringing controlled medications into Brazil must present a valid medical prescription and declare restricted pharmaceuticals to customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -148,7 +153,8 @@
         "id": "ev_br_customs_med",
         "source_url": "https://www.gov.br/receitafederal/en/subjects/customs/travellers",
         "quote": "Travellers bringing controlled medications into Brazil must present a valid medical prescription and declare restricted pharmaceuticals to customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

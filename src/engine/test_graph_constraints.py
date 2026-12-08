@@ -246,3 +246,37 @@ class TestGraphConstraints:
         assert rep["overall_action"] == "ban"
         assert len(rep["aggregation_violations"]) >= 1
         assert rep["aggregation_violations"][0]["total_qty"] == 3
+
+    def test_schema_cypher_constraints_active(self) -> None:
+        """Verify schema.cypher exists and all declared constraints are active in the store."""
+        import re
+
+        schema_path = Path("schema.cypher")
+        assert schema_path.exists(), "schema.cypher must exist at repository root"
+        schema_text = schema_path.read_text(encoding="utf-8")
+        declared = set(re.findall(r"CREATE CONSTRAINT\s+([a-zA-Z0-9_]+)\s+IF NOT EXISTS", schema_text))
+        assert len(declared) >= 20
+
+        active_rows = list(self.conn.execute("SHOW CONSTRAINTS"))
+        active_names = {str(r.get("name")) for r in active_rows if r.get("name")}
+        missing = declared - active_names
+        assert not missing, f"Constraints from schema.cypher missing in store: {sorted(missing)}"
+
+    def test_ontology_constraints_reject_invalid_evidence_and_enforces(self) -> None:
+        """Verify schema.cypher NOT NULL / NODE KEY constraints reject invalid ontology writes."""
+        import pytest
+        import relate
+
+        with pytest.raises(relate.exceptions.IntegrityError):
+            self.conn.execute(
+                "CREATE (ev:Evidence {id: 'ev_bad_1', source_url: 'https://example.com', quote: 'Missing tier'})"
+            )
+        self.conn.rollback()
+
+        with pytest.raises(relate.exceptions.IntegrityError):
+            self.conn.execute(
+                "MATCH (j:RegBody {code: 'IATA'}), (rc:RegCategory {code: 'lithium_battery'}) "
+                "CREATE (r:RuleTier {id: 'r_bad_1', placement: 'carry_on', action: 'allow'}), "
+                "(j)-[:ENFORCES]->(r), (r)-[:APPLIES_TO]->(rc)"
+            )
+        self.conn.rollback()

@@ -33,7 +33,7 @@ echo "[2/4] 24-Case Real-World Public-Rule 3-Way Comparison (incl. 12-Case Live-
 "$PY" -m src.eval.real_world_12 --db store/packsafe.seed.rl
 
 echo ""
-echo "[3/4] @relate/relate-wasm@1.5.0 Browser Parity Check..."
+echo "[3/4] @relate/relate-wasm@1.6.0 Browser Parity Check..."
 if command -v node >/dev/null 2>&1; then
   node web/verify_wasm.mjs
 else

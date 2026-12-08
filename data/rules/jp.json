@@ -23,7 +23,8 @@
         "id": "ev_jp_jl_li_100_160",
         "source_url": "https://www.jal.co.jp/jp/en/inter/baggage/limit/",
         "quote": "Spare lithium-ion batteries exceeding 100Wh up to 160Wh are limited to 2 pieces in carry-on baggage with prior airline approval.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-20",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_jp_mlit_lags_limit",
         "source_url": "https://www.mlit.go.jp/koku/15_bf_000333.html",
         "quote": "Liquids on international flights must be in containers of 100ml or less placed inside a single transparent resealable bag up to 1 liter.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-20",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_jp_mlit_lags_ban",
         "source_url": "https://www.mlit.go.jp/koku/15_bf_000333.html",
         "quote": "Containers exceeding 100ml are not permitted in carry-on baggage on international flights departing Japan.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-20",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_jp_mhlw_yakkan",
         "source_url": "https://www.mhlw.go.jp/english/policy/health-medical/pharmaceuticals/01.html",
         "quote": "Bringing controlled or prescription medications into Japan requires prior approval via a Yunyu Kakunin-sho (formerly Yakkan Shoumei) certificate.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-20",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -123,7 +127,8 @@
         "id": "ev_jp_mhlw_yakkan",
         "source_url": "https://www.mhlw.go.jp/english/policy/health-medical/pharmaceuticals/01.html",
         "quote": "Bringing controlled or prescription medications into Japan requires prior approval via a Yunyu Kakunin-sho (formerly Yakkan Shoumei) certificate.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-20",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

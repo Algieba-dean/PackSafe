@@ -23,7 +23,8 @@
         "id": "ev_th_caat_lag_allow",
         "source_url": "https://www.caat.or.th/en/archives/37024",
         "quote": "Liquids, aerosols and gels in carry-on baggage must not exceed 100ml per container within a 1L transparent resealable bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-04-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_th_caat_lag_ban",
         "source_url": "https://www.caat.or.th/en/archives/37024",
         "quote": "Containers larger than 100ml are prohibited in cabin baggage and must be checked in.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-04-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_th_customs_ecig",
         "source_url": "https://www.customs.go.th/cont_strc_simple.php?ini_content=individual_F01_160930_01&lang=en",
         "quote": "E-cigarettes and vaping devices are prohibited imports into Thailand and subject to confiscation and penalties.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-04-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_th_customs_ecig",
         "source_url": "https://www.customs.go.th/cont_strc_simple.php?ini_content=individual_F01_160930_01&lang=en",
         "quote": "E-cigarettes and vaping devices are prohibited imports into Thailand and subject to confiscation and penalties.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-04-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -123,7 +127,8 @@
         "id": "ev_th_fda_med",
         "source_url": "https://permitfortraveler.fda.moph.go.th/",
         "quote": "Travellers carrying narcotics or psychotropic medications into Thailand must obtain a Thai FDA import permit prior to arrival.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-04-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -148,7 +153,8 @@
         "id": "ev_th_fda_med",
         "source_url": "https://permitfortraveler.fda.moph.go.th/",
         "quote": "Travellers carrying narcotics or psychotropic medications into Thailand must obtain a Thai FDA import permit prior to arrival.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-04-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

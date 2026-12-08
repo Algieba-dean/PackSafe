@@ -115,9 +115,14 @@ def audit_rules(
             conn.execute(
                 "MATCH (j:Jurisdiction)-[:ENFORCES]->(r:RuleTier)-[:BACKED_BY]->(ev:Evidence) "
                 "RETURN r.id AS rule_id, j.code AS jurisdiction, ev.id AS evidence_id, "
-                "ev.effective_date AS effective_date, ev.source_url AS source_url, ev.quote AS quote"
+                "ev.effective_date AS effective_date, ev.source_url AS source_url, "
+                "ev.quote AS quote, ev.provenance_tier AS provenance_tier"
             )
         )
+        provenance_tier_counts: dict[str, int] = {}
+        for row in all_ev_rows:
+            tier = str(row.get("provenance_tier") or "missing")
+            provenance_tier_counts[tier] = provenance_tier_counts.get(tier, 0) + 1
         invalid_evidence = [
             dict(row)
             for row in all_ev_rows
@@ -128,6 +133,7 @@ def audit_rules(
                 and str(row["quote"]).strip()
                 and row.get("effective_date")
                 and str(row["effective_date"]).strip()
+                and row.get("provenance_tier") in {"primary_excerpt", "baseline_template"}
             )
         ]
         # Countries that have no direct rules AND no bloc rules (only covered by IATA airside)
@@ -173,6 +179,7 @@ def audit_rules(
         "missing_evidence": [dict(r) for r in missing_evidence],
         "invalid_evidence_count": len(invalid_evidence),
         "invalid_evidence": invalid_evidence,
+        "provenance_tier_counts": provenance_tier_counts,
         "unverified_count": len(unverified_rules),
         "unverified_rules": [dict(r) for r in unverified_rules],
         "stale_count": len(stale_rules),

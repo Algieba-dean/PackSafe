@@ -1,7 +1,7 @@
 /**
  * PackSafe Browser Relate WASM Workbench & Read-Only Query Console.
  *
- * Uses @relate/relate-wasm@1.5.0 vendored under ./vendor/relate-wasm/ and
+ * Uses @relate/relate-wasm@1.6.0 vendored under ./vendor/relate-wasm/ and
  * shares parameterized Cypher queries from /src/engine/queries.json.
  */
 
@@ -26,7 +26,8 @@ import {
 } from "./engine.js";
 import { GraphExplorer } from "./graph.js";
 
-// Single source of truth for the active store path (preloaded demo cartridge).
+// Binary .rl store path used only for HEAD size/reachability metadata in the UI;
+// in-browser Relate WASM hydrates the graph from DEFAULT_SEED_CYPHER_PATH (./seed/packsafe.demo.cypher).
 export const DEFAULT_DB_PATH = "../store/packsafe.rl";
 export const DEFAULT_SEED_CYPHER_PATH = "./seed/packsafe.demo.cypher";
 export const SHARED_QUERIES_PATH = "../src/engine/queries.json";
@@ -591,6 +592,7 @@ async function initStore() {
       db.free();
     }
     db = new RelateDb(false);
+    executeCypher.db = db;
     const envelopes = db.executeScript(seedScript, null);
     for (const raw of envelopes) {
       const env = JSON.parse(raw);
@@ -827,6 +829,13 @@ function renderMcpTracePanel(compliance, includeUnverified, tripDate) {
           <span class="badge ${guardrailOut.ok ? "badge--allow" : "badge--ban"}">${guardrailOut.ok ? "PASSED (0 issues)" : `${guardrailOut.issues.length} issue(s)`}</span>
         </div>
         <div class="mcp-trace-step__detail">Checked ${guardrailOut.cited_rule_ids.length} cited rule(s) against <code>verified</code> &amp; <code>effective_date${tripDate ? ` <= ${escapeHtml(tripDate)}` : ""}</code>.</div>
+      </div>
+      <div class="mcp-trace-step">
+        <div class="mcp-trace-step__head">
+          <span class="mcp-trace-step__name">5. Relate Cypher &amp; Transaction Trace</span>
+          <span class="meta-pill">${compliance.elapsed_ms ?? 0} ms · ${solverPreview.verified_via_rollback ? "WASM 1.6.0 begin()/rollback()" : "Read-only"}</span>
+        </div>
+        <div class="mcp-trace-step__detail">Executed <code>evaluate_itinerary_compliance_graph</code>, <code>evaluate_cross_bag_aggregation</code>, <code>check_requires_dependencies</code>, <code>check_bag_incompatibilities</code> · ${(compliance.decisions || []).reduce((acc, d) => acc + ((d.decisive_edges && d.decisive_edges.length) || 0), 0)} decisive graph edge(s) matched across ${compliance.legs_count || 0} leg(s).</div>
       </div>
     `;
   } catch (err) {

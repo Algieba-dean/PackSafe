@@ -23,7 +23,8 @@
         "id": "ev_cl_dgac_lag_allow",
         "source_url": "https://www.dgac.gob.cl/",
         "quote": "Liquids, aerosols and gels in carry-on baggage on international flights are limited to 100ml containers inside one 1-litre transparent bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_cl_dgac_lag_ban",
         "source_url": "https://www.dgac.gob.cl/",
         "quote": "Containers exceeding 100ml are not allowed in carry-on baggage on international flights.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_cl_aduanas_med",
         "source_url": "https://www.aduana.cl/",
         "quote": "Travellers carrying controlled or psychotropic medicines into Chile must declare them to Customs and present a medical prescription.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_cl_aduanas_med",
         "source_url": "https://www.aduana.cl/",
         "quote": "Travellers carrying controlled or psychotropic medicines into Chile must declare them to Customs and present a medical prescription.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

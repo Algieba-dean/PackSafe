@@ -2460,18 +2460,18 @@
       ]
     },
     {
-      "id": "b60_46_hnd_sin_lhr_split_battery",
-      "trap_type": "split_battery",
+      "id": "b60_46_pek_sin_lhr_compound_split_incompatible_aerosol",
+      "trap_type": "compound_split_incompatible_aerosol",
       "itinerary": {
         "id": "itin_b60_46",
-        "name": "HND -> SIN -> LHR",
+        "name": "PEK -> SIN -> LHR",
         "legs": [
           {
             "leg_order": 1,
-            "flight_no": "NH1046",
-            "origin": "HND",
+            "flight_no": "SQ1046",
+            "origin": "PEK",
             "destination": "SIN",
-            "airline": "NH"
+            "airline": "SQ"
           },
           {
             "leg_order": 2,
@@ -2486,7 +2486,7 @@
             "from_leg_order": 1,
             "to_leg_order": 2,
             "mode": "airside_transfer",
-            "recheck_baggage": false
+            "recheck_baggage": true
           }
         ]
       },
@@ -2506,41 +2506,48 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_46",
+          "packed_unit_id": "pu_c1_a",
           "bag_id": "bag_checked",
           "item_id": "drone_dji_mini",
           "qty": 1
+        },
+        {
+          "packed_unit_id": "pu_c1_b",
+          "bag_id": "bag_carry_on",
+          "item_id": "aerosol_deodorant_150ml",
+          "qty": 1,
+          "unit_value": 150.0
         }
       ]
     },
     {
-      "id": "b60_47_hnd_sin_lhr_lithium_checked_ban",
-      "trap_type": "lithium_checked_ban",
+      "id": "b60_47_pvg_dxb_fra_compound_split_incompatible_aerosol",
+      "trap_type": "compound_split_incompatible_aerosol",
       "itinerary": {
         "id": "itin_b60_47",
-        "name": "HND -> SIN -> LHR",
+        "name": "PVG -> DXB -> FRA",
         "legs": [
           {
             "leg_order": 1,
-            "flight_no": "NH1047",
-            "origin": "HND",
-            "destination": "SIN",
-            "airline": "NH"
+            "flight_no": "EK1047",
+            "origin": "PVG",
+            "destination": "DXB",
+            "airline": "EK"
           },
           {
             "leg_order": 2,
-            "flight_no": "BA2047",
-            "origin": "SIN",
-            "destination": "LHR",
-            "airline": "BA"
+            "flight_no": "LH2047",
+            "origin": "DXB",
+            "destination": "FRA",
+            "airline": "LH"
           }
         ],
         "transits": [
           {
             "from_leg_order": 1,
             "to_leg_order": 2,
-            "mode": "airside_transfer",
-            "recheck_baggage": false
+            "mode": "landside",
+            "recheck_baggage": true
           }
         ]
       },
@@ -2560,34 +2567,40 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_47",
+          "packed_unit_id": "pu_c2_a",
           "bag_id": "bag_checked",
-          "item_id": "pb_20000mah_65w",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        },
+        {
+          "packed_unit_id": "pu_c2_b",
+          "bag_id": "bag_carry_on",
+          "item_id": "hairspray_aerosol_200ml",
           "qty": 1,
-          "unit_value": 74.0
+          "unit_value": 200.0
         }
       ]
     },
     {
-      "id": "b60_48_hnd_sin_lhr_airline_approval_tier",
-      "trap_type": "airline_approval_tier",
+      "id": "b60_48_nrt_sin_syd_compound_split_incompatible_aerosol",
+      "trap_type": "compound_split_incompatible_aerosol",
       "itinerary": {
         "id": "itin_b60_48",
-        "name": "HND -> SIN -> LHR",
+        "name": "NRT -> SIN -> SYD",
         "legs": [
           {
             "leg_order": 1,
-            "flight_no": "NH1048",
-            "origin": "HND",
+            "flight_no": "SQ1048",
+            "origin": "NRT",
             "destination": "SIN",
-            "airline": "NH"
+            "airline": "SQ"
           },
           {
             "leg_order": 2,
-            "flight_no": "BA2048",
+            "flight_no": "QF2048",
             "origin": "SIN",
-            "destination": "LHR",
-            "airline": "BA"
+            "destination": "SYD",
+            "airline": "QF"
           }
         ],
         "transits": [
@@ -2615,34 +2628,40 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_48",
+          "packed_unit_id": "pu_c3_a",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        },
+        {
+          "packed_unit_id": "pu_c3_b",
           "bag_id": "bag_carry_on",
-          "item_id": "pb_30000mah_111wh",
+          "item_id": "aerosol_deodorant_150ml",
           "qty": 1,
-          "unit_value": 111.0
+          "unit_value": 80.0
         }
       ]
     },
     {
-      "id": "b60_49_hnd_sin_lhr_lag_over_100ml",
-      "trap_type": "lag_over_100ml",
+      "id": "b60_49_jfk_lhr_cdg_compound_split_incompatible_aerosol",
+      "trap_type": "compound_split_incompatible_aerosol",
       "itinerary": {
         "id": "itin_b60_49",
-        "name": "HND -> SIN -> LHR",
+        "name": "JFK -> LHR -> CDG",
         "legs": [
           {
             "leg_order": 1,
-            "flight_no": "NH1049",
-            "origin": "HND",
-            "destination": "SIN",
-            "airline": "NH"
+            "flight_no": "BA1049",
+            "origin": "JFK",
+            "destination": "LHR",
+            "airline": "BA"
           },
           {
             "leg_order": 2,
-            "flight_no": "BA2049",
-            "origin": "SIN",
-            "destination": "LHR",
-            "airline": "BA"
+            "flight_no": "AF2049",
+            "origin": "LHR",
+            "destination": "CDG",
+            "airline": "AF"
           }
         ],
         "transits": [
@@ -2650,7 +2669,7 @@
             "from_leg_order": 1,
             "to_leg_order": 2,
             "mode": "airside_transfer",
-            "recheck_baggage": false
+            "recheck_baggage": true
           }
         ]
       },
@@ -2670,42 +2689,48 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_49",
+          "packed_unit_id": "pu_c4_a",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        },
+        {
+          "packed_unit_id": "pu_c4_b",
           "bag_id": "bag_carry_on",
-          "item_id": "lag_shampoo_300",
+          "item_id": "hairspray_aerosol_200ml",
           "qty": 1,
-          "unit_value": 300.0
+          "unit_value": 90.0
         }
       ]
     },
     {
-      "id": "b60_50_hnd_sin_lhr_controlled_med_customs",
-      "trap_type": "controlled_med_customs",
+      "id": "b60_50_icn_bkk_zrh_compound_cross_bag_agg_battery",
+      "trap_type": "compound_cross_bag_agg_battery",
       "itinerary": {
         "id": "itin_b60_50",
-        "name": "HND -> SIN -> LHR",
+        "name": "ICN -> BKK -> ZRH",
         "legs": [
           {
             "leg_order": 1,
-            "flight_no": "NH1050",
-            "origin": "HND",
-            "destination": "SIN",
-            "airline": "NH"
+            "flight_no": "TG1050",
+            "origin": "ICN",
+            "destination": "BKK",
+            "airline": "TG"
           },
           {
             "leg_order": 2,
-            "flight_no": "BA2050",
-            "origin": "SIN",
-            "destination": "LHR",
-            "airline": "BA"
+            "flight_no": "LX2050",
+            "origin": "BKK",
+            "destination": "ZRH",
+            "airline": "LX"
           }
         ],
         "transits": [
           {
             "from_leg_order": 1,
             "to_leg_order": 2,
-            "mode": "airside_transfer",
-            "recheck_baggage": false
+            "mode": "landside",
+            "recheck_baggage": true
           }
         ]
       },
@@ -2725,33 +2750,41 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_50",
+          "packed_unit_id": "pu_c5_a",
           "bag_id": "bag_carry_on",
-          "item_id": "med_codeine_phosphate",
-          "qty": 1
+          "item_id": "pb_30000mah_111wh",
+          "qty": 2,
+          "unit_value": 111.0
+        },
+        {
+          "packed_unit_id": "pu_c5_b",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
+          "qty": 1,
+          "unit_value": 74.0
         }
       ]
     },
     {
-      "id": "b60_51_fra_dxb_bkk_split_battery",
-      "trap_type": "split_battery",
+      "id": "b60_51_lax_nrt_sin_compound_cross_bag_agg_battery",
+      "trap_type": "compound_cross_bag_agg_battery",
       "itinerary": {
         "id": "itin_b60_51",
-        "name": "FRA -> DXB -> BKK",
+        "name": "LAX -> NRT -> SIN",
         "legs": [
           {
             "leg_order": 1,
-            "flight_no": "EK1051",
-            "origin": "FRA",
-            "destination": "DXB",
-            "airline": "EK"
+            "flight_no": "JL1051",
+            "origin": "LAX",
+            "destination": "NRT",
+            "airline": "JL"
           },
           {
             "leg_order": 2,
-            "flight_no": "TG2051",
-            "origin": "DXB",
-            "destination": "BKK",
-            "airline": "TG"
+            "flight_no": "SQ2051",
+            "origin": "NRT",
+            "destination": "SIN",
+            "airline": "SQ"
           }
         ],
         "transits": [
@@ -2759,7 +2792,7 @@
             "from_leg_order": 1,
             "to_leg_order": 2,
             "mode": "airside_transfer",
-            "recheck_baggage": true
+            "recheck_baggage": false
           }
         ]
       },
@@ -2779,33 +2812,41 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_51",
-          "bag_id": "bag_checked",
-          "item_id": "drone_dji_mini",
-          "qty": 1
+          "packed_unit_id": "pu_c6_a",
+          "bag_id": "bag_carry_on",
+          "item_id": "pb_30000mah_111wh",
+          "qty": 3,
+          "unit_value": 111.0
+        },
+        {
+          "packed_unit_id": "pu_c6_b",
+          "bag_id": "bag_carry_on",
+          "item_id": "shampoo_120ml",
+          "qty": 1,
+          "unit_value": 120.0
         }
       ]
     },
     {
-      "id": "b60_52_fra_dxb_bkk_lithium_checked_ban",
-      "trap_type": "lithium_checked_ban",
+      "id": "b60_52_sfo_yyz_lhr_compound_cross_bag_agg_battery",
+      "trap_type": "compound_cross_bag_agg_battery",
       "itinerary": {
         "id": "itin_b60_52",
-        "name": "FRA -> DXB -> BKK",
+        "name": "SFO -> YYZ -> LHR",
         "legs": [
           {
             "leg_order": 1,
-            "flight_no": "EK1052",
-            "origin": "FRA",
-            "destination": "DXB",
-            "airline": "EK"
+            "flight_no": "AC1052",
+            "origin": "SFO",
+            "destination": "YYZ",
+            "airline": "AC"
           },
           {
             "leg_order": 2,
-            "flight_no": "TG2052",
-            "origin": "DXB",
-            "destination": "BKK",
-            "airline": "TG"
+            "flight_no": "BA2052",
+            "origin": "YYZ",
+            "destination": "LHR",
+            "airline": "BA"
           }
         ],
         "transits": [
@@ -2833,41 +2874,48 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_52",
+          "packed_unit_id": "pu_c7_a",
           "bag_id": "bag_checked",
           "item_id": "pb_20000mah_65w",
           "qty": 1,
           "unit_value": 74.0
+        },
+        {
+          "packed_unit_id": "pu_c7_b",
+          "bag_id": "bag_carry_on",
+          "item_id": "lag_shampoo_300",
+          "qty": 1,
+          "unit_value": 300.0
         }
       ]
     },
     {
-      "id": "b60_53_fra_dxb_bkk_airline_approval_tier",
-      "trap_type": "airline_approval_tier",
+      "id": "b60_53_pek_doh_mad_compound_cross_bag_agg_battery",
+      "trap_type": "compound_cross_bag_agg_battery",
       "itinerary": {
         "id": "itin_b60_53",
-        "name": "FRA -> DXB -> BKK",
+        "name": "PEK -> DOH -> MAD",
         "legs": [
           {
             "leg_order": 1,
-            "flight_no": "EK1053",
-            "origin": "FRA",
-            "destination": "DXB",
-            "airline": "EK"
+            "flight_no": "QR1053",
+            "origin": "PEK",
+            "destination": "DOH",
+            "airline": "QR"
           },
           {
             "leg_order": 2,
-            "flight_no": "TG2053",
-            "origin": "DXB",
-            "destination": "BKK",
-            "airline": "TG"
+            "flight_no": "LH2053",
+            "origin": "DOH",
+            "destination": "MAD",
+            "airline": "LH"
           }
         ],
         "transits": [
           {
             "from_leg_order": 1,
             "to_leg_order": 2,
-            "mode": "airside_transfer",
+            "mode": "landside",
             "recheck_baggage": true
           }
         ]
@@ -2888,34 +2936,41 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_53",
+          "packed_unit_id": "pu_c8_a",
           "bag_id": "bag_carry_on",
           "item_id": "pb_30000mah_111wh",
-          "qty": 1,
+          "qty": 2,
           "unit_value": 111.0
+        },
+        {
+          "packed_unit_id": "pu_c8_b",
+          "bag_id": "bag_carry_on",
+          "item_id": "aerosol_deodorant_150ml",
+          "qty": 1,
+          "unit_value": 150.0
         }
       ]
     },
     {
-      "id": "b60_54_fra_dxb_bkk_lag_over_100ml",
-      "trap_type": "lag_over_100ml",
+      "id": "b60_54_pek_sin_lhr_compound_requires_plus_customs",
+      "trap_type": "compound_requires_plus_customs",
       "itinerary": {
         "id": "itin_b60_54",
-        "name": "FRA -> DXB -> BKK",
+        "name": "PEK -> SIN -> LHR",
         "legs": [
           {
             "leg_order": 1,
-            "flight_no": "EK1054",
-            "origin": "FRA",
-            "destination": "DXB",
-            "airline": "EK"
+            "flight_no": "SQ1054",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
           },
           {
             "leg_order": 2,
-            "flight_no": "TG2054",
-            "origin": "DXB",
-            "destination": "BKK",
-            "airline": "TG"
+            "flight_no": "BA2054",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "BA"
           }
         ],
         "transits": [
@@ -2943,41 +2998,53 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_54",
+          "packed_unit_id": "pu_c9_a",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        },
+        {
+          "packed_unit_id": "pu_c9_b",
           "bag_id": "bag_carry_on",
-          "item_id": "lag_shampoo_300",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        },
+        {
+          "packed_unit_id": "pu_c9_c",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
           "qty": 1,
-          "unit_value": 300.0
+          "unit_value": 74.0
         }
       ]
     },
     {
-      "id": "b60_55_fra_dxb_bkk_controlled_med_customs",
-      "trap_type": "controlled_med_customs",
+      "id": "b60_55_pvg_dxb_fra_compound_requires_plus_customs",
+      "trap_type": "compound_requires_plus_customs",
       "itinerary": {
         "id": "itin_b60_55",
-        "name": "FRA -> DXB -> BKK",
+        "name": "PVG -> DXB -> FRA",
         "legs": [
           {
             "leg_order": 1,
             "flight_no": "EK1055",
-            "origin": "FRA",
+            "origin": "PVG",
             "destination": "DXB",
             "airline": "EK"
           },
           {
             "leg_order": 2,
-            "flight_no": "TG2055",
+            "flight_no": "LH2055",
             "origin": "DXB",
-            "destination": "BKK",
-            "airline": "TG"
+            "destination": "FRA",
+            "airline": "LH"
           }
         ],
         "transits": [
           {
             "from_leg_order": 1,
             "to_leg_order": 2,
-            "mode": "airside_transfer",
+            "mode": "landside",
             "recheck_baggage": true
           }
         ]
@@ -2998,40 +3065,46 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_55",
-          "bag_id": "bag_carry_on",
-          "item_id": "med_codeine_phosphate",
+          "packed_unit_id": "pu_c10_a",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        },
+        {
+          "packed_unit_id": "pu_c10_b",
+          "bag_id": "bag_checked",
+          "item_id": "controlled_painkiller",
           "qty": 1
         }
       ]
     },
     {
-      "id": "b60_56_cdg_sin_nrt_split_battery",
-      "trap_type": "split_battery",
+      "id": "b60_56_fra_dxb_bkk_compound_requires_plus_customs",
+      "trap_type": "compound_requires_plus_customs",
       "itinerary": {
         "id": "itin_b60_56",
-        "name": "CDG -> SIN -> NRT",
+        "name": "FRA -> DXB -> BKK",
         "legs": [
           {
             "leg_order": 1,
-            "flight_no": "AF1056",
-            "origin": "CDG",
-            "destination": "SIN",
-            "airline": "AF"
+            "flight_no": "EK1056",
+            "origin": "FRA",
+            "destination": "DXB",
+            "airline": "EK"
           },
           {
             "leg_order": 2,
-            "flight_no": "NH2056",
-            "origin": "SIN",
-            "destination": "NRT",
-            "airline": "NH"
+            "flight_no": "TG2056",
+            "origin": "DXB",
+            "destination": "BKK",
+            "airline": "TG"
           }
         ],
         "transits": [
           {
             "from_leg_order": 1,
             "to_leg_order": 2,
-            "mode": "airside_transfer",
+            "mode": "landside",
             "recheck_baggage": true
           }
         ]
@@ -3052,16 +3125,29 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_56",
+          "packed_unit_id": "pu_c11_a",
           "bag_id": "bag_checked",
           "item_id": "drone_dji_mini",
           "qty": 1
+        },
+        {
+          "packed_unit_id": "pu_c11_b",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        },
+        {
+          "packed_unit_id": "pu_c11_c",
+          "bag_id": "bag_carry_on",
+          "item_id": "shampoo_120ml",
+          "qty": 1,
+          "unit_value": 120.0
         }
       ]
     },
     {
-      "id": "b60_57_cdg_sin_nrt_lithium_checked_ban",
-      "trap_type": "lithium_checked_ban",
+      "id": "b60_57_cdg_sin_nrt_compound_requires_plus_customs",
+      "trap_type": "compound_requires_plus_customs",
       "itinerary": {
         "id": "itin_b60_57",
         "name": "CDG -> SIN -> NRT",
@@ -3106,34 +3192,46 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_57",
+          "packed_unit_id": "pu_c12_a",
           "bag_id": "bag_checked",
-          "item_id": "pb_20000mah_65w",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        },
+        {
+          "packed_unit_id": "pu_c12_b",
+          "bag_id": "bag_carry_on",
+          "item_id": "controlled_painkiller",
+          "qty": 1
+        },
+        {
+          "packed_unit_id": "pu_c12_c",
+          "bag_id": "bag_carry_on",
+          "item_id": "aerosol_deodorant_150ml",
           "qty": 1,
-          "unit_value": 74.0
+          "unit_value": 150.0
         }
       ]
     },
     {
-      "id": "b60_58_cdg_sin_nrt_airline_approval_tier",
-      "trap_type": "airline_approval_tier",
+      "id": "b60_58_hnd_sin_lhr_compound_trip_date_boundary",
+      "trap_type": "compound_trip_date_boundary",
       "itinerary": {
         "id": "itin_b60_58",
-        "name": "CDG -> SIN -> NRT",
+        "name": "HND -> SIN -> LHR",
         "legs": [
           {
             "leg_order": 1,
-            "flight_no": "AF1058",
-            "origin": "CDG",
+            "flight_no": "NH1058",
+            "origin": "HND",
             "destination": "SIN",
-            "airline": "AF"
+            "airline": "NH"
           },
           {
             "leg_order": 2,
-            "flight_no": "NH2058",
+            "flight_no": "BA2058",
             "origin": "SIN",
-            "destination": "NRT",
-            "airline": "NH"
+            "destination": "LHR",
+            "airline": "BA"
           }
         ],
         "transits": [
@@ -3141,7 +3239,7 @@
             "from_leg_order": 1,
             "to_leg_order": 2,
             "mode": "airside_transfer",
-            "recheck_baggage": true
+            "recheck_baggage": false
           }
         ]
       },
@@ -3161,34 +3259,41 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_58",
+          "packed_unit_id": "pu_c13_a",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        },
+        {
+          "packed_unit_id": "pu_c13_b",
           "bag_id": "bag_carry_on",
-          "item_id": "pb_30000mah_111wh",
+          "item_id": "aerosol_deodorant_150ml",
           "qty": 1,
-          "unit_value": 111.0
+          "unit_value": 150.0
         }
-      ]
+      ],
+      "trip_date": "2026-04-01"
     },
     {
-      "id": "b60_59_cdg_sin_nrt_lag_over_100ml",
-      "trap_type": "lag_over_100ml",
+      "id": "b60_59_pvg_sin_mel_compound_trip_date_boundary",
+      "trap_type": "compound_trip_date_boundary",
       "itinerary": {
         "id": "itin_b60_59",
-        "name": "CDG -> SIN -> NRT",
+        "name": "PVG -> SIN -> MEL",
         "legs": [
           {
             "leg_order": 1,
-            "flight_no": "AF1059",
-            "origin": "CDG",
+            "flight_no": "SQ1059",
+            "origin": "PVG",
             "destination": "SIN",
-            "airline": "AF"
+            "airline": "SQ"
           },
           {
             "leg_order": 2,
-            "flight_no": "NH2059",
+            "flight_no": "QF2059",
             "origin": "SIN",
-            "destination": "NRT",
-            "airline": "NH"
+            "destination": "MEL",
+            "airline": "QF"
           }
         ],
         "transits": [
@@ -3216,34 +3321,41 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_59",
-          "bag_id": "bag_carry_on",
-          "item_id": "lag_shampoo_300",
+          "packed_unit_id": "pu_c14_a",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
           "qty": 1,
-          "unit_value": 300.0
+          "unit_value": 74.0
+        },
+        {
+          "packed_unit_id": "pu_c14_b",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
         }
-      ]
+      ],
+      "trip_date": "2026-05-01"
     },
     {
-      "id": "b60_60_cdg_sin_nrt_controlled_med_customs",
-      "trap_type": "controlled_med_customs",
+      "id": "b60_60_pek_sin_lhr_compound_trip_date_boundary",
+      "trap_type": "compound_trip_date_boundary",
       "itinerary": {
         "id": "itin_b60_60",
-        "name": "CDG -> SIN -> NRT",
+        "name": "PEK -> SIN -> LHR",
         "legs": [
           {
             "leg_order": 1,
-            "flight_no": "AF1060",
-            "origin": "CDG",
+            "flight_no": "CA1060",
+            "origin": "PEK",
             "destination": "SIN",
-            "airline": "AF"
+            "airline": "CA"
           },
           {
             "leg_order": 2,
-            "flight_no": "NH2060",
+            "flight_no": "SQ2060",
             "origin": "SIN",
-            "destination": "NRT",
-            "airline": "NH"
+            "destination": "LHR",
+            "airline": "SQ"
           }
         ],
         "transits": [
@@ -3271,12 +3383,26 @@
       ],
       "items": [
         {
-          "packed_unit_id": "pu_60",
+          "packed_unit_id": "pu_c15_a",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        },
+        {
+          "packed_unit_id": "pu_c15_b",
+          "bag_id": "bag_carry_on",
+          "item_id": "shampoo_120ml",
+          "qty": 1,
+          "unit_value": 120.0
+        },
+        {
+          "packed_unit_id": "pu_c15_c",
           "bag_id": "bag_carry_on",
           "item_id": "med_codeine_phosphate",
           "qty": 1
         }
-      ]
+      ],
+      "trip_date": "2026-12-09"
     }
   ]
 }

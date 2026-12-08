@@ -171,6 +171,7 @@ function pickDomainWinner(rows, includeUnverified = false) {
               source_url: row.source_url,
               quote: row.quote,
               effective_date: row.effective_date ?? null,
+              provenance_tier: row.provenance_tier ?? null,
             }
           : null,
       });
@@ -181,14 +182,7 @@ function pickDomainWinner(rows, includeUnverified = false) {
     return { winner: null, advisories };
   }
 
-  verifiedRows.sort((a, b) => {
-    const depthDiff = Number(a.depth) - Number(b.depth);
-    if (depthDiff !== 0) return depthDiff;
-    const aExc = a.override_mode === OVERRIDE_MODE_EXCEPTION ? 0 : 1;
-    const bExc = b.override_mode === OVERRIDE_MODE_EXCEPTION ? 0 : 1;
-    return aExc - bExc;
-  });
-
+  // Cypher ORDER BY already ranks depth ASC, override_mode='exception', severity, and specificity.
   return { winner: verifiedRows[0], advisories };
 }
 
@@ -575,11 +569,8 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         for (const row of runNamed(execCypher, queries, "match_aviation_rules_batch", {
           airline_codes: airlineCodes,
           reg_categories: regCategories,
+          trip_date: tripDate,
         })) {
-          if (tripDate) {
-            const eff = row.effective_from || row.effective_date;
-            if (eff && String(eff).slice(0, 10) > tripDate) continue;
-          }
           const key = `${row.airline_code}|${row.reg_category}|${row.placement}`;
           if (!avIndex.has(key)) avIndex.set(key, []);
           avIndex.get(key).push(row);
@@ -589,11 +580,8 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         for (const row of runNamed(execCypher, queries, "match_geography_rules_batch", {
           airport_codes: airportCodes,
           reg_categories: regCategories,
+          trip_date: tripDate,
         })) {
-          if (tripDate) {
-            const eff = row.effective_from || row.effective_date;
-            if (eff && String(eff).slice(0, 10) > tripDate) continue;
-          }
           const key = `${row.airport_code}|${row.reg_category}|${row.placement}`;
           if (!geoIndex.has(key)) geoIndex.set(key, []);
           geoIndex.get(key).push(row);
@@ -646,6 +634,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
               source_url: winner.source_url,
               quote: winner.quote,
               effective_date: winner.effective_date ?? null,
+              provenance_tier: winner.provenance_tier ?? null,
             },
           ]
         : [];
@@ -1135,6 +1124,7 @@ export function registerRuleWithEvidence(
     source_url: sourceUrl,
     quote,
     effective_date: effectiveDate,
+    provenance_tier: String(evidence.provenance_tier || "primary_excerpt"),
     learned_at: learnedAt,
   });
 
@@ -1473,9 +1463,16 @@ export function solveMinimalPackingFix(
   queries,
   itineraryId,
   travelerId,
-  { apply = false, includeUnverified = false, allowDrop = true, maxDepth = 2, tripDate = null, trip_date = null } = {}
+  { apply = false, includeUnverified = false, allowDrop = true, maxDepth = 2, tripDate = null, trip_date = null, db = null } = {}
 ) {
   const t0 = performance.now();
+  const txDb = db ?? execCypher?.db ?? null;
+  const useNativeTx = Boolean(
+    txDb &&
+      typeof txDb.begin === "function" &&
+      typeof txDb.commit === "function" &&
+      typeof txDb.rollback === "function"
+  );
   const checkOpts = { includeUnverified, tripDate: tripDate ?? trip_date ?? null };
   const before = checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, checkOpts);
   if (before.overall_action === ACTION_ALLOW) {
@@ -1486,6 +1483,7 @@ export function solveMinimalPackingFix(
       after_overall_action: before.overall_action,
       steps: [],
       applied: false,
+      verified_via_rollback: useNativeTx,
       elapsed_ms: Number((performance.now() - t0).toFixed(2)),
     };
   }
@@ -1688,6 +1686,43 @@ export function solveMinimalPackingFix(
     };
   }
 
+  function applyStepMutation(step) {
+    if (step.mode === "move") {
+      runNamed(execCypher, queries, "execute_move_packed_unit", {
+        packed_unit_id: step.packed_unit_id,
+        target_bag_id: step.target_bag_id,
+      });
+      return;
+    }
+    if (step.mode === "drop") {
+      runNamed(execCypher, queries, "execute_drop_packed_unit", {
+        packed_unit_id: step.packed_unit_id,
+      });
+      return;
+    }
+    const childId = newId("fix_sub");
+    runNamed(execCypher, queries, "execute_split_component", {
+      packed_unit_id: step.packed_unit_id,
+      component_id: step.component_id,
+      target_bag_id: step.target_bag_id,
+      child_id: childId,
+      split_qty: step.split_qty || 1,
+      unit_value: step.unit_value ?? null,
+    });
+  }
+
+  function evalStepsNativeTx(steps) {
+    txDb.begin();
+    try {
+      for (const st of steps) {
+        applyStepMutation(st);
+      }
+      return checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, checkOpts);
+    } finally {
+      txDb.rollback();
+    }
+  }
+
   let bestSteps = [];
   let bestAfter = before.overall_action;
   let bestReqViols = (before.requires_violations || []).length;
@@ -1697,6 +1732,152 @@ export function solveMinimalPackingFix(
   const nonDropCandidates = candidates.filter((a) => a.mode !== "drop");
   const dropCandidates = candidates.filter((a) => a.mode === "drop");
 
+  if (useNativeTx) {
+    // Native Relate WASM 1.6.0 begin() / rollback() transactional search
+    for (const cand of nonDropCandidates) {
+      tested += 1;
+      const rep = evalStepsNativeTx([cand]);
+      const act = rep.overall_action;
+      const reqViols = (rep.requires_violations || []).length;
+      const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+      if (act === ACTION_ALLOW && reqViols === 0) {
+        bestSteps = [cand];
+        bestAfter = act;
+        bestReqViols = reqViols;
+        bestSev = sev;
+        break;
+      }
+      if (sev < bestSev) {
+        bestSev = sev;
+        bestReqViols = reqViols;
+        bestSteps = [cand];
+        bestAfter = act;
+      }
+    }
+
+    if (maxDepth >= 2 && (bestAfter !== ACTION_ALLOW || bestReqViols > 0) && nonDropCandidates.length > 1) {
+      const d2Pool = nonDropCandidates.slice(0, 18);
+      let foundD2 = false;
+      for (const a1 of d2Pool) {
+        for (const a2 of d2Pool) {
+          if (a1.packed_unit_id === a2.packed_unit_id && a1.mode === "move" && a2.mode === "move") continue;
+          if (
+            a1.packed_unit_id === a2.packed_unit_id &&
+            a1.mode === "split" &&
+            a2.mode === "split" &&
+            a1.component_id === a2.component_id
+          ) {
+            continue;
+          }
+          tested += 1;
+          const rep = evalStepsNativeTx([a1, a2]);
+          const act = rep.overall_action;
+          const reqViols = (rep.requires_violations || []).length;
+          const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+          if (act === ACTION_ALLOW && reqViols === 0) {
+            bestSteps = [a1, a2];
+            bestAfter = act;
+            bestReqViols = reqViols;
+            bestSev = sev;
+            foundD2 = true;
+            break;
+          }
+          if (sev < bestSev) {
+            bestSev = sev;
+            bestReqViols = reqViols;
+            bestSteps = [a1, a2];
+            bestAfter = act;
+          }
+        }
+        if (foundD2) break;
+      }
+    }
+
+    if ((bestAfter !== ACTION_ALLOW || bestReqViols > 0) && dropCandidates.length > 0) {
+      let foundDrop = false;
+      for (const d1 of dropCandidates) {
+        tested += 1;
+        const rep = evalStepsNativeTx([d1]);
+        const act = rep.overall_action;
+        const reqViols = (rep.requires_violations || []).length;
+        const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+        if (act === ACTION_ALLOW && reqViols === 0) {
+          bestSteps = [d1];
+          bestAfter = act;
+          bestReqViols = reqViols;
+          bestSev = sev;
+          foundDrop = true;
+          break;
+        }
+        if (sev < bestSev) {
+          bestSev = sev;
+          bestReqViols = reqViols;
+          bestSteps = [d1];
+          bestAfter = act;
+        }
+      }
+
+      if (!foundDrop && maxDepth >= 2) {
+        const d2NonDrop = nonDropCandidates.slice(0, 12);
+        for (const a1 of d2NonDrop) {
+          for (const d2 of dropCandidates) {
+            if (a1.packed_unit_id === d2.packed_unit_id) continue;
+            tested += 1;
+            const rep = evalStepsNativeTx([a1, d2]);
+            const act = rep.overall_action;
+            const reqViols = (rep.requires_violations || []).length;
+            const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+            if (act === ACTION_ALLOW && reqViols === 0) {
+              bestSteps = [a1, d2];
+              bestAfter = act;
+              bestReqViols = reqViols;
+              bestSev = sev;
+              foundDrop = true;
+              break;
+            }
+            if (sev < bestSev) {
+              bestSev = sev;
+              bestReqViols = reqViols;
+              bestSteps = [a1, d2];
+              bestAfter = act;
+            }
+          }
+          if (foundDrop) break;
+        }
+      }
+    }
+
+    let applied = false;
+    if (apply && bestSteps.length > 0) {
+      txDb.begin();
+      try {
+        for (const st of bestSteps) {
+          applyStepMutation(st);
+        }
+        txDb.commit();
+        applied = true;
+      } catch (err) {
+        try {
+          txDb.rollback();
+        } catch (_) {}
+        throw err;
+      }
+    }
+
+    return {
+      found: bestAfter === ACTION_ALLOW && bestReqViols === 0,
+      already_compliant: false,
+      before_overall_action: before.overall_action,
+      after_overall_action: bestAfter,
+      steps: bestSteps,
+      candidates_tested: tested,
+      applied,
+      verified_via_rollback: true,
+      elapsed_ms: Number((performance.now() - t0).toFixed(2)),
+    };
+  }
+
+  // Fallback undo path when execCypher has no native RelateDb transaction handle
   // Depth 1 (non-drop)
   for (const cand of nonDropCandidates) {
     tested += 1;

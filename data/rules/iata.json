@@ -23,7 +23,8 @@
         "id": "ev_iata_dgr_2359",
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Spare lithium ion batteries <= 100 Wh: permitted in carry-on baggage only (max 20 spare batteries per person).",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_iata_dgr_2359_160",
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Lithium ion batteries > 100 Wh but <= 160 Wh: operator approval required; max 2 spare batteries per person in carry-on.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_iata_dgr_gt160",
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Lithium batteries exceeding 160 Wh are forbidden as carry-on or checked baggage on passenger aircraft.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_iata_dgr_checked_spare",
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Spare/loose lithium batteries, including power banks, are forbidden in checked baggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -123,7 +127,8 @@
         "id": "ev_iata_dgr_checked_spare",
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Spare/loose lithium batteries, including power banks, are forbidden in checked baggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -148,7 +153,8 @@
         "id": "ev_iata_dgr_gt160",
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Lithium batteries exceeding 160 Wh are forbidden as carry-on or checked baggage on passenger aircraft.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -173,7 +179,8 @@
         "id": "ev_iata_lags_carry_limit",
         "source_url": "https://www.iata.org/en/programs/ops-infra/baggage/lags/",
         "quote": "Liquids, aerosols and gels in carry-on baggage must be in containers of 100ml or less, fitting in a 1-litre (1000ml) resealable bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -198,7 +205,8 @@
         "id": "ev_iata_lags_carry_ban",
         "source_url": "https://www.iata.org/en/programs/ops-infra/baggage/lags/",
         "quote": "Containers larger than 100ml are not permitted in carry-on baggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -223,7 +231,8 @@
         "id": "ev_iata_lags_checked",
         "source_url": "https://www.iata.org/en/programs/ops-infra/baggage/lags/",
         "quote": "Liquids, aerosols, and gels exceeding 100ml may be packed in checked baggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -248,7 +257,8 @@
         "id": "ev_iata_ecig_carry",
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Battery-powered portable electronic smoking devices must be carried in carry-on baggage only.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -273,7 +283,8 @@
         "id": "ev_iata_ecig_checked",
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Battery-powered portable electronic smoking devices are forbidden in checked baggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

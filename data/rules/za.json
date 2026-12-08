@@ -23,7 +23,8 @@
         "id": "ev_za_sacaa_lag_allow",
         "source_url": "https://www.caa.co.za/passengers/baggage-restrictions/",
         "quote": "Liquids, aerosols and gels in hand luggage must be in individual containers not exceeding 100ml placed in a 1-litre transparent resealable bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_za_sacaa_lag_ban",
         "source_url": "https://www.caa.co.za/passengers/baggage-restrictions/",
         "quote": "Containers larger than 100ml are not allowed through security screening in carry-on baggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_za_sars_med",
         "source_url": "https://www.sars.gov.za/customs-and-excise/travellers/arrivals/",
         "quote": "Travellers entering South Africa with scheduled or controlled medicines must carry a valid prescription and declare them to Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_za_sars_med",
         "source_url": "https://www.sars.gov.za/customs-and-excise/travellers/arrivals/",
         "quote": "Travellers entering South Africa with scheduled or controlled medicines must carry a valid prescription and declare them to Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

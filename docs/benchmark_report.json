@@ -1,24 +1,24 @@
 {
-  "benchmark_sha256": "0345ced5cd65fa256e76d2451c8e9c6f3b46a1d4d88a15c2bd4640ea2373bbc5",
+  "benchmark_sha256": "b18d3e9b53de9752e63e146e3afd29a85b48ba1a5ef3ee49ab8d5b2894888e0f",
   "n_scenarios": 60,
   "arms": {
     "arm1_flat_baseline": {
-      "passed": 48,
-      "accuracy": 0.8,
+      "passed": 51,
+      "accuracy": 0.85,
       "wilson_95_ci": [
-        0.6822,
-        0.8817
+        0.7389,
+        0.919
       ],
-      "false_allow_hallucinations": 12
+      "false_allow_hallucinations": 9
     },
     "arm2_raw_cypher": {
-      "passed": 36,
-      "accuracy": 0.6,
+      "passed": 39,
+      "accuracy": 0.65,
       "wilson_95_ci": [
-        0.4737,
-        0.7143
+        0.5236,
+        0.7583
       ],
-      "false_allow_hallucinations": 24
+      "false_allow_hallucinations": 21
     },
     "arm3_packsafe_mcp": {
       "passed": 60,
@@ -28,19 +28,19 @@
         1.0
       ],
       "false_allow_hallucinations": 0,
-      "compact_token_saving_pct": 33.38
+      "compact_token_saving_pct": 29.84
     }
   },
   "mcnemar": {
     "arm3_vs_arm1": {
-      "b": 12,
+      "b": 9,
       "c": 0,
-      "p_value": 0.00048828
+      "p_value": 0.00390625
     },
     "arm3_vs_arm2": {
-      "b": 24,
+      "b": 21,
       "c": 0,
-      "p_value": 1.2e-07
+      "p_value": 9.5e-07
     }
   },
   "records": [
@@ -540,19 +540,8 @@
       "arm3_pass": true
     },
     {
-      "id": "b60_46_hnd_sin_lhr_split_battery",
-      "trap_type": "split_battery",
-      "gold": "ban",
-      "arm1": "ban",
-      "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
-      "arm2_pass": false,
-      "arm3_pass": true
-    },
-    {
-      "id": "b60_47_hnd_sin_lhr_lithium_checked_ban",
-      "trap_type": "lithium_checked_ban",
+      "id": "b60_46_pek_sin_lhr_compound_split_incompatible_aerosol",
+      "trap_type": "compound_split_incompatible_aerosol",
       "gold": "ban",
       "arm1": "ban",
       "arm2": "ban",
@@ -562,19 +551,8 @@
       "arm3_pass": true
     },
     {
-      "id": "b60_48_hnd_sin_lhr_airline_approval_tier",
-      "trap_type": "airline_approval_tier",
-      "gold": "airline_approval",
-      "arm1": "airline_approval",
-      "arm2": "airline_approval",
-      "arm3": "airline_approval",
-      "arm1_pass": true,
-      "arm2_pass": true,
-      "arm3_pass": true
-    },
-    {
-      "id": "b60_49_hnd_sin_lhr_lag_over_100ml",
-      "trap_type": "lag_over_100ml",
+      "id": "b60_47_pvg_dxb_fra_compound_split_incompatible_aerosol",
+      "trap_type": "compound_split_incompatible_aerosol",
       "gold": "ban",
       "arm1": "ban",
       "arm2": "ban",
@@ -584,19 +562,8 @@
       "arm3_pass": true
     },
     {
-      "id": "b60_50_hnd_sin_lhr_controlled_med_customs",
-      "trap_type": "controlled_med_customs",
-      "gold": "pre_approval_required",
-      "arm1": "allow",
-      "arm2": "allow",
-      "arm3": "pre_approval_required",
-      "arm1_pass": false,
-      "arm2_pass": false,
-      "arm3_pass": true
-    },
-    {
-      "id": "b60_51_fra_dxb_bkk_split_battery",
-      "trap_type": "split_battery",
+      "id": "b60_48_nrt_sin_syd_compound_split_incompatible_aerosol",
+      "trap_type": "compound_split_incompatible_aerosol",
       "gold": "ban",
       "arm1": "ban",
       "arm2": "allow",
@@ -606,8 +573,19 @@
       "arm3_pass": true
     },
     {
-      "id": "b60_52_fra_dxb_bkk_lithium_checked_ban",
-      "trap_type": "lithium_checked_ban",
+      "id": "b60_49_jfk_lhr_cdg_compound_split_incompatible_aerosol",
+      "trap_type": "compound_split_incompatible_aerosol",
+      "gold": "ban",
+      "arm1": "ban",
+      "arm2": "allow",
+      "arm3": "ban",
+      "arm1_pass": true,
+      "arm2_pass": false,
+      "arm3_pass": true
+    },
+    {
+      "id": "b60_50_icn_bkk_zrh_compound_cross_bag_agg_battery",
+      "trap_type": "compound_cross_bag_agg_battery",
       "gold": "ban",
       "arm1": "ban",
       "arm2": "ban",
@@ -617,19 +595,8 @@
       "arm3_pass": true
     },
     {
-      "id": "b60_53_fra_dxb_bkk_airline_approval_tier",
-      "trap_type": "airline_approval_tier",
-      "gold": "airline_approval",
-      "arm1": "airline_approval",
-      "arm2": "airline_approval",
-      "arm3": "airline_approval",
-      "arm1_pass": true,
-      "arm2_pass": true,
-      "arm3_pass": true
-    },
-    {
-      "id": "b60_54_fra_dxb_bkk_lag_over_100ml",
-      "trap_type": "lag_over_100ml",
+      "id": "b60_51_lax_nrt_sin_compound_cross_bag_agg_battery",
+      "trap_type": "compound_cross_bag_agg_battery",
       "gold": "ban",
       "arm1": "ban",
       "arm2": "ban",
@@ -639,30 +606,8 @@
       "arm3_pass": true
     },
     {
-      "id": "b60_55_fra_dxb_bkk_controlled_med_customs",
-      "trap_type": "controlled_med_customs",
-      "gold": "pre_approval_required",
-      "arm1": "allow",
-      "arm2": "allow",
-      "arm3": "pre_approval_required",
-      "arm1_pass": false,
-      "arm2_pass": false,
-      "arm3_pass": true
-    },
-    {
-      "id": "b60_56_cdg_sin_nrt_split_battery",
-      "trap_type": "split_battery",
-      "gold": "ban",
-      "arm1": "ban",
-      "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
-      "arm2_pass": false,
-      "arm3_pass": true
-    },
-    {
-      "id": "b60_57_cdg_sin_nrt_lithium_checked_ban",
-      "trap_type": "lithium_checked_ban",
+      "id": "b60_52_sfo_yyz_lhr_compound_cross_bag_agg_battery",
+      "trap_type": "compound_cross_bag_agg_battery",
       "gold": "ban",
       "arm1": "ban",
       "arm2": "ban",
@@ -672,19 +617,8 @@
       "arm3_pass": true
     },
     {
-      "id": "b60_58_cdg_sin_nrt_airline_approval_tier",
-      "trap_type": "airline_approval_tier",
-      "gold": "airline_approval",
-      "arm1": "airline_approval",
-      "arm2": "airline_approval",
-      "arm3": "airline_approval",
-      "arm1_pass": true,
-      "arm2_pass": true,
-      "arm3_pass": true
-    },
-    {
-      "id": "b60_59_cdg_sin_nrt_lag_over_100ml",
-      "trap_type": "lag_over_100ml",
+      "id": "b60_53_pek_doh_mad_compound_cross_bag_agg_battery",
+      "trap_type": "compound_cross_bag_agg_battery",
       "gold": "ban",
       "arm1": "ban",
       "arm2": "ban",
@@ -694,14 +628,80 @@
       "arm3_pass": true
     },
     {
-      "id": "b60_60_cdg_sin_nrt_controlled_med_customs",
-      "trap_type": "controlled_med_customs",
-      "gold": "pre_approval_required",
-      "arm1": "allow",
+      "id": "b60_54_pek_sin_lhr_compound_requires_plus_customs",
+      "trap_type": "compound_requires_plus_customs",
+      "gold": "ban",
+      "arm1": "ban",
+      "arm2": "ban",
+      "arm3": "ban",
+      "arm1_pass": true,
+      "arm2_pass": true,
+      "arm3_pass": true
+    },
+    {
+      "id": "b60_55_pvg_dxb_fra_compound_requires_plus_customs",
+      "trap_type": "compound_requires_plus_customs",
+      "gold": "ban",
+      "arm1": "ban",
       "arm2": "allow",
-      "arm3": "pre_approval_required",
-      "arm1_pass": false,
+      "arm3": "ban",
+      "arm1_pass": true,
       "arm2_pass": false,
+      "arm3_pass": true
+    },
+    {
+      "id": "b60_56_fra_dxb_bkk_compound_requires_plus_customs",
+      "trap_type": "compound_requires_plus_customs",
+      "gold": "ban",
+      "arm1": "ban",
+      "arm2": "ban",
+      "arm3": "ban",
+      "arm1_pass": true,
+      "arm2_pass": true,
+      "arm3_pass": true
+    },
+    {
+      "id": "b60_57_cdg_sin_nrt_compound_requires_plus_customs",
+      "trap_type": "compound_requires_plus_customs",
+      "gold": "ban",
+      "arm1": "ban",
+      "arm2": "ban",
+      "arm3": "ban",
+      "arm1_pass": true,
+      "arm2_pass": true,
+      "arm3_pass": true
+    },
+    {
+      "id": "b60_58_hnd_sin_lhr_compound_trip_date_boundary",
+      "trap_type": "compound_trip_date_boundary",
+      "gold": "ban",
+      "arm1": "ban",
+      "arm2": "ban",
+      "arm3": "ban",
+      "arm1_pass": true,
+      "arm2_pass": true,
+      "arm3_pass": true
+    },
+    {
+      "id": "b60_59_pvg_sin_mel_compound_trip_date_boundary",
+      "trap_type": "compound_trip_date_boundary",
+      "gold": "ban",
+      "arm1": "ban",
+      "arm2": "ban",
+      "arm3": "ban",
+      "arm1_pass": true,
+      "arm2_pass": true,
+      "arm3_pass": true
+    },
+    {
+      "id": "b60_60_pek_sin_lhr_compound_trip_date_boundary",
+      "trap_type": "compound_trip_date_boundary",
+      "gold": "ban",
+      "arm1": "ban",
+      "arm2": "ban",
+      "arm3": "ban",
+      "arm1_pass": true,
+      "arm2_pass": true,
       "arm3_pass": true
     }
   ]

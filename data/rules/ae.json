@@ -23,7 +23,8 @@
         "id": "ev_ae_gcaa_lag_allow",
         "source_url": "https://www.dubaiairports.ae/before-you-fly/baggage/baggage-regulations",
         "quote": "Liquids, aerosols and gels in hand baggage must be in containers of 100ml or less inside a single 1L clear resealable plastic bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-25",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_ae_gcaa_lag_ban",
         "source_url": "https://www.dubaiairports.ae/before-you-fly/baggage/baggage-regulations",
         "quote": "Any liquid container over 100ml must be packed in checked luggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-25",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_ae_mohap_med",
         "source_url": "https://mohap.gov.ae/en/services/issue-of-permit-to-import-medicines-for-personal-use",
         "quote": "Travellers carrying narcotic or controlled medications into the UAE must obtain prior approval via the MOHAP electronic permit service.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-25",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_ae_mohap_med",
         "source_url": "https://mohap.gov.ae/en/services/issue-of-permit-to-import-medicines-for-personal-use",
         "quote": "Travellers carrying narcotic or controlled medications into the UAE must obtain prior approval via the MOHAP electronic permit service.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-25",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -123,7 +127,8 @@
         "id": "ev_ek_li_100_160",
         "source_url": "https://www.emirates.com/english/before-you-fly/baggage/dangerous-goods-policy/",
         "quote": "Lithium-ion batteries rated between 100Wh and 160Wh require airline approval and are capped at 2 spare batteries in carry-on.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-25",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

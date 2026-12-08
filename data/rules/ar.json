@@ -23,7 +23,8 @@
         "id": "ev_ar_psa_lag_allow",
         "source_url": "https://www.argentina.gob.ar/seguridad/psa",
         "quote": "On international flights, liquids, aerosols and gels in carry-on baggage are limited to 100ml containers inside one 1-litre transparent resealable bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_ar_psa_lag_ban",
         "source_url": "https://www.argentina.gob.ar/seguridad/psa",
         "quote": "Containers over 100ml are not permitted in cabin baggage on international departures from Argentina.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_ar_afip_med",
         "source_url": "https://www.afip.gob.ar/viajeros/",
         "quote": "Travellers bringing controlled or psychotropic medicines into Argentina must carry a valid medical prescription and declare them to Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_ar_afip_med",
         "source_url": "https://www.afip.gob.ar/viajeros/",
         "quote": "Travellers bringing controlled or psychotropic medicines into Argentina must carry a valid medical prescription and declare them to Customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

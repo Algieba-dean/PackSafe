@@ -23,7 +23,8 @@
         "id": "ev_nz_avsec_lag_allow",
         "source_url": "https://www.aviation.govt.nz/passenger-information/what-can-i-bring/liquids-aerosols-and-gels/",
         "quote": "On international flights, liquids, aerosols and gels in carry-on baggage must be in containers of 100ml or less inside one 1-litre resealable bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_nz_avsec_lag_ban",
         "source_url": "https://www.aviation.govt.nz/passenger-information/what-can-i-bring/liquids-aerosols-and-gels/",
         "quote": "Containers over 100ml are not permitted in carry-on baggage for international flights and must be placed in checked luggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_nz_customs_med",
         "source_url": "https://www.customs.govt.nz/personal/travel-to-and-from-nz/medicines/",
         "quote": "If you are carrying prescription or controlled medicines into New Zealand, you must declare them and carry a copy of your prescription or a letter from your doctor.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_nz_customs_med",
         "source_url": "https://www.customs.govt.nz/personal/travel-to-and-from-nz/medicines/",
         "quote": "If you are carrying prescription or controlled medicines into New Zealand, you must declare them and carry a copy of your prescription or a letter from your doctor.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

@@ -23,7 +23,8 @@
         "id": "ev_sa_gaca_lag_allow",
         "source_url": "https://gaca.gov.sa/",
         "quote": "Liquids, aerosols and gels in carry-on baggage must be in containers of 100ml or less placed in a single 1-litre transparent resealable bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_sa_gaca_lag_ban",
         "source_url": "https://gaca.gov.sa/",
         "quote": "Containers larger than 100ml are prohibited in cabin baggage and must be checked in.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_sa_sfda_med",
         "source_url": "https://www.sfda.gov.sa/en/drugs-list",
         "quote": "Travellers entering Saudi Arabia with narcotic or controlled psychotropic medications must obtain prior SFDA clearance and carry a valid medical report.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_sa_sfda_med",
         "source_url": "https://www.sfda.gov.sa/en/drugs-list",
         "quote": "Travellers entering Saudi Arabia with narcotic or controlled psychotropic medications must obtain prior SFDA clearance and carry a valid medical report.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

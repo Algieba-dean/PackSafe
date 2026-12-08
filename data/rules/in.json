@@ -23,7 +23,8 @@
         "id": "ev_in_bcas_lag_allow",
         "source_url": "https://bcasindia.gov.in/",
         "quote": "Liquids, aerosols and gels in cabin baggage are limited to containers of 100ml or less placed in a single 1-litre resealable transparent plastic bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_in_bcas_lag_ban",
         "source_url": "https://bcasindia.gov.in/",
         "quote": "Containers exceeding 100ml are not permitted in hand baggage at Indian airports.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_in_cbic_ecig",
         "source_url": "https://www.cbic.gov.in/",
         "quote": "Under the Prohibition of Electronic Cigarettes Act, import, carriage, and storage of electronic cigarettes and vaping devices into India are prohibited.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_in_cbic_ecig",
         "source_url": "https://www.cbic.gov.in/",
         "quote": "Under the Prohibition of Electronic Cigarettes Act, import, carriage, and storage of electronic cigarettes and vaping devices into India are prohibited.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -123,7 +127,8 @@
         "id": "ev_in_cdsco_med",
         "source_url": "https://cdsco.gov.in/",
         "quote": "Passengers carrying prescription or psychotropic medications into India must carry a valid medical prescription and declare controlled substances at customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -148,7 +153,8 @@
         "id": "ev_in_cdsco_med",
         "source_url": "https://cdsco.gov.in/",
         "quote": "Passengers carrying prescription or psychotropic medications into India must carry a valid medical prescription and declare controlled substances at customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

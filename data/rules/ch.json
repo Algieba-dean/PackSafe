@@ -23,7 +23,8 @@
         "id": "ev_ch_foca_lag_allow",
         "source_url": "https://www.bazl.admin.ch/bazl/en/home/passagiere/flugreise-vorbereiten/handgepaeck.html",
         "quote": "Liquids, aerosols and gels in hand luggage are limited to containers of 100ml or less inside one 1L transparent resealable bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2025-12-15",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_ch_foca_lag_ban",
         "source_url": "https://www.bazl.admin.ch/bazl/en/home/passagiere/flugreise-vorbereiten/handgepaeck.html",
         "quote": "Liquid containers exceeding 100ml must be transported in checked baggage.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2025-12-15",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_ch_swissmedic_med",
         "source_url": "https://www.swissmedic.ch/swissmedic/en/home/humanarzneimittel/besondere-arzneimittelgruppen--betm-/travellers-carrying-controlled-substances.html",
         "quote": "Travellers entering Switzerland with controlled narcotic or psychotropic medications must carry a valid medical certificate.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2025-12-15",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_ch_swissmedic_med",
         "source_url": "https://www.swissmedic.ch/swissmedic/en/home/humanarzneimittel/besondere-arzneimittelgruppen--betm-/travellers-carrying-controlled-substances.html",
         "quote": "Travellers entering Switzerland with controlled narcotic or psychotropic medications must carry a valid medical certificate.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2025-12-15",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]

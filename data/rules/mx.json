@@ -23,7 +23,8 @@
         "id": "ev_mx_afac_lag_allow",
         "source_url": "https://www.gob.mx/afac",
         "quote": "Liquids, aerosols and gels in cabin baggage are restricted to containers of 100ml or less inside one 1-litre resealable bag.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -48,7 +49,8 @@
         "id": "ev_mx_afac_lag_ban",
         "source_url": "https://www.gob.mx/afac",
         "quote": "Liquid containers exceeding 100ml are not permitted in carry-on baggage at Mexican airports.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -73,7 +75,8 @@
         "id": "ev_mx_anam_ecig",
         "source_url": "https://anam.gob.mx/",
         "quote": "The import of electronic cigarettes and vaping devices into Mexico is strictly prohibited by federal decree and subject to customs seizure.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -98,7 +101,8 @@
         "id": "ev_mx_anam_ecig",
         "source_url": "https://anam.gob.mx/",
         "quote": "The import of electronic cigarettes and vaping devices into Mexico is strictly prohibited by federal decree and subject to customs seizure.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -123,7 +127,8 @@
         "id": "ev_mx_cofepris_med",
         "source_url": "https://www.gob.mx/cofepris",
         "quote": "Travellers bringing psychotropic or controlled medications into Mexico must carry a valid medical prescription and declare them at customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     },
     {
@@ -148,7 +153,8 @@
         "id": "ev_mx_cofepris_med",
         "source_url": "https://www.gob.mx/cofepris",
         "quote": "Travellers bringing psychotropic or controlled medications into Mexico must carry a valid medical prescription and declare them at customs.",
-        "effective_date": "2026-01-01"
+        "effective_date": "2026-01-01",
+        "provenance_tier": "primary_excerpt"
       }
     }
   ]
