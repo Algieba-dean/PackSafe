@@ -39,45 +39,24 @@
         <div class="manifest-brand__copy">
           <div class="manifest-brand__title-row">
             <h1 class="app-title">PackSafe</h1>
-            <span class="manifest-code-tag">RELATE WASM v1.5.0</span>
+            <span class="manifest-code-tag">RELATE WASM</span>
           </div>
-          <p class="app-subtitle">Search proposes, relationships prove</p>
         </div>
       </div>
 
-      <nav class="tour-strip" aria-label="3-Act Guided Demo Tour">
-        <button class="tour-step is-active" type="button" data-tour-target="section-compliance" data-tour-act="1">
-          <span class="tour-step__num">Act 1</span>
-          <span class="tour-step__text">Risks</span>
+      <div class="view-tabs view-tabs--header" role="tablist" aria-label="Workbench mode">
+        <button id="nav-compliance" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-compliance" tabindex="0">
+          Manifest &amp; Split-Pack
         </button>
-        <svg class="tour-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
-        <button class="tour-step" type="button" data-tour-target="section-split-pack" data-tour-act="2">
-          <span class="tour-step__num">Act 2</span>
-          <span class="tour-step__text">Split-Pack</span>
+        <button id="nav-graph" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-graph" tabindex="-1">
+          Graph Explorer
         </button>
-        <svg class="tour-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
-        <button class="tour-step" type="button" data-tour-target="section-evidence" data-tour-act="3">
-          <span class="tour-step__num">Act 3</span>
-          <span class="tour-step__text">Guardrails</span>
+        <button id="nav-console" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-console" tabindex="-1">
+          Cypher Console
         </button>
-      </nav>
+      </div>
 
       <div class="header-right-controls">
-        <div class="view-tabs view-tabs--header" role="tablist" aria-label="Workbench mode">
-          <button id="nav-compliance" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-compliance" tabindex="0">
-            Manifest &amp; Split-Pack
-          </button>
-          <button id="nav-graph" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-graph" tabindex="-1">
-            Graph Explorer
-          </button>
-          <button id="nav-console" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-console" tabindex="-1">
-            Cypher Console
-          </button>
-        </div>
         <button id="btn-theme-toggle" class="btn btn--secondary btn--sm" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Light / Dark manifest theme">
           <svg class="btn-icon theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
@@ -104,10 +83,6 @@
   <main id="main-content" class="workspace" tabindex="-1">
     <!-- Panel 1: 2-Column Operate Manifest & Split-Pack -->
     <div id="panel-compliance" class="pane-content" role="tabpanel" aria-labelledby="nav-compliance">
-      <div id="tour-prompt-bar" class="tour-prompt" hidden role="status" aria-live="polite">
-        <span id="tour-prompt-text" class="tour-prompt__text"></span>
-        <button id="btn-dismiss-tour-prompt" class="tour-prompt__close" type="button" aria-label="Dismiss tour prompt">×</button>
-      </div>
       <div class="manifest-toolbar">
         <div class="manifest-toolbar__selectors">
           <div class="trip-bar__field">
@@ -232,6 +207,12 @@
                   <dd id="stub-risks" class="mono">--</dd>
                 </div>
               </dl>
+              <div id="stub-action-wrap" class="stub-action-wrap">
+                <button id="stub-autofix-btn" class="btn btn--autofix btn--sm stub-autofix-btn" type="button" hidden>
+                  Auto-Fix
+                </button>
+                <span id="stub-status-pill" class="stub-status-pill" hidden>CUSTOMS CLEARED</span>
+              </div>
               <div class="stub-barcode-wrap">
                 <div id="manifest-barcode-svg" class="stub-barcode" aria-hidden="true"></div>
                 <div id="manifest-serial-code" class="stub-serial mono">PS-150-MANIFEST</div>
@@ -241,11 +222,37 @@
         </div>
       </section>
 
-      <!-- 2-Column Operate Workspace -->
-      <div class="manifest-grid">
-        <!-- Left Column: Interactive Baggage Trays (Split-Pack) -->
-        <div class="manifest-col manifest-col--primary">
-          <section id="section-split-pack" class="ticket-sheet ticket-sheet--perforated">
+      <!-- In-Place 3-Step Guided Stepper (Below Boarding Pass) -->
+      <nav id="guided-stepper" class="guided-stepper" aria-label="3-Step Compliance Workflow">
+        <div class="guided-stepper__steps" role="tablist" aria-label="Workflow steps">
+          <button class="stepper-step is-active" type="button" role="tab" aria-selected="true" data-step="1">
+            <span class="stepper-step__num">1</span>
+            <span class="stepper-step__label">Inspect Risks</span>
+          </button>
+          <span class="stepper-sep" aria-hidden="true">→</span>
+          <button class="stepper-step" type="button" role="tab" aria-selected="false" data-step="2">
+            <span class="stepper-step__num">2</span>
+            <span class="stepper-step__label">Pack &amp; Fix</span>
+          </button>
+          <span class="stepper-sep" aria-hidden="true">→</span>
+          <button class="stepper-step" type="button" role="tab" aria-selected="false" data-step="3">
+            <span class="stepper-step__num">3</span>
+            <span class="stepper-step__label">Guardrails</span>
+          </button>
+        </div>
+        <div class="guided-stepper__right">
+          <span id="stepper-hint" class="stepper-hint">Click a risk or airport checkpoint above to inspect provenance.</span>
+          <button id="btn-stepper-show-all" class="btn btn--secondary btn--sm" type="button" aria-pressed="false">
+            Show All
+          </button>
+        </div>
+      </nav>
+
+      <!-- Stepper Stage (Single-Step Guided Mode by default; 2-Column Grid when Show All is active) -->
+      <div id="manifest-grid" class="manifest-grid manifest-grid--stepper">
+        <!-- Step 2 Panel: Interactive Baggage Trays (Split-Pack) -->
+        <div class="manifest-col manifest-col--primary" data-step-col="2">
+          <section id="section-split-pack" class="ticket-sheet ticket-sheet--perforated" data-stepper-panel="2" hidden>
             <div class="section-header">
               <div>
                 <h2 class="section-title">Baggage Trays &amp; Split-Pack</h2>
@@ -270,6 +277,16 @@
 
             <div id="split-pack-controls" hidden>
               <div id="bag-columns-wrap" class="bag-columns"></div>
+
+              <div class="quick-add-bar" aria-label="One-click test items">
+                <span class="quick-add-bar__label">Quick-Add to Bag:</span>
+                <div id="quick-add-chips" class="quick-add-chips">
+                  <button type="button" class="quick-add-chip" data-item-id="power_bank_120wh" data-unit-val="120" data-label="120Wh Power Bank">+ 120Wh Power Bank</button>
+                  <button type="button" class="quick-add-chip" data-item-id="shampoo_120ml" data-unit-val="120" data-label="120ml Shampoo">+ 120ml Shampoo</button>
+                  <button type="button" class="quick-add-chip" data-item-id="drone_heavy_cinema" data-unit-val="" data-label="Drone (120Wh)">+ Drone (120Wh)</button>
+                  <button type="button" class="quick-add-chip" data-item-id="controlled_painkiller" data-unit-val="" data-label="Codeine Painkiller">+ Codeine Painkiller</button>
+                </div>
+              </div>
 
               <form id="add-item-form" class="add-item-bar">
                 <div class="add-item-bar__header">
@@ -353,12 +370,17 @@
                 </form>
               </details>
             </div>
+
+            <div class="stepper-panel-footer" data-stepper-footer>
+              <button type="button" class="btn btn--secondary btn--sm" data-step-goto="1">← Back: Inspect Risks</button>
+              <button type="button" class="btn btn--primary btn--sm" data-step-goto="3">Next: Guardrails →</button>
+            </div>
           </section>
         </div>
 
         <!-- Right Column: Verdict Stamp, Guardrails, Causal Decisions -->
-        <div class="manifest-col manifest-col--verdict">
-          <section class="ticket-sheet" aria-label="Compliance verdict and causal proof">
+        <div class="manifest-col manifest-col--verdict" data-step-col="1-3">
+          <section id="section-verdict" class="ticket-sheet" data-stepper-panel="1" aria-label="Compliance verdict and causal proof">
             <div id="compliance-hero-banner" class="hero-status hero-status--neutral" role="region" aria-label="Overall compliance status">
               <div class="hero-status__left">
                 <div id="hero-status-icon" class="hero-status__icon" aria-hidden="true"></div>
@@ -373,17 +395,23 @@
             </div>
 
             <div id="agg-violations-wrap" class="manifest-subblock" hidden>
-              <h3 class="sub-heading">Aggregation Violations</h3>
+              <h2 class="sub-heading">Aggregation Violations</h2>
               <div id="agg-violations-list" class="alert-list"></div>
             </div>
 
             <div id="advisories-wrap" class="manifest-subblock" hidden>
-              <h3 class="sub-heading">Unverified Advisories (Never Override Official Rules)</h3>
+              <h2 class="sub-heading">Unverified Advisories (Never Override Official Rules)</h2>
               <div id="advisories-list" class="alert-list"></div>
             </div>
 
             <div class="decisions-header">
-              <h2 class="section-title">Customs &amp; Security Decisions</h2>
+              <div class="decisions-header__left">
+                <h2 class="section-title">Customs &amp; Security Decisions</h2>
+                <span id="airport-filter-pill" class="airport-filter-pill" hidden>
+                  <span id="airport-filter-label" class="mono"></span>
+                  <button id="btn-clear-airport-filter" type="button" class="airport-filter-pill__clear" aria-label="Show all legs">Show all legs ×</button>
+                </span>
+              </div>
               <div class="view-tabs" role="tablist" aria-label="Decision filter">
                 <button id="filter-risks" class="tab-btn is-active" type="button" role="tab" aria-selected="true" tabindex="0">
                   Risks (<span id="count-risks">0</span>)
@@ -394,9 +422,13 @@
               </div>
             </div>
             <div id="decisions-list-wrap" class="decisions-list"></div>
+
+            <div class="stepper-panel-footer stepper-panel-footer--end" data-stepper-footer>
+              <button type="button" class="btn btn--primary btn--sm" data-step-goto="2">Next: Pack &amp; Fix →</button>
+            </div>
           </section>
 
-          <section id="section-evidence" class="ticket-sheet ticket-sheet--perforated">
+          <section id="section-evidence" class="ticket-sheet ticket-sheet--perforated" data-stepper-panel="3" hidden>
             <div class="section-header">
               <div>
                 <h2 class="section-title">Evidence Guardrails</h2>
@@ -541,6 +573,11 @@
                 </div>
               </form>
             </details>
+
+            <div class="stepper-panel-footer" data-stepper-footer>
+              <button type="button" class="btn btn--secondary btn--sm" data-step-goto="2">← Back: Pack &amp; Fix</button>
+              <button type="button" class="btn btn--secondary btn--sm" data-step-goto="1">Return to Risks</button>
+            </div>
           </section>
         </div>
       </div>
@@ -572,6 +609,7 @@
             <input id="graph-search-input" class="text-input" type="search" placeholder="Filter by code, name, label (e.g. FRA, EU, SUB_UNIT)..." />
           </div>
           <div class="graph-toolbar__controls" aria-label="Graph viewport controls">
+            <span class="graph-zoom-hint">Ctrl+Scroll to zoom</span>
             <button id="btn-graph-zoom-in" class="btn btn--secondary btn--sm" type="button" title="Zoom in" aria-label="Zoom in">+</button>
             <button id="btn-graph-zoom-out" class="btn btn--secondary btn--sm" type="button" title="Zoom out" aria-label="Zoom out">−</button>
             <button id="btn-graph-fit" class="btn btn--secondary btn--sm" type="button">Fit</button>

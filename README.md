@@ -204,9 +204,9 @@ python -m http.server 8765
 
 Then open **http://localhost:8765/web/** in your browser:
 
-- Inspect the preloaded `PEK -> SIN -> LHR` compliance report, or click **New Custom Trip** to assemble any multi-leg airport/airline/transit itinerary (including EU 3-hop `FRA -> DE -> EU`);
-- Run live **Split-Pack** (`split` / `move`), **Add Item to Bag** (catalog or unknown items), and **Evidence Guardrails** (`verify=false` advisory vs. `verify=true` exception) writes on the in-browser WASM copy;
-- Open **Graph Explorer** to visually pan, zoom, drag, filter, and inspect the live node-link property graph (`FRA -> DE -> EU`, `SUB_UNIT_OF`, `ENFORCES`, `BACKED_BY`), or run read-only Cypher queries in **Cypher Console**.
+- Follow the in-place **3-Step Guided Stepper** (`1. Inspect Risks -> 2. Pack & Fix -> 3. Guardrails`, or **Show All**) directly under the Boarding Pass: click airport checkpoints (`PEK` / `SIN` / `LHR`) to filter leg risks, or click **New Custom Trip** to assemble any multi-leg itinerary (including EU 3-hop `FRA -> DE -> EU`);
+- Drag & drop items between **Carry-on Bag** and **Checked Bag**, use one-click **Quick-Add** chips, or trigger **Auto-Fix** / **Split-Pack** (`split` / `move`) and **Evidence Guardrails** (`verify=false` advisory vs. `verify=true` exception) on the in-browser WASM copy;
+- Open **Graph Explorer** to visually pan, `Ctrl+Scroll` zoom, drag, filter, and inspect the live node-link property graph (`FRA -> DE -> EU`, `SUB_UNIT_OF`, `ENFORCES`, `BACKED_BY`), or run read-only Cypher queries in **Cypher Console**.
 
 ### 5. Connect an External Agent via MCP (`src/mcp_server`)
 

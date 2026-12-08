@@ -100,6 +100,25 @@ LIMIT 260`,
   },
 };
 
+const NODE_ABBR = {
+  Airport: "APT",
+  Airline: "AL",
+  Traveler: "TRV",
+  TravelerBag: "BAG",
+  Transit: "XIT",
+  Itinerary: "ITIN",
+  FlightLeg: "LEG",
+  PackedUnit: "UNT",
+  Item: "ITM",
+  Component: "CMP",
+  Country: "CTY",
+  Bloc: "BLC",
+  RegBody: "REG",
+  RegCategory: "CAT",
+  RuleTier: "RUL",
+  Evidence: "EVD",
+};
+
 function primaryLabel(labels) {
   if (!Array.isArray(labels) || labels.length === 0) return "Node";
   const specific = labels.find((l) => l !== "Jurisdiction");
@@ -218,6 +237,9 @@ export class GraphExplorer {
 
   _bindEvents() {
     this.svg.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey && !e.metaKey) {
+        return;
+      }
       e.preventDefault();
       const factor = e.deltaY > 0 ? 1.12 : 0.89;
       const pt = this._clientToSvg(e.clientX, e.clientY);
@@ -657,7 +679,7 @@ export class GraphExplorer {
       badge.setAttribute("text-anchor", "middle");
       badge.setAttribute("dominant-baseline", "central");
       badge.setAttribute("fill", palette.text);
-      badge.textContent = node.primary.slice(0, 3).toUpperCase();
+      badge.textContent = NODE_ABBR[node.primary] || node.primary.slice(0, 3).toUpperCase();
 
       const caption = document.createElementNS("http://www.w3.org/2000/svg", "text");
       caption.setAttribute("class", "graph-node__caption");

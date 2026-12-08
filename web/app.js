@@ -135,11 +135,20 @@ const dom = {
   btnResetWasm: document.getElementById("btn-reset-wasm"),
   btnThemeToggle: document.getElementById("btn-theme-toggle"),
 
-  // Guided Tour
-  tourSteps: document.querySelectorAll(".tour-step"),
-  tourPromptBar: document.getElementById("tour-prompt-bar"),
-  tourPromptText: document.getElementById("tour-prompt-text"),
-  btnDismissTourPrompt: document.getElementById("btn-dismiss-tour-prompt"),
+  // Guided Stepper & Interactive Controls
+  stepperSteps: document.querySelectorAll(".stepper-step"),
+  btnStepperShowAll: document.getElementById("btn-stepper-show-all"),
+  stepperHint: document.getElementById("stepper-hint"),
+  manifestGrid: document.getElementById("manifest-grid"),
+  stepperPanels: document.querySelectorAll("[data-stepper-panel]"),
+  stepperCols: document.querySelectorAll("[data-step-col]"),
+  stepperGotoBtns: document.querySelectorAll("[data-step-goto]"),
+  airportFilterPill: document.getElementById("airport-filter-pill"),
+  airportFilterLabel: document.getElementById("airport-filter-label"),
+  btnClearAirportFilter: document.getElementById("btn-clear-airport-filter"),
+  stubAutofixBtn: document.getElementById("stub-autofix-btn"),
+  stubStatusPill: document.getElementById("stub-status-pill"),
+  quickAddChips: document.getElementById("quick-add-chips"),
 
   // Compliance View
   complianceHeroBanner: document.getElementById("compliance-hero-banner"),
@@ -275,6 +284,11 @@ let customLegs = [
 let graphLoadedOnce = false;
 let decisionFilterMode = "risks";
 let lastSplitHighlightId = null;
+let activeStep = 1;
+let showAllMode = false;
+let activeAirportFilter = null;
+let draggedBagPayload = null;
+let lastRenderedOverallAction = null;
 
 const graphExplorer = new GraphExplorer({
   container: dom.graphCanvas,
@@ -318,6 +332,7 @@ const SVG_SHIELD_ALERT = `<path d="M12 2L3 7v6c0 5.25 3.83 10.15 9 11 5.17-.85 9
 const SVG_SHIELD_CLOCK = `<path d="M12 2L3 7v6c0 5.25 3.83 10.15 9 11 5.17-.85 9-5.75 9-11V7l-9-5z"/><polyline points="12 8 12 12 14.5 13.5"/>`;
 const SVG_SHIELD_CHECK = `<path d="M12 2L3 7v6c0 5.25 3.83 10.15 9 11 5.17-.85 9-5.75 9-11V7l-9-5z"/><path d="M9 12l2 2 4-4"/>`;
 const SVG_SPARK_SPLIT = `<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>`;
+const SVG_GRIP = `<circle cx="9" cy="6" r="1.25" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.25" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.25" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.25" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.25" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.25" fill="currentColor" stroke="none"/>`;
 
 function clearStatusDelta() {
   for (const el of [dom.statusDeltaPill, dom.heroDeltaPill]) {
@@ -352,8 +367,8 @@ function showStatusDelta(beforeAction, afterAction) {
 }
 
 function markTourStepDone(actNumber) {
-  for (const btn of dom.tourSteps) {
-    if (btn.dataset.tourAct === String(actNumber)) {
+  for (const btn of dom.stepperSteps) {
+    if (btn.dataset.step === String(actNumber)) {
       btn.classList.add("is-done");
     }
   }
@@ -524,7 +539,8 @@ async function initStore() {
     dom.btnToggleTripBuilder.setAttribute("aria-expanded", "false");
   }
   lastSplitHighlightId = null;
-  for (const step of dom.tourSteps) {
+  activeAirportFilter = null;
+  for (const step of dom.stepperSteps) {
     step.classList.remove("is-done");
   }
 
@@ -721,8 +737,13 @@ function evaluateSelectedTrip() {
       { includeUnverified }
     );
     lastCompliance = compliance;
+    const legCodes = new Set(
+      (compliance.legs || []).flatMap((l) => [String(l.origin), String(l.destination)])
+    );
+    if (activeAirportFilter && !legCodes.has(activeAirportFilter)) {
+      activeAirportFilter = null;
+    }
     renderComplianceView(compliance);
-    renderInlineMiniChain(compliance);
     updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverified);
 
     currentInventory = getTravelerInventory(executeCypher, sharedQueries, travelerId);
@@ -915,8 +936,9 @@ function renderRouteMap(compliance) {
         ? "TRANSIT · RECHECK"
         : "TRANSIT";
 
+    const isActiveAp = activeAirportFilter === node.code;
     svgContent += `
-      <g class="flight-node flight-node--${severityClass}" transform="translate(${cx}, ${baseY})">
+      <g class="flight-node flight-node--${severityClass} is-clickable${isActiveAp ? " is-airport-active" : ""}" data-airport-code="${escapeHtml(node.code)}" role="button" tabindex="0" aria-pressed="${isActiveAp}" aria-label="Filter decisions by ${escapeHtml(node.code)}" transform="translate(${cx}, ${baseY})">
         <circle cx="0" cy="0" r="14" class="flight-node__outer" />
         <circle cx="0" cy="0" r="5" class="flight-node__inner" />
         <text x="0" y="31" text-anchor="middle" class="flight-node__iata">${node.code}</text>
@@ -930,12 +952,29 @@ function renderRouteMap(compliance) {
   svgWrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="flight-arc-svg" role="img" aria-label="Flight route ${nodes.map((n) => n.code).join(" to ")}">${svgContent}</svg>`;
   dom.routeMapWrap.appendChild(svgWrap);
 
+  svgWrap.querySelectorAll(".flight-node[data-airport-code]").forEach((gEl) => {
+    const code = gEl.getAttribute("data-airport-code");
+    const toggleAp = () => toggleAirportCheckpointFilter(code);
+    gEl.addEventListener("click", toggleAp);
+    gEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleAp();
+      }
+    });
+  });
+
   // Compact Airside / Landside checkpoint strip
   const cpStrip = document.createElement("div");
   cpStrip.className = "route-checkpoints";
   for (const node of nodes) {
-    const cp = document.createElement("div");
-    cp.className = "route-cp";
+    const cp = document.createElement("button");
+    cp.type = "button";
+    const isActiveAp = activeAirportFilter === node.code;
+    cp.className = `route-cp is-clickable${isActiveAp ? " is-airport-active" : ""}`;
+    cp.setAttribute("aria-pressed", String(isActiveAp));
+    cp.title = `Filter risks & rules for ${node.code}`;
+    cp.addEventListener("click", () => toggleAirportCheckpointFilter(node.code));
 
     const code = document.createElement("span");
     code.className = "route-cp__code mono";
@@ -968,6 +1007,32 @@ function renderRouteMap(compliance) {
     cpStrip.appendChild(cp);
   }
   dom.routeMapWrap.appendChild(cpStrip);
+}
+
+function toggleAirportCheckpointFilter(airportCode) {
+  if (!lastCompliance) return;
+  activeAirportFilter = activeAirportFilter === airportCode ? null : airportCode;
+  renderRouteMap(lastCompliance);
+  renderDecisionsList(lastCompliance);
+  if (activeAirportFilter) {
+    const legMatch = [
+      ...(lastCompliance.decisions || []),
+      ...(lastCompliance.unresolved_items || []),
+    ].find((d) => d.airport === activeAirportFilter && d.action !== "allow") ||
+      (lastCompliance.decisions || []).find((d) => d.airport === activeAirportFilter);
+    if (legMatch) {
+      renderInlineMiniChain(lastCompliance, legMatch);
+    }
+    if (!showAllMode && activeStep !== 1) {
+      setGuidedStep(1);
+    }
+  } else {
+    const wrap = document.getElementById("inline-mini-chain");
+    if (wrap) {
+      wrap.hidden = true;
+      wrap.innerHTML = "";
+    }
+  }
 }
 
 function buildGraphPathElement(d) {
@@ -1173,7 +1238,19 @@ function renderDecisionsList(compliance) {
   dom.filterAll.setAttribute("aria-selected", String(!isRisks));
   dom.filterAll.setAttribute("tabindex", !isRisks ? "0" : "-1");
 
-  const visibleRows = isRisks ? riskRows : allRows;
+  if (dom.airportFilterPill && dom.airportFilterLabel) {
+    if (activeAirportFilter) {
+      dom.airportFilterLabel.textContent = `Leg: ${activeAirportFilter}`;
+      dom.airportFilterPill.hidden = false;
+    } else {
+      dom.airportFilterPill.hidden = true;
+    }
+  }
+
+  let visibleRows = isRisks ? riskRows : allRows;
+  if (activeAirportFilter) {
+    visibleRows = visibleRows.filter((d) => d.airport === activeAirportFilter);
+  }
   dom.decisionsListWrap.innerHTML = "";
 
   if (allRows.length === 0) {
@@ -1182,20 +1259,19 @@ function renderDecisionsList(compliance) {
   }
 
   if (visibleRows.length === 0) {
-    dom.decisionsListWrap.innerHTML =
-      '<div class="empty-state">Zero flagged risks! All packed items are currently <strong>CLEARED</strong>. Switch to "All" to inspect every rule match.</div>';
+    dom.decisionsListWrap.innerHTML = activeAirportFilter
+      ? `<div class="empty-state">No ${isRisks ? "flagged risks" : "decisions"} at <strong>${escapeHtml(activeAirportFilter)}</strong>. Click <strong>Show all legs ×</strong> above to view the full itinerary.</div>`
+      : '<div class="empty-state">Zero flagged risks! All packed items are currently <strong>CLEARED</strong>. Switch to "All" to inspect every rule match.</div>';
     return;
   }
 
   for (const d of visibleRows) {
     const row = document.createElement("div");
     const isRefusal = d.action === "VERIFY_OFFICIAL_PORTAL";
-    const isInitialInspected = d === visibleRows[0];
     row.className = isRefusal ? "decision-row decision-row--refusal" : "decision-row";
-    if (isInitialInspected) row.classList.add("is-inspected");
     row.setAttribute("role", "button");
     row.setAttribute("tabindex", "0");
-    row.setAttribute("aria-pressed", String(isInitialInspected));
+    row.setAttribute("aria-pressed", "false");
     row.style.cursor = "pointer";
     row.title = "Inspect multi-hop provenance chain above";
 
@@ -1259,6 +1335,14 @@ function renderDecisionsList(compliance) {
 
     top.append(titleGroup, meta);
     row.appendChild(top);
+
+    const summaryText = d.notes
+      ? `${d.jurisdiction_code || d.source || "Rule"} · ${d.notes}`
+      : `${d.jurisdiction_code || d.source || "Rule"} · ${formatActionLabel(d.action)}`;
+    const summaryEl = document.createElement("p");
+    summaryEl.className = "decision-row__summary";
+    summaryEl.textContent = summaryText.length > 140 ? `${summaryText.slice(0, 137)}…` : summaryText;
+    row.appendChild(summaryEl);
 
     if (isRefusal && d.missing_facts) {
       const refusalCard = document.createElement("div");
@@ -1455,8 +1539,15 @@ function updateHeroStatusBanner(compliance) {
     desc = `${riskCount} ${riskCount === 1 ? "item" : "items"} flagged · ${legCount} legs`;
   }
 
+  const stampChanged = lastRenderedOverallAction !== null && lastRenderedOverallAction !== action;
+  lastRenderedOverallAction = action;
+
   dom.complianceHeroBanner.className = `hero-status hero-status--${mod}`;
   dom.heroStatusIcon.innerHTML = createRubberStampSvg(action);
+  if (stampChanged) {
+    const svg = dom.heroStatusIcon.querySelector(".rubber-stamp-svg");
+    if (svg) svg.classList.add("is-stamp-updating");
+  }
   dom.heroStatusTitle.textContent = title;
   dom.heroStatusDesc.textContent = desc;
 }
@@ -1470,6 +1561,13 @@ function renderComplianceView(compliance) {
 
   // 1. Horizontal Route & Checkpoint Map
   renderRouteMap(compliance);
+
+  // Keep inline mini-chain collapsed by default until user clicks a risk or airport leg
+  const miniChainWrap = document.getElementById("inline-mini-chain");
+  if (miniChainWrap) {
+    miniChainWrap.hidden = true;
+    miniChainWrap.innerHTML = "";
+  }
 
   // 2. Aggregation violations
   if (compliance.aggregation_violations.length > 0) {
@@ -1667,11 +1765,60 @@ function renderInventoryAndSplitForm(inv) {
         ? "Carry-on"
         : "Checked"
       : null;
-    const bagUnits = inv.units.filter((u) => u.bag_id === bag.bag_id);
+    const bagUnits = inv.units
+      .filter((u) => u.bag_id === bag.bag_id)
+      .sort((a, b) => {
+        const ra = ACTION_RANK[getWorstActionForUnit(a.packed_unit_id)] || 0;
+        const rb = ACTION_RANK[getWorstActionForUnit(b.packed_unit_id)] || 0;
+        if (rb !== ra) return rb - ra;
+        return String(a.target_name || a.unresolved_query || "").localeCompare(
+          String(b.target_name || b.unresolved_query || "")
+        );
+      });
     const loadPct = Math.round((bagUnits.length / totalUnitsCount) * 100);
 
     const col = document.createElement("div");
     col.className = `bag-col ${isCarryOn ? "bag-col--carry" : "bag-col--checked"}`;
+    col.dataset.bagId = bag.bag_id;
+
+    const dropHint = document.createElement("div");
+    dropHint.className = "bag-col__drop-hint";
+    dropHint.textContent = `Drop to move to ${isCarryOn ? "Carry-on Bag" : "Checked Bag"}`;
+
+    let dragEnterDepth = 0;
+    col.addEventListener("dragenter", (e) => {
+      if (!draggedBagPayload || draggedBagPayload.fromBagId === bag.bag_id) return;
+      e.preventDefault();
+      dragEnterDepth += 1;
+      col.classList.add("is-drop-target");
+    });
+    col.addEventListener("dragover", (e) => {
+      if (!draggedBagPayload || draggedBagPayload.fromBagId === bag.bag_id) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    });
+    col.addEventListener("dragleave", () => {
+      dragEnterDepth = Math.max(0, dragEnterDepth - 1);
+      if (dragEnterDepth === 0) {
+        col.classList.remove("is-drop-target");
+      }
+    });
+    col.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dragEnterDepth = 0;
+      col.classList.remove("is-drop-target");
+      const unitId =
+        (e.dataTransfer && e.dataTransfer.getData("text/plain")) ||
+        draggedBagPayload?.unitId;
+      const fromBagId = draggedBagPayload?.fromBagId;
+      draggedBagPayload = null;
+      if (!unitId || fromBagId === bag.bag_id) return;
+      executeQuickSplitPack({
+        mode: "move",
+        packedUnitId: unitId,
+        targetBagId: bag.bag_id,
+      });
+    });
 
     const header = document.createElement("div");
     header.className = "bag-col__header";
@@ -1712,10 +1859,35 @@ function renderInventoryAndSplitForm(inv) {
       for (const u of bagUnits) {
         const isDetached = Boolean(u.parent_unit_id);
         const isJustMoved = u.packed_unit_id === lastSplitHighlightId;
+        const worst = getWorstActionForUnit(u.packed_unit_id);
+        const riskClass =
+          worst === "ban" || worst === "VERIFY_OFFICIAL_PORTAL"
+            ? " bag-item--ban"
+            : worst && worst !== "allow"
+            ? " bag-item--approval"
+            : " bag-item--cleared";
         const itemEl = document.createElement("div");
-        itemEl.className = `bag-item${isDetached ? " bag-item--detached" : ""}${
+        itemEl.className = `bag-item${riskClass}${isDetached ? " bag-item--detached" : ""}${
           isJustMoved ? " is-just-detached" : ""
         }`;
+        itemEl.draggable = true;
+        itemEl.dataset.unitId = u.packed_unit_id;
+        itemEl.dataset.bagId = bag.bag_id;
+        itemEl.addEventListener("dragstart", (e) => {
+          draggedBagPayload = { unitId: u.packed_unit_id, fromBagId: bag.bag_id };
+          itemEl.classList.add("is-dragging");
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", u.packed_unit_id);
+          }
+        });
+        itemEl.addEventListener("dragend", () => {
+          itemEl.classList.remove("is-dragging");
+          draggedBagPayload = null;
+          dom.bagColumnsWrap.querySelectorAll(".bag-col.is-drop-target").forEach((el) => {
+            el.classList.remove("is-drop-target");
+          });
+        });
 
         const main = document.createElement("div");
         main.className = "bag-item__main";
@@ -1724,6 +1896,7 @@ function renderInventoryAndSplitForm(inv) {
         info.className = "bag-item__info";
         const nameRow = document.createElement("div");
         nameRow.className = "bag-item__name-row";
+        nameRow.appendChild(createSvgIcon(SVG_GRIP, "bag-item__grip"));
         const nameEl = document.createElement("span");
         nameEl.className = "bag-item__name";
         nameEl.textContent = String(u.target_name || u.unresolved_query || u.packed_unit_id);
@@ -1758,7 +1931,6 @@ function renderInventoryAndSplitForm(inv) {
 
         const actions = document.createElement("div");
         actions.className = "bag-item__actions";
-        const worst = getWorstActionForUnit(u.packed_unit_id);
         if (worst) {
           actions.appendChild(makeBadge(worst));
         }
@@ -1860,7 +2032,7 @@ function renderInventoryAndSplitForm(inv) {
       }
     }
 
-    col.append(header, meter, list);
+    col.append(header, meter, dropHint, list);
     dom.bagColumnsWrap.appendChild(col);
   }
 
@@ -1880,7 +2052,7 @@ function renderInventoryAndSplitForm(inv) {
 
   dom.spTargetBag.innerHTML = "";
   dom.addItemBag.innerHTML = "";
-  for (const b of inv.bags) {
+  for (const b of sortedBags) {
     const bagLbl = b.bag_type === "carry_on" ? "Carry-on Bag" : "Checked Bag";
     const opt = document.createElement("option");
     opt.value = b.bag_id;
@@ -2847,45 +3019,73 @@ function wireAllTablists() {
 }
 wireAllTablists();
 
-const TOUR_ACT_PROMPTS = {
-  "1": "Act 1 — Click or press Enter on any flagged decision row below to inspect its rule & evidence provenance chain.",
-  "2": "Act 2 — Use Split or Move on a flagged item (or click Auto-Fix) to resolve the ban in Relate WASM.",
-  "3": "Act 3 — Compare Simulate Unverified Rumor vs Apply Official Exception to test evidence provenance guardrails.",
+const STEPPER_HINTS = {
+  1: "Click a risk or airport checkpoint above to inspect provenance.",
+  2: "Drag items between bags, click Quick-Add chips, or run Auto-Fix.",
+  3: "Test unverified rumor quarantine vs. verified official exceptions.",
 };
 
-if (dom.btnDismissTourPrompt && dom.tourPromptBar) {
-  dom.btnDismissTourPrompt.addEventListener("click", () => {
-    dom.tourPromptBar.hidden = true;
-  });
+function applyStepperLayout() {
+  if (!dom.manifestGrid) return;
+  dom.manifestGrid.classList.toggle("is-show-all", showAllMode);
+
+  if (dom.btnStepperShowAll) {
+    dom.btnStepperShowAll.setAttribute("aria-pressed", String(showAllMode));
+    dom.btnStepperShowAll.textContent = showAllMode ? "Guided 3-Step" : "Show All";
+  }
+
+  for (const s of dom.stepperSteps) {
+    const isAct = Number(s.dataset.step) === activeStep;
+    s.classList.toggle("is-active", isAct);
+    s.setAttribute("aria-selected", String(isAct));
+  }
+
+  if (dom.stepperHint && STEPPER_HINTS[activeStep]) {
+    dom.stepperHint.textContent = STEPPER_HINTS[activeStep];
+  }
+
+  if (showAllMode) {
+    for (const col of dom.stepperCols) col.hidden = false;
+    for (const panel of dom.stepperPanels) {
+      panel.hidden = false;
+      panel.classList.remove("is-step-entering");
+    }
+    return;
+  }
+
+  for (const col of dom.stepperCols) {
+    const allowed = String(col.dataset.stepCol || "")
+      .split("-")
+      .map(Number);
+    col.hidden = !allowed.includes(activeStep);
+  }
+
+  for (const panel of dom.stepperPanels) {
+    const pStep = Number(panel.dataset.stepperPanel);
+    const shouldShow = pStep === activeStep;
+    panel.hidden = !shouldShow;
+    if (shouldShow) {
+      panel.classList.remove("is-step-entering");
+      void panel.offsetWidth;
+      panel.classList.add("is-step-entering");
+    }
+  }
 }
 
-function activateTourStep(step, { scroll = true } = {}) {
-  if (!step) return;
+function setGuidedStep(stepNum) {
+  const num = Number(stepNum);
+  if (![1, 2, 3].includes(num)) return;
   setMainPane("compliance");
-  const act = step.dataset.tourAct;
-  if (act === "2" || act === "3" || act === "1") {
-    markTourStepDone(1);
+  if (num !== activeStep) {
+    markTourStepDone(activeStep);
   }
-  for (const s of dom.tourSteps) {
-    s.classList.toggle("is-active", s === step);
-  }
-  if (dom.tourPromptBar && dom.tourPromptText && TOUR_ACT_PROMPTS[act]) {
-    dom.tourPromptText.textContent = TOUR_ACT_PROMPTS[act];
-    dom.tourPromptBar.hidden = false;
-  }
-  const targetId = step.dataset.tourTarget;
-  const targetEl = targetId ? document.getElementById(targetId) : null;
-  if (targetEl) {
-    if (scroll) {
-      targetEl.scrollIntoView({
-        behavior: prefersReducedMotion() ? "auto" : "smooth",
-        block: "start",
-      });
-    }
-    targetEl.classList.remove("is-tour-focused");
-    void targetEl.offsetWidth;
-    targetEl.classList.add("is-tour-focused");
-  }
+  activeStep = num;
+  applyStepperLayout();
+}
+
+function toggleShowAll() {
+  showAllMode = !showAllMode;
+  applyStepperLayout();
 }
 
 function applyUrlDeepLinks() {
@@ -2895,11 +3095,8 @@ function applyUrlDeepLinks() {
   const presetId = params.get("preset");
 
   if (act && ["1", "2", "3"].includes(act)) {
-    const step = Array.from(dom.tourSteps).find((el) => el.dataset.tourAct === act);
-    if (step) {
-      activateTourStep(step, { scroll: true });
-      return;
-    }
+    setGuidedStep(Number(act));
+    return;
   }
 
   if (presetId) {
@@ -2910,9 +3107,75 @@ function applyUrlDeepLinks() {
   }
 }
 
-for (const step of dom.tourSteps) {
-  step.addEventListener("click", () => activateTourStep(step, { scroll: true }));
+for (const step of dom.stepperSteps) {
+  step.addEventListener("click", () => setGuidedStep(Number(step.dataset.step)));
 }
+for (const btn of dom.stepperGotoBtns) {
+  btn.addEventListener("click", () => setGuidedStep(Number(btn.dataset.stepGoto)));
+}
+if (dom.btnStepperShowAll) {
+  dom.btnStepperShowAll.addEventListener("click", toggleShowAll);
+}
+if (dom.btnClearAirportFilter) {
+  dom.btnClearAirportFilter.addEventListener("click", () => {
+    activeAirportFilter = null;
+    if (lastCompliance) {
+      renderRouteMap(lastCompliance);
+      renderDecisionsList(lastCompliance);
+    }
+    const wrap = document.getElementById("inline-mini-chain");
+    if (wrap) {
+      wrap.hidden = true;
+      wrap.innerHTML = "";
+    }
+  });
+}
+if (dom.quickAddChips) {
+  dom.quickAddChips.addEventListener("click", (e) => {
+    const chip = e.target.closest(".quick-add-chip");
+    if (!chip || !db || !sharedQueries || !currentInventory) return;
+    const itemId = chip.dataset.itemId;
+    const unitVal = chip.dataset.unitVal;
+    const label = chip.dataset.label || itemId;
+    const targetBagId =
+      dom.addItemBag?.value ||
+      currentInventory.bags?.find((b) => b.bag_type === "carry_on")?.bag_id ||
+      currentInventory.bags?.[0]?.bag_id;
+    if (!targetBagId) return;
+
+    setAlert(dom.splitPackError, "");
+    setAlert(dom.splitPackResult, "");
+    clearAutofixDiffBanner();
+    const beforeOverall = lastCompliance?.overall_action || null;
+    try {
+      const res = addItemToTravelerBag(executeCypher, sharedQueries, {
+        bagId: targetBagId,
+        itemId,
+        qty: 1,
+        unitValue: unitVal === "" ? null : Number(unitVal),
+      });
+      if (res.status === "error") {
+        setAlert(dom.splitPackError, res.error || "Could not add item.");
+        return;
+      }
+      lastSplitHighlightId = res.packed_unit_id || null;
+      refreshGraphStats();
+      evaluateSelectedTrip();
+      if (graphLoadedOnce) {
+        graphExplorer.loadPreset(graphExplorer.currentPreset);
+      }
+      const afterOverall = lastCompliance?.overall_action || null;
+      showStatusDelta(beforeOverall, afterOverall);
+      const bagObj = currentInventory.bags.find((b) => b.bag_id === targetBagId);
+      const bagLbl = bagObj?.bag_type === "checked" ? "Checked Bag" : "Carry-on Bag";
+      setAlert(dom.splitPackResult, `Quick-added "${label}" to ${bagLbl}.`);
+      markTourStepDone(2);
+    } catch (err) {
+      setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
+    }
+  });
+}
+applyStepperLayout();
 
 dom.spMode.addEventListener("change", syncSplitPackControls);
 dom.spUnit.addEventListener("change", syncSplitPackControls);
@@ -2984,8 +3247,11 @@ function renderInlineMiniChain(compliance, targetDecision = null) {
   ];
   wrap.innerHTML = `
     <div class="mini-chain__header">
-      <span>Local Multi-Hop Provenance Chain (Click any risk to inspect)</span>
-      <span class="meta-chip">Oldest/Active Evidence: ${escapeHtml(evDate)}</span>
+      <span>Local Multi-Hop Provenance Chain</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="meta-chip">Evidence: ${escapeHtml(evDate)}</span>
+        <button type="button" class="mini-chain__close" aria-label="Close provenance chain">×</button>
+      </div>
     </div>
     <div class="mini-chain__nodes">
       ${nodes
@@ -2997,17 +3263,43 @@ function renderInlineMiniChain(compliance, targetDecision = null) {
         .join("")}
     </div>
   `;
+  const closeBtn = wrap.querySelector(".mini-chain__close");
+  if (closeBtn) {
+    closeBtn.addEventListener("click", () => {
+      wrap.hidden = true;
+    });
+  }
   wrap.hidden = false;
 }
 
 function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverified) {
   const btn = document.getElementById("btn-auto-fix");
+  const stubBtn = dom.stubAutofixBtn;
+  const stubPill = dom.stubStatusPill;
   const diffBanner = document.getElementById("autofix-diff-banner");
   if (!btn) return;
   if (!compliance || compliance.overall_action === "allow") {
     btn.hidden = true;
     btn.classList.remove("btn--autofix-none");
+    if (stubBtn) {
+      stubBtn.hidden = true;
+      stubBtn.onclick = null;
+    }
+    if (stubPill) {
+      stubPill.textContent = "MANUAL REVIEW";
+      stubPill.classList.add("stub-status-pill--warn");
+      stubPill.hidden = false;
+    }
+    if (stubPill) {
+      stubPill.textContent = "CUSTOMS CLEARED";
+      stubPill.classList.remove("stub-status-pill--warn");
+      stubPill.hidden = !compliance;
+    }
     return;
+  }
+  if (stubPill) {
+    stubPill.hidden = true;
+    stubPill.classList.remove("stub-status-pill--warn");
   }
   const preview = solveMinimalPackingFix(executeCypher, sharedQueries, itineraryId, travelerId, {
     apply: false,
@@ -3034,6 +3326,12 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
     btn.title = "Apply minimal Split-Pack fix to resolve flagged risks";
     btn.hidden = false;
     btn.disabled = false;
+    if (stubBtn) {
+      stubBtn.textContent = stepLabel;
+      stubBtn.hidden = false;
+      stubBtn.disabled = false;
+      stubBtn.onclick = () => btn.click();
+    }
     btn.onclick = () => {
       const applied = solveMinimalPackingFix(executeCypher, sharedQueries, itineraryId, travelerId, {
         apply: true,
@@ -3073,6 +3371,15 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
     btn.hidden = false;
     btn.disabled = true;
     btn.onclick = null;
+    if (stubBtn) {
+      stubBtn.hidden = true;
+      stubBtn.onclick = null;
+    }
+    if (stubPill) {
+      stubPill.textContent = "MANUAL REVIEW";
+      stubPill.classList.add("stub-status-pill--warn");
+      stubPill.hidden = false;
+    }
   }
 }
 

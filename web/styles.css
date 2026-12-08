@@ -814,8 +814,8 @@ a:hover {
   position: relative;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  padding: 18px 22px;
   box-shadow: var(--shadow-sm);
   min-width: 0;
 }
@@ -1433,20 +1433,57 @@ a:hover {
 /* Baggage Trays & Split-Pack */
 .bag-columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
 }
 
 .bag-col {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 2px 0 0;
+  position: relative;
+  background: var(--bg-inset);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.bag-col.is-drop-target {
+  border-color: var(--accent);
+  border-style: dashed;
+  background: var(--accent-tint);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+
+.bag-col--checked.is-drop-target {
+  border-color: var(--emerald);
+  background: var(--emerald-bg);
+  box-shadow: 0 0 0 3px var(--emerald-bg);
+}
+
+.bag-col__drop-hint {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-text);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  text-align: center;
+}
+
+.bag-col--checked .bag-col__drop-hint {
+  color: var(--emerald-text);
+}
+
+.bag-col.is-drop-target .bag-col__drop-hint {
+  display: block;
 }
 
 .bag-col__header {
@@ -1510,25 +1547,77 @@ a:hover {
 }
 
 .bag-item {
-  background: transparent;
+  background: var(--bg-surface);
   border: none;
-  border-bottom: 1px solid var(--border-subtle);
+  border-left: 3px solid transparent;
   border-radius: 0;
-  padding: 9px 4px;
+  padding: 11px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, background-color 160ms ease, opacity 160ms ease;
+}
+
+.bag-item[draggable="true"] {
+  cursor: grab;
+}
+
+.bag-item[draggable="true"]:hover {
+  box-shadow: var(--shadow-sm);
+}
+
+.bag-item[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.bag-item.is-dragging {
+  opacity: 0.48;
+  transform: scale(0.98) rotate(-0.8deg);
+  box-shadow: var(--shadow-md);
+}
+
+.bag-item--ban {
+  border-left-color: var(--status-err);
+  background: var(--status-err-bg);
+}
+
+.bag-item--approval {
+  border-left-color: var(--accent);
+  background: var(--status-warn-bg);
+}
+
+.bag-item--cleared {
+  padding: 8px 12px;
+  background: var(--bg-surface);
+  border-left-color: var(--emerald-border);
+}
+
+.bag-item--cleared .bag-item__sub {
+  margin-top: 0;
+  font-size: var(--type-micro);
 }
 
 .bag-item--detached {
-  border-bottom-style: dashed;
-  border-bottom-color: var(--emerald-border);
+  border-left-color: var(--emerald);
 }
 
 .bag-item.is-just-detached {
-  border-color: var(--emerald);
   background: var(--emerald-bg);
+  box-shadow: 0 0 0 1px var(--emerald-border);
+}
+
+.bag-item__grip {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  opacity: 0.6;
+  transition: opacity 140ms ease, color 140ms ease;
+}
+
+.bag-item:hover .bag-item__grip {
+  opacity: 1;
+  color: var(--text-primary);
 }
 
 .bag-item__main {
@@ -1913,24 +2002,27 @@ a:hover {
 }
 
 .decision-row {
-  padding: 12px 10px;
-  background: transparent;
+  padding: 14px 14px;
+  background: var(--bg-inset);
   border: none;
-  border-bottom: 1px solid var(--border-subtle);
-  border-radius: 0;
+  border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
   gap: 8px;
+  transition: background-color 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
+}
+
+.decision-row:hover {
+  box-shadow: var(--shadow-sm);
 }
 
 .decision-row--refusal {
   background: var(--status-err-bg);
-  border-bottom-color: var(--status-err-border);
 }
 
 .decision-row.is-inspected {
-  background: var(--bg-inset);
-  border-bottom-color: var(--accent);
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1.5px var(--accent-border);
 }
 
 .decision-row:focus-visible {
@@ -2833,6 +2925,12 @@ a:hover {
   }
 }
 
+@media (max-width: 1020px) {
+  .manifest-grid--stepper.is-show-all {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 720px) {
   .status-banner__inner,
   .manifest-header__inner,
@@ -3211,4 +3309,434 @@ a:hover {
 
 .is-autofix-flash {
   animation: autofixFlash 0.8s ease-out;
+}
+
+/* --- In-Place 3-Step Guided Stepper --- */
+.guided-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.guided-stepper__steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stepper-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: var(--bg-inset);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--type-label);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
+}
+
+.stepper-step:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.stepper-step:active {
+  transform: scale(0.98);
+}
+
+.stepper-step.is-active {
+  background: var(--accent-tint);
+  border-color: var(--accent-border);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.stepper-step.is-done:not(.is-active) {
+  background: var(--emerald-bg);
+  border-color: var(--emerald-border);
+  color: var(--emerald-text);
+}
+
+.stepper-step__num {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.stepper-step.is-active .stepper-step__num {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: #ffffff;
+}
+
+.stepper-step.is-done:not(.is-active) .stepper-step__num {
+  background: var(--emerald-text);
+  border-color: var(--emerald-text);
+  color: #ffffff;
+}
+
+.stepper-sep {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-meta);
+}
+
+.guided-stepper__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stepper-hint {
+  font-size: var(--type-meta);
+  color: var(--text-muted);
+}
+
+/* Single-step stage vs Show All 2-column grid */
+.manifest-grid--stepper {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.manifest-grid--stepper .manifest-col[hidden] {
+  display: none;
+}
+
+.manifest-grid--stepper.is-show-all {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+}
+
+.manifest-grid--stepper.is-show-all [data-stepper-footer] {
+  display: none;
+}
+
+.stepper-panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.stepper-panel-footer--end {
+  justify-content: flex-end;
+}
+
+/* --- One-Click Quick-Add Chips --- */
+.quick-add-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: var(--bg-inset);
+  border-radius: var(--radius-md);
+}
+
+.quick-add-bar__label {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.quick-add-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.quick-add-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--type-meta);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease;
+}
+
+.quick-add-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent-text);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.quick-add-chip:active {
+  transform: scale(0.96);
+}
+
+/* --- Clickable Boarding Pass Checkpoints & Filter Pill --- */
+.flight-node.is-clickable,
+.route-cp.is-clickable {
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.route-cp.is-clickable:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.route-cp.is-clickable:active {
+  transform: scale(0.97);
+}
+
+.route-cp.is-airport-active {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  box-shadow: 0 0 0 1.5px var(--accent-border);
+}
+
+.flight-node.is-airport-active .flight-node__outer {
+  stroke-width: 4.5;
+  filter: drop-shadow(0 0 6px var(--accent-border));
+}
+
+.decisions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.decisions-header__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.decisions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.decision-row__summary {
+  margin: 0;
+  font-size: var(--type-meta);
+  color: var(--text-secondary);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.airport-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  border: 1px solid var(--accent-border);
+  font-size: var(--type-micro);
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.airport-filter-pill__clear {
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--type-micro);
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.airport-filter-pill__clear:hover {
+  color: var(--accent-text);
+}
+
+/* --- Interactive Boarding Pass Customs Stub --- */
+.stub-action-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stub-autofix-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.stub-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--emerald-bg);
+  border: 1px solid var(--emerald-border);
+  color: var(--emerald-text);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.stub-status-pill--warn {
+  background: var(--status-warn-bg);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+
+.mini-chain__close {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.mini-chain__close:hover {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
+/* --- Graph Explorer Zoom Hint --- */
+.graph-zoom-hint {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  color: var(--text-muted);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset);
+}
+
+/* --- Tactile Motion & Micro-Interactions (Respecting Reduced Motion) --- */
+@keyframes stepFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stampSlam {
+  0% {
+    opacity: 0.4;
+    transform: scale(1.22) rotate(-8deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.96) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes bagItemSettle {
+  0% {
+    opacity: 0.65;
+    transform: translateY(-6px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes flightArcFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ticket-sheet.is-step-entering {
+    animation: stepFadeSlide 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .rubber-stamp-svg.is-stamp-updating {
+    animation: stampSlam 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .bag-item.is-just-detached {
+    animation: bagItemSettle 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .flight-arc__curve {
+    stroke-dasharray: 6 6;
+    animation: flightArcFlow 1.6s linear infinite;
+  }
+}
+
+@media (max-width: 1020px) {
+  .manifest-grid--stepper.is-show-all {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .guided-stepper {
+    padding: 10px 12px;
+  }
+
+  .stepper-hint {
+    display: none;
+  }
+
+  .stepper-step {
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: var(--type-meta);
+  }
+
+  .manifest-grid--stepper.is-show-all {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quick-add-chip {
+    min-height: 36px;
+  }
 }
