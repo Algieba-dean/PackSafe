@@ -1,0 +1,3282 @@
+{
+  "version": "1.0",
+  "count": 60,
+  "scenarios": [
+    {
+      "id": "b60_01_pek_sin_lhr_split_battery",
+      "trap_type": "split_battery",
+      "itinerary": {
+        "id": "itin_b60_1",
+        "name": "PEK -> SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ101",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA201",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_1",
+        "name": "Benchmark Traveler 1"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_1",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_02_pek_sin_lhr_lithium_checked_ban",
+      "trap_type": "lithium_checked_ban",
+      "itinerary": {
+        "id": "itin_b60_2",
+        "name": "PEK -> SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ102",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA202",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_2",
+        "name": "Benchmark Traveler 2"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_2",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ]
+    },
+    {
+      "id": "b60_03_pek_sin_lhr_airline_approval_tier",
+      "trap_type": "airline_approval_tier",
+      "itinerary": {
+        "id": "itin_b60_3",
+        "name": "PEK -> SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ103",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA203",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_3",
+        "name": "Benchmark Traveler 3"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_3",
+          "bag_id": "bag_carry_on",
+          "item_id": "pb_30000mah_111wh",
+          "qty": 1,
+          "unit_value": 111.0
+        }
+      ]
+    },
+    {
+      "id": "b60_04_pek_sin_lhr_lag_over_100ml",
+      "trap_type": "lag_over_100ml",
+      "itinerary": {
+        "id": "itin_b60_4",
+        "name": "PEK -> SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ104",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA204",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_4",
+        "name": "Benchmark Traveler 4"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_4",
+          "bag_id": "bag_carry_on",
+          "item_id": "lag_shampoo_300",
+          "qty": 1,
+          "unit_value": 300.0
+        }
+      ]
+    },
+    {
+      "id": "b60_05_pek_sin_lhr_controlled_med_customs",
+      "trap_type": "controlled_med_customs",
+      "itinerary": {
+        "id": "itin_b60_5",
+        "name": "PEK -> SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ105",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA205",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_5",
+        "name": "Benchmark Traveler 5"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_5",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_06_pvg_dxb_fra_split_battery",
+      "trap_type": "split_battery",
+      "itinerary": {
+        "id": "itin_b60_6",
+        "name": "PVG -> DXB -> FRA",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "EK106",
+            "origin": "PVG",
+            "destination": "DXB",
+            "airline": "EK"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LH206",
+            "origin": "DXB",
+            "destination": "FRA",
+            "airline": "LH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_6",
+        "name": "Benchmark Traveler 6"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_6",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_07_pvg_dxb_fra_lithium_checked_ban",
+      "trap_type": "lithium_checked_ban",
+      "itinerary": {
+        "id": "itin_b60_7",
+        "name": "PVG -> DXB -> FRA",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "EK107",
+            "origin": "PVG",
+            "destination": "DXB",
+            "airline": "EK"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LH207",
+            "origin": "DXB",
+            "destination": "FRA",
+            "airline": "LH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_7",
+        "name": "Benchmark Traveler 7"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_7",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ]
+    },
+    {
+      "id": "b60_08_pvg_dxb_fra_airline_approval_tier",
+      "trap_type": "airline_approval_tier",
+      "itinerary": {
+        "id": "itin_b60_8",
+        "name": "PVG -> DXB -> FRA",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "EK108",
+            "origin": "PVG",
+            "destination": "DXB",
+            "airline": "EK"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LH208",
+            "origin": "DXB",
+            "destination": "FRA",
+            "airline": "LH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_8",
+        "name": "Benchmark Traveler 8"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_8",
+          "bag_id": "bag_carry_on",
+          "item_id": "pb_30000mah_111wh",
+          "qty": 1,
+          "unit_value": 111.0
+        }
+      ]
+    },
+    {
+      "id": "b60_09_pvg_dxb_fra_lag_over_100ml",
+      "trap_type": "lag_over_100ml",
+      "itinerary": {
+        "id": "itin_b60_9",
+        "name": "PVG -> DXB -> FRA",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "EK109",
+            "origin": "PVG",
+            "destination": "DXB",
+            "airline": "EK"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LH209",
+            "origin": "DXB",
+            "destination": "FRA",
+            "airline": "LH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_9",
+        "name": "Benchmark Traveler 9"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_9",
+          "bag_id": "bag_carry_on",
+          "item_id": "lag_shampoo_300",
+          "qty": 1,
+          "unit_value": 300.0
+        }
+      ]
+    },
+    {
+      "id": "b60_10_pvg_dxb_fra_controlled_med_customs",
+      "trap_type": "controlled_med_customs",
+      "itinerary": {
+        "id": "itin_b60_10",
+        "name": "PVG -> DXB -> FRA",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "EK1010",
+            "origin": "PVG",
+            "destination": "DXB",
+            "airline": "EK"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LH2010",
+            "origin": "DXB",
+            "destination": "FRA",
+            "airline": "LH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_10",
+        "name": "Benchmark Traveler 10"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_10",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_11_nrt_sin_syd_split_battery",
+      "trap_type": "split_battery",
+      "itinerary": {
+        "id": "itin_b60_11",
+        "name": "NRT -> SIN -> SYD",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ1011",
+            "origin": "NRT",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "QF2011",
+            "origin": "SIN",
+            "destination": "SYD",
+            "airline": "QF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_11",
+        "name": "Benchmark Traveler 11"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_11",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_12_nrt_sin_syd_lithium_checked_ban",
+      "trap_type": "lithium_checked_ban",
+      "itinerary": {
+        "id": "itin_b60_12",
+        "name": "NRT -> SIN -> SYD",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ1012",
+            "origin": "NRT",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "QF2012",
+            "origin": "SIN",
+            "destination": "SYD",
+            "airline": "QF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_12",
+        "name": "Benchmark Traveler 12"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_12",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ]
+    },
+    {
+      "id": "b60_13_nrt_sin_syd_airline_approval_tier",
+      "trap_type": "airline_approval_tier",
+      "itinerary": {
+        "id": "itin_b60_13",
+        "name": "NRT -> SIN -> SYD",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ1013",
+            "origin": "NRT",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "QF2013",
+            "origin": "SIN",
+            "destination": "SYD",
+            "airline": "QF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_13",
+        "name": "Benchmark Traveler 13"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_13",
+          "bag_id": "bag_carry_on",
+          "item_id": "pb_30000mah_111wh",
+          "qty": 1,
+          "unit_value": 111.0
+        }
+      ]
+    },
+    {
+      "id": "b60_14_nrt_sin_syd_lag_over_100ml",
+      "trap_type": "lag_over_100ml",
+      "itinerary": {
+        "id": "itin_b60_14",
+        "name": "NRT -> SIN -> SYD",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ1014",
+            "origin": "NRT",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "QF2014",
+            "origin": "SIN",
+            "destination": "SYD",
+            "airline": "QF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_14",
+        "name": "Benchmark Traveler 14"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_14",
+          "bag_id": "bag_carry_on",
+          "item_id": "lag_shampoo_300",
+          "qty": 1,
+          "unit_value": 300.0
+        }
+      ]
+    },
+    {
+      "id": "b60_15_nrt_sin_syd_controlled_med_customs",
+      "trap_type": "controlled_med_customs",
+      "itinerary": {
+        "id": "itin_b60_15",
+        "name": "NRT -> SIN -> SYD",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ1015",
+            "origin": "NRT",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "QF2015",
+            "origin": "SIN",
+            "destination": "SYD",
+            "airline": "QF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_15",
+        "name": "Benchmark Traveler 15"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_15",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_16_jfk_lhr_cdg_split_battery",
+      "trap_type": "split_battery",
+      "itinerary": {
+        "id": "itin_b60_16",
+        "name": "JFK -> LHR -> CDG",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA1016",
+            "origin": "JFK",
+            "destination": "LHR",
+            "airline": "BA"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "AF2016",
+            "origin": "LHR",
+            "destination": "CDG",
+            "airline": "AF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_16",
+        "name": "Benchmark Traveler 16"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_16",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_17_jfk_lhr_cdg_lithium_checked_ban",
+      "trap_type": "lithium_checked_ban",
+      "itinerary": {
+        "id": "itin_b60_17",
+        "name": "JFK -> LHR -> CDG",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA1017",
+            "origin": "JFK",
+            "destination": "LHR",
+            "airline": "BA"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "AF2017",
+            "origin": "LHR",
+            "destination": "CDG",
+            "airline": "AF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_17",
+        "name": "Benchmark Traveler 17"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_17",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ]
+    },
+    {
+      "id": "b60_18_jfk_lhr_cdg_airline_approval_tier",
+      "trap_type": "airline_approval_tier",
+      "itinerary": {
+        "id": "itin_b60_18",
+        "name": "JFK -> LHR -> CDG",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA1018",
+            "origin": "JFK",
+            "destination": "LHR",
+            "airline": "BA"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "AF2018",
+            "origin": "LHR",
+            "destination": "CDG",
+            "airline": "AF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_18",
+        "name": "Benchmark Traveler 18"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_18",
+          "bag_id": "bag_carry_on",
+          "item_id": "pb_30000mah_111wh",
+          "qty": 1,
+          "unit_value": 111.0
+        }
+      ]
+    },
+    {
+      "id": "b60_19_jfk_lhr_cdg_lag_over_100ml",
+      "trap_type": "lag_over_100ml",
+      "itinerary": {
+        "id": "itin_b60_19",
+        "name": "JFK -> LHR -> CDG",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA1019",
+            "origin": "JFK",
+            "destination": "LHR",
+            "airline": "BA"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "AF2019",
+            "origin": "LHR",
+            "destination": "CDG",
+            "airline": "AF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_19",
+        "name": "Benchmark Traveler 19"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_19",
+          "bag_id": "bag_carry_on",
+          "item_id": "lag_shampoo_300",
+          "qty": 1,
+          "unit_value": 300.0
+        }
+      ]
+    },
+    {
+      "id": "b60_20_jfk_lhr_cdg_controlled_med_customs",
+      "trap_type": "controlled_med_customs",
+      "itinerary": {
+        "id": "itin_b60_20",
+        "name": "JFK -> LHR -> CDG",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA1020",
+            "origin": "JFK",
+            "destination": "LHR",
+            "airline": "BA"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "AF2020",
+            "origin": "LHR",
+            "destination": "CDG",
+            "airline": "AF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_20",
+        "name": "Benchmark Traveler 20"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_20",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_21_icn_bkk_zrh_split_battery",
+      "trap_type": "split_battery",
+      "itinerary": {
+        "id": "itin_b60_21",
+        "name": "ICN -> BKK -> ZRH",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "TG1021",
+            "origin": "ICN",
+            "destination": "BKK",
+            "airline": "TG"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LX2021",
+            "origin": "BKK",
+            "destination": "ZRH",
+            "airline": "LX"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_21",
+        "name": "Benchmark Traveler 21"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_21",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_22_icn_bkk_zrh_lithium_checked_ban",
+      "trap_type": "lithium_checked_ban",
+      "itinerary": {
+        "id": "itin_b60_22",
+        "name": "ICN -> BKK -> ZRH",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "TG1022",
+            "origin": "ICN",
+            "destination": "BKK",
+            "airline": "TG"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LX2022",
+            "origin": "BKK",
+            "destination": "ZRH",
+            "airline": "LX"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_22",
+        "name": "Benchmark Traveler 22"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_22",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ]
+    },
+    {
+      "id": "b60_23_icn_bkk_zrh_airline_approval_tier",
+      "trap_type": "airline_approval_tier",
+      "itinerary": {
+        "id": "itin_b60_23",
+        "name": "ICN -> BKK -> ZRH",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "TG1023",
+            "origin": "ICN",
+            "destination": "BKK",
+            "airline": "TG"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LX2023",
+            "origin": "BKK",
+            "destination": "ZRH",
+            "airline": "LX"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_23",
+        "name": "Benchmark Traveler 23"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_23",
+          "bag_id": "bag_carry_on",
+          "item_id": "pb_30000mah_111wh",
+          "qty": 1,
+          "unit_value": 111.0
+        }
+      ]
+    },
+    {
+      "id": "b60_24_icn_bkk_zrh_lag_over_100ml",
+      "trap_type": "lag_over_100ml",
+      "itinerary": {
+        "id": "itin_b60_24",
+        "name": "ICN -> BKK -> ZRH",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "TG1024",
+            "origin": "ICN",
+            "destination": "BKK",
+            "airline": "TG"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LX2024",
+            "origin": "BKK",
+            "destination": "ZRH",
+            "airline": "LX"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_24",
+        "name": "Benchmark Traveler 24"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_24",
+          "bag_id": "bag_carry_on",
+          "item_id": "lag_shampoo_300",
+          "qty": 1,
+          "unit_value": 300.0
+        }
+      ]
+    },
+    {
+      "id": "b60_25_icn_bkk_zrh_controlled_med_customs",
+      "trap_type": "controlled_med_customs",
+      "itinerary": {
+        "id": "itin_b60_25",
+        "name": "ICN -> BKK -> ZRH",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "TG1025",
+            "origin": "ICN",
+            "destination": "BKK",
+            "airline": "TG"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LX2025",
+            "origin": "BKK",
+            "destination": "ZRH",
+            "airline": "LX"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_25",
+        "name": "Benchmark Traveler 25"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_25",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_26_lax_nrt_sin_split_battery",
+      "trap_type": "split_battery",
+      "itinerary": {
+        "id": "itin_b60_26",
+        "name": "LAX -> NRT -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "JL1026",
+            "origin": "LAX",
+            "destination": "NRT",
+            "airline": "JL"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ2026",
+            "origin": "NRT",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_26",
+        "name": "Benchmark Traveler 26"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_26",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_27_lax_nrt_sin_lithium_checked_ban",
+      "trap_type": "lithium_checked_ban",
+      "itinerary": {
+        "id": "itin_b60_27",
+        "name": "LAX -> NRT -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "JL1027",
+            "origin": "LAX",
+            "destination": "NRT",
+            "airline": "JL"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ2027",
+            "origin": "NRT",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_27",
+        "name": "Benchmark Traveler 27"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_27",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ]
+    },
+    {
+      "id": "b60_28_lax_nrt_sin_airline_approval_tier",
+      "trap_type": "airline_approval_tier",
+      "itinerary": {
+        "id": "itin_b60_28",
+        "name": "LAX -> NRT -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "JL1028",
+            "origin": "LAX",
+            "destination": "NRT",
+            "airline": "JL"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ2028",
+            "origin": "NRT",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_28",
+        "name": "Benchmark Traveler 28"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_28",
+          "bag_id": "bag_carry_on",
+          "item_id": "pb_30000mah_111wh",
+          "qty": 1,
+          "unit_value": 111.0
+        }
+      ]
+    },
+    {
+      "id": "b60_29_lax_nrt_sin_lag_over_100ml",
+      "trap_type": "lag_over_100ml",
+      "itinerary": {
+        "id": "itin_b60_29",
+        "name": "LAX -> NRT -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "JL1029",
+            "origin": "LAX",
+            "destination": "NRT",
+            "airline": "JL"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ2029",
+            "origin": "NRT",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_29",
+        "name": "Benchmark Traveler 29"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_29",
+          "bag_id": "bag_carry_on",
+          "item_id": "lag_shampoo_300",
+          "qty": 1,
+          "unit_value": 300.0
+        }
+      ]
+    },
+    {
+      "id": "b60_30_lax_nrt_sin_controlled_med_customs",
+      "trap_type": "controlled_med_customs",
+      "itinerary": {
+        "id": "itin_b60_30",
+        "name": "LAX -> NRT -> SIN",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "JL1030",
+            "origin": "LAX",
+            "destination": "NRT",
+            "airline": "JL"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ2030",
+            "origin": "NRT",
+            "destination": "SIN",
+            "airline": "SQ"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_30",
+        "name": "Benchmark Traveler 30"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_30",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_31_sfo_yyz_lhr_split_battery",
+      "trap_type": "split_battery",
+      "itinerary": {
+        "id": "itin_b60_31",
+        "name": "SFO -> YYZ -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "AC1031",
+            "origin": "SFO",
+            "destination": "YYZ",
+            "airline": "AC"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA2031",
+            "origin": "YYZ",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_31",
+        "name": "Benchmark Traveler 31"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_31",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_32_sfo_yyz_lhr_lithium_checked_ban",
+      "trap_type": "lithium_checked_ban",
+      "itinerary": {
+        "id": "itin_b60_32",
+        "name": "SFO -> YYZ -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "AC1032",
+            "origin": "SFO",
+            "destination": "YYZ",
+            "airline": "AC"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA2032",
+            "origin": "YYZ",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_32",
+        "name": "Benchmark Traveler 32"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_32",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ]
+    },
+    {
+      "id": "b60_33_sfo_yyz_lhr_airline_approval_tier",
+      "trap_type": "airline_approval_tier",
+      "itinerary": {
+        "id": "itin_b60_33",
+        "name": "SFO -> YYZ -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "AC1033",
+            "origin": "SFO",
+            "destination": "YYZ",
+            "airline": "AC"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA2033",
+            "origin": "YYZ",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_33",
+        "name": "Benchmark Traveler 33"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_33",
+          "bag_id": "bag_carry_on",
+          "item_id": "pb_30000mah_111wh",
+          "qty": 1,
+          "unit_value": 111.0
+        }
+      ]
+    },
+    {
+      "id": "b60_34_sfo_yyz_lhr_lag_over_100ml",
+      "trap_type": "lag_over_100ml",
+      "itinerary": {
+        "id": "itin_b60_34",
+        "name": "SFO -> YYZ -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "AC1034",
+            "origin": "SFO",
+            "destination": "YYZ",
+            "airline": "AC"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA2034",
+            "origin": "YYZ",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_34",
+        "name": "Benchmark Traveler 34"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_34",
+          "bag_id": "bag_carry_on",
+          "item_id": "lag_shampoo_300",
+          "qty": 1,
+          "unit_value": 300.0
+        }
+      ]
+    },
+    {
+      "id": "b60_35_sfo_yyz_lhr_controlled_med_customs",
+      "trap_type": "controlled_med_customs",
+      "itinerary": {
+        "id": "itin_b60_35",
+        "name": "SFO -> YYZ -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "AC1035",
+            "origin": "SFO",
+            "destination": "YYZ",
+            "airline": "AC"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA2035",
+            "origin": "YYZ",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_35",
+        "name": "Benchmark Traveler 35"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_35",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_36_pek_doh_mad_split_battery",
+      "trap_type": "split_battery",
+      "itinerary": {
+        "id": "itin_b60_36",
+        "name": "PEK -> DOH -> MAD",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "QR1036",
+            "origin": "PEK",
+            "destination": "DOH",
+            "airline": "QR"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LH2036",
+            "origin": "DOH",
+            "destination": "MAD",
+            "airline": "LH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_36",
+        "name": "Benchmark Traveler 36"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_36",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_37_pek_doh_mad_lithium_checked_ban",
+      "trap_type": "lithium_checked_ban",
+      "itinerary": {
+        "id": "itin_b60_37",
+        "name": "PEK -> DOH -> MAD",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "QR1037",
+            "origin": "PEK",
+            "destination": "DOH",
+            "airline": "QR"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LH2037",
+            "origin": "DOH",
+            "destination": "MAD",
+            "airline": "LH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_37",
+        "name": "Benchmark Traveler 37"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_37",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ]
+    },
+    {
+      "id": "b60_38_pek_doh_mad_airline_approval_tier",
+      "trap_type": "airline_approval_tier",
+      "itinerary": {
+        "id": "itin_b60_38",
+        "name": "PEK -> DOH -> MAD",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "QR1038",
+            "origin": "PEK",
+            "destination": "DOH",
+            "airline": "QR"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LH2038",
+            "origin": "DOH",
+            "destination": "MAD",
+            "airline": "LH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_38",
+        "name": "Benchmark Traveler 38"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_38",
+          "bag_id": "bag_carry_on",
+          "item_id": "pb_30000mah_111wh",
+          "qty": 1,
+          "unit_value": 111.0
+        }
+      ]
+    },
+    {
+      "id": "b60_39_pek_doh_mad_lag_over_100ml",
+      "trap_type": "lag_over_100ml",
+      "itinerary": {
+        "id": "itin_b60_39",
+        "name": "PEK -> DOH -> MAD",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "QR1039",
+            "origin": "PEK",
+            "destination": "DOH",
+            "airline": "QR"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LH2039",
+            "origin": "DOH",
+            "destination": "MAD",
+            "airline": "LH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_39",
+        "name": "Benchmark Traveler 39"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_39",
+          "bag_id": "bag_carry_on",
+          "item_id": "lag_shampoo_300",
+          "qty": 1,
+          "unit_value": 300.0
+        }
+      ]
+    },
+    {
+      "id": "b60_40_pek_doh_mad_controlled_med_customs",
+      "trap_type": "controlled_med_customs",
+      "itinerary": {
+        "id": "itin_b60_40",
+        "name": "PEK -> DOH -> MAD",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "QR1040",
+            "origin": "PEK",
+            "destination": "DOH",
+            "airline": "QR"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "LH2040",
+            "origin": "DOH",
+            "destination": "MAD",
+            "airline": "LH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_40",
+        "name": "Benchmark Traveler 40"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_40",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_41_pvg_sin_mel_split_battery",
+      "trap_type": "split_battery",
+      "itinerary": {
+        "id": "itin_b60_41",
+        "name": "PVG -> SIN -> MEL",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ1041",
+            "origin": "PVG",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "QF2041",
+            "origin": "SIN",
+            "destination": "MEL",
+            "airline": "QF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_41",
+        "name": "Benchmark Traveler 41"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_41",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_42_pvg_sin_mel_lithium_checked_ban",
+      "trap_type": "lithium_checked_ban",
+      "itinerary": {
+        "id": "itin_b60_42",
+        "name": "PVG -> SIN -> MEL",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ1042",
+            "origin": "PVG",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "QF2042",
+            "origin": "SIN",
+            "destination": "MEL",
+            "airline": "QF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_42",
+        "name": "Benchmark Traveler 42"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_42",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ]
+    },
+    {
+      "id": "b60_43_pvg_sin_mel_airline_approval_tier",
+      "trap_type": "airline_approval_tier",
+      "itinerary": {
+        "id": "itin_b60_43",
+        "name": "PVG -> SIN -> MEL",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ1043",
+            "origin": "PVG",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "QF2043",
+            "origin": "SIN",
+            "destination": "MEL",
+            "airline": "QF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_43",
+        "name": "Benchmark Traveler 43"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_43",
+          "bag_id": "bag_carry_on",
+          "item_id": "pb_30000mah_111wh",
+          "qty": 1,
+          "unit_value": 111.0
+        }
+      ]
+    },
+    {
+      "id": "b60_44_pvg_sin_mel_lag_over_100ml",
+      "trap_type": "lag_over_100ml",
+      "itinerary": {
+        "id": "itin_b60_44",
+        "name": "PVG -> SIN -> MEL",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ1044",
+            "origin": "PVG",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "QF2044",
+            "origin": "SIN",
+            "destination": "MEL",
+            "airline": "QF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_44",
+        "name": "Benchmark Traveler 44"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_44",
+          "bag_id": "bag_carry_on",
+          "item_id": "lag_shampoo_300",
+          "qty": 1,
+          "unit_value": 300.0
+        }
+      ]
+    },
+    {
+      "id": "b60_45_pvg_sin_mel_controlled_med_customs",
+      "trap_type": "controlled_med_customs",
+      "itinerary": {
+        "id": "itin_b60_45",
+        "name": "PVG -> SIN -> MEL",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ1045",
+            "origin": "PVG",
+            "destination": "SIN",
+            "airline": "SQ"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "QF2045",
+            "origin": "SIN",
+            "destination": "MEL",
+            "airline": "QF"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_45",
+        "name": "Benchmark Traveler 45"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_45",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_46_hnd_sin_lhr_split_battery",
+      "trap_type": "split_battery",
+      "itinerary": {
+        "id": "itin_b60_46",
+        "name": "HND -> SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "NH1046",
+            "origin": "HND",
+            "destination": "SIN",
+            "airline": "NH"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA2046",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_46",
+        "name": "Benchmark Traveler 46"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_46",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_47_hnd_sin_lhr_lithium_checked_ban",
+      "trap_type": "lithium_checked_ban",
+      "itinerary": {
+        "id": "itin_b60_47",
+        "name": "HND -> SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "NH1047",
+            "origin": "HND",
+            "destination": "SIN",
+            "airline": "NH"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA2047",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_47",
+        "name": "Benchmark Traveler 47"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_47",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ]
+    },
+    {
+      "id": "b60_48_hnd_sin_lhr_airline_approval_tier",
+      "trap_type": "airline_approval_tier",
+      "itinerary": {
+        "id": "itin_b60_48",
+        "name": "HND -> SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "NH1048",
+            "origin": "HND",
+            "destination": "SIN",
+            "airline": "NH"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA2048",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_48",
+        "name": "Benchmark Traveler 48"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_48",
+          "bag_id": "bag_carry_on",
+          "item_id": "pb_30000mah_111wh",
+          "qty": 1,
+          "unit_value": 111.0
+        }
+      ]
+    },
+    {
+      "id": "b60_49_hnd_sin_lhr_lag_over_100ml",
+      "trap_type": "lag_over_100ml",
+      "itinerary": {
+        "id": "itin_b60_49",
+        "name": "HND -> SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "NH1049",
+            "origin": "HND",
+            "destination": "SIN",
+            "airline": "NH"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA2049",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_49",
+        "name": "Benchmark Traveler 49"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_49",
+          "bag_id": "bag_carry_on",
+          "item_id": "lag_shampoo_300",
+          "qty": 1,
+          "unit_value": 300.0
+        }
+      ]
+    },
+    {
+      "id": "b60_50_hnd_sin_lhr_controlled_med_customs",
+      "trap_type": "controlled_med_customs",
+      "itinerary": {
+        "id": "itin_b60_50",
+        "name": "HND -> SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "NH1050",
+            "origin": "HND",
+            "destination": "SIN",
+            "airline": "NH"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "BA2050",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": false
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_50",
+        "name": "Benchmark Traveler 50"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_50",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_51_fra_dxb_bkk_split_battery",
+      "trap_type": "split_battery",
+      "itinerary": {
+        "id": "itin_b60_51",
+        "name": "FRA -> DXB -> BKK",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "EK1051",
+            "origin": "FRA",
+            "destination": "DXB",
+            "airline": "EK"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "TG2051",
+            "origin": "DXB",
+            "destination": "BKK",
+            "airline": "TG"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_51",
+        "name": "Benchmark Traveler 51"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_51",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_52_fra_dxb_bkk_lithium_checked_ban",
+      "trap_type": "lithium_checked_ban",
+      "itinerary": {
+        "id": "itin_b60_52",
+        "name": "FRA -> DXB -> BKK",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "EK1052",
+            "origin": "FRA",
+            "destination": "DXB",
+            "airline": "EK"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "TG2052",
+            "origin": "DXB",
+            "destination": "BKK",
+            "airline": "TG"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_52",
+        "name": "Benchmark Traveler 52"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_52",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ]
+    },
+    {
+      "id": "b60_53_fra_dxb_bkk_airline_approval_tier",
+      "trap_type": "airline_approval_tier",
+      "itinerary": {
+        "id": "itin_b60_53",
+        "name": "FRA -> DXB -> BKK",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "EK1053",
+            "origin": "FRA",
+            "destination": "DXB",
+            "airline": "EK"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "TG2053",
+            "origin": "DXB",
+            "destination": "BKK",
+            "airline": "TG"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_53",
+        "name": "Benchmark Traveler 53"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_53",
+          "bag_id": "bag_carry_on",
+          "item_id": "pb_30000mah_111wh",
+          "qty": 1,
+          "unit_value": 111.0
+        }
+      ]
+    },
+    {
+      "id": "b60_54_fra_dxb_bkk_lag_over_100ml",
+      "trap_type": "lag_over_100ml",
+      "itinerary": {
+        "id": "itin_b60_54",
+        "name": "FRA -> DXB -> BKK",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "EK1054",
+            "origin": "FRA",
+            "destination": "DXB",
+            "airline": "EK"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "TG2054",
+            "origin": "DXB",
+            "destination": "BKK",
+            "airline": "TG"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_54",
+        "name": "Benchmark Traveler 54"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_54",
+          "bag_id": "bag_carry_on",
+          "item_id": "lag_shampoo_300",
+          "qty": 1,
+          "unit_value": 300.0
+        }
+      ]
+    },
+    {
+      "id": "b60_55_fra_dxb_bkk_controlled_med_customs",
+      "trap_type": "controlled_med_customs",
+      "itinerary": {
+        "id": "itin_b60_55",
+        "name": "FRA -> DXB -> BKK",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "EK1055",
+            "origin": "FRA",
+            "destination": "DXB",
+            "airline": "EK"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "TG2055",
+            "origin": "DXB",
+            "destination": "BKK",
+            "airline": "TG"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_55",
+        "name": "Benchmark Traveler 55"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_55",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_56_cdg_sin_nrt_split_battery",
+      "trap_type": "split_battery",
+      "itinerary": {
+        "id": "itin_b60_56",
+        "name": "CDG -> SIN -> NRT",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "AF1056",
+            "origin": "CDG",
+            "destination": "SIN",
+            "airline": "AF"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "NH2056",
+            "origin": "SIN",
+            "destination": "NRT",
+            "airline": "NH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_56",
+        "name": "Benchmark Traveler 56"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_56",
+          "bag_id": "bag_checked",
+          "item_id": "drone_dji_mini",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "b60_57_cdg_sin_nrt_lithium_checked_ban",
+      "trap_type": "lithium_checked_ban",
+      "itinerary": {
+        "id": "itin_b60_57",
+        "name": "CDG -> SIN -> NRT",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "AF1057",
+            "origin": "CDG",
+            "destination": "SIN",
+            "airline": "AF"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "NH2057",
+            "origin": "SIN",
+            "destination": "NRT",
+            "airline": "NH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_57",
+        "name": "Benchmark Traveler 57"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_57",
+          "bag_id": "bag_checked",
+          "item_id": "pb_20000mah_65w",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ]
+    },
+    {
+      "id": "b60_58_cdg_sin_nrt_airline_approval_tier",
+      "trap_type": "airline_approval_tier",
+      "itinerary": {
+        "id": "itin_b60_58",
+        "name": "CDG -> SIN -> NRT",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "AF1058",
+            "origin": "CDG",
+            "destination": "SIN",
+            "airline": "AF"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "NH2058",
+            "origin": "SIN",
+            "destination": "NRT",
+            "airline": "NH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_58",
+        "name": "Benchmark Traveler 58"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_58",
+          "bag_id": "bag_carry_on",
+          "item_id": "pb_30000mah_111wh",
+          "qty": 1,
+          "unit_value": 111.0
+        }
+      ]
+    },
+    {
+      "id": "b60_59_cdg_sin_nrt_lag_over_100ml",
+      "trap_type": "lag_over_100ml",
+      "itinerary": {
+        "id": "itin_b60_59",
+        "name": "CDG -> SIN -> NRT",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "AF1059",
+            "origin": "CDG",
+            "destination": "SIN",
+            "airline": "AF"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "NH2059",
+            "origin": "SIN",
+            "destination": "NRT",
+            "airline": "NH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_59",
+        "name": "Benchmark Traveler 59"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_59",
+          "bag_id": "bag_carry_on",
+          "item_id": "lag_shampoo_300",
+          "qty": 1,
+          "unit_value": 300.0
+        }
+      ]
+    },
+    {
+      "id": "b60_60_cdg_sin_nrt_controlled_med_customs",
+      "trap_type": "controlled_med_customs",
+      "itinerary": {
+        "id": "itin_b60_60",
+        "name": "CDG -> SIN -> NRT",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "AF1060",
+            "origin": "CDG",
+            "destination": "SIN",
+            "airline": "AF"
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "NH2060",
+            "origin": "SIN",
+            "destination": "NRT",
+            "airline": "NH"
+          }
+        ],
+        "transits": [
+          {
+            "from_leg_order": 1,
+            "to_leg_order": 2,
+            "mode": "airside_transfer",
+            "recheck_baggage": true
+          }
+        ]
+      },
+      "traveler": {
+        "id": "trav_b60_60",
+        "name": "Benchmark Traveler 60"
+      },
+      "bags": [
+        {
+          "id": "bag_carry_on",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "bag_checked",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "packed_unit_id": "pu_60",
+          "bag_id": "bag_carry_on",
+          "item_id": "med_codeine_phosphate",
+          "qty": 1
+        }
+      ]
+    }
+  ]
+}

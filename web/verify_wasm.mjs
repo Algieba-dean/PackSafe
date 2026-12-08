@@ -15,6 +15,7 @@ import {
   getTravelerInventory,
   hydrateDemoTrip,
   registerRuleWithEvidence,
+  solveMinimalPackingFix,
 } from "./engine.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -448,6 +449,73 @@ if (sharedQueries) {
     throw new Error(`Expected missing_facts and official_portals on unresolved item: ${JSON.stringify(unresolvedItem)}`);
   }
 
+  // Verify solveMinimalPackingFix on a fresh custom trip with 20000mAh power bank in checked bag
+  const fixTrip = createCustomTrip(execSeed, sharedQueries, {
+    name: "PEK -> LHR Fix Test",
+    travelerName: "Fix Tester",
+    legs: [
+      { leg_order: 1, origin: "PEK", destination: "LHR", airline: "BA", flight_no: "BA38" },
+    ],
+  });
+  // Clear starter items and place power bank in checked bag
+  execSeed(
+    "MATCH (t:Traveler {id: $tid})-[:OWNS]->(:TravelerBag)-[:HOLDS]->(u:PackedUnit) DETACH DELETE u",
+    { tid: fixTrip.travelerId }
+  );
+  const fixInv = getTravelerInventory(execSeed, sharedQueries, fixTrip.travelerId);
+  const checkedBag = fixInv.bags.find((b) => b.bag_type === "checked");
+  addItemToTravelerBag(execSeed, sharedQueries, {
+    bagId: checkedBag.bag_id,
+    itemId: "pb_20000mah_65w",
+    qty: 1,
+    unitValue: 74.0,
+  });
+  const fixPreview = solveMinimalPackingFix(execSeed, sharedQueries, fixTrip.itineraryId, fixTrip.travelerId, {
+    apply: false,
+  });
+  if (!fixPreview.found || fixPreview.steps.length !== 1 || fixPreview.steps[0].mode !== "move") {
+    throw new Error(`Unexpected solveMinimalPackingFix preview: ${JSON.stringify(fixPreview)}`);
+  }
+  const fixApplied = solveMinimalPackingFix(execSeed, sharedQueries, fixTrip.itineraryId, fixTrip.travelerId, {
+    apply: true,
+  });
+  if (!fixApplied.found || !fixApplied.applied || fixApplied.after_overall_action !== "allow") {
+    throw new Error(`Unexpected solveMinimalPackingFix apply: ${JSON.stringify(fixApplied)}`);
+  }
+
+  // Verify What-If includeUnverified=true surfaces unverified rule_id
+  const unvWhatIf = registerRuleWithEvidence(execSeed, sharedQueries, {
+    verify: false,
+    evidence: {
+      source_url: "https://forum.example.com/ba-battery-rumor",
+      quote: "Rumor: BA bans 74Wh power banks in carry-on.",
+    },
+    ruleSpec: {
+      jurisdiction_code: "BA",
+      reg_category: "lithium_battery",
+      placement: "carry_on",
+      enforces_scope: "security_airside",
+      agg_scope: "per_leg_person",
+      min_val: 50.0,
+      max_val: 100.0,
+      action: "ban",
+      notes: "Unverified rumor for What-If test",
+    },
+  });
+  const normalComp = checkItineraryCompliance(execSeed, sharedQueries, fixTrip.itineraryId, fixTrip.travelerId, {
+    includeUnverified: false,
+  });
+  const whatIfComp = checkItineraryCompliance(execSeed, sharedQueries, fixTrip.itineraryId, fixTrip.travelerId, {
+    includeUnverified: true,
+  });
+  const hasUnverifiedInWhatIf =
+    normalComp.overall_action === "allow" &&
+    whatIfComp.overall_action === "ban" &&
+    (whatIfComp.decisions || []).some((d) => d.rule_id === unvWhatIf.created_rule_id);
+  if (!hasUnverifiedInWhatIf) {
+    throw new Error("Expected includeUnverified=true to apply unverified rule in What-If mode");
+  }
+
   engineParityChecks = {
     before_overall: before.overall_action,
     after_overall: after.overall_action,
@@ -459,6 +527,8 @@ if (sharedQueries) {
     custom_trip_overall: customComp.overall_action,
     decisive_edges_count: before.decisive_edges.length,
     refusal_portals_count: unresolvedItem.official_portals.length,
+    whatif_unverified_applied: hasUnverifiedInWhatIf,
+    autofix_wasm_steps: fixApplied.steps.length,
   };
 }
 

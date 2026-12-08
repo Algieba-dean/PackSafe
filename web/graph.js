@@ -52,12 +52,13 @@ const DEFAULT_COLOR = {
 
 const SUBGRAPH_PRESETS = {
   jurisdictions: {
-    label: "Jurisdictions (FRA → DE → EU)",
-    description: "Dual-domain hierarchy: Airport → Country → Bloc and Airline → RegBody (IATA).",
-    cypher: `MATCH (a)-[r:IN_COUNTRY|IN_BLOC|FOLLOWS_BASELINE]->(b)
+    label: "Jurisdictions (Country → Bloc)",
+    description: "Country → Regulatory Bloc hierarchy (EU, Schengen, UK, SG, CN, US).",
+    cypher: `MATCH (a:Country)-[r:IN_BLOC]->(b:Bloc)
 RETURN id(a) AS src, labels(a) AS src_labels, properties(a) AS src_props,
        id(r) AS rid, type(r) AS rtype, properties(r) AS rprops,
-       id(b) AS dst, labels(b) AS dst_labels, properties(b) AS dst_props`,
+       id(b) AS dst, labels(b) AS dst_labels, properties(b) AS dst_props
+LIMIT 60`,
   },
   trip: {
     label: "Packing & Split-Pack (SUB_UNIT_OF)",
@@ -66,7 +67,8 @@ RETURN id(a) AS src, labels(a) AS src_labels, properties(a) AS src_props,
 WHERE (a:Traveler OR a:TravelerBag OR a:PackedUnit OR a:Item OR a:Component)
 RETURN id(a) AS src, labels(a) AS src_labels, properties(a) AS src_props,
        id(r) AS rid, type(r) AS rtype, properties(r) AS rprops,
-       id(b) AS dst, labels(b) AS dst_labels, properties(b) AS dst_props`,
+       id(b) AS dst, labels(b) AS dst_labels, properties(b) AS dst_props
+LIMIT 160`,
   },
   itinerary: {
     label: "Itinerary & Transit Topology",
@@ -74,7 +76,8 @@ RETURN id(a) AS src, labels(a) AS src_labels, properties(a) AS src_props,
     cypher: `MATCH (a)-[r:TAKES|HAS_LEG|DEPARTS|ARRIVES|OPERATED_BY|CONNECTS_VIA|NEXT_LEG]->(b)
 RETURN id(a) AS src, labels(a) AS src_labels, properties(a) AS src_props,
        id(r) AS rid, type(r) AS rtype, properties(r) AS rprops,
-       id(b) AS dst, labels(b) AS dst_labels, properties(b) AS dst_props`,
+       id(b) AS dst, labels(b) AS dst_labels, properties(b) AS dst_props
+LIMIT 160`,
   },
   rules: {
     label: "Rules & Evidence",
@@ -143,7 +146,7 @@ export class GraphExplorer {
     this.selectedId = null;
     this.hoveredId = null;
     this.searchQuery = "";
-    this.currentPreset = "jurisdictions";
+    this.currentPreset = "itinerary";
 
     this.viewBox = { x: -450, y: -280, w: 900, h: 560 };
     this.dragState = null;
@@ -495,6 +498,7 @@ export class GraphExplorer {
     const n = nodeList.length;
     if (n === 0) return;
 
+    const iters = n > 120 ? Math.min(iterations, 60) : iterations;
     if (!keepExisting) {
       nodeList.forEach((node, idx) => {
         const angle = (idx / Math.max(1, n)) * Math.PI * 2;
@@ -504,16 +508,27 @@ export class GraphExplorer {
       });
     }
 
+    const idxMap = new Map();
+    for (let i = 0; i < n; i++) idxMap.set(nodeList[i].id, i);
+    const edgeIdx = [];
+    for (const e of this.edges) {
+      const si = idxMap.get(e.src);
+      const ti = idxMap.get(e.dst);
+      if (si !== undefined && ti !== undefined) edgeIdx.push([si, ti]);
+    }
+
     const repulsion = n > 80 ? 4800 : 7200;
     const springLen = n > 80 ? 115 : 135;
     const kSpring = 0.045;
     const damping = 0.82;
-    const vx = new Map(nodeList.map((nd) => [nd.id, 0]));
-    const vy = new Map(nodeList.map((nd) => [nd.id, 0]));
+    const vx = new Float64Array(n);
+    const vy = new Float64Array(n);
+    const fx = new Float64Array(n);
+    const fy = new Float64Array(n);
 
-    for (let it = 0; it < iterations; it++) {
-      const fx = new Map(nodeList.map((nd) => [nd.id, 0]));
-      const fy = new Map(nodeList.map((nd) => [nd.id, 0]));
+    for (let it = 0; it < iters; it++) {
+      fx.fill(0);
+      fy.fill(0);
 
       for (let i = 0; i < n; i++) {
         const a = nodeList[i];
@@ -531,38 +546,37 @@ export class GraphExplorer {
           const f = repulsion / dist2;
           const ux = (dx / dist) * f;
           const uy = (dy / dist) * f;
-          fx.set(a.id, fx.get(a.id) + ux);
-          fy.set(a.id, fy.get(a.id) + uy);
-          fx.set(b.id, fx.get(b.id) - ux);
-          fy.set(b.id, fy.get(b.id) - uy);
+          fx[i] += ux;
+          fy[i] += uy;
+          fx[j] -= ux;
+          fy[j] -= uy;
         }
       }
 
-      for (const e of this.edges) {
-        const s = this.nodes.get(e.src);
-        const t = this.nodes.get(e.dst);
-        if (!s || !t) continue;
+      for (let k = 0; k < edgeIdx.length; k++) {
+        const [si, ti] = edgeIdx[k];
+        const s = nodeList[si];
+        const t = nodeList[ti];
         const dx = t.x - s.x;
         const dy = t.y - s.y;
         const dist = Math.max(1, Math.sqrt(dx * dx + dy * dy));
         const f = (dist - springLen) * kSpring;
         const ux = (dx / dist) * f;
         const uy = (dy / dist) * f;
-        fx.set(s.id, fx.get(s.id) + ux);
-        fy.set(s.id, fy.get(s.id) + uy);
-        fx.set(t.id, fx.get(t.id) - ux);
-        fy.set(t.id, fy.get(t.id) - uy);
+        fx[si] += ux;
+        fy[si] += uy;
+        fx[ti] -= ux;
+        fy[ti] -= uy;
       }
 
-      for (const nd of nodeList) {
-        // Gentle gravity toward origin
-        fx.set(nd.id, fx.get(nd.id) - nd.x * 0.015);
-        fy.set(nd.id, fy.get(nd.id) - nd.y * 0.015);
-
-        const nvx = (vx.get(nd.id) + fx.get(nd.id)) * damping;
-        const nvy = (vy.get(nd.id) + fy.get(nd.id)) * damping;
-        vx.set(nd.id, nvx);
-        vy.set(nd.id, nvy);
+      for (let i = 0; i < n; i++) {
+        const nd = nodeList[i];
+        fx[i] -= nd.x * 0.015;
+        fy[i] -= nd.y * 0.015;
+        const nvx = (vx[i] + fx[i]) * damping;
+        const nvy = (vy[i] + fy[i]) * damping;
+        vx[i] = nvx;
+        vy[i] = nvy;
         nd.x += Math.max(-28, Math.min(28, nvx));
         nd.y += Math.max(-28, Math.min(28, nvy));
       }

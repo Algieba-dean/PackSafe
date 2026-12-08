@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import re
 import time
 import uuid
 from datetime import datetime, timezone
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 import relate
@@ -149,7 +151,19 @@ def resolve_items(
                             {"embedding": q_vec, "limit": 5},
                         )
                     except relate.RelateError:
-                        vec_rows = []
+                        try:
+                            vec_rows = [
+                                dict(r)
+                                for r in conn.execute(
+                                    "MATCH (i:Item) WHERE i.embedding IS NOT NULL "
+                                    "RETURN i.id AS item_id, i.name AS name, i.category AS category, "
+                                    "vector.similarity.cosine(i.embedding, $embedding) AS score "
+                                    "ORDER BY score DESC LIMIT $limit",
+                                    {"embedding": q_vec, "limit": 5},
+                                )
+                            ]
+                        except relate.RelateError:
+                            vec_rows = []
 
             if hybrid and vec_rows:
                 candidates: dict[str, dict[str, Any]] = {}
@@ -709,16 +723,38 @@ OFFICIAL_PORTAL_LINKS: dict[str, dict[str, str]] = {
     "CA_AL": {"label": "Air China Baggage", "url": "https://www.airchina.com/"},
 }
 
-AIRPORT_PORTAL_MAP: dict[str, str] = {
-    "PEK": "CN", "PVG": "CN", "CAN": "CN", "PKX": "CN",
-    "SIN": "SG", "LHR": "UK", "LGW": "UK",
-    "FRA": "EU", "CDG": "EU", "AMS": "EU", "MUC": "EU", "MAD": "EU", "FCO": "EU",
-    "JFK": "US", "LAX": "US", "SFO": "US", "ORD": "US",
-    "NRT": "JP", "HND": "JP", "KIX": "JP",
-    "SYD": "AU", "MEL": "AU", "YYZ": "CA", "YVR": "CA",
-    "ICN": "KR", "DXB": "AE", "AUH": "AE",
-    "ZRH": "CH", "BKK": "TH", "DOH": "QA",
-}
+def _load_airport_portal_map() -> dict[str, str]:
+    base: dict[str, str] = {
+        "PEK": "CN", "PVG": "CN", "CAN": "CN", "PKX": "CN",
+        "SIN": "SG", "LHR": "UK", "LGW": "UK",
+        "FRA": "EU", "CDG": "EU", "AMS": "EU", "MUC": "EU", "MAD": "EU", "FCO": "EU",
+        "JFK": "US", "LAX": "US", "SFO": "US", "ORD": "US",
+        "NRT": "JP", "HND": "JP", "KIX": "JP",
+        "SYD": "AU", "MEL": "AU", "YYZ": "CA", "YVR": "CA",
+        "ICN": "KR", "DXB": "AE", "AUH": "AE",
+        "ZRH": "CH", "BKK": "TH", "DOH": "QA",
+    }
+    topo_path = Path(__file__).resolve().parents[2] / "data" / "rules" / "topology.json"
+    if topo_path.exists():
+        try:
+            topo = json.loads(topo_path.read_text(encoding="utf-8"))
+            country_to_bloc = {
+                c["code"]: c["bloc_code"]
+                for c in topo.get("countries", [])
+                if c.get("bloc_code")
+            }
+            for ap in topo.get("airports", []):
+                code = ap.get("code")
+                cc = ap.get("country_code")
+                if code and code not in base and cc:
+                    candidate = country_to_bloc.get(cc, cc)
+                    base[code] = candidate if candidate in OFFICIAL_PORTAL_LINKS else "IATA"
+        except Exception:
+            pass
+    return base
+
+
+AIRPORT_PORTAL_MAP: dict[str, str] = _load_airport_portal_map()
 
 
 def _build_official_portals(airports: list[str], airlines: list[str]) -> list[dict[str, str]]:
@@ -807,6 +843,7 @@ def check_itinerary_compliance(
     itinerary_id: str,
     traveler_id: str,
     trip_payload: dict[str, Any] | None = None,
+    trip_date: str | None = None,
 ) -> CheckItineraryComplianceOutput:
     """Evaluate dual-domain compliance, depth override, transit matrix, and 4 agg_scopes."""
     t0 = time.perf_counter()
@@ -904,6 +941,10 @@ def check_itinerary_compliance(
     ) -> bool:
         if row["enforces_scope"] not in enforces_scopes:
             return False
+        if trip_date is not None:
+            eff = row.get("effective_from") or row.get("effective_date")
+            if eff and str(eff)[:10] > str(trip_date)[:10]:
+                return False
         if row.get("is_catch_all"):
             return True
         if val is None:
@@ -1405,13 +1446,16 @@ def register_rule_with_evidence(
     verify: bool = False,
     rule_spec: dict[str, Any] | None = None,
     item_spec: dict[str, Any] | None = None,
+    batch_id: str | None = None,
+    dry_run: bool = False,
 ) -> RegisterRuleWithEvidenceOutput:
-    """Register a learned RuleTier and/or Item backed by an Evidence node."""
+    """Register a learned RuleTier and/or Item backed by an Evidence node (supports batch_id & dry_run)."""
     validate_evidence(evidence)
     if rule_spec is None and item_spec is None:
         raise ValueError("At least one of rule_spec or item_spec must be provided.")
 
     evidence_id = _new_id("ev")
+    effective_batch_id = batch_id or _new_id("batch")
     now_utc = datetime.now(timezone.utc)
     learned_at = now_utc.isoformat()
     effective_date = str(evidence.get("effective_date") or now_utc.strftime("%Y-%m-%d"))
@@ -1425,6 +1469,11 @@ def register_rule_with_evidence(
     try:
         run_query(
             conn,
+            "create_learning_batch",
+            {"batch_id": effective_batch_id, "created_at": learned_at, "note": str(evidence.get("quote", ""))[:120]},
+        )
+        run_query(
+            conn,
             "create_evidence",
             {
                 "evidence_id": evidence_id,
@@ -1433,6 +1482,10 @@ def register_rule_with_evidence(
                 "effective_date": effective_date,
                 "learned_at": learned_at,
             },
+        )
+        conn.execute(
+            "MATCH (ev:Evidence {id: $ev_id}), (lb:LearningBatch {id: $bid}) MERGE (ev)-[:IN_BATCH]->(lb)",
+            {"ev_id": evidence_id, "bid": effective_batch_id},
         )
 
         if rule_spec is not None:
@@ -1474,6 +1527,10 @@ def register_rule_with_evidence(
                     f"Jurisdiction '{rule_spec['jurisdiction_code']}' or RegCategory "
                     f"'{rule_spec['reg_category']}' not found."
                 )
+            conn.execute(
+                "MATCH (r:RuleTier {id: $rid}), (lb:LearningBatch {id: $bid}) MERGE (r)-[:IN_BATCH]->(lb)",
+                {"rid": created_rule_id, "bid": effective_batch_id},
+            )
 
         if item_spec is not None:
             created_item_id = str(item_spec.get("id") or _new_id("item_learned"))
@@ -1496,8 +1553,15 @@ def register_rule_with_evidence(
                 raise ValueError(
                     f"RegCategory '{item_spec['reg_category']}' not found for item_spec."
                 )
+            conn.execute(
+                "MATCH (i:Item {id: $iid}), (lb:LearningBatch {id: $bid}) MERGE (i)-[:IN_BATCH]->(lb)",
+                {"iid": created_item_id, "bid": effective_batch_id},
+            )
 
-        conn.commit()
+        if dry_run:
+            conn.rollback()
+        else:
+            conn.commit()
     except Exception:
         if prev_autocommit:
             conn.rollback()
@@ -1506,10 +1570,342 @@ def register_rule_with_evidence(
         if prev_autocommit:
             conn.autocommit = True
     return {
-        "status": "ok",
+        "status": "dry_run" if dry_run else "ok",
+        "batch_id": effective_batch_id,
+        "dry_run": dry_run,
         "evidence_id": evidence_id,
         "verified": bool(verify),
         "override_mode": override_mode,
         "created_rule_id": created_rule_id,
         "created_item_id": created_item_id,
     }
+
+
+def rollback_learning_batch(conn: relate.Connection, batch_id: str) -> dict[str, Any]:
+    """Delete all nodes (RuleTier, Evidence, Item) associated with a LearningBatch."""
+    count_rows = list(
+        conn.execute(
+            "MATCH (n)-[:IN_BATCH]->(lb:LearningBatch {id: $batch_id}) RETURN count(n) AS cnt",
+            {"batch_id": batch_id},
+        )
+    )
+    deleted_nodes = int(count_rows[0]["cnt"]) if count_rows else 0
+    run_query(conn, "rollback_learning_batch", {"batch_id": batch_id})
+    conn.commit()
+    return {"status": "rolled_back", "batch_id": batch_id, "deleted_nodes": deleted_nodes}
+
+
+# ---------------------------------------------------------------------------
+# Tool 6: Minimal Packing Fix Solver (Relate Transaction Rollback Search)
+# ---------------------------------------------------------------------------
+
+
+def _apply_candidate_step(conn: relate.Connection, step: dict[str, Any]) -> None:
+    mode = step["mode"]
+    if mode == "move":
+        run_query(
+            conn,
+            "execute_move_packed_unit",
+            {"packed_unit_id": step["packed_unit_id"], "target_bag_id": step["target_bag_id"]},
+        )
+    elif mode == "split":
+        run_query(
+            conn,
+            "execute_split_component",
+            {
+                "packed_unit_id": step["packed_unit_id"],
+                "component_id": step["component_id"],
+                "target_bag_id": step["target_bag_id"],
+                "child_id": _new_id("fix_sub"),
+                "split_qty": int(step.get("split_qty", 1)),
+                "unit_value": step.get("unit_value"),
+            },
+        )
+    elif mode == "drop":
+        run_query(
+            conn,
+            "execute_drop_packed_unit",
+            {"packed_unit_id": step["packed_unit_id"]},
+        )
+
+
+def solve_minimal_packing_fix(
+    conn: relate.Connection,
+    itinerary_id: str,
+    traveler_id: str,
+    *,
+    max_depth: int = 2,
+    allow_drop: bool = True,
+    apply: bool = False,
+    trip_date: str | None = None,
+) -> dict[str, Any]:
+    """Enumerate split/move/drop sequences inside Relate transactions (BEGIN..ROLLBACK)
+    to find the minimum-step all-green (allow) packing plan."""
+    t0 = time.perf_counter()
+    before_rep = check_itinerary_compliance(conn, itinerary_id, traveler_id, trip_date=trip_date)
+    before_action = before_rep["overall_action"]
+    if before_action == ACTION_ALLOW:
+        return {
+            "found": True,
+            "already_compliant": True,
+            "before_overall_action": before_action,
+            "after_overall_action": before_action,
+            "steps": [],
+            "verified_via_rollback": True,
+            "candidates_tested": 0,
+            "applied": False,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
+
+    bags = list(
+        conn.execute(
+            "MATCH (t:Traveler {id: $tid})-[:OWNS]->(b:TravelerBag) "
+            "RETURN b.id AS bag_id, b.bag_type AS bag_type ORDER BY b.bag_type",
+            {"tid": traveler_id},
+        )
+    )
+    units = run_query(conn, "get_traveler_packed_units", {"traveler_id": traveler_id})
+    attached = run_query(conn, "get_attached_component_exposures", {"traveler_id": traveler_id})
+
+    # Identify problematic packed_unit_ids from current compliance decisions
+    non_allow_units = {
+        str(d.get("packed_unit_id"))
+        for d in before_rep.get("decisions", [])
+        if d.get("action") != ACTION_ALLOW and d.get("packed_unit_id")
+    }
+
+    # Generate atomic candidate actions (split & move first, drop last)
+    atomic_actions: list[dict[str, Any]] = []
+    # 1. Split removable components
+    seen_splits: set[tuple[str, str, str]] = set()
+    for comp in attached:
+        pu_id = str(comp["packed_unit_id"])
+        cid = str(comp["component_id"])
+        src_bag_id = str(comp["bag_id"])
+        for b in bags:
+            dst_bag_id = str(b["bag_id"])
+            if dst_bag_id == src_bag_id:
+                continue
+            key = (pu_id, cid, dst_bag_id)
+            if key in seen_splits:
+                continue
+            seen_splits.add(key)
+            atomic_actions.append(
+                {
+                    "mode": "split",
+                    "packed_unit_id": pu_id,
+                    "component_id": cid,
+                    "component_name": comp.get("component_name"),
+                    "item_name": comp.get("item_name"),
+                    "split_qty": 1,
+                    "unit_value": comp.get("unit_value"),
+                    "source_bag_id": src_bag_id,
+                    "source_bag_type": comp.get("placement"),
+                    "target_bag_id": dst_bag_id,
+                    "target_bag_type": b["bag_type"],
+                    "cost": 1 if pu_id in non_allow_units else 2,
+                }
+            )
+
+    # 2. Move whole PackedUnit between bags
+    for u in units:
+        pu_id = str(u["packed_unit_id"])
+        src_bag_id = str(u["bag_id"])
+        for b in bags:
+            dst_bag_id = str(b["bag_id"])
+            if dst_bag_id == src_bag_id:
+                continue
+            atomic_actions.append(
+                {
+                    "mode": "move",
+                    "packed_unit_id": pu_id,
+                    "item_name": u.get("target_name") or pu_id,
+                    "source_bag_id": src_bag_id,
+                    "source_bag_type": u.get("bag_type"),
+                    "target_bag_id": dst_bag_id,
+                    "target_bag_type": b["bag_type"],
+                    "cost": 1 if pu_id in non_allow_units else 2,
+                }
+            )
+
+    # 3. Drop problematic unit (last resort)
+    if allow_drop:
+        for u in units:
+            pu_id = str(u["packed_unit_id"])
+            if non_allow_units and pu_id not in non_allow_units:
+                continue
+            atomic_actions.append(
+                {
+                    "mode": "drop",
+                    "packed_unit_id": pu_id,
+                    "item_name": u.get("target_name") or pu_id,
+                    "source_bag_id": str(u["bag_id"]),
+                    "source_bag_type": u.get("bag_type"),
+                    "target_bag_id": None,
+                    "target_bag_type": "dropped",
+                    "cost": 5,
+                }
+            )
+
+    # Sort so problematic-unit split/move come first, drops last
+    atomic_actions.sort(key=lambda a: (a["cost"], 0 if a["mode"] == "split" else (1 if a["mode"] == "move" else 2)))
+
+    # BFS over action sequences up to max_depth, testing each inside a Relate transaction + rollback
+    candidates_tested = 0
+    best_plan: list[dict[str, Any]] | None = None
+    best_after_action = before_action
+    best_severity = ACTION_SEVERITY.get(before_action, 99)
+
+    def _test_sequence(seq: list[dict[str, Any]]) -> dict[str, Any]:
+        nonlocal candidates_tested
+        candidates_tested += 1
+        prev_ac = bool(getattr(conn, "autocommit", True))
+        if prev_ac:
+            conn.autocommit = False
+        try:
+            for step in seq:
+                _apply_candidate_step(conn, step)
+            rep = check_itinerary_compliance(conn, itinerary_id, traveler_id, trip_date=trip_date)
+            return rep
+        finally:
+            conn.rollback()
+            if prev_ac:
+                conn.autocommit = True
+
+    # Depth 1
+    for a1 in atomic_actions:
+        rep = _test_sequence([a1])
+        act = rep["overall_action"]
+        sev = ACTION_SEVERITY.get(act, 99)
+        if act == ACTION_ALLOW:
+            best_plan = [a1]
+            best_after_action = act
+            break
+        if sev < best_severity:
+            best_severity = sev
+            best_after_action = act
+            best_plan = [a1]
+
+    # Depth 2 (only if no depth-1 ALLOW found)
+    if best_after_action != ACTION_ALLOW and max_depth >= 2:
+        non_drop = [a for a in atomic_actions if a["mode"] != "drop"][:18]
+        all_d2 = atomic_actions[:24]
+        found_d2 = False
+        for i, a1 in enumerate(non_drop):
+            for a2 in all_d2:
+                if a1["packed_unit_id"] == a2["packed_unit_id"] and a1["mode"] == a2["mode"] == "move":
+                    continue
+                rep = _test_sequence([a1, a2])
+                act = rep["overall_action"]
+                sev = ACTION_SEVERITY.get(act, 99)
+                if act == ACTION_ALLOW:
+                    best_plan = [a1, a2]
+                    best_after_action = act
+                    found_d2 = True
+                    break
+                if sev < best_severity:
+                    best_severity = sev
+                    best_after_action = act
+                    best_plan = [a1, a2]
+            if found_d2:
+                break
+
+    applied = False
+    if apply and best_plan:
+        prev_ac = bool(getattr(conn, "autocommit", True))
+        if prev_ac:
+            conn.autocommit = False
+        try:
+            for step in best_plan:
+                _apply_candidate_step(conn, step)
+            conn.commit()
+            applied = True
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            if prev_ac:
+                conn.autocommit = True
+
+    clean_steps = [
+        {k: v for k, v in step.items() if k != "cost"}
+        for step in (best_plan or [])
+    ]
+    return {
+        "found": best_after_action == ACTION_ALLOW,
+        "already_compliant": False,
+        "before_overall_action": before_action,
+        "after_overall_action": best_after_action,
+        "steps": clean_steps,
+        "verified_via_rollback": True,
+        "candidates_tested": candidates_tested,
+        "applied": applied,
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Tool 7: Traveler Feedback Loop (VERIFIES RuleTier + confirm/reject)
+# ---------------------------------------------------------------------------
+
+
+def submit_traveler_feedback(
+    conn: relate.Connection,
+    airport: str,
+    passed: bool,
+    note: str,
+    rule_id: str,
+) -> dict[str, Any]:
+    """Record a (:TravelerFeedback)-[:VERIFIES]->(:RuleTier) observation."""
+    fb_id = _new_id("fb")
+    created_at = datetime.now(timezone.utc).isoformat()
+    rows = run_query(
+        conn,
+        "submit_traveler_feedback",
+        {
+            "feedback_id": fb_id,
+            "airport": str(airport).upper(),
+            "passed": bool(passed),
+            "note": str(note),
+            "rule_id": str(rule_id),
+            "created_at": created_at,
+        },
+    )
+    if not rows:
+        raise ValueError(f"RuleTier '{rule_id}' not found.")
+    conn.commit()
+    return {
+        "status": "pending",
+        "feedback_id": fb_id,
+        "airport": str(airport).upper(),
+        "passed": bool(passed),
+        "rule_id": rule_id,
+        "created_at": created_at,
+    }
+
+
+def review_traveler_feedback(
+    conn: relate.Connection,
+    feedback_id: str,
+    decision: str,
+) -> dict[str, Any]:
+    """Confirm or reject a pending TravelerFeedback node."""
+    norm = decision.strip().lower()
+    if norm not in {"confirm", "confirmed", "reject", "rejected"}:
+        raise ValueError("decision must be 'confirm' or 'reject'")
+    status = "confirmed" if norm.startswith("confirm") else "rejected"
+    reviewed_at = datetime.now(timezone.utc).isoformat()
+    rows = run_query(
+        conn,
+        "review_traveler_feedback",
+        {"feedback_id": feedback_id, "status": status, "reviewed_at": reviewed_at},
+    )
+    if not rows:
+        raise ValueError(f"TravelerFeedback '{feedback_id}' not found.")
+    conn.commit()
+    return {"feedback_id": feedback_id, "status": status, "reviewed_at": reviewed_at}
+
+
+def list_traveler_feedback(conn: relate.Connection) -> list[dict[str, Any]]:
+    """List all TravelerFeedback nodes linked to RuleTiers."""
+    return run_query(conn, "list_traveler_feedback")

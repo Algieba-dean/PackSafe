@@ -12,9 +12,14 @@ from src.engine.db import reset_session as _reset_session_conn
 from src.engine.engine import (
     apply_split_pack as _apply_split_pack_conn,
     check_itinerary_compliance as _check_itinerary_compliance_conn,
+    list_traveler_feedback as _list_traveler_feedback_conn,
     register_rule_with_evidence as _register_rule_with_evidence_conn,
     resolve_items as _resolve_items_conn,
+    review_traveler_feedback as _review_traveler_feedback_conn,
+    rollback_learning_batch as _rollback_learning_batch_conn,
     setup_trip_baggage as _setup_trip_baggage_conn,
+    solve_minimal_packing_fix as _solve_minimal_packing_fix_conn,
+    submit_traveler_feedback as _submit_traveler_feedback_conn,
 )
 
 DEFAULT_DB_PATH = "store/packsafe.work.rl"
@@ -72,14 +77,44 @@ def register_rule_with_evidence(*args: Any, **kwargs: Any) -> Any:
     return _call_with_conn(_register_rule_with_evidence_conn, args, kwargs)
 
 
+def solve_minimal_packing_fix(*args: Any, **kwargs: Any) -> Any:
+    """Find minimum-step packing fix using Relate transaction rollback search."""
+    return _call_with_conn(_solve_minimal_packing_fix_conn, args, kwargs)
+
+
+def rollback_learning_batch(*args: Any, **kwargs: Any) -> Any:
+    """Rollback a LearningBatch by ID."""
+    return _call_with_conn(_rollback_learning_batch_conn, args, kwargs)
+
+
+def submit_traveler_feedback(*args: Any, **kwargs: Any) -> Any:
+    """Record a TravelerFeedback observation verifying a RuleTier."""
+    return _call_with_conn(_submit_traveler_feedback_conn, args, kwargs)
+
+
+def review_traveler_feedback(*args: Any, **kwargs: Any) -> Any:
+    """Confirm or reject a TravelerFeedback observation."""
+    return _call_with_conn(_review_traveler_feedback_conn, args, kwargs)
+
+
+def list_traveler_feedback(*args: Any, **kwargs: Any) -> Any:
+    """List TravelerFeedback observations."""
+    return _call_with_conn(_list_traveler_feedback_conn, args, kwargs)
+
+
 __all__ = [
     "DEFAULT_DB_PATH",
     "apply_split_pack",
     "check_itinerary_compliance",
+    "list_traveler_feedback",
     "load_queries",
     "open_store",
     "register_rule_with_evidence",
     "reset_session",
     "resolve_items",
+    "review_traveler_feedback",
+    "rollback_learning_batch",
     "setup_trip_baggage",
+    "solve_minimal_packing_fix",
+    "submit_traveler_feedback",
 ]

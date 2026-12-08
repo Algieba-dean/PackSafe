@@ -22,7 +22,7 @@ else
   fi
 endif
 
-.PHONY: help ingest web wasm-seed demo eval baseline oracle reset reset-all reset-demo test-smoke
+.PHONY: help ingest web wasm-seed demo eval baseline oracle reset reset-all reset-demo test-smoke verify mcp-smoke doctor
 
 help:
 	@echo "PackSafe targets:"
@@ -77,4 +77,16 @@ reset-demo:
 
 test-smoke:
 	$(PYTHON) -m src.engine.smoke_test
+	node web/verify_wasm.mjs
+
+doctor:
+	$(PYTHON) -m src.cli doctor
+
+mcp-smoke:
+	$(ENSURE_WORK_DB)
+	$(PYTHON) -m pytest src/mcp_server/test_mcp_server.py -q
+
+verify:
+	$(PYTHON) -m src.cli verify --db $(SEED_DB)
+	$(PYTHON) -m pytest -q
 	node web/verify_wasm.mjs

@@ -17,6 +17,7 @@ import {
   hydrateDemoTrip,
   inspectSessionState,
   registerRuleWithEvidence,
+  solveMinimalPackingFix,
 } from "./engine.js";
 import { GraphExplorer } from "./graph.js";
 
@@ -319,6 +320,11 @@ function clearStatusDelta() {
       el.innerHTML = "";
       el.hidden = true;
     }
+  }
+  const diffBanner = document.getElementById("autofix-diff-banner");
+  if (diffBanner) {
+    diffBanner.hidden = true;
+    diffBanner.innerHTML = "";
   }
 }
 
@@ -692,14 +698,19 @@ function evaluateSelectedTrip() {
 
   setAlert(dom.complianceError, "");
   try {
+    const whatIfEl = document.getElementById("toggle-whatif-unverified");
+    const includeUnverified = Boolean(whatIfEl && whatIfEl.checked);
     const compliance = checkItineraryCompliance(
       executeCypher,
       sharedQueries,
       itineraryId,
-      travelerId
+      travelerId,
+      { includeUnverified }
     );
     lastCompliance = compliance;
     renderComplianceView(compliance);
+    renderInlineMiniChain(compliance);
+    updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverified);
 
     currentInventory = getTravelerInventory(executeCypher, sharedQueries, travelerId);
     renderInventoryAndSplitForm(currentInventory);
@@ -1088,6 +1099,17 @@ function renderDecisionsList(compliance) {
     const row = document.createElement("div");
     const isRefusal = d.action === "VERIFY_OFFICIAL_PORTAL";
     row.className = isRefusal ? "decision-row decision-row--refusal" : "decision-row";
+    if (d === visibleRows[0]) row.classList.add("is-inspected");
+    row.style.cursor = "pointer";
+    row.title = "Click to inspect multi-hop provenance chain above";
+    row.addEventListener("click", (e) => {
+      if (e.target.closest("a, button, summary, details")) return;
+      dom.decisionsListWrap
+        .querySelectorAll(".decision-row.is-inspected")
+        .forEach((el) => el.classList.remove("is-inspected"));
+      row.classList.add("is-inspected");
+      renderInlineMiniChain(compliance, d);
+    });
 
     const top = document.createElement("div");
     top.className = "decision-row__top";
@@ -1538,7 +1560,11 @@ function renderInventoryAndSplitForm(inv) {
 
         const sub = document.createElement("div");
         sub.className = "bag-item__sub";
-        const valStr = u.unit_value !== null && u.unit_value !== undefined ? ` · ${u.unit_value}` : "";
+        const unitSuffix =
+          u.unit ||
+          (/\bWh\b/i.test(u.target_name || "") ? " Wh" : /\bml\b/i.test(u.target_name || "") ? " ml" : "");
+        const valStr =
+          u.unit_value !== null && u.unit_value !== undefined ? ` · ${u.unit_value}${unitSuffix}` : "";
         const parentUnit = u.parent_unit_id
           ? inv.units.find((x) => x.packed_unit_id === u.parent_unit_id)
           : null;
@@ -1602,19 +1628,24 @@ function renderInventoryAndSplitForm(inv) {
             splitBtn.type = "button";
             splitBtn.className = "btn btn--primary btn--compact";
             splitBtn.textContent = `Split → ${otherBagLabel}`;
-            splitBtn.setAttribute(
-              "aria-label",
-              `Split ${c.component_name} from ${itemLabel} to ${otherBagLabel} bag`
-            );
-            splitBtn.addEventListener("click", () =>
-              executeQuickSplitPack({
-                mode: "split",
-                packedUnitId: u.packed_unit_id,
-                targetBagId: otherBag.bag_id,
-                componentId: c.component_id,
-                splitQty: 1,
-              })
-            );
+            if (Number(u.qty) !== 1) {
+              splitBtn.disabled = true;
+              splitBtn.title = "Split requires Qty = 1 (move unit or add separately)";
+            } else {
+              splitBtn.setAttribute(
+                "aria-label",
+                `Split ${c.component_name} from ${itemLabel} to ${otherBagLabel} bag`
+              );
+              splitBtn.addEventListener("click", () =>
+                executeQuickSplitPack({
+                  mode: "split",
+                  packedUnitId: u.packed_unit_id,
+                  targetBagId: otherBag.bag_id,
+                  componentId: c.component_id,
+                  splitQty: 1,
+                })
+              );
+            }
             compRow.appendChild(splitBtn);
           } else {
             const stateBadge = makeBadge(
@@ -1992,7 +2023,10 @@ function runCurrentQuery() {
     return;
   }
   if (hasWriteKeyword(query)) {
-    setAlert(dom.errorBox, "Read-only console: write clauses (CREATE, MERGE, DELETE, SET, REMOVE, DROP) are disabled here. Use the Live Actions panel for controlled writes.");
+    setAlert(
+      dom.errorBox,
+      "Read-only console: write clauses (CREATE, MERGE, DELETE, SET, REMOVE, DROP) are disabled here. Use Split-Pack, Add Item, or Evidence Guardrails for controlled writes."
+    );
     return;
   }
 
@@ -2138,6 +2172,7 @@ function renderAddItemOptions(filterText = "") {
 
   if (
     prevVal &&
+    !(!query && prevVal === "__unknown__" && firstCatalogId) &&
     !(query && prevVal === "__unknown__" && matchCount > 0) &&
     Array.from(dom.addItemSelect.options).some((o) => o.value === prevVal)
   ) {
@@ -2320,10 +2355,15 @@ function handleCreateCustomTrip(event) {
   setAlert(dom.complianceError, "");
   for (let i = 0; i < customLegs.length; i++) {
     if (customLegs[i].origin === customLegs[i].destination) {
-      setAlert(
-        dom.complianceError,
-        `Leg ${i + 1}: Origin and destination cannot be the same airport (${customLegs[i].origin}).`
-      );
+      const msg = `Leg ${i + 1}: Origin and destination cannot be the same airport (${customLegs[i].origin}).`;
+      setAlert(dom.complianceError, msg);
+      dom.complianceError?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return;
+    }
+    if (i > 0 && customLegs[i].origin !== customLegs[i - 1].destination) {
+      const msg = `Leg ${i + 1} origin (${customLegs[i].origin}) must match Leg ${i} destination (${customLegs[i - 1].destination}) for a connected route.`;
+      setAlert(dom.complianceError, msg);
+      dom.complianceError?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
   }
@@ -2461,6 +2501,12 @@ dom.btnHydrateDemo.addEventListener("click", handleHydrateDemo);
 dom.btnResetUnsplitTrip.addEventListener("click", handleResetUnsplitTrip);
 dom.selectItinerary.addEventListener("change", () => {
   clearStatusDelta();
+  const itinId = dom.selectItinerary.value;
+  if (itinId === "itin_demo_pek_sin_lhr" || itinId === "itin_pek_sin_lhr") {
+    if (Array.from(dom.selectTraveler.options).some((o) => o.value === "trav_demo")) {
+      dom.selectTraveler.value = "trav_demo";
+    }
+  }
   evaluateSelectedTrip();
 });
 dom.selectTraveler.addEventListener("change", () => {
@@ -2567,3 +2613,158 @@ dom.cypherInput.addEventListener("keydown", (e) => {
 
 renderPresets();
 initStore();
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderInlineMiniChain(compliance, targetDecision = null) {
+  const wrap = document.getElementById("inline-mini-chain");
+  if (!wrap) return;
+  const decisions = compliance?.decisions || [];
+  const focus =
+    targetDecision ||
+    decisions.find((d) => d.action === "ban" || d.action === "VERIFY_OFFICIAL_PORTAL") ||
+    decisions.find((d) => d.action !== "allow") ||
+    decisions[0];
+  if (!focus) {
+    wrap.hidden = true;
+    wrap.innerHTML = "";
+    return;
+  }
+  const itemLabel = focus.name || focus.item_name || focus.reg_category || "Item";
+  const apLabel = focus.airport ? `${focus.airport} (${focus.domain || "checkpoint"})` : focus.airline || "Route";
+  const jurLabel = focus.jurisdiction_code || focus.source || "Jurisdiction";
+  const ruleLabel = focus.rule_id || "No RuleTier";
+  const evDate =
+    (Array.isArray(focus.evidence) && focus.evidence[0]?.effective_date) ||
+    focus.evidence_effective_date ||
+    focus.effective_date ||
+    "n/a";
+  const nodes = [
+    { text: itemLabel, hi: true },
+    { text: apLabel, hi: false },
+    { text: jurLabel, hi: false },
+    { text: `${ruleLabel} → ${String(focus.action || "").toUpperCase()}`, hi: focus.action !== "allow" },
+    { text: `Evidence (${evDate})`, hi: false },
+  ];
+  wrap.innerHTML = `
+    <div class="mini-chain__header">
+      <span>Local Multi-Hop Provenance Chain (Click any risk to inspect)</span>
+      <span class="meta-chip">Oldest/Active Evidence: ${escapeHtml(evDate)}</span>
+    </div>
+    <div class="mini-chain__nodes">
+      ${nodes
+        .map(
+          (n, idx) =>
+            `<span class="mini-chain__node ${n.hi ? "mini-chain__node--highlight" : ""}">${escapeHtml(n.text)}</span>` +
+            (idx < nodes.length - 1 ? `<span class="mini-chain__arrow">→</span>` : "")
+        )
+        .join("")}
+    </div>
+  `;
+  wrap.hidden = false;
+}
+
+function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverified) {
+  const btn = document.getElementById("btn-auto-fix");
+  const diffBanner = document.getElementById("autofix-diff-banner");
+  if (!btn) return;
+  if (!compliance || compliance.overall_action === "allow") {
+    btn.hidden = true;
+    return;
+  }
+  const preview = solveMinimalPackingFix(executeCypher, sharedQueries, itineraryId, travelerId, {
+    apply: false,
+    includeUnverified,
+  });
+  if (
+    preview.steps.length > 0 &&
+    (preview.found || preview.after_overall_action !== compliance.overall_action)
+  ) {
+    const step = preview.steps[0];
+    const nSteps = preview.steps.length;
+    btn.textContent =
+      nSteps === 1
+        ? `Auto-Fix (1 ${step.mode === "split" ? "Split" : "Move"})`
+        : `Auto-Fix (${nSteps} Moves)`;
+    btn.hidden = false;
+    btn.disabled = false;
+    btn.onclick = () => {
+      const applied = solveMinimalPackingFix(executeCypher, sharedQueries, itineraryId, travelerId, {
+        apply: true,
+        includeUnverified,
+      });
+      evaluateSelectedTrip();
+      showStatusDelta(applied.before_overall_action, applied.after_overall_action);
+      refreshGraphStats();
+      markTourStepDone(2);
+      if (graphLoadedOnce) {
+        graphExplorer.loadPreset(graphExplorer.currentPreset);
+      }
+      const badge = document.getElementById("overall-action-badge");
+      if (badge) {
+        badge.classList.remove("is-autofix-flash");
+        void badge.offsetWidth;
+        badge.classList.add("is-autofix-flash");
+      }
+      if (diffBanner) {
+        const stepsSummary = (applied.steps || [step])
+          .map(
+            (s) =>
+              `${escapeHtml(s.mode.toUpperCase())} <code>${escapeHtml(s.component_name || s.item_name || s.packed_unit_id)}</code> → <code>${escapeHtml(s.target_bag_type)}</code>`
+          )
+          .join(" · ");
+        diffBanner.innerHTML = `
+          <span><strong>Auto-Fix Applied:</strong> ${stepsSummary}</span>
+          <span><strong>${escapeHtml(applied.before_overall_action.toUpperCase())}</strong> → <strong>${escapeHtml(applied.after_overall_action.toUpperCase())}</strong> (${applied.elapsed_ms} ms)</span>
+        `;
+        diffBanner.hidden = false;
+      }
+    };
+  } else {
+    btn.hidden = true;
+  }
+}
+
+const whatIfToggleEl = document.getElementById("toggle-whatif-unverified");
+if (whatIfToggleEl) {
+  whatIfToggleEl.addEventListener("change", () => evaluateSelectedTrip());
+}
+
+const liveCypherBtn = document.getElementById("btn-live-cypher-run");
+if (liveCypherBtn) {
+  liveCypherBtn.addEventListener("click", () => {
+    const inp = document.getElementById("live-cypher-input");
+    const out = document.getElementById("live-cypher-output");
+    const timing = document.getElementById("live-cypher-timing");
+    if (!inp || !out) return;
+    const cypher = inp.value.trim();
+    if (!cypher) {
+      if (timing) timing.textContent = "empty";
+      out.textContent = "Enter a Cypher query to execute.";
+      return;
+    }
+    if (hasWriteKeyword(cypher)) {
+      if (timing) timing.textContent = "blocked";
+      out.textContent =
+        "Read-only console: write clauses (CREATE, MERGE, DELETE, SET, REMOVE, DROP) are disabled here.";
+      return;
+    }
+    const t0 = performance.now();
+    try {
+      const res = executeCypher(cypher);
+      const ms = (performance.now() - t0).toFixed(2);
+      if (timing) timing.textContent = `${ms} ms · ${(res.rows || []).length} rows`;
+      out.textContent = JSON.stringify(res.rows || [], null, 2);
+    } catch (err) {
+      if (timing) timing.textContent = "error";
+      out.textContent = err instanceof Error ? err.message : String(err);
+    }
+  });
+}

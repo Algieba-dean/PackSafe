@@ -1,11 +1,11 @@
 # PackSafe
 
 > **30-Second Judge Summary**
-> 1. **Pain Point:** Multi-leg international flights collide across airline security, transit `recheck_baggage` / `landside` customs, and EU/country laws that flat checklists miss.
-> 2. **Graph & Multi-Hop Advantage:** 338-node / 427-edge seed (350-node / 446-edge preloaded) Relate graph (17 countries, 23 airports, 20 airlines, 83 `RuleTier`s, 106 catalog items) with 3-hop `Airport -> Country -> Bloc`, `SUB_UNIT_OF` anti-ghost split-pack, and `Evidence` `effective_date` provenance.
-> 3. **Eval, Baseline & MCP Compact:** **20/20 (100% pass, 0% FNR, 0% FPR)** on PackSafe vs. **0/20 (53.3% FNR, 20% FPR)** on a flat single-leg keyword baseline, cross-checked **10/10** against an independent pure-Python oracle; `compact=true` on MCP `check_itinerary_compliance` trims payload bytes by **78.7%**.
-> 4. **Live Browser WASM Demo:** [https://algieba-dean.github.io/PackSafe/web/](https://algieba-dean.github.io/PackSafe/web/) (deep links: `?act=1..3`, `?preset=rule_tiers`).
-> 5. **Zero-Clone Verification:** `git clone https://github.com/Algieba-dean/PackSafe.git && cd PackSafe && python -m unittest discover -s src -p "test_*.py" && node web/verify_wasm.mjs`
+> 1. **Core Principle:** *"Search proposes, relationships prove."* Hybrid vector + fulltext search proposes candidate items, and multi-hop Cypher relationships prove compliance across every leg, transit, and customs border.
+> 2. **Graph & Multi-Hop Advantage:** 4,861-node / 4,742-edge seed (4,875-node / 4,765-edge preloaded) Relate graph (248 countries, 3,500 airports, 250 airlines, 83 `RuleTier`s, 640 catalog items with 384-dim `BAAI/bge-small-en-v1.5` vector index) with 3-hop `Airport -> Country -> Bloc`, `SUB_UNIT_OF` anti-ghost split-pack, `CONFLICTS_WITH` conflict graph, and `Evidence` `effective_date` provenance.
+> 3. **Eval, Baseline & 60-Scenario Benchmark:** **20/20 (100% pass)** on regression eval, **60/60 (100%, 95% Wilson CI [0.9398, 1.0], McNemar p = 1.2e-07 vs raw Cypher)** on the pre-registered 60-scenario benchmark, cross-checked **10/10** against an independent pure-Python oracle; `compact=true` on MCP trims payload bytes by **78.7%** (32.4% on benchmark).
+> 4. **Minimal Packing Fix Solver:** Uses Relate transactions (`autocommit=False` / `ROLLBACK`) to enumerate `split`/`move`/`drop` sequences and return a verified all-green packing plan.
+> 5. **Zero-Clone Verification:** `make verify` (SHA-256 sync + zero-PII + full pytest + `@relate/relate-wasm` parity).
 
 **Offline-first cross-border travel compliance graph memory and multi-hop Cypher reasoning engine for AI Agents, powered by Relate.**
 
@@ -40,6 +40,14 @@ flowchart LR
 
 ---
 
+## Why Embedded Relate Instead of a Remote Neo4j Server
+
+- **Zero-Infrastructure Portability:** The entire 4,861-node knowledge graph, fulltext index, and 384-dim `item_vec` vector index live inside a single portable `.rl` file (`store/packsafe.seed.rl`). No Docker daemon, JVM heap, or Bolt credentials required.
+- **Transactional Rollback Search:** `solve_minimal_packing_fix` executes candidate `split`/`move` mutations inside native Relate transactions (`conn.autocommit = False` + `conn.rollback()`) to verify an all-green compliance state without mutating the user's store.
+- **Identical Cypher in Browser WASM:** The exact same `src/engine/queries.json` Cypher queries run in Python (`relate-db==1.5.0`) and in-browser (`@relate/relate-wasm@1.5.0`) with zero backend server.
+
+---
+
 ## Use case
 
 International multi-leg trips create overlapping baggage and customs rules that flat checklists miss: a power bank legal on your first leg may be restricted on your connecting airline, a liquid bottle packed in carry-on may fail transit security when `recheck_baggage` is required, and controlled prescription medication triggers destination customs permits (`pre_approval_required`).
@@ -62,7 +70,7 @@ International multi-leg trips create overlapping baggage and customs rules that 
 - **Mode:** `single file` (`store/packsafe.rl` and `store/packsafe.seed.rl`)
 - **Why this mode:**
   - **Local privacy:** Personal itineraries, prescription medications, and bag contents stay 100% on-device and are never uploaded to a remote database.
-  - **Portable graph cartridge:** A single `.rl` file (`2.6 MB`) bundles baseline rules across 17 countries, 20 airlines, 23 airports, 83 `RuleTier`s, 106 catalog items, auditable `(:Evidence)` nodes (`effective_date` provenance), and active packing state, running identically in Python `relate-db` and in-browser `@relate/relate-wasm`.
+  - **Portable graph cartridge:** A single `.rl` file bundles baseline rules across 248 countries, 250 airlines, 3,500 airports, 83 `RuleTier`s, 640 catalog items, auditable `(:Evidence)` nodes (`effective_date` provenance), and active packing state, running identically in Python `relate-db` and in-browser `@relate/relate-wasm`.
 - **What the graph models:**
   - **Interval-first dual-domain depth override:** Evaluates Aviation Security and Geography/Customs independently, filters half-open `RuleTier` intervals `(min_val, max_val]` first, then resolves specificity by path depth (`Airport/Airline > Country > Bloc/RegBody`) so an airline tightening `100–160Wh` never shadows IATA's `0–100Wh` baseline.
   - **Transit `ENFORCES.scope` matrix:** Origin triggers `security_airside`; transit triggers `security_airside` for carry-on, `security_airside` for checked only when `recheck_baggage = true`, and `customs_landside` when `mode = 'landside'`; destination triggers `customs_landside`.
@@ -169,7 +177,7 @@ On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fullt
 
 ## Where the data lives
 
-- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`2.6 MB`, `350` nodes / `446` relationships) — ready out of the box with 17 countries, 20 airlines, 23 airports, 83 `RuleTier`s, 106 catalog items, 1 multi-leg itinerary (`PEK -> SIN -> LHR`), 1 `Split-Pack` (`SUB_UNIT_OF`) topology, and 2 `(:Evidence)`-backed learned rules. Rebuild deterministically via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl` (or `make reset-demo`).
+- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`4,875` nodes / `4,765` relationships) — ready out of the box with 248 countries, 250 airlines, 3,500 airports, 83 `RuleTier`s, 640 catalog items, 1 multi-leg itinerary (`PEK -> SIN -> LHR`), 1 `Split-Pack` (`SUB_UNIT_OF`) topology, and 2 `(:Evidence)`-backed learned rules. Rebuild deterministically via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl` (or `make reset-demo`).
 - **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — contains only baseline rules, items, and official `Evidence` nodes (338 nodes / 427 edges, 0 session nodes). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl` (or `make ingest`).
 - **Mutable working store:** `store/packsafe.work.rl` (`.gitignore`d) — auto-initialized from `store/packsafe.seed.rl` by `make demo`, `make eval`, and `make reset` so `store/packsafe.rl` is never mutated during local runs.
 - **Rule & item sources:** [data/rules/](./data/rules/), [data/items_catalog.json](./data/items_catalog.json), [data/eval_cases.json](./data/eval_cases.json).

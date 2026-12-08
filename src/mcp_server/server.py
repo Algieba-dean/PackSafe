@@ -16,8 +16,13 @@ from src.engine import (
     open_store,
     register_rule_with_evidence as engine_register_rule_with_evidence,
     resolve_items as engine_resolve_items,
+    review_traveler_feedback as engine_review_traveler_feedback,
+    rollback_learning_batch as engine_rollback_learning_batch,
     setup_trip_baggage as engine_setup_trip_baggage,
+    solve_minimal_packing_fix as engine_solve_minimal_packing_fix,
+    submit_traveler_feedback as engine_submit_traveler_feedback,
 )
+from src.engine.guardrails import verify_agent_claims as engine_verify_agent_claims
 
 
 def ensure_work_db(db_path: str | Path, seed_path: str | Path = "store/packsafe.seed.rl") -> Path:
@@ -34,6 +39,7 @@ def ensure_work_db(db_path: str | Path, seed_path: str | Path = "store/packsafe.
 def create_server(
     db_path: str | Path = DEFAULT_DB_PATH,
     hybrid: bool = True,
+    extended_tools: bool = False,
 ) -> MCPServer:
     """Create and configure the PackSafe MCPServer with all 5 compliance tools."""
     resolved_db = ensure_work_db(db_path)
@@ -195,6 +201,8 @@ def create_server(
         verify: bool = False,
         rule_spec: dict[str, Any] | None = None,
         item_spec: dict[str, Any] | None = None,
+        batch_id: str | None = None,
+        dry_run: bool = False,
     ) -> dict[str, Any]:
         """Register an Evidence-backed RuleTier and/or Item. verify=false is ADVISORY only."""
         conn = open_store(resolved_db)
@@ -206,9 +214,84 @@ def create_server(
                     verify=verify,
                     rule_spec=rule_spec,
                     item_spec=item_spec,
+                    batch_id=batch_id,
+                    dry_run=dry_run,
                 )
             )
         finally:
             conn.close()
+
+    if extended_tools:
+        @mcp.tool()
+        def solve_minimal_packing_fix(
+            itinerary_id: str,
+            traveler_id: str,
+            max_depth: int = 2,
+            allow_drop: bool = True,
+            apply: bool = False,
+            trip_date: str | None = None,
+        ) -> dict[str, Any]:
+            """Find minimum-step split/move/drop plan verified via Relate transaction rollback."""
+            conn = open_store(resolved_db)
+            try:
+                return dict(
+                    engine_solve_minimal_packing_fix(
+                        conn,
+                        itinerary_id=itinerary_id,
+                        traveler_id=traveler_id,
+                        max_depth=max_depth,
+                        allow_drop=allow_drop,
+                        apply=apply,
+                        trip_date=trip_date,
+                    )
+                )
+            finally:
+                conn.close()
+
+        @mcp.tool()
+        def rollback_learning_batch(batch_id: str) -> dict[str, Any]:
+            """Rollback all nodes registered under a LearningBatch ID."""
+            conn = open_store(resolved_db)
+            try:
+                return dict(engine_rollback_learning_batch(conn, batch_id=batch_id))
+            finally:
+                conn.close()
+
+        @mcp.tool()
+        def submit_traveler_feedback(
+            airport: str, passed: bool, note: str, rule_id: str
+        ) -> dict[str, Any]:
+            """Record a (:TravelerFeedback)-[:VERIFIES]->(:RuleTier) observation."""
+            conn = open_store(resolved_db)
+            try:
+                return dict(
+                    engine_submit_traveler_feedback(
+                        conn, airport=airport, passed=passed, note=note, rule_id=rule_id
+                    )
+                )
+            finally:
+                conn.close()
+
+        @mcp.tool()
+        def review_traveler_feedback(feedback_id: str, decision: str) -> dict[str, Any]:
+            """Confirm or reject a pending TravelerFeedback observation."""
+            conn = open_store(resolved_db)
+            try:
+                return dict(
+                    engine_review_traveler_feedback(conn, feedback_id=feedback_id, decision=decision)
+                )
+            finally:
+                conn.close()
+
+        @mcp.tool()
+        def verify_agent_claims(
+            response_text: str, compliance_report: dict[str, Any]
+        ) -> dict[str, Any]:
+            """Re-verify cited RuleTier IDs and numeric limits in an agent response."""
+            conn = open_store(resolved_db, read_only=True)
+            try:
+                return dict(engine_verify_agent_claims(conn, response_text, compliance_report))
+            finally:
+                conn.close()
 
     return mcp

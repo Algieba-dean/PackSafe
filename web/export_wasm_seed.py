@@ -62,13 +62,15 @@ def export_rl_to_cypher(db_path: Path, out_path: Path) -> dict[str, int]:
     finally:
         conn.close()
 
-    statements: list[str] = []
+    statements: list[str] = [
+        "CREATE INDEX _export_eid_idx IF NOT EXISTS FOR (n:_ExportNode) ON (n.__eid);"
+    ]
     # Map internal Relate node id -> deterministic export index
     nid_map: dict[Any, int] = {}
     for idx, row in enumerate(node_rows):
         nid_map[row["nid"]] = idx
         lbls = sorted(str(l) for l in row["lbls"])
-        lbl_str = "".join(f":{l}" for l in lbls)
+        lbl_str = "".join(f":{l}" for l in lbls) + ":_ExportNode"
         props = dict(row["props"] or {})
         props["__eid"] = idx
         # Skip dense vector embeddings in browser WASM seed to keep load < 5s
@@ -82,11 +84,12 @@ def export_rl_to_cypher(db_path: Path, out_path: Path) -> dict[str, int]:
         props = dict(row["props"] or {})
         props_str = f" {_props_map(props)}" if props else ""
         statements.append(
-            f"MATCH (a {{__eid: {src_eid}}}), (b {{__eid: {dst_eid}}}) "
+            f"MATCH (a:_ExportNode {{__eid: {src_eid}}}), (b:_ExportNode {{__eid: {dst_eid}}}) "
             f"CREATE (a)-[:{rtype}{props_str}]->(b);"
         )
 
-    statements.append("MATCH (n) WHERE n.__eid IS NOT NULL REMOVE n.__eid;")
+    statements.append("MATCH (n:_ExportNode) REMOVE n:_ExportNode, n.__eid;")
+    statements.append("DROP INDEX _export_eid_idx IF EXISTS;")
     statements.append(
         "CREATE FULLTEXT INDEX item_ft IF NOT EXISTS FOR (n:Item) ON EACH [n.name, n.description, n.aliases];"
     )

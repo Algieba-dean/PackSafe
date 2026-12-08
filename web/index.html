@@ -20,58 +20,7 @@
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <!-- Compact Top Status Strip -->
-  <div class="status-banner">
-    <div class="status-banner__inner">
-      <div class="status-banner__left">
-        <span id="runtime-dot" class="status-dot status-dot--loading" aria-hidden="true"></span>
-        <span id="runtime-banner-text" class="status-banner__text">
-          WASM Store: <code>store/packsafe.rl</code>
-        </span>
-        <span id="store-meta" class="meta-pill meta-pill--dark" role="status" aria-live="polite">Initializing Relate WASM...</span>
-        <span class="status-counts" aria-label="Graph node and relationship counts">
-          <strong id="stat-nodes">--</strong> nodes · <strong id="stat-rels">--</strong> rels
-        </span>
-      </div>
-      <div class="status-banner__right">
-        <span id="global-status-pill" class="meta-pill meta-pill--dark" role="status" aria-live="polite">queries.json pending</span>
-        <button id="btn-theme-toggle" class="btn btn--ghost-light btn--sm" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Light / Dark manifest theme">
-          <svg class="btn-icon theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
-          <svg class="btn-icon theme-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="5" />
-            <line x1="12" y1="1" x2="12" y2="3" />
-            <line x1="12" y1="21" x2="12" y2="23" />
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-            <line x1="1" y1="12" x2="3" y2="12" />
-            <line x1="21" y1="12" x2="23" y2="12" />
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-          </svg>
-          <span class="theme-toggle__label">Theme</span>
-        </button>
-        <button id="btn-export-json" class="btn btn--ghost-light btn--sm" type="button" disabled>
-          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-          Export JSON
-        </button>
-        <button id="btn-reset-wasm" class="btn btn--ghost-light btn--sm" type="button" disabled>
-          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="23 4 23 10 17 10" />
-            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-          </svg>
-          Reload Store
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Boarding Pass & Customs Manifest Header -->
+  <!-- Clean Boarding Pass & Customs Manifest Header -->
   <header class="manifest-header">
     <div class="manifest-header__inner">
       <div class="manifest-brand">
@@ -87,7 +36,7 @@
             <h1 class="app-title">PackSafe</h1>
             <span class="manifest-code-tag">RELATE WASM v1.5.0</span>
           </div>
-          <p class="app-subtitle">Boarding Pass &amp; Customs Clearance</p>
+          <p class="app-subtitle">Search proposes, relationships prove</p>
         </div>
       </div>
 
@@ -112,16 +61,37 @@
         </button>
       </nav>
 
-      <div class="view-tabs view-tabs--header" role="tablist" aria-label="Workbench mode">
-        <button id="nav-compliance" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-compliance" tabindex="0">
-          Manifest &amp; Split-Pack
+      <div class="header-right-controls">
+        <div class="view-tabs view-tabs--header" role="tablist" aria-label="Workbench mode">
+          <button id="nav-compliance" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-compliance" tabindex="0">
+            Manifest &amp; Split-Pack
+          </button>
+          <button id="nav-graph" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-graph" tabindex="-1">
+            Graph Explorer
+          </button>
+          <button id="nav-console" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-console" tabindex="-1">
+            Cypher Console
+          </button>
+        </div>
+        <button id="btn-theme-toggle" class="btn btn--secondary btn--sm" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Light / Dark manifest theme">
+          <svg class="btn-icon theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <svg class="btn-icon theme-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+          <span class="theme-toggle__label">Theme</span>
         </button>
-        <button id="nav-graph" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-graph" tabindex="-1">
-          Graph Explorer
-        </button>
-        <button id="nav-console" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-console" tabindex="-1">
-          Cypher Console
-        </button>
+        <button id="btn-export-json" class="btn btn--secondary btn--sm" type="button" disabled>Export</button>
+        <button id="btn-reset-wasm" class="btn btn--secondary btn--sm" type="button" disabled>Reload</button>
       </div>
     </div>
   </header>
@@ -141,11 +111,18 @@
           </div>
         </div>
         <div class="manifest-toolbar__actions">
+          <label class="whatif-toggle" title="Preview how unverified (verify=false) rules affect this itinerary">
+            <input id="toggle-whatif-unverified" type="checkbox" />
+            <span>What-If (unverified)</span>
+          </label>
           <button id="btn-toggle-trip-builder" class="btn btn--secondary btn--sm" type="button" aria-expanded="false" aria-controls="custom-trip-panel" disabled>
             New Custom Trip
           </button>
           <button id="btn-refresh-compliance" class="btn btn--secondary btn--sm" type="button" disabled>
             Re-evaluate
+          </button>
+          <button id="btn-auto-fix" class="btn btn--autofix btn--sm" type="button" hidden>
+            Auto-Fix
           </button>
           <button id="btn-hydrate-demo" class="btn btn--primary btn--sm" type="button" hidden>
             Load Demo Trip (PEK → SIN → LHR)
@@ -216,6 +193,8 @@
             <div class="boarding-pass__main">
               <div id="compliance-content" hidden>
                 <div id="route-map-wrap" class="route-map"></div>
+                <div id="autofix-diff-banner" class="autofix-diff" hidden></div>
+                <div id="inline-mini-chain" class="mini-chain" hidden></div>
               </div>
             </div>
           </div>
@@ -285,7 +264,7 @@
                 <div class="add-item-bar__header">
                   <div class="add-item-bar__title">Add Item to Bag</div>
                   <div class="add-item-bar__filter">
-                    <input id="add-item-filter" class="text-input text-input--compact" type="search" placeholder="Filter 106 catalog items..." aria-label="Filter catalog items" />
+                    <input id="add-item-filter" class="text-input text-input--compact" type="search" placeholder="Filter 640 catalog items..." aria-label="Filter catalog items" />
                   </div>
                 </div>
                 <div class="add-item-bar__fields">
@@ -574,6 +553,27 @@
           </div>
         </div>
       </details>
+
+      <!-- Collapsible Relate Live Query Drawer -->
+      <details id="live-cypher-drawer" class="schema-drawer live-cypher-drawer">
+        <summary class="schema-drawer__summary">
+          <span>Relate Live Query (In-Browser WASM Cypher)</span>
+          <span id="live-cypher-timing" class="meta-pill meta-pill--dark">ready</span>
+        </summary>
+        <div class="live-cypher-drawer__body">
+          <div class="live-cypher-drawer__bar">
+            <input
+              id="live-cypher-input"
+              class="text-input mono"
+              type="text"
+              value="MATCH (j:Jurisdiction)-[:ENFORCES]->(r:RuleTier)-[:APPLIES_TO]->(rc:RegCategory) RETURN j.code AS jurisdiction, rc.code AS category, r.action AS action LIMIT 10"
+              aria-label="Live Cypher query"
+            />
+            <button id="btn-live-cypher-run" class="btn btn--primary btn--sm" type="button">Run</button>
+          </div>
+          <pre id="live-cypher-output" class="results-json live-cypher-output">Click Run to execute live Cypher against Relate WASM.</pre>
+        </div>
+      </details>
     </div>
 
     <!-- Panel 2: Interactive Node-Link Graph Explorer -->
@@ -691,10 +691,27 @@
   </main>
 
   <footer class="app-footer">
+    <div class="status-banner status-banner--footer">
+      <div class="status-banner__inner">
+        <div class="status-banner__left">
+          <span id="runtime-dot" class="status-dot status-dot--loading" aria-hidden="true"></span>
+          <span id="runtime-banner-text" class="status-banner__text">
+            WASM Store: <code>store/packsafe.rl</code>
+          </span>
+          <span id="store-meta" class="meta-pill meta-pill--dark" role="status" aria-live="polite">Initializing Relate WASM...</span>
+          <span class="status-counts" aria-label="Graph node and relationship counts">
+            <strong id="stat-nodes">--</strong> nodes · <strong id="stat-rels">--</strong> rels
+          </span>
+        </div>
+        <div class="status-banner__right">
+          <span id="global-status-pill" class="meta-pill meta-pill--dark" role="status" aria-live="polite">queries.json pending</span>
+        </div>
+      </div>
+    </div>
     <div class="app-footer__inner">
       <div class="footer-col">
         <p class="footer-line">
-          <strong>PackSafe (MIT)</strong> · Snapshot <code>2026-12-07</code> · IATA DGR / CAAC / CAAS / MLIT / EASA / UK CAA / FAA
+          <strong>PackSafe (MIT)</strong> · Snapshot <code>2026-12-08</code> · IATA DGR / CAAC / CAAS / MLIT / EASA / UK CAA / FAA
         </p>
       </div>
       <div class="footer-col">

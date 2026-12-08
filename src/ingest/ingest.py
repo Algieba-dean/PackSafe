@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import relate
 
-from src.ingest.validate_rules import load_all_rules, validate_items_catalog, validate_rules
+from src.ingest.audit import compute_rules_manifest
+from src.ingest.validate_rules import _intervals_overlap, load_all_rules, validate_items_catalog, validate_rules
 
 
 SCHEMA_STATEMENTS = [
@@ -24,6 +27,9 @@ SCHEMA_STATEMENTS = [
     "CREATE CONSTRAINT item_id IF NOT EXISTS FOR (n:Item) REQUIRE n.id IS UNIQUE",
     "CREATE CONSTRAINT comp_id IF NOT EXISTS FOR (n:Component) REQUIRE n.id IS UNIQUE",
     "CREATE CONSTRAINT itin_id IF NOT EXISTS FOR (n:Itinerary) REQUIRE n.id IS UNIQUE",
+    "CREATE CONSTRAINT feedback_id IF NOT EXISTS FOR (n:TravelerFeedback) REQUIRE n.id IS UNIQUE",
+    "CREATE CONSTRAINT batch_id IF NOT EXISTS FOR (n:LearningBatch) REQUIRE n.id IS UNIQUE",
+    "CREATE CONSTRAINT manifest_id IF NOT EXISTS FOR (n:StoreManifest) REQUIRE n.id IS UNIQUE",
     "CREATE FULLTEXT INDEX item_ft IF NOT EXISTS FOR (n:Item) ON EACH [n.name, n.aliases_text, n.description]",
 ]
 
@@ -162,11 +168,18 @@ def ingest_topology(db: relate.connection.Connection, topology: dict[str, Any]) 
 
 
 def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) -> int:
-    """Ingest RuleTier nodes and link them to Jurisdiction, RegCategory, and Evidence."""
+    """Ingest RuleTier nodes, Evidence, freshness metadata, and CONFLICTS_WITH edges."""
+    fetched_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for rule in rules:
         j_label = rule["jurisdiction_label"]
         if j_label not in {"RegBody", "Airline", "Country", "Airport", "Bloc"}:
             raise ValueError(f"Unsupported jurisdiction_label: {j_label}")
+
+        ev = rule.get("evidence") or {}
+        canonical_payload = json.dumps({k: v for k, v in rule.items() if k != "_file"}, sort_keys=True)
+        content_sha256 = hashlib.sha256(canonical_payload.encode("utf-8")).hexdigest()
+        effective_from = rule.get("effective_from") or ev.get("effective_date") or "2020-01-01"
+        source_url = rule.get("source_url") or ev.get("source_url") or ""
 
         db.execute(
             f"""
@@ -184,7 +197,11 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 r.source = $source,
                 r.verified = $verified,
                 r.override_mode = $override_mode,
-                r.notes = $notes
+                r.notes = $notes,
+                r.effective_from = $effective_from,
+                r.source_url = $source_url,
+                r.fetched_at = $fetched_at,
+                r.content_sha256 = $content_sha256
             MERGE (j)-[e:ENFORCES]->(r)
             SET e.scope = $scope
             MERGE (r)-[:APPLIES_TO]->(cat)
@@ -206,10 +223,13 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 "verified": bool(rule.get("verified", True)),
                 "override_mode": rule.get("override_mode"),
                 "notes": rule.get("notes", ""),
+                "effective_from": effective_from,
+                "source_url": source_url,
+                "fetched_at": fetched_at,
+                "content_sha256": content_sha256,
             },
         )
 
-        ev = rule.get("evidence")
         if ev:
             db.execute(
                 """
@@ -230,6 +250,32 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                     "learned_at": ev.get("learned_at", "2026-12-07T00:00:00Z"),
                 },
             )
+
+    # Link conflicting RuleTiers across jurisdictions for the same category + placement
+    by_cat_place: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for rule in rules:
+        by_cat_place.setdefault((rule["reg_category"], rule["placement"]), []).append(rule)
+    for group in by_cat_place.values():
+        n = len(group)
+        for i in range(n):
+            for j in range(i + 1, n):
+                r1, r2 = group[i], group[j]
+                if r1["jurisdiction_code"] == r2["jurisdiction_code"]:
+                    continue
+                if r1["action"] == r2["action"]:
+                    continue
+                if _intervals_overlap(r1, r2):
+                    db.execute(
+                        """
+                        MATCH (a:RuleTier {id: $id1}), (b:RuleTier {id: $id2})
+                        MERGE (a)-[:CONFLICTS_WITH {reason: $reason}]->(b)
+                        """,
+                        {
+                            "id1": r1["id"],
+                            "id2": r2["id"],
+                            "reason": f"{r1['jurisdiction_code']}:{r1['action']} vs {r2['jurisdiction_code']}:{r2['action']}",
+                        },
+                    )
     return len(rules)
 
 
@@ -360,7 +406,9 @@ def run_ingest(
     items = catalog["items"]
 
     output_db_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest = compute_rules_manifest(rules_dir, catalog_path)
     db = relate.connect(str(output_db_path))
+    db.autocommit = False
     embedding_dim: int | None = None
     try:
         ensure_schema(db)
@@ -369,6 +417,21 @@ def run_ingest(
         item_count = ingest_items(db, items)
         if hybrid:
             embedding_dim = ingest_item_embeddings(db, items, model_name=embedding_model)
+        db.execute(
+            """
+            MERGE (m:StoreManifest {id: 'packsafe_manifest'})
+            SET m.rules_sha256 = $rules_sha256,
+                m.catalog_sha256 = $catalog_sha256,
+                m.aggregate_sha256 = $aggregate_sha256,
+                m.built_at = $built_at
+            """,
+            {
+                "rules_sha256": manifest["rules_sha256"],
+                "catalog_sha256": manifest["catalog_sha256"],
+                "aggregate_sha256": manifest["aggregate_sha256"],
+                "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            },
+        )
         db.commit()
 
         node_count = list(db.execute("MATCH (n) RETURN count(n) AS cnt"))[0]["cnt"]

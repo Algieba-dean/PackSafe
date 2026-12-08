@@ -151,12 +151,12 @@ export function getTravelerInventory(execCypher, queries, travelerId) {
   };
 }
 
-function pickDomainWinner(rows) {
+function pickDomainWinner(rows, includeUnverified = false) {
   const advisories = [];
   const verifiedRows = [];
 
   for (const row of rows) {
-    if (row.verified) {
+    if (row.verified || includeUnverified) {
       verifiedRows.push(row);
     } else {
       advisories.push({
@@ -504,7 +504,8 @@ function buildDecisiveEdges(cp, winner, winnerDomain) {
 /**
  * Evaluate dual-domain compliance, depth override, transit matrix, and 4 agg_scopes.
  */
-export function checkItineraryCompliance(execCypher, queries, itineraryId, travelerId) {
+export function checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, options = {}) {
+  const includeUnverified = Boolean(options?.includeUnverified);
   const t0 = performance.now();
 
   const legs = runNamed(execCypher, queries, "get_itinerary_legs", {
@@ -606,8 +607,8 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         ruleMatches(r, cpScopes, val)
       );
 
-      const { winner: avWin, advisories: avAdv } = pickDomainWinner(avRows);
-      const { winner: geoWin, advisories: geoAdv } = pickDomainWinner(geoRows);
+      const { winner: avWin, advisories: avAdv } = pickDomainWinner(avRows, includeUnverified);
+      const { winner: geoWin, advisories: geoAdv } = pickDomainWinner(geoRows, includeUnverified);
       const cpAdvisories = [...avAdv, ...geoAdv];
       allAdvisories.push(...cpAdvisories);
 
@@ -1370,4 +1371,201 @@ export function addItemToTravelerBag(
   }
 
   return { status: "ok", packed_unit_id: puId };
+}
+
+/**
+ * Find minimum-step split/move plan in WASM and optionally apply it.
+ */
+export function solveMinimalPackingFix(
+  execCypher,
+  queries,
+  itineraryId,
+  travelerId,
+  { apply = false, includeUnverified = false } = {}
+) {
+  const t0 = performance.now();
+  const before = checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, { includeUnverified });
+  if (before.overall_action === ACTION_ALLOW) {
+    return {
+      found: true,
+      already_compliant: true,
+      before_overall_action: before.overall_action,
+      after_overall_action: before.overall_action,
+      steps: [],
+      applied: false,
+      elapsed_ms: Number((performance.now() - t0).toFixed(2)),
+    };
+  }
+
+  const bags = execCypher(
+    "MATCH (t:Traveler {id: $tid})-[:OWNS]->(b:TravelerBag) RETURN b.id AS bag_id, b.bag_type AS bag_type ORDER BY b.bag_type",
+    { tid: travelerId }
+  ).rows || [];
+  const units = runNamed(execCypher, queries, "get_traveler_packed_units", { traveler_id: travelerId });
+  const attached = runNamed(execCypher, queries, "get_attached_component_exposures", { traveler_id: travelerId });
+
+  const nonAllowUnits = new Set(
+    (before.decisions || [])
+      .filter((d) => d.action !== ACTION_ALLOW && d.packed_unit_id)
+      .map((d) => String(d.packed_unit_id))
+  );
+
+  const candidates = [];
+  for (const comp of attached) {
+    const puId = String(comp.packed_unit_id);
+    const cid = String(comp.component_id);
+    const srcBag = String(comp.bag_id);
+    for (const b of bags) {
+      const dstBag = String(b.bag_id);
+      if (dstBag === srcBag) continue;
+      candidates.push({
+        mode: "split",
+        packed_unit_id: puId,
+        component_id: cid,
+        component_name: comp.component_name,
+        item_name: comp.item_name,
+        split_qty: 1,
+        unit_value: comp.unit_value ?? null,
+        source_bag_id: srcBag,
+        source_bag_type: comp.placement,
+        target_bag_id: dstBag,
+        target_bag_type: b.bag_type,
+        cost: nonAllowUnits.has(puId) ? 1 : 2,
+      });
+    }
+  }
+  for (const u of units) {
+    const puId = String(u.packed_unit_id);
+    const srcBag = String(u.bag_id);
+    for (const b of bags) {
+      const dstBag = String(b.bag_id);
+      if (dstBag === srcBag) continue;
+      candidates.push({
+        mode: "move",
+        packed_unit_id: puId,
+        item_name: u.target_name || puId,
+        source_bag_id: srcBag,
+        source_bag_type: u.bag_type,
+        target_bag_id: dstBag,
+        target_bag_type: b.bag_type,
+        cost: nonAllowUnits.has(puId) ? 1 : 2,
+      });
+    }
+  }
+  candidates.sort((a, b) => a.cost - b.cost || (a.mode === "split" ? -1 : 1));
+
+  function tryStep(step) {
+    if (step.mode === "move") {
+      runNamed(execCypher, queries, "execute_move_packed_unit", {
+        packed_unit_id: step.packed_unit_id,
+        target_bag_id: step.target_bag_id,
+      });
+      const rep = checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, { includeUnverified });
+      return {
+        rep,
+        undo: () =>
+          runNamed(execCypher, queries, "execute_move_packed_unit", {
+            packed_unit_id: step.packed_unit_id,
+            target_bag_id: step.source_bag_id,
+          }),
+      };
+    }
+    const childId = newId("fix_sub");
+    runNamed(execCypher, queries, "execute_split_component", {
+      packed_unit_id: step.packed_unit_id,
+      component_id: step.component_id,
+      target_bag_id: step.target_bag_id,
+      child_id: childId,
+      split_qty: step.split_qty || 1,
+      unit_value: step.unit_value ?? null,
+    });
+    const rep = checkItineraryCompliance(execCypher, queries, itineraryId, travelerId, { includeUnverified });
+    return {
+      rep,
+      undo: () =>
+        execCypher("MATCH (c:PackedUnit {id: $cid}) DETACH DELETE c", { cid: childId }),
+    };
+  }
+
+  let bestSteps = [];
+  let bestAfter = before.overall_action;
+  let bestSev = ACTION_SEVERITY[bestAfter] ?? 99;
+  let tested = 0;
+
+  // Depth 1
+  for (const cand of candidates) {
+    tested += 1;
+    const { rep, undo } = tryStep(cand);
+    const act = rep.overall_action;
+    const sev = ACTION_SEVERITY[act] ?? 99;
+    if (act === ACTION_ALLOW) {
+      bestSteps = [cand];
+      bestAfter = act;
+      if (!apply) undo();
+      break;
+    }
+    if (sev < bestSev) {
+      bestSev = sev;
+      bestSteps = [cand];
+      bestAfter = act;
+    }
+    undo();
+  }
+
+  // Depth 2 (only if no depth-1 ALLOW found)
+  if (bestAfter !== ACTION_ALLOW && candidates.length > 1) {
+    const d2Pool = candidates.slice(0, 18);
+    let foundD2 = false;
+    for (const a1 of d2Pool) {
+      const s1 = tryStep(a1);
+      for (const a2 of d2Pool) {
+        if (a1.packed_unit_id === a2.packed_unit_id && a1.mode === "move" && a2.mode === "move") {
+          continue;
+        }
+        tested += 1;
+        const s2 = tryStep(a2);
+        const act = s2.rep.overall_action;
+        const sev = ACTION_SEVERITY[act] ?? 99;
+        if (act === ACTION_ALLOW) {
+          bestSteps = [a1, a2];
+          bestAfter = act;
+          foundD2 = true;
+          if (!apply) {
+            s2.undo();
+            s1.undo();
+          }
+          break;
+        }
+        if (sev < bestSev) {
+          bestSev = sev;
+          bestSteps = [a1, a2];
+          bestAfter = act;
+        }
+        s2.undo();
+      }
+      if (foundD2) break;
+      s1.undo();
+    }
+  }
+
+  let applied = false;
+  if (apply && bestSteps.length > 0 && bestAfter !== ACTION_ALLOW) {
+    for (const st of bestSteps) {
+      tryStep(st);
+    }
+    applied = true;
+  } else if (apply && bestSteps.length > 0 && bestAfter === ACTION_ALLOW) {
+    applied = true;
+  }
+
+  return {
+    found: bestAfter === ACTION_ALLOW,
+    already_compliant: false,
+    before_overall_action: before.overall_action,
+    after_overall_action: bestAfter,
+    steps: bestSteps,
+    candidates_tested: tested,
+    applied,
+    elapsed_ms: Number((performance.now() - t0).toFixed(2)),
+  };
 }
