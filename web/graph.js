@@ -5,7 +5,7 @@
  * label filtering, and property inspection.
  */
 
-const LABEL_COLORS = {
+const LABEL_COLOR_FALLBACKS = {
   Airport: { fill: "#0369a1", stroke: "#0c4a6e", text: "#ffffff" },
   Country: { fill: "#0d9488", stroke: "#115e59", text: "#ffffff" },
   Bloc: { fill: "#1d4ed8", stroke: "#1e3a8a", text: "#ffffff" },
@@ -24,7 +24,31 @@ const LABEL_COLORS = {
   Evidence: { fill: "#15803d", stroke: "#14532d", text: "#ffffff" },
 };
 
-const DEFAULT_COLOR = { fill: "#475569", stroke: "#1e293b", text: "#ffffff" };
+function _readCssToken(name, fallback) {
+  if (typeof window === "undefined" || typeof document === "undefined") return fallback;
+  const val = window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return val || fallback;
+}
+
+const LABEL_COLORS = Object.fromEntries(
+  Object.entries(LABEL_COLOR_FALLBACKS).map(([label, fb]) => {
+    const slug = label.toLowerCase();
+    return [
+      label,
+      {
+        fill: _readCssToken(`--graph-node-${slug}-fill`, fb.fill),
+        stroke: _readCssToken(`--graph-node-${slug}-stroke`, fb.stroke),
+        text: fb.text,
+      },
+    ];
+  })
+);
+
+const DEFAULT_COLOR = {
+  fill: _readCssToken("--graph-node-default-fill", "#475569"),
+  stroke: _readCssToken("--graph-node-default-stroke", "#1e293b"),
+  text: "#ffffff",
+};
 
 const SUBGRAPH_PRESETS = {
   jurisdictions: {
@@ -146,16 +170,22 @@ export class GraphExplorer {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "graph-svg");
     svg.setAttribute("viewBox", `${this.viewBox.x} ${this.viewBox.y} ${this.viewBox.w} ${this.viewBox.h}`);
-    svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", "Interactive Relate property graph visualization");
+    svg.setAttribute("tabindex", "0");
+    svg.setAttribute("role", "region");
+    svg.setAttribute(
+      "aria-label",
+      "Interactive Relate property graph. Use arrow keys to pan, + or - to zoom, 0 to fit."
+    );
 
+    const edgeNormal = _readCssToken("--graph-edge-normal", "#64748b");
+    const edgeHighlight = _readCssToken("--graph-edge-highlight", "#0369a1");
     const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
     defs.innerHTML = `
       <marker id="arrow-normal" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="${edgeNormal}" />
       </marker>
       <marker id="arrow-highlight" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0369a1" />
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="${edgeHighlight}" />
       </marker>
     `;
     svg.appendChild(defs);
@@ -257,19 +287,57 @@ export class GraphExplorer {
       }
     });
 
-    this.svg.addEventListener("pointerup", (e) => {
+    const endDrag = (e, commitClick) => {
       if (!this.dragState) return;
-      if (this.dragState.type === "node" && !this.dragState.moved) {
-        this.selectNode(this.dragState.nodeId);
-      } else if (this.dragState.type === "pan" && !this.dragState.moved) {
-        this.selectNode(null);
+      if (commitClick) {
+        if (this.dragState.type === "node" && !this.dragState.moved) {
+          this.selectNode(this.dragState.nodeId);
+        } else if (this.dragState.type === "pan" && !this.dragState.moved) {
+          this.selectNode(null);
+        }
       }
-      try {
-        this.svg.releasePointerCapture(e.pointerId);
-      } catch {
-        // ignore if not captured
+      if (e && typeof e.pointerId === "number") {
+        try {
+          this.svg.releasePointerCapture(e.pointerId);
+        } catch {
+          // ignore if not captured
+        }
       }
       this.dragState = null;
+    };
+
+    this.svg.addEventListener("pointerup", (e) => endDrag(e, true));
+    this.svg.addEventListener("pointercancel", (e) => endDrag(e, false));
+    this.svg.addEventListener("lostpointercapture", (e) => endDrag(e, false));
+
+    this.svg.addEventListener("keydown", (e) => {
+      const panStep = this.viewBox.w * 0.08;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        this.viewBox.x -= panStep;
+        this._updateViewBox();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        this.viewBox.x += panStep;
+        this._updateViewBox();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        this.viewBox.y -= panStep;
+        this._updateViewBox();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        this.viewBox.y += panStep;
+        this._updateViewBox();
+      } else if (e.key === "+" || e.key === "=") {
+        e.preventDefault();
+        this.zoomBy(0.84);
+      } else if (e.key === "-" || e.key === "_") {
+        e.preventDefault();
+        this.zoomBy(1.18);
+      } else if (e.key === "0") {
+        e.preventDefault();
+        this.fitToView();
+      }
     });
 
     if (this.searchInput) {

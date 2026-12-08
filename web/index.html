@@ -125,13 +125,13 @@
     <section class="main-pane" aria-label="Compliance workbench and Cypher console">
       <div class="workspace-nav">
         <div class="view-tabs" role="tablist" aria-label="Workbench mode">
-          <button id="nav-compliance" class="tab-btn is-active" type="button" role="tab" aria-selected="true">
+          <button id="nav-compliance" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-compliance">
             Compliance &amp; Live Actions
           </button>
-          <button id="nav-graph" class="tab-btn" type="button" role="tab" aria-selected="false">
+          <button id="nav-graph" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-graph">
             Graph Explorer
           </button>
-          <button id="nav-console" class="tab-btn" type="button" role="tab" aria-selected="false">
+          <button id="nav-console" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-console">
             Cypher Console
           </button>
         </div>
@@ -139,7 +139,7 @@
       </div>
 
       <!-- Panel 1: Compliance & Live Write Actions -->
-      <div id="panel-compliance" class="pane-content">
+      <div id="panel-compliance" class="pane-content" role="tabpanel" aria-labelledby="nav-compliance">
         <section id="section-compliance" class="workbench-section">
           <div class="section-header">
             <div>
@@ -520,7 +520,7 @@
       </div>
 
       <!-- Panel 2: Interactive Node-Link Graph Explorer -->
-      <div id="panel-graph" class="pane-content" hidden>
+      <div id="panel-graph" class="pane-content" role="tabpanel" aria-labelledby="nav-graph" hidden>
         <section class="workbench-section graph-section">
           <div class="section-header">
             <div>
@@ -545,8 +545,8 @@
               <input id="graph-search-input" class="text-input" type="search" placeholder="Filter by code, name, label (e.g. FRA, EU, SUB_UNIT)..." />
             </div>
             <div class="graph-toolbar__controls" aria-label="Graph viewport controls">
-              <button id="btn-graph-zoom-in" class="btn btn--secondary btn--sm" type="button" title="Zoom in">+</button>
-              <button id="btn-graph-zoom-out" class="btn btn--secondary btn--sm" type="button" title="Zoom out">−</button>
+              <button id="btn-graph-zoom-in" class="btn btn--secondary btn--sm" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+              <button id="btn-graph-zoom-out" class="btn btn--secondary btn--sm" type="button" title="Zoom out" aria-label="Zoom out">−</button>
               <button id="btn-graph-fit" class="btn btn--secondary btn--sm" type="button">Fit</button>
               <button id="btn-graph-relayout" class="btn btn--secondary btn--sm" type="button">Re-layout</button>
             </div>
@@ -563,7 +563,7 @@
       </div>
 
       <!-- Panel 3: Read-Only Cypher Console -->
-      <div id="panel-console" class="pane-content" hidden>
+      <div id="panel-console" class="pane-content" role="tabpanel" aria-labelledby="nav-console" hidden>
         <div class="workbench-section">
           <div class="section-header">
             <h2 class="section-title">Cypher Console</h2>

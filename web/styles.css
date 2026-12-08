@@ -28,6 +28,43 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 12px;
+  /* Graph Explorer Node & Edge Tokens */
+  --graph-edge-normal: #64748b;
+  --graph-edge-highlight: #0369a1;
+  --graph-node-default-fill: #475569;
+  --graph-node-default-stroke: #1e293b;
+  --graph-node-airport-fill: #0369a1;
+  --graph-node-airport-stroke: #0c4a6e;
+  --graph-node-country-fill: #0d9488;
+  --graph-node-country-stroke: #115e59;
+  --graph-node-bloc-fill: #1d4ed8;
+  --graph-node-bloc-stroke: #1e3a8a;
+  --graph-node-airline-fill: #4338ca;
+  --graph-node-airline-stroke: #312e81;
+  --graph-node-regbody-fill: #6d28d9;
+  --graph-node-regbody-stroke: #4c1d95;
+  --graph-node-itinerary-fill: #0f172a;
+  --graph-node-itinerary-stroke: #334155;
+  --graph-node-flightleg-fill: #0284c7;
+  --graph-node-flightleg-stroke: #075985;
+  --graph-node-transit-fill: #d97706;
+  --graph-node-transit-stroke: #92400e;
+  --graph-node-traveler-fill: #047857;
+  --graph-node-traveler-stroke: #064e3b;
+  --graph-node-travelerbag-fill: #059669;
+  --graph-node-travelerbag-stroke: #065f46;
+  --graph-node-packedunit-fill: #ea580c;
+  --graph-node-packedunit-stroke: #9a3412;
+  --graph-node-item-fill: #2563eb;
+  --graph-node-item-stroke: #1e40af;
+  --graph-node-component-fill: #dc2626;
+  --graph-node-component-stroke: #991b1b;
+  --graph-node-regcategory-fill: #7c3aed;
+  --graph-node-regcategory-stroke: #5b21b6;
+  --graph-node-ruletier-fill: #b45309;
+  --graph-node-ruletier-stroke: #78350f;
+  --graph-node-evidence-fill: #15803d;
+  --graph-node-evidence-stroke: #14532d;
 }
 
 *,
