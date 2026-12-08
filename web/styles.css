@@ -3307,6 +3307,27 @@ a:hover {
   display: none !important;
 }
 
+/* Desktop keeps the single hero Auto-Fix CTA inside the Boarding Pass Customs Stub */
+@media (min-width: 721px) {
+  .manifest-toolbar #btn-auto-fix {
+    display: none;
+  }
+}
+
+.advisories-wrap {
+  margin-bottom: 12px;
+}
+
+.advisories-wrap .alert--warn {
+  padding: 8px 12px;
+  font-size: var(--type-meta);
+  line-height: 1.45;
+}
+
+.boarding-pass__main {
+  padding-bottom: 12px;
+}
+
 .is-autofix-flash {
   animation: autofixFlash 0.8s ease-out;
 }
