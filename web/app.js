@@ -1341,7 +1341,7 @@ function renderDecisionsList(compliance) {
       : `${d.jurisdiction_code || d.source || "Rule"} · ${formatActionLabel(d.action)}`;
     const summaryEl = document.createElement("p");
     summaryEl.className = "decision-row__summary";
-    summaryEl.textContent = summaryText.length > 140 ? `${summaryText.slice(0, 137)}…` : summaryText;
+    summaryEl.textContent = summaryText.length > 88 ? `${summaryText.slice(0, 85)}…` : summaryText;
     row.appendChild(summaryEl);
 
     if (isRefusal && d.missing_facts) {
@@ -1592,24 +1592,29 @@ function renderComplianceView(compliance) {
     dom.advisoriesWrap.hidden = false;
     dom.advisoriesList.innerHTML = "";
     for (const a of uniqueAdv.values()) {
-      const div = document.createElement("div");
-      div.className = "alert alert--warn";
-      const eff = a.evidence?.effective_date ? ` [effective ${a.evidence.effective_date}]` : "";
-      const quote = a.evidence?.quote ? ` Quote: "${a.evidence.quote}"` : "";
-      div.appendChild(
-        document.createTextNode(
-          `Unverified Advisory (${a.jurisdiction_code}): ${a.notes || "Unverified claim"}${eff}${quote}${a.evidence?.source_url ? " " : ""}`
-        )
-      );
+      const details = document.createElement("details");
+      details.className = "alert alert--warn advisory-compact";
+      const summary = document.createElement("summary");
+      const rawNote = String(a.notes || "Unverified claim");
+      const shortNote = rawNote.length > 68 ? `${rawNote.slice(0, 65)}…` : rawNote;
+      summary.textContent = `${a.jurisdiction_code} Advisory (Unverified): ${shortNote}`;
+      details.appendChild(summary);
+
+      const body = document.createElement("div");
+      body.className = "advisory-compact__body";
+      const eff = a.evidence?.effective_date ? `[${a.evidence.effective_date}] ` : "";
+      const quote = a.evidence?.quote ? `"${a.evidence.quote}" ` : "";
+      body.appendChild(document.createTextNode(`${eff}${quote}`));
       if (a.evidence?.source_url) {
         const link = document.createElement("a");
         link.href = a.evidence.source_url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
-        link.textContent = a.evidence.source_url;
-        div.appendChild(link);
+        link.textContent = "Source ↗";
+        body.appendChild(link);
       }
-      dom.advisoriesList.appendChild(div);
+      details.appendChild(body);
+      dom.advisoriesList.appendChild(details);
     }
   } else {
     dom.advisoriesWrap.hidden = true;

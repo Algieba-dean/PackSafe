@@ -3324,6 +3324,17 @@ a:hover {
   line-height: 1.45;
 }
 
+.advisory-compact summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.advisory-compact__body {
+  margin-top: 6px;
+  font-size: var(--type-meta);
+  opacity: 0.92;
+}
+
 .boarding-pass__main {
   padding-bottom: 12px;
 }
