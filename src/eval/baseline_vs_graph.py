@@ -127,7 +127,23 @@ class FlatKeywordBaselineEngine:
             }
             for bt in sorted(set(bag_types.values()))
         ]
-        return {"decisions": decisions, "triggered_scopes": triggered_scopes}
+        severity = {
+            "VERIFY_OFFICIAL_PORTAL": 5,
+            "ban": 4,
+            "pre_approval_required": 3,
+            "airline_approval": 2,
+            "allow": 1,
+        }
+        overall_action = (
+            max((d["action"] for d in decisions), key=lambda a: severity.get(a, 0))
+            if decisions
+            else "allow"
+        )
+        return {
+            "overall_action": overall_action,
+            "decisions": decisions,
+            "triggered_scopes": triggered_scopes,
+        }
 
 
 def run_baseline_comparison(

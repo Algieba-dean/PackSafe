@@ -30,6 +30,7 @@
 ### Key Findings from Live Web-LLM Runs
 1. **Even flagship LLMs with live web search fail multi-hop & component-decomposition traps:** Every single ChatGPT run (Instant/Med/High) and all Gemini 4 Neon runs misclassified `rw_05` (a DJI drone with a detachable 18.9Wh battery in checked baggage across `PEK -> SIN -> LHR`) as `allow`. Schengen/EU 3-hop (`rw_04`) and UAE landside transit (`rw_07`) also triggered repeated false-allows.
 2. **Severe provenance gap (`0%–33.3%` vs `100.0%`):** Across all 9 live LLM runs, `effective_date` was missing (`null`) in 8–12 of 12 cases, and some runs emitted `null` URLs, suspicious links, or third-party blogs instead of primary aviation/customs sources.
+3. **Why PackSafe matters even when search-enabled LLMs reach `91.7%`:** `Gemini 4 Hydrogen (Medium + Search)` achieved `11/12` (`91.7%`) with `0` false-allows on the 12-case subset—demonstrating that PackSafe's primary moat is **not** raw text accuracy alone, but: (a) **100% auditable primary-source provenance** (`source_url` + `quote` + `effective_date`), (b) **100% offline, on-device privacy with zero token cost and deterministic sub-50ms latency**, and (c) **executable `Split-Pack` plans** computed via `autocommit=False` + `ROLLBACK` transactions rather than prose advice.
 
 ## Per-Case Breakdown
 

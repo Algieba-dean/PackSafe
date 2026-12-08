@@ -247,6 +247,9 @@
         </div>
         <div class="guided-stepper__right">
           <span id="stepper-hint" class="stepper-hint">Click a risk or airport checkpoint above to inspect provenance.</span>
+          <button id="btn-jump-mcp-trace" class="btn btn--secondary btn--sm" type="button" title="Jump to live 4-step Agent / MCP tool-call trace">
+            MCP Trace
+          </button>
           <button id="btn-stepper-show-all" class="btn btn--secondary btn--sm" type="button" aria-pressed="false">
             Show All
           </button>
@@ -597,7 +600,7 @@
               </form>
             </details>
 
-            <details id="mcp-trace-panel" class="advanced-disclosure">
+            <details id="mcp-trace-panel" class="advanced-disclosure" open>
               <summary class="advanced-disclosure__summary">Agent / MCP Trace (Live 4-Step Pipeline)</summary>
               <div id="mcp-trace-body" class="advanced-disclosure__body mcp-trace-body">
                 <div class="meta-text">Evaluate an itinerary to inspect the live 4-step MCP call chain.</div>

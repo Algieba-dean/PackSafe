@@ -3862,6 +3862,21 @@ if (whatIfToggleEl) {
   whatIfToggleEl.addEventListener("change", () => evaluateSelectedTrip());
 }
 
+const jumpMcpTraceBtn = document.getElementById("btn-jump-mcp-trace");
+if (jumpMcpTraceBtn) {
+  jumpMcpTraceBtn.addEventListener("click", () => {
+    if (!showAllMode) setGuidedStep(3);
+    const panel = document.getElementById("mcp-trace-panel");
+    if (panel) {
+      panel.open = true;
+      panel.scrollIntoView({
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        block: "nearest",
+      });
+    }
+  });
+}
+
 const liveCypherBtn = document.getElementById("btn-live-cypher-run");
 if (liveCypherBtn) {
   liveCypherBtn.addEventListener("click", () => {

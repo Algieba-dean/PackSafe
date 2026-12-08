@@ -139,8 +139,8 @@ def test_browser_wasm_hydration_and_interactive_flows(web_base_url: str) -> None
             page.wait_for_timeout(200)
             whatif.uncheck()
 
-            page.click('button.stepper-step[data-step="3"]')
-            page.click("#mcp-trace-panel summary")
+            page.click("#btn-jump-mcp-trace")
+            assert page.locator("#mcp-trace-panel[open]").count() == 1
             mcp_trace_text = page.inner_text("#mcp-trace-body")
             assert "check_itinerary_compliance(compact=true)" in mcp_trace_text
             assert "verify_agent_claims" in mcp_trace_text
