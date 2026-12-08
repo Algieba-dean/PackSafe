@@ -103,6 +103,10 @@
   --status-warn-bg: #FDECE3;
   --status-warn-border: #E89970;
 
+  --status-advisory: #3730A3;
+  --status-advisory-bg: #EEF2FF;
+  --status-advisory-border: #A5B4FC;
+
   --status-err: #B91C1C;
   --status-err-text: #991B1B;
   --status-err-bg: #FEE2E2;
@@ -213,6 +217,10 @@
   --status-warn-bg: rgba(240, 116, 54, 0.15);
   --status-warn-border: rgba(240, 116, 54, 0.45);
 
+  --status-advisory: #A5B4FC;
+  --status-advisory-bg: rgba(99, 102, 241, 0.15);
+  --status-advisory-border: rgba(129, 140, 248, 0.45);
+
   --status-err: #EF4444;
   --status-err-text: #FCA5A5;
   --status-err-bg: rgba(239, 68, 68, 0.15);
@@ -270,6 +278,10 @@
     --status-warn: #F79460;
     --status-warn-bg: rgba(240, 116, 54, 0.15);
     --status-warn-border: rgba(240, 116, 54, 0.45);
+
+    --status-advisory: #A5B4FC;
+    --status-advisory-bg: rgba(99, 102, 241, 0.15);
+    --status-advisory-border: rgba(129, 140, 248, 0.45);
 
     --status-err: #EF4444;
     --status-err-text: #FCA5A5;
@@ -693,6 +705,19 @@ a:hover {
   background: var(--bg-subtle);
 }
 
+.btn--remove {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: var(--border-subtle);
+}
+
+.btn--remove:hover:not(:disabled),
+.btn--remove:focus-visible:not(:disabled) {
+  background: var(--status-err-bg);
+  color: var(--status-err-text);
+  border-color: var(--status-err-border);
+}
+
 .btn--ghost-light {
   background: rgba(255, 255, 255, 0.08);
   color: #F6F5F0;
@@ -1026,9 +1051,10 @@ a:hover {
 }
 
 .badge--advisory {
-  background: var(--status-warn-bg);
-  color: var(--status-warn);
-  border-color: var(--status-warn-border);
+  background: var(--status-advisory-bg);
+  color: var(--status-advisory);
+  border-color: var(--status-advisory-border);
+  border-style: dashed;
 }
 
 .delta-pill {
@@ -1839,9 +1865,10 @@ a:hover {
 }
 
 .alert--warn {
-  background: var(--status-warn-bg);
-  color: var(--status-warn);
-  border-color: var(--status-warn-border);
+  background: var(--status-advisory-bg);
+  color: var(--status-advisory);
+  border-color: var(--status-advisory-border);
+  border-style: dashed;
   max-width: 58ch;
 }
 
@@ -2149,7 +2176,7 @@ a:hover {
 }
 
 .guardrail-btn--warn {
-  border-color: var(--status-warn-border);
+  border-color: var(--status-advisory-border);
 }
 
 .guardrail-btn--ok {
@@ -2164,7 +2191,7 @@ a:hover {
 }
 
 .guardrail-btn--warn .guardrail-btn__icon {
-  color: var(--status-warn);
+  color: var(--status-advisory);
 }
 
 .guardrail-btn--ok .guardrail-btn__icon {
@@ -2195,8 +2222,9 @@ a:hover {
 }
 
 .guardrail-outcome--advisory {
-  background: var(--status-warn-bg);
-  border-color: var(--status-warn-border);
+  background: var(--status-advisory-bg);
+  border-color: var(--status-advisory-border);
+  border-style: dashed;
 }
 
 .guardrail-outcome--verified {

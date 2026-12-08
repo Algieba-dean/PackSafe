@@ -1,11 +1,15 @@
 # PackSafe
 
+[![Live Relate WASM Workbench](https://img.shields.io/badge/Live%20Demo-Relate%20WASM%20Workbench-0ea5e9?style=for-the-badge)](https://algieba-dean.github.io/PackSafe/)
+
+> **Live Browser Workbench (Zero Install, 100% In-Browser `@relate/relate-wasm@1.5.0`):** **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io/PackSafe/)**
+
 > **30-Second Judge Summary**
-> 1. **Core Principle:** *"Search proposes, relationships prove."* Hybrid vector + fulltext search proposes candidate items, and multi-hop Cypher relationships prove compliance across every leg, transit, and customs border.
-> 2. **Graph & Multi-Hop Advantage:** 4,861-node / 4,742-edge seed (4,875-node / 4,765-edge preloaded) Relate graph (248 countries, 3,500 airports, 250 airlines, 83 `RuleTier`s, 640 catalog items with 384-dim `BAAI/bge-small-en-v1.5` vector index) with 3-hop `Airport -> Country -> Bloc`, `SUB_UNIT_OF` anti-ghost split-pack, `CONFLICTS_WITH` conflict graph, and `Evidence` `effective_date` provenance.
-> 3. **Eval, Baseline & 60-Scenario Benchmark:** **20/20 (100% pass)** on regression eval, **60/60 (100%, 95% Wilson CI [0.9398, 1.0], McNemar p = 1.2e-07 vs raw Cypher)** on the pre-registered 60-scenario benchmark, cross-checked **10/10** against an independent pure-Python oracle; `compact=true` on MCP trims payload bytes by **78.7%** (32.4% on benchmark).
-> 4. **Minimal Packing Fix Solver:** Uses Relate transactions (`autocommit=False` / `ROLLBACK`) to enumerate `split`/`move`/`drop` sequences and return a verified all-green packing plan.
-> 5. **Zero-Clone Verification:** `make verify` (SHA-256 sync + zero-PII + full pytest + `@relate/relate-wasm` parity).
+> 1. **Core Principle:** *"Search proposes, relationships prove."* Hybrid vector + fulltext search proposes candidate items, and a single end-to-end Cypher query (`evaluate_itinerary_compliance_graph`) propagates state across every flight leg, transit `recheck_baggage` border, `SUB_UNIT_OF` component detachment, and `CONFLICTS_WITH` rule conflict.
+> 2. **Graph & Multi-Hop Advantage:** 4,861-node / 4,742-edge seed (4,875-node / 4,765-edge preloaded) Relate graph (248 countries, 3,500 airports, 250 airlines, 83 `RuleTier`s, 640 catalog items with 384-dim `BAAI/bge-small-en-v1.5` vector index) with multi-leg transit state propagation, `SUB_UNIT_OF` anti-ghost split-pack, `CONFLICTS_WITH` conflict graph, and `Evidence` `effective_date` provenance.
+> 3. **Eval, Real-World Public Rules & 60-Scenario Benchmark:** **20/20 (100% pass)** on regression eval, **12/12 (100% pass, 100% evidence traceability)** on real-world public-rule cases (vs **66.7%–91.7%** accuracy and **0%–33.3%** full evidence traceability across 9 live web-LLM runs of Gemini 4 Neon, Gemini 4 Hydrogen, and ChatGPT), **60/60 (100%, 95% Wilson CI [0.9398, 1.0], McNemar p = 1.2e-07 vs raw Cypher)** on the pre-registered 60-scenario benchmark, and **10/10** cross-checked against an independent pure-Python oracle.
+> 4. **Minimal Packing Fix Solver:** Uses Relate transactions (`autocommit=False` / `ROLLBACK`) to enumerate `split`/`move`/`drop` sequences and return a verified all-green packing plan without mutating the store.
+> 5. **Zero-Clone Verification:** `make verify` (SHA-256 sync + strict `Evidence` provenance audit + zero-PII + full pytest incl. boundary/Neo4j-5.x compat + `@relate/relate-wasm` parity).
 
 **Offline-first cross-border travel compliance graph memory and multi-hop Cypher reasoning engine for AI Agents, powered by Relate.**
 
@@ -77,14 +81,64 @@ International multi-leg trips create overlapping baggage and customs rules that 
   - **Anti-ghost `Split-Pack`:** Detaching a removable drone battery into carry-on creates a child `(:PackedUnit)-[:SUB_UNIT_OF]->(parent)` and subtracts `COALESCE(SUM(child.qty), 0)` so the battery is never double-counted.
   - **Hybrid retrieval + fast exact-alias short-circuit:** Defaults to exact alias + Fulltext + `fastembed` (`BAAI/bge-small-en-v1.5`) vector fusion (`--no-hybrid` available for 0s cold-start Fulltext-only mode).
 
-### Why Relate Graph vs. Multi-Table SQL + Recursive CTE
+### Why Property Graph & Transactional Rollback (Instead of Relational Tables)
 
-| Capability | Relate Property Graph (PackSafe) | Multi-Table SQL + Recursive CTE |
+International multi-leg trips involve **stateful physical containment** (`PackedUnit -[:SUB_UNIT_OF]-> PackedUnit`), **multi-leg transit state propagation** (`FlightLeg -[:CONNECTS_VIA {mode, recheck_baggage}]-> Transit`), **rule conflict graphs** (`RuleTier -[:CONFLICTS_WITH]- RuleTier`), and **speculative plan search** (`autocommit=False` + `ROLLBACK`). Expressing detachable sub-components, cross-bag moves, and conflicting regulations in Cypher is natural and self-contained—no nullable parent foreign keys, polymorphic join tables, or client-side SQL re-implementation.
+
+#### Core Cypher Queries ([src/engine/queries.json](./src/engine/queries.json))
+
+**1. End-to-End Compliance Graph Query (`evaluate_itinerary_compliance_graph`):**
+Combines flight legs, transit `recheck_baggage`/`mode` state, `SUB_UNIT_OF` quantity subtraction, 3-hop `Airport -> Country -> Bloc` + `Airline -> RegBody` traversal, `(min_val, max_val]` interval filtering, and `Evidence` provenance in one Cypher query:
+
+```cypher
+MATCH (it:Itinerary {id: $itinerary_id})-[:HAS_LEG]->(leg:FlightLeg)
+MATCH (leg)-[:DEPARTS]->(orig:Airport), (leg)-[:ARRIVES]->(dest:Airport), (leg)-[:OPERATED_BY]->(al:Airline)
+OPTIONAL MATCH (leg)-[:CONNECTS_VIA]->(tr:Transit)-[:NEXT_LEG]->(next_leg:FlightLeg)-[:OPERATED_BY]->(next_al:Airline)
+WITH leg, orig, dest, al, tr, next_al
+MATCH (t:Traveler {id: $traveler_id})-[:OWNS]->(b:TravelerBag)-[:HOLDS]->(u:PackedUnit)-[:INSTANCE_OF]->(target)
+OPTIONAL MATCH (target)-[:TRIGGERS_CATEGORY]->(direct_rc:RegCategory)
+OPTIONAL MATCH (target)-[rel:CONTAINS_COMPONENT]->(c:Component)-[:TRIGGERS_CATEGORY]->(comp_rc:RegCategory)
+OPTIONAL MATCH (u)<-[:SUB_UNIT_OF]-(child:PackedUnit)-[:INSTANCE_OF]->(c)
+WITH leg, orig, dest, al, tr, next_al, b, u, target, direct_rc, rel, c, comp_rc,
+     COALESCE(SUM(child.qty), 0) AS detached_qty
+WITH leg, orig, dest, al, tr, next_al, b, u, target, direct_rc, rel, c, comp_rc,
+     CASE WHEN c IS NULL THEN u.qty ELSE u.qty * (rel.qty - detached_qty) END AS eff_qty,
+     COALESCE(comp_rc, direct_rc) AS rc,
+     CASE WHEN c IS NULL THEN u.unit_value ELSE rel.unit_value END AS eff_val
+WHERE rc IS NOT NULL AND eff_qty > 0
+MATCH (j:Jurisdiction)-[e:ENFORCES]->(r:RuleTier)-[:APPLIES_TO]->(rc)
+WHERE r.placement = b.bag_type
+  AND (r.is_catch_all = true OR (eff_val IS NOT NULL AND (r.min_val IS NULL OR eff_val > r.min_val) AND (r.max_val IS NULL OR eff_val <= r.max_val)))
+OPTIONAL MATCH p_av = (al)-[:FOLLOWS_BASELINE*0..3]->(j)
+OPTIONAL MATCH p_av_next = (next_al)-[:FOLLOWS_BASELINE*0..3]->(j)
+OPTIONAL MATCH p_orig = (orig)-[:IN_COUNTRY|IN_BLOC*0..3]->(j)
+OPTIONAL MATCH p_dest = (dest)-[:IN_COUNTRY|IN_BLOC*0..3]->(j)
+...
+OPTIONAL MATCH (r)-[:BACKED_BY]->(ev:Evidence)
+```
+
+**2. Anti-Ghost Component Detachment (`get_attached_component_exposures`) & Rule Conflict Graph (`get_rule_conflicts`):**
+
+```cypher
+-- Subtract detached SUB_UNIT_OF child quantities so a detached drone battery is never double-counted
+MATCH (t:Traveler {id: $traveler_id})-[:OWNS]->(b:TravelerBag)-[:HOLDS]->(u:PackedUnit)-[:INSTANCE_OF]->(i:Item)-[rel:CONTAINS_COMPONENT]->(c:Component)-[:TRIGGERS_CATEGORY]->(rc:RegCategory)
+OPTIONAL MATCH (u)<-[:SUB_UNIT_OF]-(child:PackedUnit)-[:INSTANCE_OF]->(c)
+WITH b, u, i, rel, c, rc, COALESCE(SUM(child.qty), 0) AS detached_qty
+WITH b, u, i, rel, c, rc, rel.qty - detached_qty AS remaining_qty
+WHERE remaining_qty > 0
+RETURN u.id AS packed_unit_id, b.bag_type AS placement, c.id AS component_id, (u.qty * remaining_qty) AS qty, rel.unit_value AS unit_value;
+
+-- Traverse explicit CONFLICTS_WITH edges between competing RuleTiers
+MATCH (r1:RuleTier {id: $rule_id})-[c:CONFLICTS_WITH]-(r2:RuleTier)
+RETURN r2.id AS conflicting_rule_id, r2.action AS action, c.reason AS reason;
+```
+
+| Capability | Relate Property Graph (PackSafe) | Relational Tables + Foreign Keys |
 | :--- | :--- | :--- |
-| **Multi-hop jurisdiction & transit** | Native 3-hop path match (`Airport -> Country -> Bloc`) + `Transit` flags in one Cypher query | Multiple self-joins and recursive CTEs across airport/country/bloc tables |
-| **Component detachment (`Split-Pack`)** | Explicit `SUB_UNIT_OF` edge + `OPTIONAL MATCH` subtraction | Nullable parent FK columns + multi-table join reconciliation |
-| **Evidence & rule growth** | `(:RuleTier\|Item)-[:BACKED_BY]->(:Evidence)` attached directly to any node | Polymorphic join tables or rigid foreign-key schemas |
-| **Cross-runtime portability** | Single `.rl` file + shared [src/engine/queries.json](./src/engine/queries.json) across Python & browser WASM | Separate server DB engine vs. client-side SQLite/DuckDB re-implementation |
+| **Multi-leg transit & jurisdiction** | Single Cypher query propagates `recheck_baggage`, `mode`, `Airport -> Country -> Bloc` | Multi-table self-joins + recursive CTEs |
+| **Component detachment (`Split-Pack`)** | `SUB_UNIT_OF` edge + `OPTIONAL MATCH` subtraction | Nullable parent FK columns + reconciliation |
+| **Transactional fix search** | Native `autocommit=False` + `ROLLBACK` search in `solve_minimal_packing_fix` | Manual savepoint / shadow-copy rollback |
+| **Neo4j 5.x & WASM portability** | Single `.rl` file + shared [src/engine/queries.json](./src/engine/queries.json) verified for Neo4j 5.x & WASM | Separate server DB vs. client-side SQLite/DuckDB |
 
 ---
 
@@ -178,15 +232,29 @@ On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fullt
 ## Where the data lives
 
 - **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`4,875` nodes / `4,765` relationships) — ready out of the box with 248 countries, 250 airlines, 3,500 airports, 83 `RuleTier`s, 640 catalog items, 1 multi-leg itinerary (`PEK -> SIN -> LHR`), 1 `Split-Pack` (`SUB_UNIT_OF`) topology, and 2 `(:Evidence)`-backed learned rules. Rebuild deterministically via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl` (or `make reset-demo`).
-- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — contains only baseline rules, items, and official `Evidence` nodes (338 nodes / 427 edges, 0 session nodes). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl` (or `make ingest`).
+- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — contains only baseline rules, items, and official `Evidence` nodes (`4,861` nodes / `4,742` edges, `0` session nodes). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl` (or `make ingest`).
 - **Mutable working store:** `store/packsafe.work.rl` (`.gitignore`d) — auto-initialized from `store/packsafe.seed.rl` by `make demo`, `make eval`, and `make reset` so `store/packsafe.rl` is never mutated during local runs.
 - **Rule & item sources:** [data/rules/](./data/rules/), [data/items_catalog.json](./data/items_catalog.json), [data/eval_cases.json](./data/eval_cases.json).
 
 ---
 
-## Evaluation, Disclosures & License
+## Evaluation, Coverage Boundaries & Disclosures
 
 - **Fixed-seed evaluation ([docs/eval_report.md](./docs/eval_report.md) · [docs/eval_report.json](./docs/eval_report.json)):** **20/20 (100.0%)** pass rate, **0/15 (0.0%)** false negatives on hazards/controlled meds, **0.0%** false positives, **100.0%** evidence traceability, **100.0%** scope matrix match; **0/20 (53.3% FNR, 20.0% FPR)** on the flat single-leg keyword baseline (`python -m src.eval.baseline_vs_graph`) and **10/10** match against `PurePythonOracle` (`python -m src.eval.oracle`).
+- **12-Case Real-World Public-Rule Comparison ([docs/real_world_comparison.md](./docs/real_world_comparison.md) · `python -m src.eval.real_world_12`):**
+
+| Approach | Accuracy | Passed | False-Allow Hallucinations | Full Evidence Traceability (`source_url` + `quote` + `effective_date`) |
+| :--- | ---: | ---: | ---: | ---: |
+| **ChatGPT Web (Default, Instant / Med / High + Search)** | 66.7%–83.3% | 8–10/12 | 1–3 (`rw_04`, `rw_05`, `rw_07`) | 25.0%–33.3% |
+| **Gemini 4 Neon (Low / Med / High)** | 75.0% | 9/12 | 2–3 (`rw_04`, `rw_05`, `rw_06`) | 0.0%–16.7% |
+| **Gemini 4 Hydrogen (Low / Med / High + Search)** | 75.0%–91.7% | 9–11/12 | 0–3 (`rw_04`, `rw_05`, `rw_06`) | 16.7% |
+| **Flat Single-Leg Keyword Baseline (Offline)** | 66.7% | 8/12 | 4 | 0.0% |
+| **Raw 1-Hop Cypher (No `IN_BLOC`/Transit/`SUB_UNIT_OF`)** | 83.3% | 10/12 | 2 (`rw_04`, `rw_05`) | 83.3% |
+| **PackSafe + Relate Graph Engine (Offline)** | **100.0%** | **12/12** | **0** | **100.0%** |
+
+*(Live web-LLM runs were evaluated blind on 2026-12-08 with zero repository context; full breakdown across all 9 runs in [docs/real_world_comparison.md](./docs/real_world_comparison.md).)*
+
+- **Honest Rule Coverage Boundary & Provenance Audit:** `data/rules/` models **14 core national/bloc/carrier rule files** (**83 `RuleTier`s** covering **39 countries** directly or via the EU bloc + 20 airlines + IATA baseline). The remaining **209 of 248 countries** inherit the **IATA airside baseline** (`packsafe audit-rules` reports this exact split). `make verify` enforces that **100% of `RuleTier`s** have an `Evidence` node with non-empty `source_url`, `quote`, and `effective_date` (`missing_evidence_count: 0`, `invalid_evidence_count: 0`).
 - **Public data sources & snapshot date:** Rules were compiled on `2026-12-07` from public aviation and customs guidelines (`IATA DGR`, `CAAC`, `Singapore CAAS/HSA`, `Japan MLIT/MHLW`, `EU 2015/1998` across `DE/FR/NL/ES/IT`, `UK CAA/Home Office`, `US FAA/TSA`, `Australia ABF/CASA`, `Canada CATSA/CBSA`, `South Korea MOLIT/KCS`, `Switzerland FOCA/BAZG`, `Thailand CAAT`, `UAE GCAA/MOHAP`, `Qatar QCAA/MOPH`, and 20 airline policies).
 - **Synthetic/demonstration notice & disclaimer:** Demo itineraries, sample packing instances, and `agent_learned` example rules are synthetic demonstration data. Always verify final baggage and customs requirements with official airline and government portals before travel.
 - **AI & Third-Party Disclosure:** Built with **Antigravity (Gemini)** for code generation, refactoring, and test authoring. Third-party libraries: `relate-db==1.5.0`, `@relate/relate-wasm@1.5.0`, `mcp==2.3.0`, and `fastembed`.

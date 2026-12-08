@@ -11,9 +11,11 @@ import {
   applySplitPack,
   checkItineraryCompliance,
   createCustomTrip,
+  dropPackedUnit,
   getCatalogAndTopologyOptions,
   getTravelerInventory,
   hydrateDemoTrip,
+  inspectSessionState,
   registerRuleWithEvidence,
   solveMinimalPackingFix,
 } from "./engine.js";
@@ -228,6 +230,13 @@ if (sharedQueries) {
   const { itineraryId, travelerId } = hydrateDemoTrip(execSeed, sharedQueries);
 
   const before = checkItineraryCompliance(execSeed, sharedQueries, itineraryId, travelerId);
+  const e2eGraphRows = execSeed(sharedQueries.evaluate_itinerary_compliance_graph, {
+    itinerary_id: itineraryId,
+    traveler_id: travelerId,
+  });
+  if (e2eGraphRows.rows.length === 0) {
+    throw new Error("Expected evaluate_itinerary_compliance_graph to return rows in WASM");
+  }
   if (before.overall_action !== "ban") {
     throw new Error(`Expected initial demo trip overall_action='ban', got '${before.overall_action}'`);
   }
@@ -516,6 +525,95 @@ if (sharedQueries) {
     throw new Error("Expected includeUnverified=true to apply unverified rule in What-If mode");
   }
 
+  // Verify dropPackedUnit on detached child restores parent remaining_qty & re-triggers exposure,
+  // and dropPackedUnit on parent removes both parent and detached child.
+  const demoAfterHydrate = hydrateDemoTrip(execSeed, sharedQueries);
+  const demoInv0 = getTravelerInventory(execSeed, sharedQueries, demoAfterHydrate.travelerId);
+  const demoDrone = demoInv0.units.find((u) => u.packed_unit_id === "trav_demo_pu_drone");
+  const demoCarryBag = demoInv0.bags.find((b) => b.bag_type === "carry_on");
+  if (!demoDrone || !demoCarryBag) {
+    throw new Error("Expected trav_demo_pu_drone and carry_on bag in demo trip for dropPackedUnit split test");
+  }
+  const splitForDrop = applySplitPack(execSeed, sharedQueries, {
+    mode: "split",
+    packedUnitId: demoDrone.packed_unit_id,
+    targetBagId: demoCarryBag.bag_id,
+    componentId: demoDrone.components[0].component_id,
+    splitQty: 1,
+  });
+  if (splitForDrop.status !== "ok") {
+    throw new Error(`Expected splitForDrop ok, got ${JSON.stringify(splitForDrop)}`);
+  }
+  const dropChildRes = dropPackedUnit(execSeed, sharedQueries, {
+    packedUnitId: splitForDrop.child_packed_unit_id,
+  });
+  if (dropChildRes.status !== "ok") {
+    throw new Error(`Expected dropChildRes ok, got ${JSON.stringify(dropChildRes)}`);
+  }
+  const invAfterChildDrop = getTravelerInventory(execSeed, sharedQueries, demoAfterHydrate.travelerId);
+  const droneAfterChildDrop = invAfterChildDrop.units.find((u) => u.packed_unit_id === demoDrone.packed_unit_id);
+  if (!droneAfterChildDrop || droneAfterChildDrop.components[0].remaining_qty !== 1) {
+    throw new Error("Expected dropping detached child to restore remaining_qty=1 on parent drone");
+  }
+  const compAfterChildDrop = checkItineraryCompliance(
+    execSeed,
+    sharedQueries,
+    demoAfterHydrate.itineraryId,
+    demoAfterHydrate.travelerId
+  );
+  if (compAfterChildDrop.overall_action !== "ban") {
+    throw new Error(`Expected overall_action='ban' after dropping detached battery, got ${compAfterChildDrop.overall_action}`);
+  }
+
+  // Now split again and drop the parent drone: both parent and detached child must be removed
+  const splitBeforeParentDrop = applySplitPack(execSeed, sharedQueries, {
+    mode: "split",
+    packedUnitId: demoDrone.packed_unit_id,
+    targetBagId: demoCarryBag.bag_id,
+    componentId: demoDrone.components[0].component_id,
+    splitQty: 1,
+  });
+  const dropParentRes = dropPackedUnit(execSeed, sharedQueries, {
+    packedUnitId: demoDrone.packed_unit_id,
+  });
+  if (dropParentRes.status !== "ok") {
+    throw new Error(`Expected dropParentRes ok, got ${JSON.stringify(dropParentRes)}`);
+  }
+  const invAfterParentDrop = getTravelerInventory(execSeed, sharedQueries, demoAfterHydrate.travelerId);
+  if (
+    invAfterParentDrop.units.some(
+      (u) => u.packed_unit_id === demoDrone.packed_unit_id || u.packed_unit_id === splitBeforeParentDrop.child_packed_unit_id
+    )
+  ) {
+    throw new Error("Expected dropping parent unit to also remove detached SUB_UNIT_OF child");
+  }
+
+  // Verify dropPackedUnit removes item and keeps session active when 0 units remain
+  const invBeforeDrop = getTravelerInventory(execSeed, sharedQueries, fixTrip.travelerId);
+  if (invBeforeDrop.units.length !== 1) {
+    throw new Error(`Expected 1 unit before drop, got ${invBeforeDrop.units.length}`);
+  }
+  const dropRes = dropPackedUnit(execSeed, sharedQueries, {
+    packedUnitId: invBeforeDrop.units[0].packed_unit_id,
+  });
+  if (dropRes.status !== "ok") {
+    throw new Error(`Expected dropPackedUnit status='ok', got ${JSON.stringify(dropRes)}`);
+  }
+  const invAfterDrop = getTravelerInventory(execSeed, sharedQueries, fixTrip.travelerId);
+  if (invAfterDrop.units.length !== 0) {
+    throw new Error(`Expected 0 units after drop, got ${invAfterDrop.units.length}`);
+  }
+  const sessAfterDrop = inspectSessionState(execSeed);
+  if (!sessAfterDrop.hasActiveTrip) {
+    throw new Error("Expected hasActiveTrip to remain true after dropping last packed unit");
+  }
+  const missingDrop = dropPackedUnit(execSeed, sharedQueries, {
+    packedUnitId: "pu_nonexistent_123",
+  });
+  if (missingDrop.status !== "error") {
+    throw new Error("Expected dropPackedUnit on nonexistent unit to return error");
+  }
+
   engineParityChecks = {
     before_overall: before.overall_action,
     after_overall: after.overall_action,
@@ -529,6 +627,7 @@ if (sharedQueries) {
     refusal_portals_count: unresolvedItem.official_portals.length,
     whatif_unverified_applied: hasUnverifiedInWhatIf,
     autofix_wasm_steps: fixApplied.steps.length,
+    drop_packed_unit_ok: true,
   };
 }
 

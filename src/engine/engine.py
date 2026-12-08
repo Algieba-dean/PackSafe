@@ -912,69 +912,74 @@ def check_itinerary_compliance(
     # Aggregation buckets keyed by (agg_scope, group_key_tuple, rule_id)
     agg_buckets: dict[tuple[str, tuple[Any, ...], str], dict[str, Any]] = {}
 
-    av_index: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
-    geo_index: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+    # Execute unified end-to-end Cypher query (legs + transit recheck_baggage +
+    # 3-hop Airport->Country->Bloc + Airline->RegBody + SUB_UNIT_OF subtraction + Evidence).
+    av_by_key: dict[tuple[int, str, str, str, str, str], list[dict[str, Any]]] = {}
+    geo_by_key: dict[tuple[int, str, str, str, str, str], list[dict[str, Any]]] = {}
     if checkpoints and exposures:
-        airline_codes = sorted({cp["airline"] for cp in checkpoints})
-        airport_codes = sorted({cp["airport"] for cp in checkpoints})
-        reg_categories = sorted({exp["reg_category"] for exp in exposures if exp.get("reg_category")})
-        if reg_categories:
-            if airline_codes:
-                for row in run_query(
-                    conn,
-                    "match_aviation_rules_batch",
-                    {"airline_codes": airline_codes, "reg_categories": reg_categories},
-                ):
-                    key = (row["airline_code"], row["reg_category"], row["placement"])
-                    av_index.setdefault(key, []).append(row)
-            if airport_codes:
-                for row in run_query(
-                    conn,
-                    "match_geography_rules_batch",
-                    {"airport_codes": airport_codes, "reg_categories": reg_categories},
-                ):
-                    key = (row["airport_code"], row["reg_category"], row["placement"])
-                    geo_index.setdefault(key, []).append(row)
-
-    def _rule_matches(
-        row: dict[str, Any], enforces_scopes: list[str], val: float | None
-    ) -> bool:
-        if row["enforces_scope"] not in enforces_scopes:
-            return False
-        if trip_date is not None:
-            eff = row.get("effective_from") or row.get("effective_date")
-            if eff and str(eff)[:10] > str(trip_date)[:10]:
-                return False
-        if row.get("is_catch_all"):
-            return True
-        if val is None:
-            return False
-        val_f = float(val)
-        min_val = row.get("min_val")
-        if min_val is not None and not (val_f > float(min_val)):
-            return False
-        max_val = row.get("max_val")
-        if max_val is not None and not (val_f <= float(max_val)):
-            return False
-        return True
+        graph_rows = run_query(
+            conn,
+            "evaluate_itinerary_compliance_graph",
+            {"itinerary_id": itinerary_id, "traveler_id": traveler_id},
+        )
+        for row in graph_rows:
+            if trip_date is not None:
+                eff = row.get("effective_from") or row.get("effective_date")
+                if eff and str(eff)[:10] > str(trip_date)[:10]:
+                    continue
+            leg_ord = int(row["leg_order"])
+            rc_code = str(row["reg_category"])
+            pl = str(row["placement"])
+            pu_id = str(row["packed_unit_id"])
+            subj_id = str(row["subject_id"])
+            if row.get("av_depth") is not None and row["enforces_scope"] in ("security_airside", "all"):
+                av_row = {**row, "depth": int(row["av_depth"])}
+                av_by_key.setdefault(
+                    (leg_ord, str(row["airline"]), rc_code, pl, pu_id, subj_id), []
+                ).append(av_row)
+            if (
+                row.get("av_next_depth") is not None
+                and row.get("next_airline")
+                and row["enforces_scope"] in ("security_airside", "all")
+            ):
+                av_next_row = {**row, "depth": int(row["av_next_depth"])}
+                av_by_key.setdefault(
+                    (leg_ord, str(row["next_airline"]), rc_code, pl, pu_id, subj_id), []
+                ).append(av_next_row)
+            if row.get("orig_depth") is not None and row["enforces_scope"] in ("security_airside", "all"):
+                orig_row = {**row, "depth": int(row["orig_depth"])}
+                geo_by_key.setdefault(
+                    (leg_ord, str(row["origin"]), rc_code, pl, pu_id, subj_id), []
+                ).append(orig_row)
+            if row.get("dest_depth") is not None:
+                dest_row = {**row, "depth": int(row["dest_depth"])}
+                geo_by_key.setdefault(
+                    (leg_ord, str(row["destination"]), rc_code, pl, pu_id, subj_id), []
+                ).append(dest_row)
 
     for cp in checkpoints:
         cp_placement = cp["placement"]
         cp_scopes = cp["enforces_scopes"]
+        cp_leg = int(cp["leg_order"])
         for exp in exposures:
             if exp["placement"] != cp_placement:
                 continue
-
-            val = exp["unit_value"]
+            subj_id = str(exp["component_id"] or exp["item_id"])
             av_rows = [
                 r
-                for r in av_index.get((cp["airline"], exp["reg_category"], cp_placement), ())
-                if _rule_matches(r, cp_scopes, val)
+                for r in av_by_key.get(
+                    (cp_leg, cp["airline"], exp["reg_category"], cp_placement, exp["packed_unit_id"], subj_id),
+                    (),
+                )
+                if r["enforces_scope"] in cp_scopes
             ]
             geo_rows = [
                 r
-                for r in geo_index.get((cp["airport"], exp["reg_category"], cp_placement), ())
-                if _rule_matches(r, cp_scopes, val)
+                for r in geo_by_key.get(
+                    (cp_leg, cp["airport"], exp["reg_category"], cp_placement, exp["packed_unit_id"], subj_id),
+                    (),
+                )
+                if r["enforces_scope"] in cp_scopes
             ]
 
             av_win, av_adv = _pick_domain_winner(av_rows)
@@ -1338,6 +1343,22 @@ def apply_split_pack(
         }
 
     # mode == "split"
+    # Guard against SUB_UNIT_OF cycles or splitting an already-detached child unit.
+    cyc_rows = run_query(conn, "check_sub_unit_cycle", {"packed_unit_id": packed_unit_id})
+    if cyc_rows and cyc_rows[0].get("ancestor_ids"):
+        return {
+            "status": "error",
+            "mode": "split",
+            "packed_unit_id": packed_unit_id,
+            "source_bag_id": source_bag_id,
+            "target_bag_id": target_bag_id,
+            "component_id": component_id,
+            "error": (
+                f"Cannot split '{packed_unit_id}': it is already a detached SUB_UNIT_OF child "
+                f"(ancestors={cyc_rows[0]['ancestor_ids']}); splitting would risk a SUB_UNIT_OF hierarchy violation."
+            ),
+        }
+
     if unit_qty != 1:
         return {
             "status": "error",

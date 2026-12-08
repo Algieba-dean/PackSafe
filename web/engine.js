@@ -77,7 +77,7 @@ export function inspectSessionState(execCypher) {
     itineraries,
     travelers,
     unitCount,
-    hasActiveTrip: itineraries.length > 0 && travelers.length > 0 && unitCount > 0,
+    hasActiveTrip: itineraries.length > 0 && travelers.length > 0,
   };
 }
 
@@ -1371,6 +1371,29 @@ export function addItemToTravelerBag(
   }
 
   return { status: "ok", packed_unit_id: puId };
+}
+
+/**
+ * Remove (drop) a PackedUnit (and any attached SUB_UNIT_OF children) from its TravelerBag.
+ */
+export function dropPackedUnit(execCypher, queries, { packedUnitId }) {
+  if (!packedUnitId) {
+    throw new Error("packedUnitId is required.");
+  }
+  const rows = runNamed(execCypher, queries, "execute_drop_packed_unit", {
+    packed_unit_id: String(packedUnitId),
+  });
+  if (rows.length === 0) {
+    return {
+      status: "error",
+      packed_unit_id: packedUnitId,
+      error: `PackedUnit '${packedUnitId}' not found.`,
+    };
+  }
+  return {
+    status: "ok",
+    packed_unit_id: String(rows[0].dropped_unit_id || packedUnitId),
+  };
 }
 
 /**

@@ -166,7 +166,13 @@ def cmd_verify(args: argparse.Namespace) -> int:
     stale_readme_tokens = [t for t in ("106 catalog items", "17 countries") if t in readme]
     readme_valid = len(missing_readme_tokens) == 0 and len(stale_readme_tokens) == 0
 
-    ok = sync_res["in_sync"] and len(pii_hits) == 0 and readme_valid
+    audit_res = audit_rules(db_path)
+    evidence_audit_ok = (
+        audit_res["missing_evidence_count"] == 0
+        and audit_res["invalid_evidence_count"] == 0
+    )
+
+    ok = sync_res["in_sync"] and len(pii_hits) == 0 and readme_valid and evidence_audit_ok
     print(
         json.dumps(
             {
@@ -176,6 +182,9 @@ def cmd_verify(args: argparse.Namespace) -> int:
                 "readme_valid": readme_valid,
                 "readme_missing": missing_readme_tokens,
                 "readme_stale": stale_readme_tokens,
+                "evidence_audit_ok": evidence_audit_ok,
+                "missing_evidence_count": audit_res["missing_evidence_count"],
+                "invalid_evidence_count": audit_res["invalid_evidence_count"],
             },
             indent=2,
         )

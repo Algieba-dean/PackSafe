@@ -1,0 +1,276 @@
+{
+  "n_cases": 12,
+  "live_llm_executed": false,
+  "note": "Offline deterministic comparison only. Live paid LLM runs require API keys and are not fabricated.",
+  "summary": {
+    "flat_single_leg_baseline": {
+      "accuracy": 0.6667,
+      "passed": 8,
+      "evidence_traceability": 0.0
+    },
+    "raw_1hop_cypher_baseline": {
+      "accuracy": 0.8333,
+      "passed": 10,
+      "evidence_traceability": 0.8333
+    },
+    "packsafe_relate_graph": {
+      "accuracy": 1.0,
+      "passed": 12,
+      "evidence_traceability": 1.0
+    }
+  },
+  "cases": [
+    {
+      "id": "rw_01_caac_pb_checked_ban",
+      "title": "CAAC/IATA: 20,000mAh (74Wh) power bank in checked baggage (PEK -> SIN)",
+      "public_rule_ref": "CAAC / IATA DGR Lithium Batteries",
+      "expected": "ban",
+      "flat_baseline": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_02_caac_pb_111wh_approval",
+      "title": "CAAC/Air China: 111Wh power bank in carry-on (PEK -> NRT)",
+      "public_rule_ref": "CAAC / Air China >100Wh-160Wh Airline Approval",
+      "expected": "airline_approval",
+      "flat_baseline": {
+        "action": "airline_approval",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "airline_approval",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "airline_approval",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_03_jp_mhlw_controlled_med",
+      "title": "Japan MHLW Customs: Codeine phosphate entering NRT (PEK -> NRT)",
+      "public_rule_ref": "Japan MHLW Narcotics & Psychotropics Control Law",
+      "expected": "pre_approval_required",
+      "flat_baseline": {
+        "action": "allow",
+        "pass": false,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "pre_approval_required",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "pre_approval_required",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_04_schengen_3hop_eu_customs",
+      "title": "Schengen/EU 3-Hop (FRA -> DE -> EU): Controlled medication on JFK -> FRA -> CDG",
+      "public_rule_ref": "EU 2015/1998 & Schengen Customs Medication Controls",
+      "expected": "pre_approval_required",
+      "flat_baseline": {
+        "action": "allow",
+        "pass": false,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "allow",
+        "pass": false,
+        "evidence_ok": false
+      },
+      "packsafe_graph": {
+        "action": "pre_approval_required",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_05_sin_recheck_drone_split",
+      "title": "Singapore Transit Recheck=True: Drone with detachable 18.9Wh battery in checked bag (PEK -> SIN -> LHR)",
+      "public_rule_ref": "Singapore Changi / IATA DGR Removable Drone Battery",
+      "expected": "ban",
+      "flat_baseline": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "allow",
+        "pass": false,
+        "evidence_ok": false
+      },
+      "packsafe_graph": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_06_uk_home_office_med",
+      "title": "UK Home Office Customs: Controlled medication entering LHR (JFK -> LHR)",
+      "public_rule_ref": "UK Home Office Travelling with Controlled Drugs",
+      "expected": "pre_approval_required",
+      "flat_baseline": {
+        "action": "allow",
+        "pass": false,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "pre_approval_required",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "pre_approval_required",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_07_uae_mohap_transit_landside",
+      "title": "UAE MOHAP Landside Transit: Controlled medication on LHR -> DXB (landside) -> SYD",
+      "public_rule_ref": "UAE MOHAP Electronic Approval for Controlled Medicines",
+      "expected": "pre_approval_required",
+      "flat_baseline": {
+        "action": "allow",
+        "pass": false,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "pre_approval_required",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "pre_approval_required",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_08_us_faa_lag_300ml_carry",
+      "title": "US TSA/FAA 3-1-1 LAGs: 300ml shampoo in carry-on (LAX -> YYZ)",
+      "public_rule_ref": "US TSA 3-1-1 Liquids Rule (>100ml ban in carry-on)",
+      "expected": "ban",
+      "flat_baseline": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_09_au_casa_ecig_checked",
+      "title": "Australia CASA/IATA: E-cigarette in checked baggage (SIN -> SYD)",
+      "public_rule_ref": "IATA DGR / CASA E-Cigarettes Prohibited in Checked Baggage",
+      "expected": "ban",
+      "flat_baseline": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_10_kr_molit_carry_pb_ok",
+      "title": "South Korea MOLIT / IATA: 74Wh power bank in carry-on (ICN -> NRT)",
+      "public_rule_ref": "IATA / MOLIT Lithium Power Bank <=100Wh Carry-On Allowed",
+      "expected": "allow",
+      "flat_baseline": {
+        "action": "allow",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "allow",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "allow",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_11_qa_qcaa_lag_checked_ok",
+      "title": "Qatar QCAA / IATA: 300ml shampoo in checked baggage (LHR -> DOH -> BKK)",
+      "public_rule_ref": "IATA LAGs >100ml Allowed in Checked Baggage",
+      "expected": "allow",
+      "flat_baseline": {
+        "action": "allow",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "allow",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "allow",
+        "pass": true,
+        "evidence_ok": true
+      }
+    },
+    {
+      "id": "rw_12_th_caat_pb_gt160_ban",
+      "title": "Thailand CAAT / IATA: 200Wh (>160Wh) power station in carry-on (BKK -> SIN)",
+      "public_rule_ref": "IATA DGR / CAAT Lithium Batteries >160Wh Prohibited",
+      "expected": "ban",
+      "flat_baseline": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": false
+      },
+      "raw_cypher": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      },
+      "packsafe_graph": {
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
+      }
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import {
   applySplitPack,
   checkItineraryCompliance,
   createCustomTrip,
+  dropPackedUnit,
   getCatalogAndTopologyOptions,
   getTravelerInventory,
   hydrateDemoTrip,
@@ -1358,7 +1359,11 @@ function updateHeroStatusBanner(compliance) {
   let title = `Status: ${formatShortAction(action)}`;
   let desc = `${allRows.length} checks · ${legCount} legs`;
 
-  if (action === "ban" || action === "VERIFY_OFFICIAL_PORTAL") {
+  if (allRows.length === 0) {
+    mod = "neutral";
+    title = "No Packed Items — Ready to Pack";
+    desc = `0 items to check · ${legCount} ${legCount === 1 ? "leg" : "legs"}`;
+  } else if (action === "ban" || action === "VERIFY_OFFICIAL_PORTAL") {
     mod = "ban";
     title = action === "ban" ? "Prohibited — BAN Enforced" : "Hold — Verify Official Portal";
     desc = `${riskCount} flagged · ${legCount} legs · Split or relocate to resolve`;
@@ -1442,8 +1447,11 @@ function renderComplianceView(compliance) {
 }
 
 function getWorstActionForUnit(unitId) {
-  if (!lastCompliance || !lastCompliance.decisions) return null;
-  const matching = lastCompliance.decisions.filter((d) => d.packed_unit_id === unitId);
+  if (!lastCompliance) return null;
+  const matching = [
+    ...(lastCompliance.decisions || []),
+    ...(lastCompliance.unresolved_items || []),
+  ].filter((d) => d.packed_unit_id === unitId);
   if (matching.length === 0) return null;
   let worst = matching[0].action;
   for (const m of matching) {
@@ -1454,9 +1462,69 @@ function getWorstActionForUnit(unitId) {
   return worst;
 }
 
+function clearAutofixDiffBanner() {
+  const diffBanner = document.getElementById("autofix-diff-banner");
+  if (diffBanner) {
+    diffBanner.hidden = true;
+    diffBanner.innerHTML = "";
+  }
+}
+
+function executeDropPackedUnit(unit, bagType) {
+  setAlert(dom.splitPackError, "");
+  setAlert(dom.splitPackResult, "");
+  clearAutofixDiffBanner();
+  const beforeOverall = lastCompliance?.overall_action || null;
+  const unitLabel = String(unit.target_name || unit.unresolved_query || unit.packed_unit_id);
+  const bagLabel = bagType === "carry_on" ? "Carry-on Bag" : "Checked Bag";
+  const allUnits = currentInventory?.units || [];
+  const detachedChildren = allUnits.filter((x) => x.parent_unit_id === unit.packed_unit_id);
+  const parentUnit = unit.parent_unit_id
+    ? allUnits.find((x) => x.packed_unit_id === unit.parent_unit_id)
+    : null;
+  try {
+    const res = dropPackedUnit(executeCypher, sharedQueries, {
+      packedUnitId: unit.packed_unit_id,
+    });
+    if (res.status === "error") {
+      setAlert(dom.splitPackError, res.error || "Could not remove item.");
+      return;
+    }
+    lastSplitHighlightId = null;
+    refreshGraphStats();
+    evaluateSelectedTrip();
+    if (graphLoadedOnce) {
+      graphExplorer.loadPreset(graphExplorer.currentPreset);
+    }
+    const afterOverall = lastCompliance?.overall_action || null;
+    showStatusDelta(beforeOverall, afterOverall);
+    const deltaMsg =
+      beforeOverall && afterOverall && beforeOverall !== afterOverall
+        ? ` · Overall status: ${formatActionLabel(beforeOverall)} → ${formatActionLabel(afterOverall)}`
+        : "";
+    let detailMsg = "";
+    if (detachedChildren.length > 0) {
+      const childNames = detachedChildren
+        .map((c) => c.target_name || c.unresolved_query || c.packed_unit_id)
+        .join(", ");
+      detailMsg = ` (also removed detached: ${childNames})`;
+    } else if (unit.parent_unit_id) {
+      const parentName = parentUnit
+        ? String(parentUnit.target_name || parentUnit.unresolved_query || parentUnit.packed_unit_id)
+        : "parent item";
+      detailMsg = ` (re-attached to ${parentName})`;
+    }
+    const prefix = unit.parent_unit_id ? "Removed detached" : "Removed";
+    setAlert(dom.splitPackResult, `${prefix} "${unitLabel}" from ${bagLabel}${detailMsg}${deltaMsg}`);
+  } catch (err) {
+    setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
+  }
+}
+
 function executeQuickSplitPack({ mode, packedUnitId, targetBagId, componentId = null, splitQty = null }) {
   setAlert(dom.splitPackError, "");
   setAlert(dom.splitPackResult, "");
+  clearAutofixDiffBanner();
   const beforeOverall = lastCompliance?.overall_action || null;
   const sourceUnit = currentInventory?.units?.find((u) => u.packed_unit_id === packedUnitId);
   const unitLabel = sourceUnit ? String(sourceUnit.target_name || sourceUnit.unresolved_query || "item") : "item";
@@ -1637,6 +1705,21 @@ function renderInventoryAndSplitForm(inv) {
           actions.appendChild(moveBtn);
         }
 
+        const bagName = isCarryOn ? "Carry-on Bag" : "Checked Bag";
+        const hasDetachedChildren = inv.units.some((x) => x.parent_unit_id === u.packed_unit_id);
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "btn btn--remove btn--compact";
+        removeBtn.textContent = "Remove";
+        removeBtn.setAttribute("aria-label", `Remove ${itemLabel} from ${bagName}`);
+        removeBtn.title = u.parent_unit_id
+          ? "Remove detached component (re-attaches to parent item)"
+          : hasDetachedChildren
+          ? `Remove ${itemLabel} and its detached component(s) from ${bagName}`
+          : `Remove ${itemLabel} from ${bagName}`;
+        removeBtn.addEventListener("click", () => executeDropPackedUnit(u, bag.bag_type));
+        actions.appendChild(removeBtn);
+
         main.append(info, actions);
         itemEl.appendChild(main);
 
@@ -1746,7 +1829,17 @@ function syncSplitPackControls() {
   dom.spQtyField.hidden = !isSplit;
 
   const unit = currentInventory.units.find((u) => u.packed_unit_id === dom.spUnit.value);
-  if (!unit) return;
+  if (!unit) {
+    dom.spComponent.innerHTML = "";
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "(No packed units in bags)";
+    dom.spComponent.appendChild(opt);
+    dom.spRemainingHint.textContent = "0";
+    if (dom.btnApplySplit) dom.btnApplySplit.disabled = true;
+    return;
+  }
+  if (dom.btnApplySplit) dom.btnApplySplit.disabled = false;
 
   // Default target bag to a different bag if available
   const otherBag = currentInventory.bags.find((b) => b.bag_id !== unit.bag_id);
@@ -1779,6 +1872,7 @@ function handleHydrateDemo() {
   setAlert(dom.splitPackError, "");
   setAlert(dom.splitPackResult, "");
   clearStatusDelta();
+  clearAutofixDiffBanner();
   lastSplitHighlightId = null;
   try {
     const res = hydrateDemoTrip(executeCypher, sharedQueries);
@@ -1808,6 +1902,7 @@ function handleResetUnsplitTrip() {
   setAlert(dom.splitPackError, "");
   setAlert(dom.splitPackResult, "");
   clearStatusDelta();
+  clearAutofixDiffBanner();
   lastSplitHighlightId = null;
   try {
     executeCypher(
@@ -1963,19 +2058,19 @@ function fillEvidencePreset(kind, autoSubmit = false) {
     dom.evNotes.value = "Unverified forum claim; must surface only as ADVISORY.";
     dom.evQuote.value = "Traveler reported 120ml bottle passed security without inspection.";
   } else {
-    dom.evJurisdiction.value = "SQ";
-    dom.evCategory.value = "lithium_battery";
+    dom.evJurisdiction.value = "UK";
+    dom.evCategory.value = "controlled_medication";
     dom.evPlacement.value = "carry_on";
-    dom.evEnforcesScope.value = "security_airside";
-    dom.evAggScope.value = "per_leg_bag";
-    dom.evAction.value = "airline_approval";
-    dom.evMinVal.value = "0";
-    dom.evMaxVal.value = "100";
-    dom.evCatchAll.checked = false;
+    dom.evEnforcesScope.value = "customs_landside";
+    dom.evAggScope.value = "per_customs_entry";
+    dom.evAction.value = "allow";
+    dom.evMinVal.value = "";
+    dom.evMaxVal.value = "";
+    dom.evCatchAll.checked = true;
     dom.evVerify.checked = true;
-    dom.evUrl.value = "https://www.singaporeair.com/en_uk/us/travel-info/baggage/baggage-restrictions/";
-    dom.evNotes.value = "Verified carrier exception requiring airline approval.";
-    dom.evQuote.value = "Carrier notice: spare lithium batteries require prior carrier notification on select routes.";
+    dom.evUrl.value = "https://www.gov.uk/travelling-with-controlled-drugs";
+    dom.evNotes.value = "Verified UK customs exemption for documented personal prescription.";
+    dom.evQuote.value = "UK Home Office: personal prescribed controlled medication up to 3 months supply permitted with valid prescription letter.";
   }
   if (autoSubmit && db && sharedQueries) {
     submitEvidenceFromForm();
@@ -2455,6 +2550,7 @@ function handleCreateCustomTrip(event) {
     dom.customTripPanel.hidden = true;
     dom.btnToggleTripBuilder.setAttribute("aria-expanded", "false");
     clearStatusDelta();
+    clearAutofixDiffBanner();
     refreshGraphStats();
     refreshComplianceAndInventory();
     dom.selectItinerary.value = created.itineraryId;
@@ -2495,6 +2591,8 @@ function handleAddItemSubmit(event) {
     });
     lastSplitHighlightId = res.packed_unit_id;
     dom.addCustomQuery.value = "";
+    dom.addItemQty.value = "1";
+    clearAutofixDiffBanner();
     refreshGraphStats();
     evaluateSelectedTrip();
     showStatusDelta(beforeAction, lastCompliance?.overall_action || null);
@@ -2620,16 +2718,25 @@ dom.btnHydrateDemo.addEventListener("click", handleHydrateDemo);
 bindTwoStepConfirm(dom.btnResetUnsplitTrip, "Confirm Reset?", handleResetUnsplitTrip);
 dom.selectItinerary.addEventListener("change", () => {
   clearStatusDelta();
+  clearAutofixDiffBanner();
   const itinId = dom.selectItinerary.value;
-  if (itinId === "itin_demo_pek_sin_lhr" || itinId === "itin_pek_sin_lhr") {
-    if (Array.from(dom.selectTraveler.options).some((o) => o.value === "trav_demo")) {
-      dom.selectTraveler.value = "trav_demo";
-    }
+  if (itinId) {
+    try {
+      const travRows = executeCypher(
+        "MATCH (t:Traveler)-[:TAKES]->(:Itinerary {id: $itinerary_id}) RETURN t.id AS traveler_id LIMIT 1",
+        { itinerary_id: itinId }
+      ).rows;
+      const matchedTrav = travRows[0]?.traveler_id;
+      if (matchedTrav && Array.from(dom.selectTraveler.options).some((o) => o.value === matchedTrav)) {
+        dom.selectTraveler.value = matchedTrav;
+      }
+    } catch (_) {}
   }
   evaluateSelectedTrip();
 });
 dom.selectTraveler.addEventListener("change", () => {
   clearStatusDelta();
+  clearAutofixDiffBanner();
   evaluateSelectedTrip();
 });
 
@@ -2766,11 +2873,19 @@ function renderInlineMiniChain(compliance, targetDecision = null) {
   const wrap = document.getElementById("inline-mini-chain");
   if (!wrap) return;
   const decisions = compliance?.decisions || [];
+  const unresolved = (compliance?.unresolved_items || []).map((u) => ({
+    name: `Unresolved: ${u.unresolved_query}`,
+    action: u.action,
+    reg_category: "unresolved",
+    rule_id: null,
+    evidence: [],
+  }));
+  const allRows = [...decisions, ...unresolved];
   const focus =
     targetDecision ||
-    decisions.find((d) => d.action === "ban" || d.action === "VERIFY_OFFICIAL_PORTAL") ||
-    decisions.find((d) => d.action !== "allow") ||
-    decisions[0];
+    allRows.find((d) => d.action === "ban" || d.action === "VERIFY_OFFICIAL_PORTAL") ||
+    allRows.find((d) => d.action !== "allow") ||
+    allRows[0];
   if (!focus) {
     wrap.hidden = true;
     wrap.innerHTML = "";

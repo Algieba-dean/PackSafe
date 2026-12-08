@@ -115,9 +115,21 @@ def audit_rules(
             conn.execute(
                 "MATCH (j:Jurisdiction)-[:ENFORCES]->(r:RuleTier)-[:BACKED_BY]->(ev:Evidence) "
                 "RETURN r.id AS rule_id, j.code AS jurisdiction, ev.id AS evidence_id, "
-                "ev.effective_date AS effective_date, ev.source_url AS source_url"
+                "ev.effective_date AS effective_date, ev.source_url AS source_url, ev.quote AS quote"
             )
         )
+        invalid_evidence = [
+            dict(row)
+            for row in all_ev_rows
+            if not (
+                row.get("source_url")
+                and str(row["source_url"]).strip()
+                and row.get("quote")
+                and str(row["quote"]).strip()
+                and row.get("effective_date")
+                and str(row["effective_date"]).strip()
+            )
+        ]
         # Countries that have no direct rules AND no bloc rules (only covered by IATA airside)
         countries_without_customs = list(
             conn.execute(
@@ -159,6 +171,8 @@ def audit_rules(
         "reference_date": ref_day.isoformat(),
         "missing_evidence_count": len(missing_evidence),
         "missing_evidence": [dict(r) for r in missing_evidence],
+        "invalid_evidence_count": len(invalid_evidence),
+        "invalid_evidence": invalid_evidence,
         "unverified_count": len(unverified_rules),
         "unverified_rules": [dict(r) for r in unverified_rules],
         "stale_count": len(stale_rules),
