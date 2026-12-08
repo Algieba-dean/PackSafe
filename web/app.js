@@ -136,19 +136,22 @@ const dom = {
 
   // Guided Tour
   tourSteps: document.querySelectorAll(".tour-step"),
+  tourPromptBar: document.getElementById("tour-prompt-bar"),
+  tourPromptText: document.getElementById("tour-prompt-text"),
+  btnDismissTourPrompt: document.getElementById("btn-dismiss-tour-prompt"),
 
   // Compliance View
   complianceHeroBanner: document.getElementById("compliance-hero-banner"),
   heroStatusIcon: document.getElementById("hero-status-icon"),
   heroStatusTitle: document.getElementById("hero-status-title"),
   heroStatusDesc: document.getElementById("hero-status-desc"),
-  heroActionPill: document.getElementById("hero-action-pill"),
   heroDeltaPill: document.getElementById("hero-delta-pill"),
   statusDeltaPill: document.getElementById("status-delta-pill"),
   overallActionBadge: document.getElementById("overall-action-badge"),
   btnRefreshCompliance: document.getElementById("btn-refresh-compliance"),
   btnToggleTripBuilder: document.getElementById("btn-toggle-trip-builder"),
   customTripPanel: document.getElementById("custom-trip-panel"),
+  customTripError: document.getElementById("custom-trip-error"),
   customTripForm: document.getElementById("custom-trip-form"),
   ctName: document.getElementById("ct-name"),
   ctTraveler: document.getElementById("ct-traveler"),
@@ -190,6 +193,7 @@ const dom = {
   bagColumnsWrap: document.getElementById("bag-columns-wrap"),
   addItemForm: document.getElementById("add-item-form"),
   addItemFilter: document.getElementById("add-item-filter"),
+  addItemMatchCount: document.getElementById("add-item-match-count"),
   addItemSelect: document.getElementById("add-item-select"),
   addCustomQueryField: document.getElementById("add-custom-query-field"),
   addCustomQuery: document.getElementById("add-custom-query"),
@@ -501,6 +505,8 @@ async function initStore() {
   dom.btnRefreshCompliance.disabled = true;
   dom.btnToggleTripBuilder.disabled = true;
   dom.btnSubmitEvidence.disabled = true;
+  dom.btnPresetUnverified.disabled = true;
+  dom.btnPresetVerified.disabled = true;
   graphLoadedOnce = false;
   setAlert(dom.errorBox, "");
   setAlert(dom.complianceError, "");
@@ -575,6 +581,8 @@ async function initStore() {
     dom.btnExportJson.disabled = false;
     dom.btnToggleTripBuilder.disabled = false;
     dom.btnSubmitEvidence.disabled = false;
+    dom.btnPresetUnverified.disabled = false;
+    dom.btnPresetVerified.disabled = false;
 
     graphExplorer.setExecutor(executeCypher);
     if (!dom.panelGraph.hidden) {
@@ -645,7 +653,6 @@ function refreshComplianceAndInventory() {
     dom.heroStatusIcon.innerHTML = "";
     dom.heroStatusTitle.textContent = "No Active Trip";
     dom.heroStatusDesc.textContent = "Load the demo trip or create a custom itinerary to evaluate compliance.";
-    dom.heroActionPill.textContent = "IDLE";
     dom.countRisks.textContent = "0";
     dom.countAll.textContent = "0";
     dom.decisionsListWrap.innerHTML = '<div class="empty-state">No active trip loaded.</div>';
@@ -671,7 +678,8 @@ function refreshComplianceAndInventory() {
   for (const it of session.itineraries) {
     const opt = document.createElement("option");
     opt.value = it.id;
-    opt.textContent = `${it.id} — ${it.name || it.id}`;
+    opt.textContent = it.name || formatSnakeLabel(it.id);
+    opt.title = it.id;
     dom.selectItinerary.appendChild(opt);
   }
   if (prevItin && session.itineraries.some((i) => i.id === prevItin)) {
@@ -682,7 +690,8 @@ function refreshComplianceAndInventory() {
   for (const t of session.travelers) {
     const opt = document.createElement("option");
     opt.value = t.id;
-    opt.textContent = `${t.id} — ${t.name || t.id}`;
+    opt.textContent = t.name || formatSnakeLabel(t.id);
+    opt.title = t.id;
     dom.selectTraveler.appendChild(opt);
   }
   if (prevTrav && session.travelers.some((t) => t.id === prevTrav)) {
@@ -715,6 +724,12 @@ function evaluateSelectedTrip() {
 
     currentInventory = getTravelerInventory(executeCypher, sharedQueries, travelerId);
     renderInventoryAndSplitForm(currentInventory);
+    if (dom.btnResetUnsplitTrip) {
+      dom.btnResetUnsplitTrip.title =
+        travelerId === "trav_demo"
+          ? "Reset demo traveler bags to initial unsplit PEK → SIN → LHR state"
+          : "Reset custom trip bags to initial starter pack (120Wh power bank + 120ml shampoo)";
+    }
   } catch (err) {
     setAlert(dom.complianceError, err instanceof Error ? err.message : String(err));
   }
@@ -1099,17 +1114,35 @@ function renderDecisionsList(compliance) {
   for (const d of visibleRows) {
     const row = document.createElement("div");
     const isRefusal = d.action === "VERIFY_OFFICIAL_PORTAL";
+    const isInitialInspected = d === visibleRows[0];
     row.className = isRefusal ? "decision-row decision-row--refusal" : "decision-row";
-    if (d === visibleRows[0]) row.classList.add("is-inspected");
+    if (isInitialInspected) row.classList.add("is-inspected");
+    row.setAttribute("role", "button");
+    row.setAttribute("tabindex", "0");
+    row.setAttribute("aria-pressed", String(isInitialInspected));
     row.style.cursor = "pointer";
-    row.title = "Click to inspect multi-hop provenance chain above";
+    row.title = "Inspect multi-hop provenance chain above";
+
+    const inspectRow = () => {
+      dom.decisionsListWrap.querySelectorAll(".decision-row.is-inspected").forEach((el) => {
+        el.classList.remove("is-inspected");
+        el.setAttribute("aria-pressed", "false");
+      });
+      row.classList.add("is-inspected");
+      row.setAttribute("aria-pressed", "true");
+      renderInlineMiniChain(compliance, d);
+    };
+
     row.addEventListener("click", (e) => {
       if (e.target.closest("a, button, summary, details")) return;
-      dom.decisionsListWrap
-        .querySelectorAll(".decision-row.is-inspected")
-        .forEach((el) => el.classList.remove("is-inspected"));
-      row.classList.add("is-inspected");
-      renderInlineMiniChain(compliance, d);
+      inspectRow();
+    });
+    row.addEventListener("keydown", (e) => {
+      if (e.target.closest("a, button, summary, details, input, select, textarea")) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        inspectRow();
+      }
     });
 
     const top = document.createElement("div");
@@ -1129,7 +1162,7 @@ function renderDecisionsList(compliance) {
 
     const bagChip = document.createElement("span");
     bagChip.className = "meta-chip";
-    bagChip.textContent = d.placement;
+    bagChip.textContent = formatSnakeLabel(d.placement);
     meta.appendChild(bagChip);
 
     const legChip = document.createElement("span");
@@ -1164,9 +1197,9 @@ function renderDecisionsList(compliance) {
       mfChips.className = "refusal-card__chips";
       const mf = d.missing_facts;
       const factEntries = [
-        ["Missing", (mf.missing_fields || []).join(", ") || "unknown"],
-        ["Category", mf.reg_category || "unresolved"],
-        ["Airports", (mf.airports || []).join("→") || "none"],
+        ["Missing", (mf.missing_fields || []).map(formatSnakeLabel).join(", ") || "unknown"],
+        ["Category", mf.reg_category ? formatSnakeLabel(mf.reg_category) : "Unresolved"],
+        ["Airports", (mf.airports || []).join(" → ") || "None"],
       ];
       for (const [k, v] of factEntries) {
         const chip = document.createElement("span");
@@ -1346,7 +1379,6 @@ function updateHeroStatusBanner(compliance) {
   dom.heroStatusIcon.innerHTML = createRubberStampSvg(action);
   dom.heroStatusTitle.textContent = title;
   dom.heroStatusDesc.textContent = desc;
-  dom.heroActionPill.textContent = action === "allow" ? "CLEARED" : formatShortAction(action);
 }
 
 function renderComplianceView(compliance) {
@@ -1454,6 +1486,9 @@ function executeQuickSplitPack({ mode, packedUnitId, targetBagId, componentId = 
     lastSplitHighlightId = res.child_packed_unit_id || packedUnitId;
     refreshGraphStats();
     evaluateSelectedTrip();
+    if (graphLoadedOnce) {
+      graphExplorer.loadPreset(graphExplorer.currentPreset);
+    }
     const afterOverall = lastCompliance?.overall_action || null;
     showStatusDelta(beforeOverall, afterOverall);
     markTourStepDone(1);
@@ -1586,8 +1621,7 @@ function renderInventoryAndSplitForm(inv) {
         }
 
         const itemLabel = String(u.target_name || u.unresolved_query || "item");
-        const hasAttachedRemovable = u.components.some((c) => c.removable && c.remaining_qty > 0);
-        if (otherBag && !hasAttachedRemovable) {
+        if (otherBag) {
           const moveBtn = document.createElement("button");
           moveBtn.type = "button";
           moveBtn.className = "btn btn--secondary btn--compact";
@@ -1632,6 +1666,11 @@ function renderInventoryAndSplitForm(inv) {
             if (Number(u.qty) !== 1) {
               splitBtn.disabled = true;
               splitBtn.title = "Split requires Qty = 1 (move unit or add separately)";
+              compRow.appendChild(splitBtn);
+              const qtyHint = document.createElement("span");
+              qtyHint.className = "meta-text bag-comp-row__hint";
+              qtyHint.textContent = "Split requires Qty = 1";
+              compRow.appendChild(qtyHint);
             } else {
               splitBtn.setAttribute(
                 "aria-label",
@@ -1646,8 +1685,8 @@ function renderInventoryAndSplitForm(inv) {
                   splitQty: 1,
                 })
               );
+              compRow.appendChild(splitBtn);
             }
-            compRow.appendChild(splitBtn);
           } else {
             const stateBadge = makeBadge(
               c.remaining_qty === 0 ? "detached" : "non-removable",
@@ -1832,7 +1871,7 @@ function renderEvidenceOutcome(res, evidence, ruleSpec, beforeOverall, afterOver
     : `Unverified Rumor Quarantined as Advisory (Official Ban / Pre-Approval unchanged)`;
 
   const badge = makeBadge(
-    res.verified ? "override_mode: exception" : "ADVISORY ONLY",
+    res.verified ? "Verified Exception" : "Advisory Only",
     res.verified ? "badge--allow" : "badge--advisory"
   );
   head.append(title, badge);
@@ -1893,6 +1932,9 @@ function submitEvidenceFromForm() {
 
     refreshGraphStats();
     evaluateSelectedTrip();
+    if (graphLoadedOnce) {
+      graphExplorer.loadPreset(graphExplorer.currentPreset);
+    }
     const afterOverall = lastCompliance?.overall_action || null;
     showStatusDelta(beforeOverall, afterOverall);
     markTourStepDone(1);
@@ -2171,6 +2213,16 @@ function renderAddItemOptions(filterText = "") {
     dom.addItemSelect.appendChild(og);
   }
 
+  const totalCount = (catalogOptions.items || []).length;
+  if (dom.addItemMatchCount) {
+    dom.addItemMatchCount.textContent =
+      query && matchCount === 0
+        ? "0 matches — use Unknown Item"
+        : query
+        ? `${matchCount} of ${totalCount} items`
+        : `${totalCount} items`;
+  }
+
   if (
     prevVal &&
     !(!query && prevVal === "__unknown__" && firstCatalogId) &&
@@ -2229,6 +2281,7 @@ function renderCustomLegsList() {
 
     const origSel = document.createElement("select");
     origSel.className = "select-input";
+    origSel.dataset.legOrigIdx = String(idx);
     origSel.setAttribute("aria-label", `Leg ${idx + 1} origin airport`);
     for (const ap of airports) {
       const opt = document.createElement("option");
@@ -2255,7 +2308,10 @@ function renderCustomLegsList() {
       leg.destination = destSel.value;
       if (idx + 1 < customLegs.length) {
         customLegs[idx + 1].origin = leg.destination;
-        renderCustomLegsList();
+        const nextOrig = dom.customLegsList.querySelector(`select[data-leg-orig-idx="${idx + 1}"]`);
+        if (nextOrig) {
+          nextOrig.value = leg.destination;
+        }
       }
     });
 
@@ -2276,6 +2332,7 @@ function renderCustomLegsList() {
     const flightInput = document.createElement("input");
     flightInput.className = "text-input custom-leg-flight";
     flightInput.type = "text";
+    flightInput.required = true;
     flightInput.value = leg.flight_no;
     flightInput.placeholder = "Flight #";
     flightInput.setAttribute("aria-label", `Leg ${idx + 1} flight number`);
@@ -2345,6 +2402,9 @@ function renderCustomLegsList() {
       rmBtn.textContent = "Remove";
       rmBtn.addEventListener("click", () => {
         customLegs.splice(idx, 1);
+        for (let i = 1; i < customLegs.length; i++) {
+          customLegs[i].origin = customLegs[i - 1].destination;
+        }
         renderCustomLegsList();
       });
       row.appendChild(rmBtn);
@@ -2356,21 +2416,29 @@ function renderCustomLegsList() {
   dom.btnAddLeg.disabled = customLegs.length >= 4;
 }
 
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 function handleCreateCustomTrip(event) {
   event.preventDefault();
   if (!db || !sharedQueries) return;
+  const errTarget = dom.customTripError || dom.complianceError;
+  setAlert(errTarget, "");
   setAlert(dom.complianceError, "");
+  const scrollBehavior = prefersReducedMotion() ? "auto" : "smooth";
   for (let i = 0; i < customLegs.length; i++) {
     if (customLegs[i].origin === customLegs[i].destination) {
       const msg = `Leg ${i + 1}: Origin and destination cannot be the same airport (${customLegs[i].origin}).`;
-      setAlert(dom.complianceError, msg);
-      dom.complianceError?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      setAlert(errTarget, msg);
+      errTarget?.scrollIntoView({ behavior: scrollBehavior, block: "nearest" });
       return;
     }
     if (i > 0 && customLegs[i].origin !== customLegs[i - 1].destination) {
       const msg = `Leg ${i + 1} origin (${customLegs[i].origin}) must match Leg ${i} destination (${customLegs[i - 1].destination}) for a connected route.`;
-      setAlert(dom.complianceError, msg);
-      dom.complianceError?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      setAlert(errTarget, msg);
+      errTarget?.scrollIntoView({ behavior: scrollBehavior, block: "nearest" });
       return;
     }
   }
@@ -2396,7 +2464,7 @@ function handleCreateCustomTrip(event) {
       graphExplorer.loadPreset(graphExplorer.currentPreset);
     }
   } catch (err) {
-    setAlert(dom.complianceError, err instanceof Error ? err.message : String(err));
+    setAlert(errTarget, err instanceof Error ? err.message : String(err));
   }
 }
 
@@ -2439,22 +2507,56 @@ function handleAddItemSubmit(event) {
   }
 }
 
+function bindTwoStepConfirm(btn, confirmLabel, onConfirm) {
+  if (!btn) return;
+  let timer = null;
+  let originalNodes = null;
+  const resetState = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    if (btn.dataset.confirmArmed === "1" && originalNodes) {
+      btn.replaceChildren(...originalNodes);
+    }
+    delete btn.dataset.confirmArmed;
+    btn.classList.remove("is-confirming");
+  };
+  btn.addEventListener("click", () => {
+    if (btn.disabled) return;
+    if (btn.dataset.confirmArmed === "1") {
+      resetState();
+      onConfirm();
+      return;
+    }
+    originalNodes = Array.from(btn.childNodes).map((n) => n.cloneNode(true));
+    btn.dataset.confirmArmed = "1";
+    btn.classList.add("is-confirming");
+    btn.textContent = confirmLabel;
+    timer = setTimeout(resetState, 4000);
+  });
+}
+
 dom.navCompliance.addEventListener("click", () => setMainPane("compliance"));
 dom.navGraph.addEventListener("click", () => setMainPane("graph"));
 dom.navConsole.addEventListener("click", () => setMainPane("console"));
 dom.btnRunQuery.addEventListener("click", runCurrentQuery);
-dom.btnResetWasm.addEventListener("click", initStore);
+bindTwoStepConfirm(dom.btnResetWasm, "Confirm Reload?", initStore);
 dom.btnExportJson.addEventListener("click", exportSnapshotJson);
 if (dom.btnThemeToggle) {
+  const isDarkActive = () => {
+    const attr = document.documentElement.getAttribute("data-theme");
+    if (attr === "dark") return true;
+    if (attr === "light") return false;
+    return Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  };
   const syncThemeBtn = () => {
-    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-    dom.btnThemeToggle.setAttribute("aria-pressed", String(isDark));
+    dom.btnThemeToggle.setAttribute("aria-pressed", String(isDarkActive()));
   };
   syncThemeBtn();
   dom.btnThemeToggle.addEventListener("click", () => {
-    const root = document.documentElement;
-    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    root.setAttribute("data-theme", next);
+    const next = isDarkActive() ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
     syncThemeBtn();
     try {
       localStorage.setItem("packsafe-theme", next);
@@ -2498,7 +2600,13 @@ dom.btnPresetEuTrip.addEventListener("click", () => {
 dom.customTripForm.addEventListener("submit", handleCreateCustomTrip);
 
 if (dom.addItemFilter) {
-  dom.addItemFilter.addEventListener("input", () => renderAddItemOptions(dom.addItemFilter.value));
+  let filterDebounceTimer = null;
+  dom.addItemFilter.addEventListener("input", () => {
+    clearTimeout(filterDebounceTimer);
+    filterDebounceTimer = setTimeout(() => {
+      renderAddItemOptions(dom.addItemFilter.value);
+    }, 100);
+  });
 }
 dom.addItemSelect.addEventListener("change", syncAddItemControls);
 dom.addItemForm.addEventListener("submit", handleAddItemSubmit);
@@ -2509,7 +2617,7 @@ dom.btnGraphZoomOut.addEventListener("click", () => graphExplorer.zoomBy(1.22));
 dom.btnGraphFit.addEventListener("click", () => graphExplorer.fitToView());
 dom.btnGraphRelayout.addEventListener("click", () => graphExplorer.relayout());
 dom.btnHydrateDemo.addEventListener("click", handleHydrateDemo);
-dom.btnResetUnsplitTrip.addEventListener("click", handleResetUnsplitTrip);
+bindTwoStepConfirm(dom.btnResetUnsplitTrip, "Confirm Reset?", handleResetUnsplitTrip);
 dom.selectItinerary.addEventListener("change", () => {
   clearStatusDelta();
   const itinId = dom.selectItinerary.value;
@@ -2557,20 +2665,40 @@ function wireAllTablists() {
 }
 wireAllTablists();
 
+const TOUR_ACT_PROMPTS = {
+  "1": "Act 1 — Click or press Enter on any flagged decision row below to inspect its rule & evidence provenance chain.",
+  "2": "Act 2 — Use Split or Move on a flagged item (or click Auto-Fix) to resolve the ban in Relate WASM.",
+  "3": "Act 3 — Compare Simulate Unverified Rumor vs Apply Official Exception to test evidence provenance guardrails.",
+};
+
+if (dom.btnDismissTourPrompt && dom.tourPromptBar) {
+  dom.btnDismissTourPrompt.addEventListener("click", () => {
+    dom.tourPromptBar.hidden = true;
+  });
+}
+
 function activateTourStep(step, { scroll = true } = {}) {
   if (!step) return;
   setMainPane("compliance");
-  if (step.dataset.tourAct === "2" || step.dataset.tourAct === "3" || step.dataset.tourAct === "1") {
+  const act = step.dataset.tourAct;
+  if (act === "2" || act === "3" || act === "1") {
     markTourStepDone(1);
   }
   for (const s of dom.tourSteps) {
     s.classList.toggle("is-active", s === step);
   }
+  if (dom.tourPromptBar && dom.tourPromptText && TOUR_ACT_PROMPTS[act]) {
+    dom.tourPromptText.textContent = TOUR_ACT_PROMPTS[act];
+    dom.tourPromptBar.hidden = false;
+  }
   const targetId = step.dataset.tourTarget;
   const targetEl = targetId ? document.getElementById(targetId) : null;
   if (targetEl) {
     if (scroll) {
-      targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      targetEl.scrollIntoView({
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        block: "start",
+      });
     }
     targetEl.classList.remove("is-tour-focused");
     void targetEl.offsetWidth;
@@ -2688,6 +2816,7 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
   if (!btn) return;
   if (!compliance || compliance.overall_action === "allow") {
     btn.hidden = true;
+    btn.classList.remove("btn--autofix-none");
     return;
   }
   const preview = solveMinimalPackingFix(executeCypher, sharedQueries, itineraryId, travelerId, {
@@ -2704,6 +2833,8 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
       nSteps === 1
         ? `Auto-Fix (1 ${step.mode === "split" ? "Split" : "Move"})`
         : `Auto-Fix (${nSteps} Moves)`;
+    btn.classList.remove("btn--autofix-none");
+    btn.title = "Apply minimal Split-Pack fix to resolve flagged risks";
     btn.hidden = false;
     btn.disabled = false;
     btn.onclick = () => {
@@ -2728,18 +2859,23 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
         const stepsSummary = (applied.steps || [step])
           .map(
             (s) =>
-              `${escapeHtml(s.mode.toUpperCase())} <code>${escapeHtml(s.component_name || s.item_name || s.packed_unit_id)}</code> → <code>${escapeHtml(s.target_bag_type)}</code>`
+              `${escapeHtml(s.mode === "split" ? "Split" : "Move")} <code>${escapeHtml(s.component_name || s.item_name || s.packed_unit_id)}</code> → <code>${escapeHtml(formatSnakeLabel(s.target_bag_type))}</code>`
           )
           .join(" · ");
         diffBanner.innerHTML = `
           <span><strong>Auto-Fix Applied:</strong> ${stepsSummary}</span>
-          <span><strong>${escapeHtml(applied.before_overall_action.toUpperCase())}</strong> → <strong>${escapeHtml(applied.after_overall_action.toUpperCase())}</strong> (${applied.elapsed_ms} ms)</span>
+          <span><strong>${escapeHtml(formatActionLabel(applied.before_overall_action))}</strong> → <strong>${escapeHtml(formatActionLabel(applied.after_overall_action))}</strong> (${applied.elapsed_ms} ms)</span>
         `;
         diffBanner.hidden = false;
       }
     };
   } else {
-    btn.hidden = true;
+    btn.textContent = "No Bag-Move Fix";
+    btn.classList.add("btn--autofix-none");
+    btn.title = "Cannot be resolved by moving or splitting bags alone";
+    btn.hidden = false;
+    btn.disabled = true;
+    btn.onclick = null;
   }
 }
 

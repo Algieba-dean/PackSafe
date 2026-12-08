@@ -96,7 +96,7 @@
           <span class="theme-toggle__label">Theme</span>
         </button>
         <button id="btn-export-json" class="btn btn--secondary btn--sm" type="button" disabled>Export</button>
-        <button id="btn-reset-wasm" class="btn btn--secondary btn--sm" type="button" disabled>Reload</button>
+        <button id="btn-reset-wasm" class="btn btn--secondary btn--sm" type="button" disabled title="Reload WASM store (discards unsaved changes)">Reload</button>
       </div>
     </div>
   </header>
@@ -104,6 +104,10 @@
   <main id="main-content" class="workspace" tabindex="-1">
     <!-- Panel 1: 2-Column Operate Manifest & Split-Pack -->
     <div id="panel-compliance" class="pane-content" role="tabpanel" aria-labelledby="nav-compliance">
+      <div id="tour-prompt-bar" class="tour-prompt" hidden role="status" aria-live="polite">
+        <span id="tour-prompt-text" class="tour-prompt__text"></span>
+        <button id="btn-dismiss-tour-prompt" class="tour-prompt__close" type="button" aria-label="Dismiss tour prompt">×</button>
+      </div>
       <div class="manifest-toolbar">
         <div class="manifest-toolbar__selectors">
           <div class="trip-bar__field">
@@ -148,6 +152,8 @@
             </button>
           </div>
         </div>
+
+        <div id="custom-trip-error" class="alert alert--error" hidden role="alert"></div>
 
         <form id="custom-trip-form" class="action-form">
           <div class="form-row">
@@ -198,7 +204,7 @@
             <div class="boarding-pass__main">
               <div id="compliance-content" hidden>
                 <div id="route-map-wrap" class="route-map"></div>
-                <div id="autofix-diff-banner" class="autofix-diff" hidden></div>
+                <div id="autofix-diff-banner" class="autofix-diff" hidden role="status" aria-live="polite"></div>
                 <div id="inline-mini-chain" class="mini-chain" hidden></div>
               </div>
             </div>
@@ -270,6 +276,7 @@
                   <div class="add-item-bar__title">Add Item to Bag</div>
                   <div class="add-item-bar__filter">
                     <input id="add-item-filter" class="text-input text-input--compact" type="search" placeholder="Filter 640 catalog items..." aria-label="Filter catalog items" />
+                    <span id="add-item-match-count" class="meta-text add-item-bar__count" aria-live="polite"></span>
                   </div>
                 </div>
                 <div class="add-item-bar__fields">
@@ -362,7 +369,6 @@
               </div>
               <div class="hero-status__right">
                 <div id="hero-delta-pill" class="delta-pill" hidden></div>
-                <span id="hero-action-pill" class="hero-status__pill">--</span>
               </div>
             </div>
 
@@ -398,26 +404,26 @@
             </div>
 
             <div class="guardrail-actions">
-              <button id="btn-preset-unverified" class="guardrail-btn guardrail-btn--warn" type="button">
+              <button id="btn-preset-unverified" class="guardrail-btn guardrail-btn--warn" type="button" disabled>
                 <svg class="guardrail-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
                   <line x1="12" y1="9" x2="12" y2="13" />
                   <line x1="12" y1="17" x2="12.01" y2="17" />
                 </svg>
                 <span class="guardrail-btn__content">
-                  <span class="guardrail-btn__title">Simulate Rumor (verify=false)</span>
-                  <span class="guardrail-btn__desc">ADVISORY only · BAN stays</span>
+                  <span class="guardrail-btn__title">Simulate Unverified Rumor</span>
+                  <span class="guardrail-btn__desc">Quarantined as advisory · official ban stays</span>
                 </span>
               </button>
 
-              <button id="btn-preset-verified" class="guardrail-btn guardrail-btn--ok" type="button">
+              <button id="btn-preset-verified" class="guardrail-btn guardrail-btn--ok" type="button" disabled>
                 <svg class="guardrail-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                   <polyline points="22 4 12 14.01 9 11.01" />
                 </svg>
                 <span class="guardrail-btn__content">
-                  <span class="guardrail-btn__title">Official Exception (verify=true)</span>
-                  <span class="guardrail-btn__desc">Commits SQ exception + URL</span>
+                  <span class="guardrail-btn__title">Apply Official Exception</span>
+                  <span class="guardrail-btn__desc">Commits verified SQ rule + source URL</span>
                 </span>
               </button>
             </div>
@@ -434,69 +440,69 @@
                     <input id="ev-jurisdiction" class="text-input" type="text" value="CA" required />
                   </div>
                   <div class="form-field">
-                    <label class="field-label" for="ev-category">RegCategory</label>
+                    <label class="field-label" for="ev-category">Regulation Category</label>
                     <select id="ev-category" class="select-input">
-                      <option value="lithium_battery">lithium_battery</option>
-                      <option value="liquid_aerosol_gel">liquid_aerosol_gel</option>
-                      <option value="controlled_medication">controlled_medication</option>
-                      <option value="e_cigarette">e_cigarette</option>
+                      <option value="lithium_battery">Lithium battery</option>
+                      <option value="liquid_aerosol_gel">Liquid / aerosol / gel</option>
+                      <option value="controlled_medication">Controlled medication</option>
+                      <option value="e_cigarette">E-cigarette</option>
                     </select>
                   </div>
                   <div class="form-field">
                     <label class="field-label" for="ev-placement">Placement</label>
                     <select id="ev-placement" class="select-input">
-                      <option value="carry_on">carry_on</option>
-                      <option value="checked">checked</option>
+                      <option value="carry_on">Carry-on</option>
+                      <option value="checked">Checked</option>
                     </select>
                   </div>
                 </div>
 
                 <div class="form-row form-row--3">
                   <div class="form-field">
-                    <label class="field-label" for="ev-enforces-scope">ENFORCES.scope</label>
+                    <label class="field-label" for="ev-enforces-scope">Checkpoint Scope</label>
                     <select id="ev-enforces-scope" class="select-input">
-                      <option value="security_airside">security_airside</option>
-                      <option value="customs_landside">customs_landside</option>
-                      <option value="all">all</option>
+                      <option value="security_airside">Security (Airside)</option>
+                      <option value="customs_landside">Customs (Landside)</option>
+                      <option value="all">All checkpoints</option>
                     </select>
                   </div>
                   <div class="form-field">
-                    <label class="field-label" for="ev-agg-scope">agg_scope</label>
+                    <label class="field-label" for="ev-agg-scope">Aggregation Scope</label>
                     <select id="ev-agg-scope" class="select-input">
-                      <option value="per_leg_bag">per_leg_bag</option>
-                      <option value="per_leg_person">per_leg_person</option>
-                      <option value="per_customs_entry">per_customs_entry</option>
-                      <option value="per_trip">per_trip</option>
+                      <option value="per_leg_bag">Per-leg bag</option>
+                      <option value="per_leg_person">Per-leg person</option>
+                      <option value="per_customs_entry">Per customs entry</option>
+                      <option value="per_trip">Per trip</option>
                     </select>
                   </div>
                   <div class="form-field">
                     <label class="field-label" for="ev-action">Action</label>
                     <select id="ev-action" class="select-input">
-                      <option value="allow">allow</option>
-                      <option value="airline_approval">airline_approval</option>
-                      <option value="pre_approval_required">pre_approval_required</option>
-                      <option value="ban">ban</option>
+                      <option value="allow">Cleared</option>
+                      <option value="airline_approval">Airline approval</option>
+                      <option value="pre_approval_required">Pre-approval required</option>
+                      <option value="ban">Ban</option>
                     </select>
                   </div>
                 </div>
 
                 <div class="form-row form-row--3">
                   <div class="form-field">
-                    <label class="field-label" for="ev-min-val">min_val (optional)</label>
+                    <label class="field-label" for="ev-min-val">Min Value (optional)</label>
                     <input id="ev-min-val" class="text-input" type="number" step="any" placeholder="e.g. 0" />
                   </div>
                   <div class="form-field">
-                    <label class="field-label" for="ev-max-val">max_val (optional)</label>
+                    <label class="field-label" for="ev-max-val">Max Value (optional)</label>
                     <input id="ev-max-val" class="text-input" type="number" step="any" placeholder="e.g. 100" />
                   </div>
                   <div class="form-field form-field--checkboxes">
                     <label class="checkbox-label">
                       <input id="ev-catch-all" type="checkbox" checked />
-                      <span>is_catch_all</span>
+                      <span>Catch-all tier</span>
                     </label>
                     <label class="checkbox-label">
                       <input id="ev-verify" type="checkbox" />
-                      <span>verify=true (override_mode: "exception")</span>
+                      <span>Verified official exception</span>
                     </label>
                   </div>
                 </div>
@@ -538,47 +544,6 @@
           </section>
         </div>
       </div>
-
-      <!-- Secondary Collapsible Schema & Preset Queries Drawer -->
-      <details class="schema-drawer">
-        <summary class="schema-drawer__summary">
-          <span>Graph Schema Breakdown &amp; Read-Only Preset Queries</span>
-          <span class="meta-text">Init: <span id="load-timing">--</span></span>
-        </summary>
-        <div class="schema-drawer__body">
-          <div class="schema-drawer__col">
-            <h3 class="sub-heading">Node Labels in Active Store</h3>
-            <ul id="label-list" class="label-list">
-              <li class="label-list__empty">Loading schema...</li>
-            </ul>
-          </div>
-          <div class="schema-drawer__col">
-            <h3 class="sub-heading">Preset Cypher Queries (Opens Console)</h3>
-            <div id="preset-list" class="preset-list" role="list"></div>
-          </div>
-        </div>
-      </details>
-
-      <!-- Collapsible Relate Live Query Drawer -->
-      <details id="live-cypher-drawer" class="schema-drawer live-cypher-drawer">
-        <summary class="schema-drawer__summary">
-          <span>Relate Live Query (In-Browser WASM Cypher)</span>
-          <span id="live-cypher-timing" class="meta-pill meta-pill--dark">ready</span>
-        </summary>
-        <div class="live-cypher-drawer__body">
-          <div class="live-cypher-drawer__bar">
-            <input
-              id="live-cypher-input"
-              class="text-input mono"
-              type="text"
-              value="MATCH (j:Jurisdiction)-[:ENFORCES]->(r:RuleTier)-[:APPLIES_TO]->(rc:RegCategory) RETURN j.code AS jurisdiction, rc.code AS category, r.action AS action LIMIT 10"
-              aria-label="Live Cypher query"
-            />
-            <button id="btn-live-cypher-run" class="btn btn--primary btn--sm" type="button">Run</button>
-          </div>
-          <pre id="live-cypher-output" class="results-json live-cypher-output">Click Run to execute live Cypher against Relate WASM.</pre>
-        </div>
-      </details>
     </div>
 
     <!-- Panel 2: Interactive Node-Link Graph Explorer -->
@@ -692,6 +657,47 @@
           <pre id="results-json-wrap" class="results-json" hidden></pre>
         </div>
       </div>
+
+      <!-- Schema & Preset Queries Drawer (Consolidated in Cypher Console) -->
+      <details class="schema-drawer">
+        <summary class="schema-drawer__summary">
+          <span>Graph Schema Breakdown &amp; Read-Only Preset Queries</span>
+          <span class="meta-text">Init: <span id="load-timing">--</span></span>
+        </summary>
+        <div class="schema-drawer__body">
+          <div class="schema-drawer__col">
+            <h3 class="sub-heading">Node Labels in Active Store</h3>
+            <ul id="label-list" class="label-list">
+              <li class="label-list__empty">Loading schema...</li>
+            </ul>
+          </div>
+          <div class="schema-drawer__col">
+            <h3 class="sub-heading">Preset Cypher Queries (Loads Above)</h3>
+            <div id="preset-list" class="preset-list" role="list"></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Relate Live Quick Query Drawer -->
+      <details id="live-cypher-drawer" class="schema-drawer live-cypher-drawer">
+        <summary class="schema-drawer__summary">
+          <span>Relate Quick Cypher Scratchpad (In-Browser WASM)</span>
+          <span id="live-cypher-timing" class="meta-pill meta-pill--dark">ready</span>
+        </summary>
+        <div class="live-cypher-drawer__body">
+          <div class="live-cypher-drawer__bar">
+            <input
+              id="live-cypher-input"
+              class="text-input mono"
+              type="text"
+              value="MATCH (j:Jurisdiction)-[:ENFORCES]->(r:RuleTier)-[:APPLIES_TO]->(rc:RegCategory) RETURN j.code AS jurisdiction, rc.code AS category, r.action AS action LIMIT 10"
+              aria-label="Live Cypher query"
+            />
+            <button id="btn-live-cypher-run" class="btn btn--primary btn--sm" type="button">Run</button>
+          </div>
+          <pre id="live-cypher-output" class="results-json live-cypher-output">Click Run to execute live Cypher against Relate WASM.</pre>
+        </div>
+      </details>
     </div>
   </main>
 

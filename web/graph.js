@@ -199,8 +199,8 @@ export class GraphExplorer {
     this.container.appendChild(svg);
   }
 
-  _clientToSvg(clientX, clientY) {
-    const rect = this.svg.getBoundingClientRect();
+  _clientToSvg(clientX, clientY, cachedRect = null) {
+    const rect = cachedRect || this.svg.getBoundingClientRect();
     const rx = (clientX - rect.left) / Math.max(1, rect.width);
     const ry = (clientY - rect.top) / Math.max(1, rect.height);
     return {
@@ -233,10 +233,11 @@ export class GraphExplorer {
     }, { passive: false });
 
     this.svg.addEventListener("pointerdown", (e) => {
+      const svgRect = this.svg.getBoundingClientRect();
       const nodeEl = e.target.closest("[data-node-id]");
       if (nodeEl) {
         const nid = nodeEl.dataset.nodeId;
-        const pt = this._clientToSvg(e.clientX, e.clientY);
+        const pt = this._clientToSvg(e.clientX, e.clientY, svgRect);
         const node = this.nodes.get(nid);
         if (node) {
           this.dragState = {
@@ -246,6 +247,7 @@ export class GraphExplorer {
             startClientY: e.clientY,
             offsetX: node.x - pt.x,
             offsetY: node.y - pt.y,
+            rect: svgRect,
             moved: false,
           };
           this.svg.setPointerCapture(e.pointerId);
@@ -258,6 +260,7 @@ export class GraphExplorer {
         startClientY: e.clientY,
         startVbX: this.viewBox.x,
         startVbY: this.viewBox.y,
+        rect: svgRect,
         moved: false,
       };
       this.svg.setPointerCapture(e.pointerId);
@@ -270,16 +273,16 @@ export class GraphExplorer {
       if (Math.hypot(dxPx, dyPx) > 3) {
         this.dragState.moved = true;
       }
+      const rect = this.dragState.rect || this.svg.getBoundingClientRect();
       if (this.dragState.type === "node") {
         const node = this.nodes.get(this.dragState.nodeId);
         if (node) {
-          const pt = this._clientToSvg(e.clientX, e.clientY);
+          const pt = this._clientToSvg(e.clientX, e.clientY, rect);
           node.x = pt.x + this.dragState.offsetX;
           node.y = pt.y + this.dragState.offsetY;
           this._renderPositionsOnly();
         }
       } else if (this.dragState.type === "pan") {
-        const rect = this.svg.getBoundingClientRect();
         const scaleX = this.viewBox.w / Math.max(1, rect.width);
         const scaleY = this.viewBox.h / Math.max(1, rect.height);
         this.viewBox.x = this.dragState.startVbX - dxPx * scaleX;
@@ -638,6 +641,9 @@ export class GraphExplorer {
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.setAttribute("class", "graph-node");
       g.setAttribute("data-node-id", node.id);
+      g.setAttribute("tabindex", "0");
+      g.setAttribute("role", "button");
+      g.setAttribute("aria-label", `${node.primary}: ${node.caption}`);
 
       const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
       circle.setAttribute("class", "graph-node__circle");
@@ -668,6 +674,13 @@ export class GraphExplorer {
         if (this.hoveredId === node.id) {
           this.hoveredId = null;
           this._applyHighlights();
+        }
+      });
+      g.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          this.selectNode(node.id);
         }
       });
 
@@ -747,6 +760,21 @@ export class GraphExplorer {
       item.g.classList.toggle("is-highlighted", Boolean(active));
       item.g.classList.toggle("is-dimmed", Boolean(dimmed));
       item.line.setAttribute("marker-end", active ? "url(#arrow-highlight)" : "url(#arrow-normal)");
+    }
+
+    if (this.statsEl && this._nodeEls.size > 0) {
+      if (q) {
+        let visibleMatchCount = 0;
+        for (const id of matchingIds) {
+          if (this._nodeEls.has(id)) visibleMatchCount += 1;
+        }
+        this.statsEl.textContent =
+          visibleMatchCount === 0
+            ? "0 matching nodes"
+            : `${visibleMatchCount} matching · ${this._nodeEls.size} nodes · ${this._edgeEls.length} edges`;
+      } else {
+        this.statsEl.textContent = `${this._nodeEls.size} nodes · ${this._edgeEls.length} edges`;
+      }
     }
   }
 
