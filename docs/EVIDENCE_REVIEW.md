@@ -19,6 +19,13 @@ appears in the supplied snapshot and prints its SHA-256. It does not establish t
 origin, the applicability of the rule, or its current validity; the reviewer must verify those
 separately. It never promotes a candidate rule.
 
+**Review finding, 2026-12-10:** The GOV.UK medicine page contains the checked-hand-luggage
+sentence shown below verbatim, but the table's 3-month and Schedule 1 sentences are summaries,
+not verbatim quotations. The page instead says "You can only bring up to 3 months supply of
+your medicine with you." and "You cannot bring schedule 1 drugs into the UK without a licence."
+The existing stored summaries and their effective-date attribution still need a complete review;
+do not treat the quotation marks in those historical table entries as proof of verbatim text.
+
 | Rule ID & Jurisdiction | Originating Agency & Link | Source Excerpt / Policy Summary | PackSafe Interpretation (`notes`) | Scope (Country/Airline, Item, Placement, Leg/Checkpoint) | Effective Date Basis & `last_checked_at` | Abstention Fallback | Test / Demo Mapping |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `iata_li_checked_0_100` (`IATA`) | International Air Transport Association (IATA) DGR ([iata.org](https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/)) | Policy summary (IATA DGR 2.3.5.9 / Lithium Batteries Passenger Guidance): *"Spare/loose lithium batteries, including power banks, are forbidden in checked baggage."* | Applies strictly to `spare` / `detached` lithium-ion batteries (`0–100Wh`) in `checked` baggage; does **not** apply to `installed` batteries inside devices. | All IATA baseline airlines · `lithium_battery` (`battery_state='spare'`, `0–100Wh`) · `checked` · `security_airside` | `effective_date: 2026-01-01` (IATA DGR 67th Ed.) · `last_checked_at: 2026-12-10` | Installed batteries in checked devices with no installed-PED rule fall back to `VERIFY_OFFICIAL_PORTAL`. | Main demo `PEK->SIN->LHR`, `judge_experiment` Steps 1–4, `ib_01`–`ib_07`, `rw_01`, `rw_05`, `CASE-08`, `CASE-11`, `ho_01`–`ho_02` |

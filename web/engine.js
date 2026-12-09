@@ -1589,6 +1589,27 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
           supEvId = "ev_uk_controlled_drugs_le_90d";
           supNotes = "GOV.UK / Misuse of Drugs Regulations 2001: Eligible personal supply <3 months requires prescription or prescriber letter (in addition to moving to hand luggage).";
         }
+        const supEvidence = supRule && supEvId
+          ? execCypher(
+              "MATCH (r:RuleTier {id:$rule_id})-[:BACKED_BY]->(e:Evidence {id:$evidence_id}) " +
+              "WHERE r.verified = true AND e.provenance_tier IN ['primary_excerpt', 'verified_exception'] " +
+              "RETURN e.id AS evidence_id, e.source_url AS source_url, e.quote AS quote, " +
+              "e.effective_date AS effective_date, e.provenance_tier AS provenance_tier, " +
+              "e.exact_quote AS exact_quote, e.policy_summary AS policy_summary, " +
+              "e.publisher AS publisher, e.quote_locator AS quote_locator, " +
+              "e.verification_status AS verification_status, e.last_checked_at AS last_checked_at",
+              { rule_id: supRule, evidence_id: supEvId }
+            ).rows
+          : [];
+        if (supAction !== ACTION_VERIFY_OFFICIAL_PORTAL && supEvidence.length === 0) {
+          supAction = ACTION_VERIFY_OFFICIAL_PORTAL;
+          supNotes = "Separate UK supply obligation has no authoritative linked evidence.";
+          supMissingReasons = ["missing_supply_rule_evidence"];
+          supMissingFacts = { missing_fields: ["supply_rule_evidence"], reason: supNotes };
+          supPortals = portalsForTrip;
+          supRule = null;
+          supEvId = null;
+        }
         decisions.push({
           decision_id: `${decId}::supply_obligation`,
           checkpoint_id: `${cpId}::supply_obligation`,
@@ -1619,22 +1640,11 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
           source: "UK",
           override_mode: null,
           notes: supNotes,
-          evidence: [
-            {
-              evidence_id: supEvId,
-              source_url: "https://www.gov.uk/take-medicine-in-or-out-uk",
-              quote:
-                supEvId === "ev_uk_controlled_drugs_gt_90d"
-                  ? "You cannot bring Schedule 1 drugs into the UK without a specific licence from the Home Office Drug and Firearms Licensing Unit (DFLU)."
-                  : "You can bring up to a 3-month supply of your personal medicine into the UK. If you are not a UK resident, you must carry a letter of proof containing your details, travel dates, medicine breakdown, and the prescriber's signature.",
-              effective_date: "2002-02-01",
-              provenance_tier: "primary_excerpt",
-            },
-          ],
+          evidence: supEvidence,
           advisories: cpAdvisories,
           decisive_edges: [],
           triggered_facts: trigFacts,
-          matched_rule: winnerSummary,
+          matched_rule: null,
           candidate_rules_compared: comparedCandidates,
           selection_reason:
             "Checked UK controlled medication triggers both a hand-luggage placement ban and a separate supply documentation/verification obligation.",

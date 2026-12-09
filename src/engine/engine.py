@@ -2011,6 +2011,27 @@ def check_itinerary_compliance(
                     sup_missing_facts = None
                     sup_portals = None
 
+                sup_evidence: list[dict[str, Any]] = []
+                if sup_rule and sup_ev_id:
+                    sup_evidence = [dict(row) for row in conn.execute(
+                        "MATCH (r:RuleTier {id:$rule_id})-[:BACKED_BY]->(e:Evidence {id:$evidence_id}) "
+                        "WHERE r.verified = true AND e.provenance_tier IN ['primary_excerpt', 'verified_exception'] "
+                        "RETURN e.id AS evidence_id, e.source_url AS source_url, e.quote AS quote, "
+                        "e.effective_date AS effective_date, e.provenance_tier AS provenance_tier, "
+                        "e.exact_quote AS exact_quote, e.policy_summary AS policy_summary, "
+                        "e.publisher AS publisher, e.quote_locator AS quote_locator, "
+                        "e.verification_status AS verification_status, e.last_checked_at AS last_checked_at",
+                        {"rule_id": sup_rule, "evidence_id": sup_ev_id},
+                    )]
+                if sup_action != ACTION_VERIFY_OFFICIAL_PORTAL and not sup_evidence:
+                    sup_action = ACTION_VERIFY_OFFICIAL_PORTAL
+                    sup_notes = "Separate UK supply obligation has no authoritative linked evidence."
+                    sup_missing_reasons = ["missing_supply_rule_evidence"]
+                    sup_missing_facts = {"missing_fields": ["supply_rule_evidence"], "reason": sup_notes}
+                    sup_portals = portals_for_trip
+                    sup_rule = None
+                    sup_ev_id = None
+
                 decisions.append(
                     {
                         "decision_id": f"{win_dec_id}::supply_obligation",
@@ -2041,23 +2062,11 @@ def check_itinerary_compliance(
                         "source": "UK",
                         "override_mode": None,
                         "notes": sup_notes,
-                        "evidence": [
-                            {
-                                "evidence_id": sup_ev_id,
-                                "source_url": "https://www.gov.uk/take-medicine-in-or-out-uk",
-                                "quote": (
-                                    "You cannot bring Schedule 1 drugs into the UK without a specific licence from the Home Office Drug and Firearms Licensing Unit (DFLU)."
-                                    if sup_ev_id == "ev_uk_controlled_drugs_gt_90d"
-                                    else "You can bring up to a 3-month supply of your personal medicine into the UK. If you are not a UK resident, you must carry a letter of proof containing your details, travel dates, medicine breakdown, and the prescriber's signature."
-                                ),
-                                "effective_date": "2002-02-01",
-                                "provenance_tier": "primary_excerpt",
-                            }
-                        ],
+                        "evidence": sup_evidence,
                         "advisories": cp_advisories,
                         "decisive_edges": [],
                         "triggered_facts": trig_facts,
-                        "matched_rule": winner_summary,
+                        "matched_rule": None,
                         "candidate_rules_compared": compared_candidates,
                         "selection_reason": "Checked UK controlled medication triggers both a hand-luggage placement ban and a separate supply documentation/verification obligation.",
                         "missing_evidence_reasons": sup_missing_reasons,

@@ -993,6 +993,14 @@ if (sharedQueries) {
   if (ukChkRules.uk_med_checked_hand_luggage_only !== "ban" || ukChkRules.uk_med_carry_le_90d !== "documentation_required") {
     throw new Error(`Expected UK checked 30d med to emit both placement ban and documentation_required, got ${JSON.stringify(ukChkRules)}`);
   }
+  const ukSupply = ukChkRep.decisions.find((d) => d.rule_id === "uk_med_carry_le_90d");
+  const ukStoredEvidence = execSeed(
+    "MATCH (:RuleTier {id:$rule})-[:BACKED_BY]->(e:Evidence) RETURN e.id AS id, e.quote AS quote",
+    { rule: "uk_med_carry_le_90d" }
+  ).rows[0];
+  if (ukSupply.evidence_id !== ukStoredEvidence.id || ukSupply.evidence[0]?.quote !== ukStoredEvidence.quote) {
+    throw new Error("UK supply obligation must use the evidence linked to its own rule.");
+  }
   const ukLicTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "UK Med >90d WASM",
     travelerName: "UK Lic WASM",

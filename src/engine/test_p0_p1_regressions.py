@@ -650,6 +650,13 @@ def test_uk_controlled_med_four_cases_and_placements(seed_conn) -> None:
     chk_30_actions = {d["rule_id"]: d["action"] for d in chk_30["decisions"]}
     assert chk_30_actions.get("uk_med_checked_hand_luggage_only") == ACTION_BAN
     assert chk_30_actions.get("uk_med_carry_le_90d") == "documentation_required"
+    supply = next(d for d in chk_30["decisions"] if d["rule_id"] == "uk_med_carry_le_90d")
+    stored = list(seed_conn.execute(
+        "MATCH (:RuleTier {id:$rule})-[:BACKED_BY]->(e:Evidence) RETURN e.id AS id, e.quote AS quote",
+        {"rule": "uk_med_carry_le_90d"},
+    ))[0]
+    assert supply["evidence_id"] == stored["id"]
+    assert supply["evidence"][0]["quote"] == stored["quote"]
 
     # 2. 90-day boundary (carry_on vs checked)
     co_90 = _run(90.0, "carry_on")
@@ -677,6 +684,21 @@ def test_uk_controlled_med_four_cases_and_placements(seed_conn) -> None:
     chk_unk_actions = {d["rule_id"]: d["action"] for d in chk_unk["decisions"]}
     assert chk_unk_actions.get("uk_med_checked_hand_luggage_only") == ACTION_BAN
     assert ACTION_VERIFY_OFFICIAL_PORTAL in chk_unk_actions.values()
+    unknown_supply = next(d for d in chk_unk["decisions"] if d["decision_id"].endswith("::supply_obligation"))
+    assert unknown_supply["evidence_id"] is None and unknown_supply["evidence"] == []
+
+    seed_conn.execute(
+        "MATCH (:RuleTier {id:'uk_med_carry_le_90d'})-[b:BACKED_BY]->(:Evidence) DELETE b"
+    )
+    no_supply_evidence = _run(30.0, "checked")
+    missing_supply = next(d for d in no_supply_evidence["decisions"] if d["decision_id"].endswith("::supply_obligation"))
+    assert missing_supply["action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert missing_supply["evidence"] == []
+    assert "missing_supply_rule_evidence" in missing_supply["missing_evidence_reasons"]
+    seed_conn.execute(
+        "MATCH (r:RuleTier {id:'uk_med_carry_le_90d'}), "
+        "(e:Evidence {id:'ev_uk_controlled_drugs_le_90d'}) MERGE (r)-[:BACKED_BY]->(e)"
+    )
 
     # 5. Missing drug_schedule or residency_status even with 30 days -> must NOT auto-approve/document from unit_value alone
     co_no_sched = _run(30.0, "carry_on", drug_schedule=None, residency_status=None)
