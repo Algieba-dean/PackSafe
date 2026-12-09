@@ -1040,3 +1040,51 @@ def test_incident_inspired_easyjet_may_2026_scenario(seed_conn) -> None:
     fix = solve_minimal_packing_fix(seed_conn, "itin_inc", "trav_inc", max_depth=2, allow_drop=False, trip_date="2026-05-15")
     assert fix["found"] is True
     assert fix["after_overall_action"] == ACTION_ALLOW
+
+
+def test_unknown_effective_date_historical_abstention_and_shared_evidence_isolation(seed_conn) -> None:
+    """Unknown effective_date must abstain on historical trip_date (2001-01-01) and shared Evidence.id must not overwrite per-rule interpretation."""
+    setup_trip_baggage(
+        seed_conn,
+        itinerary={
+            "id": "itin_temp_ev",
+            "name": "PEK->SIN->LHR",
+            "legs": [
+                {
+                    "leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "SQ",
+                    "transit_to_next": {
+                        "mode": "airside",
+                        "recheck_baggage": False,
+                        "traveler_enters_country": False,
+                        "medication_enters_country": False,
+                    },
+                },
+                {"leg_order": 2, "origin": "SIN", "destination": "LHR", "airline": "SQ"},
+            ],
+        },
+        traveler={"id": "trav_temp_ev", "name": "Temporal Tester", "residency_status": "non_uk_resident"},
+        bags=[{"id": "bag_te_co", "bag_type": "carry_on"}, {"id": "bag_te_chk", "bag_type": "checked"}],
+        items=[{
+            "bag_id": "bag_te_co", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0,
+            "drug_schedule": "schedule_3", "substance_class": "controlled_psychotropic",
+        }],
+    )
+    # Historical date 2001-01-01: Unknown effective_date cannot deterministically govern -> VERIFY_OFFICIAL_PORTAL
+    rep_hist = check_itinerary_compliance(seed_conn, "itin_temp_ev", "trav_temp_ev", trip_date="2001-01-01")
+    sin_hist = [d for d in rep_hist["decisions"] if d["airport"] == "SIN"]
+    assert any(
+        d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+        and "temporal_scope_unknown" in (d.get("missing_facts") or {}).get("missing_fields", [])
+        and d["rule_id"] is None
+        for d in sin_hist
+    )
+
+    # Current date 2026-06-01: allow with carry-on interpretation (not overwritten by checked interpretation!)
+    rep_curr = check_itinerary_compliance(seed_conn, "itin_temp_ev", "trav_temp_ev", trip_date="2026-06-01")
+    sin_curr = [d for d in rep_curr["decisions"] if d["airport"] == "SIN" and d["rule_id"] == "sg_med_transit_airside_carry"]
+    assert len(sin_curr) >= 1
+    assert sin_curr[0]["action"] == ACTION_ALLOW
+    ev = sin_curr[0]["evidence"][0]
+    assert "carry-on" in (ev.get("interpretation") or "").lower()
+    assert "through-checked" not in (ev.get("interpretation") or "").lower()
+    assert "Unknown" in (ev.get("temporal_basis") or "")

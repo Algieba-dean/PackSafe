@@ -1666,8 +1666,18 @@ def check_itinerary_compliance(
                         "publisher": winner.get("publisher"),
                         "quote_locator": winner.get("quote_locator"),
                         "interpretation": winner.get("interpretation"),
+                        "policy_summary": winner.get("policy_summary"),
+                        "exact_quote": winner.get("exact_quote"),
                         "verification_status": winner.get("verification_status"),
+                        "reviewed_by": winner.get("reviewed_by"),
+                        "reviewed_at": winner.get("reviewed_at"),
+                        "review_method": winner.get("review_method"),
                         "last_checked_at": winner.get("last_checked_at"),
+                        "temporal_basis": (
+                            f"Current policy snapshot verified on {winner.get('last_checked_at') or '2026-12-09'}; statutory effective_from Unknown."
+                            if str(winner.get("effective_from") or winner.get("effective_date") or "Unknown") in ("", "Unknown", "None")
+                            else f"Effective from {winner.get('effective_from') or winner.get('effective_date')}"
+                        ),
                     }
                 ]
                 if winner.get("evidence_id")
@@ -1727,7 +1737,34 @@ def check_itinerary_compliance(
             win_official_portals: list[dict[str, Any]] | None = None
 
             is_sched1 = is_uk_med and str(exp.get("drug_schedule") or "").lower() == "schedule_1"
-            if is_uk_med and cp_placement == "carry_on":
+            win_eff_raw = str(winner.get("effective_from") or winner.get("effective_date") or "").strip()
+            if (
+                trip_date is not None
+                and str(trip_date)[:10] < "2026-01-01"
+                and win_eff_raw in ("", "Unknown", "None")
+            ):
+                if action_str != ACTION_VERIFY_OFFICIAL_PORTAL:
+                    win_rule_id = None
+                    win_evidence_id = None
+                    evidence_list = []
+                    winner_summary = None
+                action_str = ACTION_VERIFY_OFFICIAL_PORTAL
+                matrix_counts["decided"] -= 1
+                matrix_counts["needs_verification"] += 1
+                win_missing_reasons = ["temporal_scope_unknown"]
+                win_missing_facts = {
+                    "missing_fields": ["temporal_scope_unknown"],
+                    "airports": [cp["airport"]],
+                    "airlines": [cp["airline"]],
+                    "reg_category": exp["reg_category"],
+                    "placement": cp_placement,
+                    "unit_value": exp["unit_value"],
+                    "trip_date": str(trip_date)[:10],
+                    "reason": f"Rule effective_date is Unknown; cannot apply current policy snapshot to historical trip_date {str(trip_date)[:10]}.",
+                }
+                win_official_portals = portals_for_trip
+                win_notes = f"Temporal verification required: rule effective_date is Unknown and cannot govern historical trip_date {str(trip_date)[:10]}."
+            elif is_uk_med and cp_placement == "carry_on":
                 if is_sched1:
                     # Winner is already uk_med_carry_schedule_1 (ev_uk_controlled_drugs_schedule_1).
                     # Preserve any coexisting missing/invalid facts as a separate fact_verification obligation.
@@ -1745,6 +1782,12 @@ def check_itinerary_compliance(
                     win_missing_facts = uk_missing_facts_obj
                     win_official_portals = portals_for_trip
                     win_notes = f"UK controlled drug verification required ({'; '.join(uk_missing_reasons)})."
+            if (
+                trip_date is not None
+                and str(trip_date)[:10] < "2026-01-01"
+                and win_eff_raw in ("", "Unknown", "None")
+            ):
+                pass
             elif (
                 cp["airport"] == "SIN"
                 and exp["reg_category"] == "controlled_medication"
@@ -1775,6 +1818,12 @@ def check_itinerary_compliance(
                 }
                 win_official_portals = portals_for_trip
                 win_notes = "Singapore HSA verification required: confirm whether medication enters Singapore customs (medication_enters_country)."
+            if (
+                trip_date is not None
+                and str(trip_date)[:10] < "2026-01-01"
+                and win_eff_raw in ("", "Unknown", "None")
+            ):
+                pass
             elif (
                 cp["airport"] == "SIN"
                 and exp["reg_category"] == "controlled_medication"

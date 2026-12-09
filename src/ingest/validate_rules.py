@@ -165,7 +165,19 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
                 errors.append(
                     f"Evidence {ev['id']} provenance_tier must be one of {sorted(VALID_PROVENANCE_TIERS)}, got {prov_tier!r}"
                 )
-            ev_sig = (ev["source_url"], ev["quote"], eff_date, prov_tier)
+            ev_sig = (
+                ev["source_url"],
+                ev["quote"],
+                ev.get("exact_quote"),
+                ev.get("policy_summary"),
+                eff_date,
+                prov_tier,
+                ev.get("publisher"),
+                ev.get("quote_locator"),
+                ev.get("verification_status"),
+                ev.get("reviewed_by"),
+                ev.get("reviewed_at"),
+            )
             if ev["id"] in seen_evidence and seen_evidence[ev["id"]] != ev_sig:
                 errors.append(
                     f"Conflicting Evidence id {ev['id']!r} in rule {rid}: "

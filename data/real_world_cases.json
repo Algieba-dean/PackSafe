@@ -320,15 +320,10 @@
     },
     {
       "id": "rw_20_personal_aerosol_and_pb_carryon_ok",
-      "case_type": "official-rule",
-      "title": "CAAC / SQ / Changi: 80ml deodorant aerosol + 74Wh power bank in carry-on (PEK -> SIN)",
-      "public_rule_ref": "PEK (CAAC LAG <=100ml), SQ (Power Bank <=100Wh, max 2), SIN (Changi LAG <=100ml)",
-      "source_url": "https://www.changiairport.com/en/airport-guide/departing/security-and-customs.html",
-      "checkpoint_sources": [
-        {"checkpoint": "PEK origin_security", "authority": "CAAC", "url": "https://www.caac.gov.cn/"},
-        {"checkpoint": "SQ operating carrier", "authority": "Singapore Airlines", "url": "https://www.singaporeair.com/en_uk/us/travel-info/baggage/baggage-restrictions/"},
-        {"checkpoint": "SIN arrival/transit", "authority": "Changi Airport / CAAS", "url": "https://www.changiairport.com/en/airport-guide/departing/security-and-customs.html"}
-      ],
+      "case_type": "synthetic_regression",
+      "title": "Synthetic Regression: No unbacked aerosol + power bank co-pack ban (PEK -> SIN carry-on)",
+      "public_rule_ref": "Synthetic co-pack regression: verifies no unbacked official ban on co-packing 80ml aerosol + 74Wh power bank (SQ power bank policy: singaporeair.com)",
+      "source_url": "https://www.singaporeair.com/en_uk/us/travel-info/baggage/baggage-restrictions/",
       "expected_overall_action": "allow",
       "itinerary": {
         "id": "itin_rw_20",

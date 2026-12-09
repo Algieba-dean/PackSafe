@@ -1,6 +1,6 @@
-"""Pre-registered 60-scenario cross-border compliance benchmark & 3-arm statistical evaluator.
+"""Versioned / Checksum-Locked 60-scenario cross-border compliance benchmark & 3-arm statistical evaluator.
 
-Generates data/benchmark_60.json + data/benchmark_60.sha256 (pre-registered lock),
+Generates data/benchmark_60.json + data/benchmark_60.sha256 (checksum lock),
 runs 3 arms (Arm 1: Flat Single-Leg Baseline, Arm 2: Raw Cypher without orchestration,
 Arm 3: PackSafe Domain MCP with compact=true & guardrails), and computes 95% Wilson CIs
 and paired McNemar p-values.
@@ -474,7 +474,7 @@ def run_benchmark_60(db_path: Path = Path("store/packsafe.seed.rl")) -> dict[str
 
     Path("docs/benchmark_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     md_lines = [
-        "# PackSafe 60-Scenario Pre-Registered Benchmark Report",
+        "# PackSafe 60-Scenario Versioned / Checksum-Locked Benchmark Report",
         "",
         f"- **Benchmark Lock SHA-256**: `{digest}`",
         f"- **Scenarios**: {n}",

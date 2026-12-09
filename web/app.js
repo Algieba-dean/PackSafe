@@ -1678,16 +1678,23 @@ function renderDecisionsList(compliance) {
       const ev = d.evidence[0];
       const evBox = document.createElement("div");
       evBox.className = "decision-row__evidence";
-      const effText = ev.effective_date ? `Effective: ${ev.effective_date}` : "Effective: Unknown";
+      const effText = ev.temporal_basis || (ev.effective_date ? `Effective: ${ev.effective_date}` : "Effective: Unknown");
       const pubText = ev.publisher ? `Publisher: ${ev.publisher} · ` : "";
       const locText = ev.quote_locator ? `Section: ${ev.quote_locator} · ` : "";
-      const statusText = ev.verification_status ? `Status: ${ev.verification_status} · ` : "";
-      const reviewedMeta = `${pubText}${locText}${effText} · ${statusText}Last reviewed ${ev.last_checked_at || "2026-12-09"} · Review the original source`;
+      const revStatus = ev.verification_status || "needs_review";
+      const revMeta = ev.reviewed_by ? `${revStatus} (${ev.reviewed_by}, ${ev.reviewed_at || ev.last_checked_at || "2026-12-09"})` : revStatus;
+      const reviewedMeta = `${pubText}${locText}${effText} · Review: ${revMeta} · Last checked ${ev.last_checked_at || "2026-12-09"} · Review the original source`;
       const metaLine = document.createElement("div");
       metaLine.className = "meta-text";
       metaLine.textContent = reviewedMeta;
       evBox.appendChild(metaLine);
-      evBox.appendChild(document.createTextNode(`Quote: "${ev.quote}" `));
+      if (ev.policy_summary) {
+        const sumLine = document.createElement("div");
+        sumLine.textContent = `Policy Summary: "${ev.policy_summary}"`;
+        evBox.appendChild(sumLine);
+      } else {
+        evBox.appendChild(document.createTextNode(`Excerpt: "${ev.quote}" `));
+      }
       if (ev.source_url) {
         const link = document.createElement("a");
         link.href = ev.source_url;

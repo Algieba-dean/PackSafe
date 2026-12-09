@@ -179,7 +179,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
         ev = rule.get("evidence") or {}
         canonical_payload = json.dumps({k: v for k, v in rule.items() if k != "_file"}, sort_keys=True)
         content_sha256 = hashlib.sha256(canonical_payload.encode("utf-8")).hexdigest()
-        effective_from = rule.get("effective_from") or ev.get("effective_date") or "2020-01-01"
+        effective_from = rule.get("effective_from") or ev.get("effective_date")
         source_url = rule.get("source_url") or ev.get("source_url") or ""
 
         db.execute(
@@ -204,6 +204,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 r.effective_from = $effective_from,
                 r.item_subtype = $item_subtype,
                 r.substance_class = $substance_class,
+                r.interpretation = $interpretation,
                 r.source_url = $source_url,
                 r.fetched_at = $fetched_at,
                 r.content_sha256 = $content_sha256
@@ -233,6 +234,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 "effective_from": effective_from,
                 "item_subtype": rule.get("item_subtype"),
                 "substance_class": rule.get("substance_class"),
+                "interpretation": rule.get("interpretation") or ev.get("interpretation"),
                 "source_url": source_url,
                 "fetched_at": fetched_at,
                 "content_sha256": content_sha256,
@@ -246,13 +248,17 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 MERGE (ev:Evidence {id: $ev_id})
                 SET ev.source_url = $source_url,
                     ev.quote = $quote,
+                    ev.exact_quote = $exact_quote,
+                    ev.policy_summary = $policy_summary,
                     ev.effective_date = $effective_date,
                     ev.last_checked_at = $last_checked_at,
                     ev.provenance_tier = $provenance_tier,
                     ev.publisher = $publisher,
                     ev.quote_locator = $quote_locator,
-                    ev.interpretation = $interpretation,
                     ev.verification_status = $verification_status,
+                    ev.reviewed_by = $reviewed_by,
+                    ev.reviewed_at = $reviewed_at,
+                    ev.review_method = $review_method,
                     ev.learned_at = $learned_at
                 MERGE (r)-[:BACKED_BY]->(ev)
                 """,
@@ -261,17 +267,17 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                     "ev_id": ev["id"],
                     "source_url": ev["source_url"],
                     "quote": ev["quote"],
-                    "effective_date": ev.get("effective_date", "2026-01-01"),
+                    "exact_quote": ev.get("exact_quote"),
+                    "policy_summary": ev.get("policy_summary"),
+                    "effective_date": ev.get("effective_date"),
                     "last_checked_at": ev.get("last_checked_at"),
                     "provenance_tier": ev.get("provenance_tier", "primary_excerpt"),
                     "publisher": ev.get("publisher"),
                     "quote_locator": ev.get("quote_locator"),
-                    "interpretation": ev.get("interpretation"),
-                    "verification_status": ev.get("verification_status") or (
-                        "primary_source_verified"
-                        if ev.get("provenance_tier", "primary_excerpt") == "primary_excerpt"
-                        else ev.get("provenance_tier", "primary_excerpt")
-                    ),
+                    "verification_status": ev.get("verification_status") or "needs_review",
+                    "reviewed_by": ev.get("reviewed_by"),
+                    "reviewed_at": ev.get("reviewed_at"),
+                    "review_method": ev.get("review_method"),
                     "learned_at": ev.get("learned_at", "2026-12-07T00:00:00Z"),
                 },
             )

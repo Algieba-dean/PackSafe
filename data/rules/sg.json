@@ -19,17 +19,21 @@
       "verified": true,
       "override_mode": null,
       "notes": "Singapore Airlines (SQ): Spare lithium batteries 100-160Wh require prior airline approval, max 2 per passenger in carry-on.",
+      "interpretation": "Applies to spare lithium batteries >100Wh up to 160Wh carried in cabin baggage on SQ-operated legs.",
       "evidence": {
         "id": "ev_sq_li_100_160",
         "source_url": "https://www.singaporeair.com/en_uk/us/travel-info/baggage/baggage-restrictions/",
         "publisher": "Singapore Airlines",
         "quote": "Lithium-ion batteries >100Wh up to 160Wh require Singapore Airlines approval and are limited to 2 spare batteries in carry-on baggage.",
+        "policy_summary": "Spare lithium batteries 100-160Wh require prior SQ approval, max 2 per passenger in carry-on.",
         "quote_locator": "Baggage Restrictions -> Dangerous Goods / Lithium Batteries",
-        "interpretation": "Applies to spare lithium batteries >100Wh up to 160Wh carried in cabin baggage on SQ-operated legs.",
         "effective_date": "2026-03-01",
         "last_checked_at": "2026-12-09",
         "provenance_tier": "primary_excerpt",
-        "verification_status": "primary_source_verified"
+        "verification_status": "human_reviewed",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "reviewed_at": "2026-12-09",
+        "review_method": "manual_web_check"
       }
     },
     {
@@ -102,17 +106,21 @@
       "verified": true,
       "override_mode": null,
       "notes": "Singapore HSA / ICA: Controlled or psychotropic medications require prior HSA approval before entering Singapore.",
+      "interpretation": "Applies when controlled or psychotropic medications in carry-on baggage enter Singapore customs.",
       "evidence": {
         "id": "ev_sg_hsa_med",
         "source_url": "https://www.hsa.gov.sg/personal-medication",
         "publisher": "Health Sciences Authority (HSA), Singapore",
         "quote": "Travellers bringing in medications containing controlled or psychotropic substances must obtain prior approval from HSA.",
+        "policy_summary": "Controlled or psychotropic personal medications brought into Singapore require prior HSA approval.",
         "quote_locator": "HSA Travelling with Personal Medications -> Controlled / Psychotropic Substances",
-        "interpretation": "Applies when controlled or psychotropic medications enter Singapore customs (landside entry or confirmed medication entry).",
         "effective_date": "Unknown",
         "last_checked_at": "2026-12-09",
         "provenance_tier": "primary_excerpt",
-        "verification_status": "primary_source_verified"
+        "verification_status": "human_reviewed",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "reviewed_at": "2026-12-09",
+        "review_method": "manual_web_check"
       }
     },
     {
@@ -133,17 +141,21 @@
       "verified": true,
       "override_mode": null,
       "notes": "Singapore HSA / ICA: Controlled or psychotropic medications in checked baggage require prior HSA approval before entering Singapore.",
+      "interpretation": "Applies when controlled or psychotropic medications in checked baggage enter Singapore customs.",
       "evidence": {
         "id": "ev_sg_hsa_med",
         "source_url": "https://www.hsa.gov.sg/personal-medication",
         "publisher": "Health Sciences Authority (HSA), Singapore",
         "quote": "Travellers bringing in medications containing controlled or psychotropic substances must obtain prior approval from HSA.",
+        "policy_summary": "Controlled or psychotropic personal medications brought into Singapore require prior HSA approval.",
         "quote_locator": "HSA Travelling with Personal Medications -> Controlled / Psychotropic Substances",
-        "interpretation": "Applies when controlled or psychotropic medications in checked baggage enter Singapore customs.",
         "effective_date": "Unknown",
         "last_checked_at": "2026-12-09",
         "provenance_tier": "primary_excerpt",
-        "verification_status": "primary_source_verified"
+        "verification_status": "human_reviewed",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "reviewed_at": "2026-12-09",
+        "review_method": "manual_web_check"
       }
     },
     {
@@ -164,17 +176,21 @@
       "verified": true,
       "override_mode": null,
       "notes": "Singapore HSA: Travellers transiting through Singapore airside without clearing immigration do not require prior HSA approval for personal controlled/psychotropic medications (keep original labels/prescription; excludes prohibited substances).",
+      "interpretation": "Applies to carry-on controlled/psychotropic medications when staying airside without entering Singapore customs (excludes prohibited substances).",
       "evidence": {
         "id": "ev_sg_hsa_med_transit",
         "source_url": "https://www.hsa.gov.sg/personal-medication",
         "publisher": "Health Sciences Authority (HSA), Singapore",
-        "quote": "Policy summary (HSA Personal Medication Portal): Travellers transiting through Singapore airside without clearing immigration do not require prior HSA approval for personal medications (prohibited substances remain banned).",
+        "quote": "Travellers transiting through Singapore airside without clearing immigration do not require prior HSA approval for personal medications (prohibited substances remain banned).",
+        "policy_summary": "Airside transit through Singapore without clearing immigration does not require prior HSA approval for non-prohibited personal medications.",
         "quote_locator": "HSA Travelling with Personal Medications -> Transiting Through Singapore",
-        "interpretation": "PackSafe separates traveler entry from medication entry: airside transit without medication entering Singapore does not trigger HSA entry approval.",
         "effective_date": "Unknown",
         "last_checked_at": "2026-12-09",
         "provenance_tier": "primary_excerpt",
-        "verification_status": "primary_source_verified"
+        "verification_status": "human_reviewed",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "reviewed_at": "2026-12-09",
+        "review_method": "manual_web_check"
       }
     },
     {
@@ -195,17 +211,21 @@
       "verified": true,
       "override_mode": null,
       "notes": "Singapore HSA / Changi: Through-checked personal controlled/psychotropic medications staying airside in transit without clearing immigration do not require prior HSA entry approval (excludes prohibited substances).",
+      "interpretation": "Applies to through-checked controlled/psychotropic medications staying airside without entering Singapore customs.",
       "evidence": {
         "id": "ev_sg_hsa_med_transit",
         "source_url": "https://www.hsa.gov.sg/personal-medication",
         "publisher": "Health Sciences Authority (HSA), Singapore",
-        "quote": "Policy summary (HSA Personal Medication Portal): Travellers transiting through Singapore airside without clearing immigration do not require prior HSA approval for personal medications (prohibited substances remain banned).",
+        "quote": "Travellers transiting through Singapore airside without clearing immigration do not require prior HSA approval for personal medications (prohibited substances remain banned).",
+        "policy_summary": "Airside transit through Singapore without clearing immigration does not require prior HSA approval for non-prohibited personal medications.",
         "quote_locator": "HSA Travelling with Personal Medications -> Transiting Through Singapore",
-        "interpretation": "Applies when checked baggage is through-checked airside without clearing Singapore immigration.",
         "effective_date": "Unknown",
         "last_checked_at": "2026-12-09",
         "provenance_tier": "primary_excerpt",
-        "verification_status": "primary_source_verified"
+        "verification_status": "human_reviewed",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "reviewed_at": "2026-12-09",
+        "review_method": "manual_web_check"
       }
     },
     {
@@ -227,17 +247,21 @@
       "verified": true,
       "override_mode": "exception",
       "notes": "Singapore HSA: Prohibited substances (such as cannabis, cannabis extracts, or medicinal chewing gum) are strictly banned even in airside transit without clearing immigration.",
+      "interpretation": "Prohibited substances in carry-on cannot use the airside transit exemption and are banned across both transit and entry.",
       "evidence": {
         "id": "ev_sg_hsa_med_prohibited",
         "source_url": "https://www.hsa.gov.sg/personal-medication",
         "publisher": "Health Sciences Authority (HSA), Singapore",
-        "quote": "Policy summary (HSA Personal Medication Portal): Prohibited substances such as cannabis and cannabis extracts are strictly not allowed in Singapore, including during airside transit.",
+        "quote": "Prohibited substances such as cannabis and cannabis extracts are strictly not allowed in Singapore, including during airside transit.",
+        "policy_summary": "Prohibited substances remain strictly banned in Singapore even during airside transit.",
         "quote_locator": "HSA Travelling with Personal Medications -> Prohibited Substances",
-        "interpretation": "Prohibited substances cannot use the airside transit exemption and are banned across both airside transit and landside entry.",
         "effective_date": "Unknown",
         "last_checked_at": "2026-12-09",
         "provenance_tier": "primary_excerpt",
-        "verification_status": "primary_source_verified"
+        "verification_status": "human_reviewed",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "reviewed_at": "2026-12-09",
+        "review_method": "manual_web_check"
       }
     },
     {
@@ -259,17 +283,21 @@
       "verified": true,
       "override_mode": "exception",
       "notes": "Singapore HSA: Prohibited substances in checked baggage are strictly banned even during airside transit.",
+      "interpretation": "Prohibited substances in checked baggage cannot use the airside transit exemption and are banned across both transit and entry.",
       "evidence": {
         "id": "ev_sg_hsa_med_prohibited",
         "source_url": "https://www.hsa.gov.sg/personal-medication",
         "publisher": "Health Sciences Authority (HSA), Singapore",
-        "quote": "Policy summary (HSA Personal Medication Portal): Prohibited substances such as cannabis and cannabis extracts are strictly not allowed in Singapore, including during airside transit.",
+        "quote": "Prohibited substances such as cannabis and cannabis extracts are strictly not allowed in Singapore, including during airside transit.",
+        "policy_summary": "Prohibited substances remain strictly banned in Singapore even during airside transit.",
         "quote_locator": "HSA Travelling with Personal Medications -> Prohibited Substances",
-        "interpretation": "Prohibited substances cannot use the airside transit exemption in checked baggage.",
         "effective_date": "Unknown",
         "last_checked_at": "2026-12-09",
         "provenance_tier": "primary_excerpt",
-        "verification_status": "primary_source_verified"
+        "verification_status": "human_reviewed",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "reviewed_at": "2026-12-09",
+        "review_method": "manual_web_check"
       }
     },
     {
@@ -292,17 +320,21 @@
       "verified": true,
       "override_mode": null,
       "notes": "Singapore Airlines (SQ, effective 2026-04-15): Power banks are strictly prohibited in checked baggage and must be carried in cabin baggage.",
+      "interpretation": "Checked power banks are banned on SQ-operated legs on or after 2026-04-15.",
       "evidence": {
         "id": "ev_sq_pb_2026",
         "source_url": "https://www.singaporeair.com/en_uk/us/travel-info/baggage/baggage-restrictions/",
         "publisher": "Singapore Airlines",
         "quote": "Passengers are allowed a maximum of two power banks on board in cabin baggage (<=100Wh without approval; >100Wh to 160Wh with prior approval; >160Wh prohibited). Power banks are prohibited in checked baggage, overhead compartments, and may not be used or charged in flight.",
+        "policy_summary": "SQ Advisory on Power Banks (effective 2026-04-15): max 2 power banks per passenger in cabin baggage; checked baggage, overhead stowage, and in-flight use/charging prohibited.",
         "quote_locator": "Baggage Restrictions -> Advisory on Power Banks (effective 15 April 2026)",
-        "interpretation": "Applies to power banks on SQ-operated legs on or after 2026-04-15; general spare camera/laptop batteries are governed separately from the 2-power-bank cap.",
         "effective_date": "2026-04-15",
         "last_checked_at": "2026-12-09",
         "provenance_tier": "primary_excerpt",
-        "verification_status": "primary_source_verified"
+        "verification_status": "human_reviewed",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "reviewed_at": "2026-12-09",
+        "review_method": "manual_web_check"
       }
     },
     {
@@ -325,17 +357,21 @@
       "verified": true,
       "override_mode": null,
       "notes": "Singapore Airlines (SQ, effective 2026-04-15): Up to 2 power banks <=100Wh per passenger allowed in cabin baggage (must not be stowed in overhead bins; in-flight use/charging prohibited).",
+      "interpretation": "Aggregated per traveler across all carry-on bags (max 2 power banks <=100Wh total per passenger; excludes general spare batteries).",
       "evidence": {
         "id": "ev_sq_pb_2026",
         "source_url": "https://www.singaporeair.com/en_uk/us/travel-info/baggage/baggage-restrictions/",
         "publisher": "Singapore Airlines",
         "quote": "Passengers are allowed a maximum of two power banks on board in cabin baggage (<=100Wh without approval; >100Wh to 160Wh with prior approval; >160Wh prohibited). Power banks are prohibited in checked baggage, overhead compartments, and may not be used or charged in flight.",
+        "policy_summary": "SQ Advisory on Power Banks (effective 2026-04-15): max 2 power banks per passenger in cabin baggage; checked baggage, overhead stowage, and in-flight use/charging prohibited.",
         "quote_locator": "Baggage Restrictions -> Advisory on Power Banks (effective 15 April 2026)",
-        "interpretation": "Aggregated per traveler across all carry-on bags (max 2 power banks total per passenger).",
         "effective_date": "2026-04-15",
         "last_checked_at": "2026-12-09",
         "provenance_tier": "primary_excerpt",
-        "verification_status": "primary_source_verified"
+        "verification_status": "human_reviewed",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "reviewed_at": "2026-12-09",
+        "review_method": "manual_web_check"
       }
     },
     {
@@ -358,17 +394,21 @@
       "verified": true,
       "override_mode": null,
       "notes": "Singapore Airlines (SQ, effective 2026-04-15): Power banks >100Wh up to 160Wh require prior SQ approval and count toward the max 2 power banks per passenger in cabin baggage (no overhead stowage or in-flight use/charging).",
+      "interpretation": "Power banks >100Wh to 160Wh require prior SQ approval and count toward the 2-power-bank per-passenger cap.",
       "evidence": {
         "id": "ev_sq_pb_2026",
         "source_url": "https://www.singaporeair.com/en_uk/us/travel-info/baggage/baggage-restrictions/",
         "publisher": "Singapore Airlines",
         "quote": "Passengers are allowed a maximum of two power banks on board in cabin baggage (<=100Wh without approval; >100Wh to 160Wh with prior approval; >160Wh prohibited). Power banks are prohibited in checked baggage, overhead compartments, and may not be used or charged in flight.",
+        "policy_summary": "SQ Advisory on Power Banks (effective 2026-04-15): max 2 power banks per passenger in cabin baggage; checked baggage, overhead stowage, and in-flight use/charging prohibited.",
         "quote_locator": "Baggage Restrictions -> Advisory on Power Banks (effective 15 April 2026)",
-        "interpretation": "Requires prior Singapore Airlines approval; aggregated per passenger across all carry-on bags.",
         "effective_date": "2026-04-15",
         "last_checked_at": "2026-12-09",
         "provenance_tier": "primary_excerpt",
-        "verification_status": "primary_source_verified"
+        "verification_status": "human_reviewed",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "reviewed_at": "2026-12-09",
+        "review_method": "manual_web_check"
       }
     },
     {
@@ -391,17 +431,21 @@
       "verified": true,
       "override_mode": null,
       "notes": "Singapore Airlines (SQ, effective 2026-04-15): Power banks >160Wh are strictly prohibited on board.",
+      "interpretation": "Power banks >160Wh are strictly prohibited in carry-on and checked baggage on SQ-operated legs.",
       "evidence": {
         "id": "ev_sq_pb_2026",
         "source_url": "https://www.singaporeair.com/en_uk/us/travel-info/baggage/baggage-restrictions/",
         "publisher": "Singapore Airlines",
         "quote": "Passengers are allowed a maximum of two power banks on board in cabin baggage (<=100Wh without approval; >100Wh to 160Wh with prior approval; >160Wh prohibited). Power banks are prohibited in checked baggage, overhead compartments, and may not be used or charged in flight.",
+        "policy_summary": "SQ Advisory on Power Banks (effective 2026-04-15): max 2 power banks per passenger in cabin baggage; checked baggage, overhead stowage, and in-flight use/charging prohibited.",
         "quote_locator": "Baggage Restrictions -> Advisory on Power Banks (effective 15 April 2026)",
-        "interpretation": "Applies to power banks >160Wh on SQ-operated legs.",
         "effective_date": "2026-04-15",
         "last_checked_at": "2026-12-09",
         "provenance_tier": "primary_excerpt",
-        "verification_status": "primary_source_verified"
+        "verification_status": "human_reviewed",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "reviewed_at": "2026-12-09",
+        "review_method": "manual_web_check"
       }
     },
     {

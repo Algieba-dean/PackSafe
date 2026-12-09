@@ -1286,8 +1286,17 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
               publisher: winner.publisher ?? null,
               quote_locator: winner.quote_locator ?? null,
               interpretation: winner.interpretation ?? null,
+              policy_summary: winner.policy_summary ?? null,
+              exact_quote: winner.exact_quote ?? null,
               verification_status: winner.verification_status ?? null,
+              reviewed_by: winner.reviewed_by ?? null,
+              reviewed_at: winner.reviewed_at ?? null,
+              review_method: winner.review_method ?? null,
               last_checked_at: winner.last_checked_at ?? null,
+              temporal_basis:
+                (!winner.effective_from || winner.effective_from === "Unknown") && (!winner.effective_date || winner.effective_date === "Unknown")
+                  ? `Current policy snapshot verified on ${winner.last_checked_at || "2026-12-09"}; statutory effective_from Unknown.`
+                  : `Effective from ${winner.effective_from || winner.effective_date}`,
             },
           ]
         : [];
@@ -1335,7 +1344,35 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       let winMissingFacts = null;
       let winOfficialPortals = null;
       const isSched1 = isUkMed && String(exp.drug_schedule || "").toLowerCase() === "schedule_1";
-      if (isUkMed && cpPlacement === "carry_on") {
+      const winEffRaw = String(winner.effective_from || winner.effective_date || "").trim();
+      if (
+        tripDate &&
+        String(tripDate).slice(0, 10) < "2026-01-01" &&
+        (winEffRaw === "" || winEffRaw === "Unknown")
+      ) {
+        if (actionStr !== ACTION_VERIFY_OFFICIAL_PORTAL) {
+          winRuleId = null;
+          winEvidenceId = null;
+          winEvidenceList = [];
+          winSummary = null;
+        }
+        actionStr = ACTION_VERIFY_OFFICIAL_PORTAL;
+        matrixCounts.decided -= 1;
+        matrixCounts.needs_verification += 1;
+        winMissingReasons = ["temporal_scope_unknown"];
+        winMissingFacts = {
+          missing_fields: ["temporal_scope_unknown"],
+          airports: [cp.airport],
+          airlines: [cp.airline],
+          reg_category: exp.reg_category,
+          placement: cpPlacement,
+          unit_value: exp.unit_value ?? null,
+          trip_date: String(tripDate).slice(0, 10),
+          reason: `Rule effective_date is Unknown; cannot apply current policy snapshot to historical trip_date ${String(tripDate).slice(0, 10)}.`,
+        };
+        winOfficialPortals = portalsForTrip;
+        winNotes = `Temporal verification required: rule effective_date is Unknown and cannot govern historical trip_date ${String(tripDate).slice(0, 10)}.`;
+      } else if (isUkMed && cpPlacement === "carry_on") {
         if (isSched1) {
           // Winner is already uk_med_carry_schedule_1 (ev_uk_controlled_drugs_schedule_1).
         } else if (ukMissingFields.length > 0) {

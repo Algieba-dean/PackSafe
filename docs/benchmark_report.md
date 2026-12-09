@@ -1,4 +1,4 @@
-# PackSafe 60-Scenario Pre-Registered Benchmark Report
+# PackSafe 60-Scenario Versioned / Checksum-Locked Benchmark Report
 
 - **Benchmark Lock SHA-256**: `b18d3e9b53de9752e63e146e3afd29a85b48ba1a5ef3ee49ab8d5b2894888e0f`
 - **Scenarios**: 60
