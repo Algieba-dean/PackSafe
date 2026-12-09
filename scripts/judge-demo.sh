@@ -10,7 +10,9 @@ if [ "${1:-}" = "--quick" ]; then
   MODE="quick"
 fi
 
-if [ -x ".venv/bin/python" ]; then
+if [ -n "${PACKSAFE_PYTHON:-}" ]; then
+  PY="$PACKSAFE_PYTHON"
+elif [ -x ".venv/bin/python" ]; then
   PY=".venv/bin/python"
 elif [ -x ".venv/Scripts/python.exe" ]; then
   PY=".venv/Scripts/python.exe"
@@ -27,6 +29,7 @@ fi
 if ! "$PY" -c 'from importlib.metadata import version; import sys; sys.exit(version("relate-db") != "1.6.0")' 2>/dev/null; then
   echo "ERROR: PackSafe requires relate-db==1.6.0 in $PY." >&2
   echo "Create or update the environment: python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt" >&2
+  echo "Or set PACKSAFE_PYTHON to the Python executable of an existing compatible environment." >&2
   exit 1
 fi
 

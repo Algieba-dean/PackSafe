@@ -22,7 +22,7 @@ else
   fi
 endif
 
-.PHONY: help ingest web wasm-seed demo eval baseline oracle reset reset-all reset-demo test test-smoke verify mcp-smoke doctor
+.PHONY: help ingest web wasm-seed demo eval baseline oracle reset reset-all reset-demo test test-smoke verify judge mcp-smoke doctor
 
 CHECK_PYTEST = $(PYTHON) -c "import pytest" 2>/dev/null || { echo "Missing pytest. Install with: uv pip install pytest (or pip install -r requirements.txt)" >&2; exit 1; }
 
@@ -40,6 +40,7 @@ help:
 	@echo "  make reset-demo  Rebuild $(DEMO_DB) via deterministic preload script"
 	@echo "  make test        Run unified pytest suite (checks pytest is installed)"
 	@echo "  make test-smoke  Run T0.1 Python + WASM smoke tests"
+	@echo "  make judge       Run the full judge verification"
 
 ingest:
 	$(PYTHON) -m src.ingest --hybrid --output $(SEED_DB)
@@ -99,3 +100,6 @@ verify:
 	$(PYTHON) -m src.cli verify --db $(SEED_DB)
 	$(PYTHON) -m pytest -q
 	node web/verify_wasm.mjs
+
+judge:
+	bash scripts/judge-demo.sh
