@@ -127,6 +127,10 @@ def test_snapshot_comparison_requires_a_real_quote_and_visible_text() -> None:
     assert len(result["snapshot_sha256"]) == 64
     assert compare_snapshot({**evidence, "exact_quote": None}, snapshot, html=True)["quote_status"] == "missing_quote"
     assert compare_snapshot({**evidence, "exact_quote": "hidden passage"}, snapshot, html=True)["quote_status"] == "mismatch"
+    assert compare_snapshot(
+        {**evidence, "exact_quote": "A linked phrase."},
+        b"<p>A <a>linked phrase</a>.</p>", html=True,
+    )["quote_status"] == "match"
 
 
 def test_audit_candidate_erroneously_marked_verified_fails_strict(tmp_path: Path) -> None:

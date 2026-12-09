@@ -41,7 +41,8 @@ def normalize_text(text: str) -> str:
     text = unicodedata.normalize("NFKC", text).translate(
         str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'", "–": "-", "—": "-"})
     )
-    return re.sub(r"\s+", " ", text).strip().casefold()
+    text = re.sub(r"\s+", " ", text).strip().casefold()
+    return re.sub(r"\s+([.,;:!?])", r"\1", text)
 
 
 def compare_snapshot(evidence: dict[str, Any], snapshot: bytes, *, html: bool = False) -> dict[str, Any]:

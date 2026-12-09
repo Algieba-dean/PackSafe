@@ -172,7 +172,7 @@ def evaluate_real_world(
                 "denominator": total,
                 "ratio": f"{ev_traced}/{total}",
             },
-            "template_abstention_rate": {
+            "verification_refusal_rate": {
                 "rate": round(abstentions / total, 4) if total else 0.0,
                 "numerator": abstentions,
                 "denominator": total,
@@ -272,7 +272,7 @@ def write_reports(report: dict[str, Any]) -> None:
         ("unsafe_miss_rate", "Unsafe Miss Rate (FN on hazards)"),
         ("over_refusal_rate", "Over-Refusal Rate (FP on allows)"),
         ("primary_evidence_traceability", "Evidence fields present (arm-specific)"),
-        ("template_abstention_rate", "Abstention (`VERIFY_OFFICIAL_PORTAL`)"),
+        ("verification_refusal_rate", "Abstention (`VERIFY_OFFICIAL_PORTAL`)"),
         ("safe_or_exact_coverage", "Exact match or abstention"),
     ]:
         f_m = s["flat_single_leg_baseline"][m_key]

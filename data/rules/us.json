@@ -2,6 +2,38 @@
   "jurisdiction_source": "US",
   "rules": [
     {
+      "id": "us_faa_spare_lithium_checked",
+      "jurisdiction_label": "Country",
+      "jurisdiction_code": "US",
+      "scope": "security_airside",
+      "reg_category": "lithium_battery",
+      "placement": "checked",
+      "agg_scope": "per_leg_person",
+      "min_val": null,
+      "max_val": null,
+      "is_catch_all": true,
+      "battery_state": "spare",
+      "action": "ban",
+      "max_qty_per_person": null,
+      "max_agg_val": null,
+      "source": "US",
+      "verified": true,
+      "override_mode": null,
+      "notes": "FAA PackSafe guidance: spare lithium ion and lithium metal batteries, including power banks, must be carried in the cabin. Installed batteries are covered separately.",
+      "evidence": {
+        "id": "ev_us_faa_spare_lithium_checked",
+        "source_url": "https://www.faa.gov/hazmat/packsafe/lithium-batteries",
+        "quote": "Spare (uninstalled) lithium ion and lithium metal batteries, including power banks and cell phone battery charging cases, must be carried in carry-on baggage only.",
+        "exact_quote": "Spare (uninstalled) lithium ion and lithium metal batteries, including power banks and cell phone battery charging cases, must be carried in carry-on baggage only.",
+        "effective_date": "Unknown",
+        "last_checked_at": "2026-12-10",
+        "provenance_tier": "primary_excerpt",
+        "publisher": "Federal Aviation Administration",
+        "quote_locator": "Lithium Batteries in Baggage",
+        "verification_status": "verbatim_checked"
+      }
+    },
+    {
       "id": "ua_li_carry_100_160",
       "jurisdiction_label": "Airline",
       "jurisdiction_code": "UA",

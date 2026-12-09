@@ -27,6 +27,13 @@ effective dates are not established by that match, so the recorded effective dat
 The table below is a historical interpretation log; its earlier quoted wording is not evidence
 of verbatim text. Applicability and date attribution still require legal review.
 
+**FAA review, 2026-12-10:** The checked-baggage spare lithium rule uses the
+FAA PackSafe page's verbatim sentence about carrying spare batteries in the cabin.
+Retrieved HTML SHA-256: `8cb9f44e8d30b7c67a5304cd513650dab17cb2680de4e4e6ec64e1253b94e982`
+(the snapshot is not retained). The page distinguishes installed batteries and
+states it was last updated on August 11, 2026; that is not a legal effective
+date, which remains unknown.
+
 | Rule ID & Jurisdiction | Originating Agency & Link | Source Excerpt / Policy Summary | PackSafe Interpretation (`notes`) | Scope (Country/Airline, Item, Placement, Leg/Checkpoint) | Effective Date Basis & `last_checked_at` | Abstention Fallback | Test / Demo Mapping |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `iata_li_checked_0_100` (`IATA`) | International Air Transport Association (IATA) DGR ([iata.org](https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/)) | Policy summary (IATA DGR 2.3.5.9 / Lithium Batteries Passenger Guidance): *"Spare/loose lithium batteries, including power banks, are forbidden in checked baggage."* | Applies strictly to `spare` / `detached` lithium-ion batteries (`0–100Wh`) in `checked` baggage; does **not** apply to `installed` batteries inside devices. | All IATA baseline airlines · `lithium_battery` (`battery_state='spare'`, `0–100Wh`) · `checked` · `security_airside` | `effective_date: 2026-01-01` (IATA DGR 67th Ed.) · `last_checked_at: 2026-12-10` | Installed batteries in checked devices with no installed-PED rule fall back to `VERIFY_OFFICIAL_PORTAL`. | Main demo `PEK->SIN->LHR`, `judge_experiment` Steps 1–4, `ib_01`–`ib_07`, `rw_01`, `rw_05`, `CASE-08`, `CASE-11`, `ho_01`–`ho_02` |

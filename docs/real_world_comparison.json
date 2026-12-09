@@ -30,7 +30,7 @@
         "denominator": 12,
         "ratio": "0/12"
       },
-      "template_abstention_rate": {
+      "verification_refusal_rate": {
         "rate": 0.0,
         "numerator": 0,
         "denominator": 12,
@@ -71,7 +71,7 @@
         "denominator": 12,
         "ratio": "11/12"
       },
-      "template_abstention_rate": {
+      "verification_refusal_rate": {
         "rate": 0.0,
         "numerator": 0,
         "denominator": 12,
@@ -112,7 +112,7 @@
         "denominator": 12,
         "ratio": "9/12"
       },
-      "template_abstention_rate": {
+      "verification_refusal_rate": {
         "rate": 0.1667,
         "numerator": 2,
         "denominator": 12,
@@ -156,7 +156,7 @@
         "denominator": 12,
         "ratio": "0/12"
       },
-      "template_abstention_rate": {
+      "verification_refusal_rate": {
         "rate": 0.0,
         "numerator": 0,
         "denominator": 12,
@@ -197,7 +197,7 @@
         "denominator": 12,
         "ratio": "10/12"
       },
-      "template_abstention_rate": {
+      "verification_refusal_rate": {
         "rate": 0.0,
         "numerator": 0,
         "denominator": 12,
@@ -238,7 +238,7 @@
         "denominator": 12,
         "ratio": "5/12"
       },
-      "template_abstention_rate": {
+      "verification_refusal_rate": {
         "rate": 0.5,
         "numerator": 6,
         "denominator": 12,
@@ -281,7 +281,7 @@
         "denominator": 24,
         "ratio": "0/24"
       },
-      "template_abstention_rate": {
+      "verification_refusal_rate": {
         "rate": 0.0,
         "numerator": 0,
         "denominator": 24,
@@ -322,7 +322,7 @@
         "denominator": 24,
         "ratio": "21/24"
       },
-      "template_abstention_rate": {
+      "verification_refusal_rate": {
         "rate": 0.0,
         "numerator": 0,
         "denominator": 24,
@@ -363,7 +363,7 @@
         "denominator": 24,
         "ratio": "14/24"
       },
-      "template_abstention_rate": {
+      "verification_refusal_rate": {
         "rate": 0.3333,
         "numerator": 8,
         "denominator": 24,

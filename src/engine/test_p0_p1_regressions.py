@@ -1443,3 +1443,29 @@ def test_singapore_prohibited_class_normalizes_case_and_whitespace(seed_conn, su
     singapore = [d for d in report["decisions"] if d["airport"] == "SIN" and d["reg_category"] == "controlled_medication"]
     assert singapore and all(d["action"] == ACTION_BAN for d in singapore)
     assert all(d["rule_id"] == "sg_med_prohibited_carry" for d in singapore)
+
+
+def test_faa_checked_spare_rule_does_not_apply_to_installed_batteries(seed_conn) -> None:
+    def evaluate(item_id, trip_date):
+        suffix = item_id + "_" + trip_date
+        itinerary_id, traveler_id, bag_id = "itin_" + suffix, "trav_" + suffix, "bag_" + suffix
+        return check_itinerary_compliance(
+            seed_conn, itinerary_id, traveler_id, trip_date=trip_date,
+            trip_payload={
+                "itinerary": {"id": itinerary_id, "legs": [
+                    {"leg_order": 1, "origin": "SFO", "destination": "NRT", "airline": "UA"},
+                ]},
+                "traveler": {"id": traveler_id},
+                "bags": [{"id": bag_id, "bag_type": "checked"}],
+                "items": [{"bag_id": bag_id, "item_id": item_id, "qty": 1}],
+            },
+        )
+
+    current = evaluate("spare_drone_bat_77wh", "2026-12-10")
+    faa = next(d for d in current["decisions"] if d["rule_id"] == "us_faa_spare_lithium_checked")
+    assert faa["action"] == ACTION_BAN
+    assert faa["evidence_id"] == "ev_us_faa_spare_lithium_checked"
+    installed = evaluate("laptop_workstation_99wh", "2026-12-10")
+    assert all(d["rule_id"] != "us_faa_spare_lithium_checked" for d in installed["decisions"])
+    historical = evaluate("spare_drone_bat_77wh", "2025-01-01")
+    assert all(d["rule_id"] != "us_faa_spare_lithium_checked" for d in historical["decisions"])

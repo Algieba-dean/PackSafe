@@ -52,7 +52,7 @@ Full mode runs 4 checks end-to-end:
    - **8-Case Adversarial Regression Suite ([docs/holdout_report.md](./holdout_report.md)):** Single-Hop Ablation (`6/8` exact, `1/8` false allow, re-pack `N/A`) vs. Strong Same-Evidence Baseline (`7/8` exact, `0/8` false allow, re-pack `N/A`) vs. PackSafe Relate Graph + Solver (`8/8` exact, `0/8` false allow, `2/2` proper abstain, `7/10` per-checkpoint accuracy, `1/2` re-packs, `1/1` proper stop, `0/2` post-fix conflicts).
    - **24-Case Offline (`rw_01`–`rw_24`):** PackSafe **16/24** exact, **8/24** verification stops and **14/24** cases with evidence fields present. These author-designed labels are not independent; a verification stop does not prove safety.
    - **12-Case Historical Web-LLM Subset (`rw_01`–`rw_12`):** Current PackSafe has **10/12** exact matches and two abstentions. Historical LLM runs used an earlier snapshot and are not a controlled comparison with this version ([report](./real_world_comparison.md)).
-3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.6.0` executes the same shared Cypher contract and transaction operations, with identical seed node/edge counts (`5,027 nodes / 5,295 edges`).
+3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.6.0` executes the same shared Cypher contract and transaction operations, with identical seed node/edge counts (`5,029 nodes / 5,298 edges`).
 4. **Full Pytest Suite (`pytest -q`):** Verifies [schema.cypher](../schema.cypher) ontology constraints, `REQUIRES` / `INCOMPATIBLE_WITH` multi-step rollback solving, cross-bag aggregation, boundary safety, Neo4j 5.x Cypher compatibility (`src/engine/test_neo4j_compat.py`), and MCP server tools.
 
 ---
