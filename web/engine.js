@@ -1141,6 +1141,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         tripDate,
       });
       if (exp.reg_category === "liquid_aerosol_gel") Object.assign(trigFacts, { origin_terminal: cp.origin_terminal ?? null, liquid_profile: exp.liquid_profile ?? null, liquid_container_type: exp.liquid_container_type ?? null, liquid_capacity_ml: exp.liquid_capacity_ml ?? null });
+      if (["lithium_battery", "e_cigarette"].includes(exp.reg_category)) trigFacts.battery_state = exp.battery_state ?? null;
 
       const conflicts = [...avConflicts, ...geoConflicts];
       const candidates = [avWin, geoWin].filter(Boolean);
@@ -2492,6 +2493,15 @@ export function createCustomTrip(
         throw new Error(`Item unit_value must be a finite non-negative number; got ${item.unit_value}.`);
       }
     }
+    if (item.battery_state != null) {
+      if (!["installed", "spare", "detached", "unknown"].includes(item.battery_state)) {
+        throw new Error("battery_state must be installed, spare, detached, unknown, or null.");
+      }
+      if (!item.item_id || item.unresolved_query) throw new Error("battery_state cannot be applied to an unresolved item.");
+      if (runNamed(execCypher, queries, "get_item_components", { item_id: String(item.item_id) }).length) {
+        throw new Error("battery_state applies to a directly packed item, not a device with components; use Split-Pack for removable components.");
+      }
+    }
   }
 
   const routeLabel = [legs[0].origin, ...legs.map((l) => l.destination)].join(" -> ");
@@ -2575,7 +2585,7 @@ export function createCustomTrip(
       const rawCap = item.liquid_capacity_ml !== undefined && item.liquid_capacity_ml !== null ? item.liquid_capacity_ml : item.container_capacity_ml;
       const capacity = rawCap == null ? null : Number(rawCap);
       if (capacity !== null && (!Number.isFinite(capacity) || capacity <= 0 || typeof rawCap === "boolean")) throw new Error("liquid_capacity_ml must be a positive finite number");
-      execCypher("MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity", { id: puId, profile: item.liquid_profile ?? null, container: item.liquid_container_type ?? null, capacity });
+      execCypher("MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity, u.battery_state=$battery_state", { id: puId, profile: item.liquid_profile ?? null, container: item.liquid_container_type ?? null, capacity, battery_state: item.battery_state ?? null });
     } else if (item.unresolved_query) {
       runNamed(execCypher, queries, "create_packed_unit_unresolved", {
         bag_id: targetBagId,
@@ -2613,10 +2623,20 @@ export function addItemToTravelerBag(
     liquidContainerType = null,
     substanceClass = null,
     drugSchedule = null,
+    batteryState = null,
   }
 ) {
   if (!bagId) {
     throw new Error("Target bag is required.");
+  }
+  if (batteryState != null) {
+    if (!["installed", "spare", "detached", "unknown"].includes(batteryState)) {
+      throw new Error("battery_state must be installed, spare, detached, unknown, or null.");
+    }
+    if (!itemId || unresolvedQuery) throw new Error("battery_state cannot be applied to an unresolved item.");
+    if (runNamed(execCypher, queries, "get_item_components", { item_id: String(itemId) }).length) {
+      throw new Error("battery_state applies to a directly packed item, not a device with components; use Split-Pack for removable components.");
+    }
   }
   const qtyNum = Number(qty);
   if (!Number.isInteger(qtyNum) || qtyNum < 1) {
@@ -2652,14 +2672,15 @@ export function addItemToTravelerBag(
       supply_end_date: null,
       substance_class: substanceClass || null,
     });
-    if (parsedCap !== null || liquidProfile || liquidContainerType) {
+    if (parsedCap !== null || liquidProfile || liquidContainerType || batteryState !== null) {
       execCypher(
-        "MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity",
+        "MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity, u.battery_state=$battery_state",
         {
           id: puId,
           profile: liquidProfile || null,
           container: liquidContainerType || null,
           capacity: parsedCap,
+          battery_state: batteryState,
         }
       );
     }
@@ -2723,7 +2744,14 @@ export function computeStateSnapshot(execCypher, itineraryId, travelerId) {
       `MATCH (t:Traveler {id: $tid})-[:OWNS]->(b:TravelerBag)-[:HOLDS]->(u:PackedUnit)-[:INSTANCE_OF]->(target)
        OPTIONAL MATCH (u)-[:SUB_UNIT_OF]->(parent:PackedUnit)
        RETURN b.id AS bag_id, b.bag_type AS bag_type, u.id AS packed_unit_id,
-              target.id AS target_id, u.qty AS qty, u.unit_value AS unit_value, u.liquid_profile AS liquid_profile, u.liquid_container_type AS liquid_container_type, u.liquid_capacity_ml AS liquid_capacity_ml, u.substance_class AS substance_class, u.drug_schedule AS drug_schedule, parent.id AS parent_id
+              target.id AS target_id, u.qty AS qty, u.unit_value AS unit_value,
+              COALESCE(u.battery_state, target.battery_state) AS battery_state,
+              COALESCE(u.drug_schedule, target.drug_schedule) AS drug_schedule,
+              COALESCE(u.substance_class, target.substance_class) AS substance_class,
+              t.residency_status AS residency_status, COALESCE(u.prescription_origin, t.prescription_origin) AS prescription_origin,
+              u.supply_start_date AS supply_start_date, u.supply_end_date AS supply_end_date,
+              u.liquid_profile AS liquid_profile, u.liquid_container_type AS liquid_container_type,
+              u.liquid_capacity_ml AS liquid_capacity_ml, parent.id AS parent_id
        ORDER BY b.id, u.id`,
       { tid: travelerId }
     ).rows || [];

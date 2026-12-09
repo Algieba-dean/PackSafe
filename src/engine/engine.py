@@ -390,6 +390,7 @@ def setup_trip_baggage(
 
         packed_units_created: list[dict[str, Any]] = []
         item_removable_cache: dict[str, bool] = {}
+        item_component_cache: dict[str, bool] = {}
         unit_seq = 0
         for item in items:
             bag_id = str(item["bag_id"])
@@ -410,6 +411,9 @@ def setup_trip_baggage(
                     raise ValueError(f"Item unit_value must be a finite non-negative number; got {unit_value!r}.")
                 unit_value = uval_f
             item_id = item.get("item_id")
+            battery_state = item.get("battery_state")
+            if battery_state is not None and (not isinstance(battery_state, str) or battery_state not in {"installed", "spare", "detached", "unknown"}):
+                raise ValueError("battery_state must be installed, spare, detached, unknown, or null.")
             liquid_capacity = item.get("liquid_capacity_ml")
             if liquid_capacity is None:
                 liquid_capacity = item.get("container_capacity_ml")
@@ -426,6 +430,8 @@ def setup_trip_baggage(
             explicit_unit_id = item.get("packed_unit_id")
 
             if unresolved_query or not item_id:
+                if battery_state is not None:
+                    raise ValueError("battery_state cannot be applied to an unresolved item.")
                 unit_seq += 1
                 pu_id = str(explicit_unit_id or f"{traveler_id}_pu_{unit_seq}")
                 pu_rows = run_query(
@@ -450,7 +456,10 @@ def setup_trip_baggage(
             if item_id_str not in item_removable_cache:
                 comp_rows = run_query(conn, "get_item_components", {"item_id": item_id_str})
                 item_removable_cache[item_id_str] = any(bool(c.get("removable")) for c in comp_rows)
+                item_component_cache[item_id_str] = bool(comp_rows)
             has_removable = item_removable_cache[item_id_str]
+            if battery_state is not None and item_component_cache[item_id_str]:
+                raise ValueError("battery_state applies to a directly packed item, not a device with components; use Split-Pack for removable components.")
 
             if has_removable:
                 # Instantiate one PackedUnit (qty=1, unit_value=null) per physical device
@@ -481,7 +490,7 @@ def setup_trip_baggage(
                         raise ValueError(
                             f"Failed to pack item '{item_id_str}' into bag '{bag_id}'."
                         )
-                    conn.execute("MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity", {"id": pu_id, "profile": item.get("liquid_profile"), "container": item.get("liquid_container_type"), "capacity": liquid_capacity})
+                    conn.execute("MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity, u.battery_state=$battery_state", {"id": pu_id, "profile": item.get("liquid_profile"), "container": item.get("liquid_container_type"), "capacity": liquid_capacity, "battery_state": battery_state})
                     packed_units_created.append(
                         {"packed_unit_id": pu_id, "bag_id": bag_id, "item_id": item_id, "qty": 1}
                     )
@@ -508,7 +517,7 @@ def setup_trip_baggage(
                     raise ValueError(
                         f"Failed to pack item '{item_id_str}' into bag '{bag_id}'."
                     )
-                conn.execute("MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity", {"id": pu_id, "profile": item.get("liquid_profile"), "container": item.get("liquid_container_type"), "capacity": liquid_capacity})
+                conn.execute("MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity, u.battery_state=$battery_state", {"id": pu_id, "profile": item.get("liquid_profile"), "container": item.get("liquid_container_type"), "capacity": liquid_capacity, "battery_state": battery_state})
                 packed_units_created.append(
                     {"packed_unit_id": pu_id, "bag_id": bag_id, "item_id": item_id, "qty": qty}
                 )
@@ -1505,6 +1514,8 @@ def check_itinerary_compliance(
             )
             if exp["reg_category"] == "liquid_aerosol_gel":
                 trig_facts.update({"origin_terminal": cp.get("origin_terminal"), "liquid_profile": exp.get("liquid_profile"), "liquid_container_type": exp.get("liquid_container_type"), "liquid_capacity_ml": exp.get("liquid_capacity_ml")})
+            if exp["reg_category"] in {"lithium_battery", "e_cigarette"}:
+                trig_facts["battery_state"] = exp.get("battery_state")
 
             conflicts = av_conflict + geo_conflict
             candidates = [w for w in (av_win, geo_win) if w is not None]
@@ -2884,7 +2895,14 @@ def _compute_state_snapshot(
             "MATCH (t:Traveler {id: $tid})-[:OWNS]->(b:TravelerBag)-[:HOLDS]->(u:PackedUnit)-[:INSTANCE_OF]->(target) "
             "OPTIONAL MATCH (u)-[:SUB_UNIT_OF]->(parent:PackedUnit) "
             "RETURN b.id AS bag_id, b.bag_type AS bag_type, u.id AS packed_unit_id, "
-            "target.id AS target_id, u.qty AS qty, u.unit_value AS unit_value, u.liquid_profile AS liquid_profile, u.liquid_container_type AS liquid_container_type, u.liquid_capacity_ml AS liquid_capacity_ml, parent.id AS parent_id "
+            "target.id AS target_id, u.qty AS qty, u.unit_value AS unit_value, "
+            "COALESCE(u.battery_state, target.battery_state) AS battery_state, "
+            "COALESCE(u.drug_schedule, target.drug_schedule) AS drug_schedule, "
+            "COALESCE(u.substance_class, target.substance_class) AS substance_class, "
+            "t.residency_status AS residency_status, COALESCE(u.prescription_origin, t.prescription_origin) AS prescription_origin, "
+            "u.supply_start_date AS supply_start_date, u.supply_end_date AS supply_end_date, "
+            "u.liquid_profile AS liquid_profile, u.liquid_container_type AS liquid_container_type, "
+            "u.liquid_capacity_ml AS liquid_capacity_ml, parent.id AS parent_id "
             "ORDER BY b.id, u.id",
             {"tid": traveler_id},
         )

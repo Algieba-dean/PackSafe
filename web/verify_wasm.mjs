@@ -533,6 +533,39 @@ if (sharedQueries) {
       spareEvidence.date_basis !== "stated_effective") {
     throw new Error("Evidence snapshot metadata must be available to the browser.");
   }
+  for (const [state, expected] of [[null, "ban"], ["spare", "ban"], ["installed", "VERIFY_OFFICIAL_PORTAL"], ["unknown", "VERIFY_OFFICIAL_PORTAL"]]) {
+    const trip = createCustomTrip(execSeed, sharedQueries, {
+      itineraryName: "Direct battery state", travelerName: "Battery state test",
+      legs: [{ origin: "PEK", destination: "SIN", airline: "CA" }],
+      items: [{ item_id: "spare_drone_bat_77wh", bag_type: "checked", qty: 1, unit_value: 77, battery_state: state }],
+    });
+    const report = checkItineraryCompliance(execSeed, sharedQueries, trip.itineraryId, trip.travelerId, { tripDate: "2026-12-10" });
+    if (report.overall_action !== expected || (state && !report.decisions.some((d) => d.triggered_facts?.battery_state === state))) {
+      throw new Error(`Direct battery state mismatch: ${JSON.stringify({ state, expected, actual: report.overall_action })}`);
+    }
+    if (state === "installed") {
+      const beforeState = computeStateSnapshot(execSeed, trip.itineraryId, trip.travelerId);
+      const unit = report.decisions.find((d) => d.triggered_facts?.battery_state === state).packed_unit_id;
+      execSeed("MATCH (u:PackedUnit {id:$id}) SET u.battery_state='unknown'", { id: unit });
+      if (beforeState.state_digest === computeStateSnapshot(execSeed, trip.itineraryId, trip.travelerId).state_digest) {
+        throw new Error("Battery state changes must invalidate solver previews.");
+      }
+    }
+  }
+  for (const item of [
+    { item_id: "spare_drone_bat_77wh", battery_state: "invalid" },
+    { item_id: "drone_dji_mavic_pro", battery_state: "spare" },
+  ]) {
+    let rejected = false;
+    try {
+      createCustomTrip(execSeed, sharedQueries, {
+        legs: [{ origin: "PEK", destination: "SIN", airline: "CA" }], items: [item],
+      });
+    } catch (error) {
+      rejected = error.message.includes("battery_state");
+    }
+    if (!rejected) throw new Error(`Invalid battery state input was not rejected: ${JSON.stringify(item)}`);
+  }
   const mixedTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "Mixed power banks", travelerName: "Mixed PB review",
     legs: [{ origin: "PEK", destination: "SIN", airline: "SQ" }],

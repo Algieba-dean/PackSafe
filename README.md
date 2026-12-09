@@ -271,7 +271,7 @@ Then open **http://localhost:8765/web/** in your browser:
 
 ### 5. Connect an External Agent via MCP (`src/mcp_server`)
 
-PackSafe exposes 5 MCP tools (`resolve_items`, `setup_trip_baggage`, `check_itinerary_compliance`, `apply_split_pack`, `register_rule_with_evidence`) and includes [SKILL.md](./SKILL.md) with agent usage instructions. Pass `compact: true` to `check_itinerary_compliance` to strip `allow` entries and verbose fields (e.g., **78.7%** smaller JSON payload on the demo itinerary while keeping `decisive_edges` and `official_portals`).
+PackSafe exposes 5 MCP tools (`resolve_items`, `setup_trip_baggage`, `check_itinerary_compliance`, `apply_split_pack`, `register_rule_with_evidence`) and includes [SKILL.md](./SKILL.md) with agent usage instructions. For a directly packed item, `battery_state` can be `installed`, `spare`, `detached`, or `unknown`; omission uses the catalog default. Devices with components use Split-Pack instead. Pass `compact: true` to `check_itinerary_compliance` to strip `allow` entries and verbose fields (e.g., **78.7%** smaller JSON payload on the demo itinerary while keeping `decisive_edges` and `official_portals`).
 
 **Claude Code / Cursor MCP config snippet** (adjust the workspace path to your local clone):
 

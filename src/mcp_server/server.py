@@ -86,6 +86,11 @@ def create_server(
         transit_to_next={mode, recheck_baggage}, or in itinerary.transits as
         {from_leg_order, to_leg_order, mode, recheck_baggage}. Conflicting
         facts are rejected; null means unknown.
+
+        A directly packed item may specify battery_state as installed, spare,
+        detached, or unknown; an omitted/null value uses the catalog default.
+        For devices with components, do not set this on the whole item: use
+        Split-Pack to represent a removed component.
         """
         conn = open_store(resolved_db)
         try:

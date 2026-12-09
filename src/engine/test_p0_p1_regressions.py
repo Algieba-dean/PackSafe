@@ -76,6 +76,62 @@ def test_iata_spare_limit_counts_across_bags_and_wattage_tiers(seed_conn) -> Non
                and v["action"] == "airline_approval" for v in mixed["aggregation_violations"])
 
 
+def test_direct_battery_state_is_preserved_and_invalidates_preview(seed_conn) -> None:
+    from src.engine.engine import _compute_state_snapshot
+
+    def run(state: str | None, item_id: str = "spare_drone_bat_77wh") -> dict:
+        setup_trip_baggage(
+            seed_conn,
+            itinerary={"id": "battery_state_itin", "legs": [
+                {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "CA"}
+            ]},
+            traveler={"id": "battery_state_trav", "name": "Battery state test"},
+            bags=[{"id": "battery_state_bag", "bag_type": "checked"}],
+            items=[{"packed_unit_id": "battery_state_unit", "bag_id": "battery_state_bag",
+                    "item_id": item_id, "qty": 1, "unit_value": 77, "battery_state": state}],
+        )
+        return check_itinerary_compliance(seed_conn, "battery_state_itin", "battery_state_trav", trip_date="2026-12-10")
+
+    assert run(None)["overall_action"] == ACTION_BAN
+    assert run("spare")["overall_action"] == ACTION_BAN
+    installed = run("installed")
+    assert installed["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert any(d["triggered_facts"]["battery_state"] == "installed" for d in installed["decisions"])
+    before = _compute_state_snapshot(seed_conn, "battery_state_itin", "battery_state_trav")
+    seed_conn.execute("MATCH (u:PackedUnit {id:'battery_state_unit'}) SET u.battery_state='unknown'")
+    after = _compute_state_snapshot(seed_conn, "battery_state_itin", "battery_state_trav")
+    assert before["state_digest"] != after["state_digest"]
+    unknown = check_itinerary_compliance(seed_conn, "battery_state_itin", "battery_state_trav", trip_date="2026-12-10")
+    assert unknown["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert any(d["triggered_facts"]["battery_state"] == "unknown" for d in unknown["decisions"])
+    with pytest.raises(ValueError, match="battery_state must be"):
+        run("unexpected")
+    with pytest.raises(ValueError, match="device with components"):
+        run("spare", "drone_dji_mavic_pro")
+
+
+def test_medication_facts_invalidate_solver_preview(seed_conn) -> None:
+    from src.engine.engine import _compute_state_snapshot
+
+    setup_trip_baggage(
+        seed_conn,
+        itinerary={"id": "med_snapshot_itin", "legs": [
+            {"leg_order": 1, "origin": "JFK", "destination": "LHR", "airline": "BA"}
+        ]},
+        traveler={"id": "med_snapshot_trav", "name": "Medication test", "residency_status": "non_uk_resident"},
+        bags=[{"id": "med_snapshot_bag", "bag_type": "carry_on"}],
+        items=[{"packed_unit_id": "med_snapshot_unit", "bag_id": "med_snapshot_bag",
+                "item_id": "controlled_painkiller", "qty": 1, "drug_schedule": "schedule_3"}],
+    )
+    before = _compute_state_snapshot(seed_conn, "med_snapshot_itin", "med_snapshot_trav")
+    seed_conn.execute("MATCH (u:PackedUnit {id:'med_snapshot_unit'}) SET u.drug_schedule='schedule_1'")
+    after_schedule = _compute_state_snapshot(seed_conn, "med_snapshot_itin", "med_snapshot_trav")
+    assert before["state_digest"] != after_schedule["state_digest"]
+    seed_conn.execute("MATCH (t:Traveler {id:'med_snapshot_trav'}) SET t.residency_status='uk_resident'")
+    after_residency = _compute_state_snapshot(seed_conn, "med_snapshot_itin", "med_snapshot_trav")
+    assert after_schedule["state_digest"] != after_residency["state_digest"]
+
+
 def test_country_liquid_capacity_rule_is_scoped_to_known_item_facts(seed_conn) -> None:
     # This synthetic rule tests model boundaries, not an actual TSA policy.
     seed_conn.execute(
