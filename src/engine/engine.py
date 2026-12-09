@@ -1309,6 +1309,7 @@ def check_itinerary_compliance(
                 missing_fact_keys.append("transit_mode")
             if recheck_val is None or recheck_unknown:
                 missing_fact_keys.append("recheck_baggage")
+            matrix_counts["applicable"] += 1
             matrix_counts["needs_verification"] += 1
             cp_id = _make_checkpoint_id(leg_ord, dest_ap, "transit_fact_missing", "all")
             dec_id = _make_decision_id(cp_id, None, None, None, "checked")
@@ -1927,6 +1928,7 @@ def check_itinerary_compliance(
                     if f not in {"home_office_licence_and_exceptional_circumstances", "three_month_calendar_limit_reached_or_exceeded"}
                 ]
                 if coexist_fields:
+                    matrix_counts["applicable"] += 1
                     matrix_counts["needs_verification"] += 1
                     decisions.append(
                         {
@@ -2001,7 +2003,6 @@ def check_itinerary_compliance(
                     sup_missing_reasons = uk_missing_reasons
                     sup_missing_facts = uk_missing_facts_obj
                     sup_portals = portals_for_trip
-                    matrix_counts["needs_verification"] += 1
                 else:
                     sup_action = ACTION_DOCUMENTATION_REQUIRED
                     sup_rule = "uk_med_carry_le_90d"
@@ -2012,6 +2013,7 @@ def check_itinerary_compliance(
                     sup_portals = None
 
                 sup_evidence: list[dict[str, Any]] = []
+                sup_historical_unknown = False
                 if sup_rule and sup_ev_id:
                     sup_evidence = [dict(row) for row in conn.execute(
                         "MATCH (r:RuleTier {id:$rule_id})-[:BACKED_BY]->(e:Evidence {id:$evidence_id}) "
@@ -2023,15 +2025,33 @@ def check_itinerary_compliance(
                         "e.verification_status AS verification_status, e.last_checked_at AS last_checked_at",
                         {"rule_id": sup_rule, "evidence_id": sup_ev_id},
                     )]
+                if sup_evidence and trip_date:
+                    ev = sup_evidence[0]
+                    effective = str(ev.get("effective_date") or "").strip()
+                    checked = str(ev.get("last_checked_at") or "").strip()[:10]
+                    if effective in ("", "Unknown", "None") and (
+                        not re.fullmatch(r"\d{4}-\d{2}-\d{2}", checked)
+                        or str(trip_date)[:10] < checked
+                    ):
+                        sup_historical_unknown = True
+                        sup_evidence = []
                 if sup_action != ACTION_VERIFY_OFFICIAL_PORTAL and not sup_evidence:
                     sup_action = ACTION_VERIFY_OFFICIAL_PORTAL
-                    sup_notes = "Separate UK supply obligation has no authoritative linked evidence."
-                    sup_missing_reasons = ["missing_supply_rule_evidence"]
-                    sup_missing_facts = {"missing_fields": ["supply_rule_evidence"], "reason": sup_notes}
+                    sup_notes = (
+                        "The UK supply guidance snapshot does not establish applicability on the trip date."
+                        if sup_historical_unknown else "Separate UK supply obligation has no authoritative linked evidence."
+                    )
+                    sup_missing_reasons = ["temporal_scope_unknown" if sup_historical_unknown else "missing_supply_rule_evidence"]
+                    sup_missing_facts = {"missing_fields": sup_missing_reasons, "reason": sup_notes}
                     sup_portals = portals_for_trip
                     sup_rule = None
                     sup_ev_id = None
+                elif not sup_evidence:
+                    sup_rule = None
+                    sup_ev_id = None
 
+                matrix_counts["applicable"] += 1
+                matrix_counts["needs_verification" if sup_action == ACTION_VERIFY_OFFICIAL_PORTAL else "decided"] += 1
                 decisions.append(
                     {
                         "decision_id": f"{win_dec_id}::supply_obligation",

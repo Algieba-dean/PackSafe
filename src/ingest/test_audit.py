@@ -145,8 +145,17 @@ def test_audit_unknown_effective_date_with_fresh_checked_at_separated() -> None:
     # lhr_t235_shampoo_carry_2l and sg_med_* have effective_date='Unknown' and fresh last_checked_at
     assert res["unknown_effective_date_formal_count"] >= 1
     assert res["unknown_effective_date_candidate_count"] >= 61
-    # UK SI 2001/3998 has effective_date='2002-02-01' (>365 days) but fresh last_checked_at='2026-12-09'
-    assert res["stale_effective_date_count"] >= 4
+    # GOV.UK's undated page has a fresh snapshot date; its statutory effective
+    # date cannot be inferred from the snapshot.
+    conn = relate.connect(str(SEED_DB), read_only=True)
+    try:
+        uk_row = list(conn.execute(
+            "MATCH (:RuleTier {id:'uk_med_carry_le_90d'})-[:BACKED_BY]->(e:Evidence) "
+            "RETURN e.effective_date AS effective_date, e.last_checked_at AS last_checked_at"
+        ))[0]
+    finally:
+        conn.close()
+    assert uk_row["effective_date"] == "Unknown" and uk_row["last_checked_at"] == "2026-12-10"
     assert res["formal_stale_checked_at_count"] == 0
 
 

@@ -977,6 +977,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       if (recheckVal === null || recheckVal === undefined || recheckUnknown) {
         missingFactKeys.push("recheck_baggage");
       }
+      matrixCounts.applicable += 1;
       matrixCounts.needs_verification += 1;
       const tfCpId = makeCheckpointId(legOrd, destAp, "transit_fact_missing", "all");
       const tfDecId = makeDecisionId(tfCpId, null, null, null, "checked");
@@ -1504,6 +1505,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
             f !== "three_month_calendar_limit_reached_or_exceeded"
         );
         if (coexistFields.length > 0) {
+          matrixCounts.applicable += 1;
           matrixCounts.needs_verification += 1;
           decisions.push({
             decision_id: `${decId}::fact_verification`,
@@ -1582,14 +1584,14 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
           supMissingReasons = ukMissingReasons;
           supMissingFacts = ukMissingFactsObj;
           supPortals = portalsForTrip;
-          matrixCounts.needs_verification += 1;
         } else {
           supAction = ACTION_DOCUMENTATION_REQUIRED;
           supRule = "uk_med_carry_le_90d";
           supEvId = "ev_uk_controlled_drugs_le_90d";
           supNotes = "GOV.UK / Misuse of Drugs Regulations 2001: Eligible personal supply <3 months requires prescription or prescriber letter (in addition to moving to hand luggage).";
         }
-        const supEvidence = supRule && supEvId
+        let supHistoricalUnknown = false;
+        let supEvidence = supRule && supEvId
           ? execCypher(
               "MATCH (r:RuleTier {id:$rule_id})-[:BACKED_BY]->(e:Evidence {id:$evidence_id}) " +
               "WHERE r.verified = true AND e.provenance_tier IN ['primary_excerpt', 'verified_exception'] " +
@@ -1601,15 +1603,33 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
               { rule_id: supRule, evidence_id: supEvId }
             ).rows
           : [];
+        if (supEvidence.length && tripDate) {
+          const ev = supEvidence[0];
+          const effective = String(ev.effective_date || "").trim();
+          const checked = String(ev.last_checked_at || "").trim().slice(0, 10);
+          if (["", "Unknown", "None"].includes(effective) &&
+              (!/^\d{4}-\d{2}-\d{2}$/.test(checked) || String(tripDate).slice(0, 10) < checked)) {
+            supHistoricalUnknown = true;
+            supEvidence = [];
+          }
+        }
         if (supAction !== ACTION_VERIFY_OFFICIAL_PORTAL && supEvidence.length === 0) {
           supAction = ACTION_VERIFY_OFFICIAL_PORTAL;
-          supNotes = "Separate UK supply obligation has no authoritative linked evidence.";
-          supMissingReasons = ["missing_supply_rule_evidence"];
-          supMissingFacts = { missing_fields: ["supply_rule_evidence"], reason: supNotes };
+          supNotes = supHistoricalUnknown
+            ? "The UK supply guidance snapshot does not establish applicability on the trip date."
+            : "Separate UK supply obligation has no authoritative linked evidence.";
+          supMissingReasons = [supHistoricalUnknown ? "temporal_scope_unknown" : "missing_supply_rule_evidence"];
+          supMissingFacts = { missing_fields: supMissingReasons, reason: supNotes };
           supPortals = portalsForTrip;
           supRule = null;
           supEvId = null;
+        } else if (supEvidence.length === 0) {
+          supRule = null;
+          supEvId = null;
         }
+        matrixCounts.applicable += 1;
+        if (supAction === ACTION_VERIFY_OFFICIAL_PORTAL) matrixCounts.needs_verification += 1;
+        else matrixCounts.decided += 1;
         decisions.push({
           decision_id: `${decId}::supply_obligation`,
           checkpoint_id: `${cpId}::supply_obligation`,

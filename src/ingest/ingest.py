@@ -211,7 +211,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 r.allowed_terminals = $allowed_terminals,
                 r.interpretation = $interpretation,
                 r.source_url = $source_url,
-                r.fetched_at = $fetched_at,
+                r.fetched_at = CASE WHEN r.content_sha256 = $content_sha256 THEN r.fetched_at ELSE $fetched_at END,
                 r.content_sha256 = $content_sha256
             MERGE (j)-[e:ENFORCES]->(r)
             SET e.scope = $scope

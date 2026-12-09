@@ -95,7 +95,7 @@ def export_rl_to_cypher(db_path: Path, out_path: Path) -> dict[str, int]:
     )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text("\n".join(statements) + "\n", encoding="utf-8")
+    out_path.write_text("\n".join(statements) + "\n", encoding="utf-8", newline="\r\n")
     return {"nodes": len(node_rows), "relationships": len(rel_rows), "statements": len(statements)}
 
 

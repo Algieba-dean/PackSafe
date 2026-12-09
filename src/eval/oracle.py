@@ -224,6 +224,7 @@ class PurePythonOracle:
 
         exposures: list[dict[str, Any]] = []
         unresolved_count = 0
+        carry_power_banks = 0
         for idx, pi in enumerate(packed_items):
             if pi.get("unresolved_query"):
                 unresolved_count += 1
@@ -249,6 +250,10 @@ class PurePythonOracle:
                 continue
 
             item = self.items[pi["item_id"]]
+            item_id = str(pi["item_id"]).lower()
+            is_power_bank = item_id.startswith(("power_bank_", "pb_")) or "power bank" in str(item.get("name") or "").lower()
+            if is_power_bank and placement == "carry_on":
+                carry_power_banks += qty
             comps = item.get("components") or []
             if comps:
                 for c in comps:
@@ -278,6 +283,7 @@ class PurePythonOracle:
                         "qty": qty,
                         "unit_value": val,
                         "battery_state": item.get("battery_state") or ("spare" if item["reg_category"] == "lithium_battery" else None),
+                        "is_power_bank": is_power_bank,
                     }
                 )
 
@@ -332,7 +338,10 @@ class PurePythonOracle:
                     actions.append("VERIFY_OFFICIAL_PORTAL")
                     continue
                 winner = max(candidates, key=lambda r: ACTION_SEVERITY.get(str(r["action"]), 0))
-                actions.append(str(winner["action"]))
+                if carry_power_banks > 2 and exp["placement"] == "carry_on" and exp.get("is_power_bank") and winner["action"] != "ban":
+                    actions.append("VERIFY_OFFICIAL_PORTAL")
+                else:
+                    actions.append(str(winner["action"]))
 
                 for dom_win in candidates:
                     max_val = dom_win.get("max_agg_val")

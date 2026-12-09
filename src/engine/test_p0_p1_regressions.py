@@ -614,11 +614,12 @@ def test_installed_vs_spare_vs_detached_battery_states(seed_conn) -> None:
 
 def test_uk_controlled_med_four_cases_and_placements(seed_conn) -> None:
     """UK controlled meds validate 30d, 90d boundary, >3m (120d), and unknown supply across carry_on and checked, plus missing schedule/residency."""
-    def _run(days, placement="carry_on", drug_schedule="schedule_2", residency_status="non_uk_resident"):
+    def _run(days, placement="carry_on", drug_schedule="schedule_2", residency_status="non_uk_resident", trip_date=None):
         return check_itinerary_compliance(
             seed_conn,
             f"itin_uk_{placement}_{days}_{drug_schedule}_{residency_status}",
             f"trav_uk_{placement}_{days}_{drug_schedule}_{residency_status}",
+            trip_date=trip_date,
             trip_payload={
                 "itinerary": {
                     "id": f"itin_uk_{placement}_{days}_{drug_schedule}_{residency_status}",
@@ -657,6 +658,11 @@ def test_uk_controlled_med_four_cases_and_placements(seed_conn) -> None:
     ))[0]
     assert supply["evidence_id"] == stored["id"]
     assert supply["evidence"][0]["quote"] == stored["quote"]
+    historical = _run(30.0, "checked", trip_date="2025-01-01")
+    historical_supply = next(d for d in historical["decisions"] if d["decision_id"].endswith("::supply_obligation"))
+    assert historical_supply["action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert historical_supply["evidence"] == [] and historical_supply["rule_id"] is None
+    assert "temporal_scope_unknown" in historical_supply["missing_evidence_reasons"]
 
     # 2. 90-day boundary (carry_on vs checked)
     co_90 = _run(90.0, "carry_on")
