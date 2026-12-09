@@ -98,12 +98,16 @@ export function compareRoutes(execCypher, queries, {
 
   const results = [];
   for (const [index, route] of routes.entries()) {
+    const orderedLegs = [...(route.legs || [])].sort((a, b) => Number(a.leg_order) - Number(b.leg_order));
+    if (!orderedLegs.length || orderedLegs.some((leg, legIndex) => Number(leg.leg_order) !== legIndex + 1)) {
+      throw new Error("Route leg_order must be sequential from 1 without gaps or duplicates.");
+    }
     db.begin();
     try {
       const trip = createCustomTrip(execCypher, queries, {
         itineraryName: route.name || `Route ${index + 1}`,
         travelerName: traveler.name || "Traveler",
-        legs: route.legs,
+        legs: orderedLegs,
         transits: route.transits || [],
         residency_status: traveler.residency_status ?? null,
         prescription_origin: traveler.prescription_origin ?? null,
@@ -163,7 +167,7 @@ export function compareRoutes(execCypher, queries, {
         }
       }
       for (const violation of report.aggregation_violations) {
-        const leg = route.legs.find((candidate) => candidate.leg_order === violation.group_key?.[0]);
+        const leg = orderedLegs.find((candidate) => Number(candidate.leg_order) === Number(violation.group_key?.[0]));
         if (leg && violation.rule_id) {
           violation.graph_path = rulePath(execCypher, queries, {
             airline: leg.airline, airport: leg.origin, ruleId: violation.rule_id, domain: "aviation",

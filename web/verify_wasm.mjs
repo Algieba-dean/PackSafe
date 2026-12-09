@@ -304,7 +304,7 @@ if (sharedQueries) {
   const directReport = checkItineraryCompliance(execSeed, sharedQueries, itineraryId, travelerId, { tripDate: "2026-12-10" });
   const existingRouteReport = compareRoutes(execSeed, sharedQueries, {
     traveler: {}, bags: [], items: [], existing_traveler_id: travelerId,
-    routes: [sameTrip, { ...sameTrip, name: "Same itinerary again" }], trip_date: "2026-12-10",
+    routes: [sameTrip, { ...sameTrip, name: "Same itinerary again", legs: [...sameTrip.legs].reverse() }], trip_date: "2026-12-10",
   });
   if (existingRouteReport.routes.some((route) => route.report.overall_action !== directReport.overall_action) ||
       existingRouteReport.checkpoint_differences.length ||
