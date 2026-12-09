@@ -197,7 +197,38 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
             assert preview_plan["after_overall_action"] == "pre_approval_required"
             assert preview_plan["resolution_status"] == "ban_resolved_with_residual_steps"
 
-            # Step 4: Confirm & apply via bounded solver (apply=True), then re-check
+            # Step 3b: Stale plan detection — mutate bag after preview, verify apply refuses with diff, then restore
+            preview_digest = preview_plan["plan_precondition"]["state_digest"]
+            preview_snap = preview_plan["plan_precondition"]
+            conn.execute(
+                "MATCH (b:TravelerBag {id: 'bag_judge_carry'}) "
+                "MATCH (i:Item {id: 'power_bank_10000'}) "
+                "CREATE (u:PackedUnit {id: 'pu_judge_temp_stale', qty: 1, unit_value: 50.0}) "
+                "CREATE (b)-[:HOLDS]->(u)-[:INSTANCE_OF]->(i)"
+            )
+            stale_attempt = solve_minimal_packing_fix(
+                conn,
+                "itin_judge_pek_sin_lhr",
+                "trav_judge",
+                max_depth=2,
+                allow_drop=True,
+                apply=True,
+                expected_state_digest=preview_digest,
+                expected_state_snapshot=preview_snap,
+            )
+            assert stale_attempt.get("stale_plan") is True and stale_attempt.get("applied") is False
+            assert len(stale_attempt.get("state_changes", {}).get("changes", [])) >= 1
+            conn.execute("MATCH (u:PackedUnit {id: 'pu_judge_temp_stale'}) DETACH DELETE u")
+            repreview_plan = solve_minimal_packing_fix(
+                conn,
+                "itin_judge_pek_sin_lhr",
+                "trav_judge",
+                max_depth=2,
+                allow_drop=True,
+                apply=False,
+            )
+
+            # Step 4: Confirm & apply via bounded solver (apply=True) with precondition, then re-check
             applied_plan = solve_minimal_packing_fix(
                 conn,
                 "itin_judge_pek_sin_lhr",
@@ -205,6 +236,8 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
                 max_depth=2,
                 allow_drop=True,
                 apply=True,
+                expected_state_digest=repreview_plan["plan_precondition"]["state_digest"],
+                expected_state_snapshot=repreview_plan["plan_precondition"],
             )
             rep_after_apply = check_itinerary_compliance(
                 conn,
@@ -257,6 +290,52 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
             assert sin_cust["action"] == "pre_approval_required" and sin_cust["evidence_id"] is not None
             assert cmb_cust["action"] == "VERIFY_OFFICIAL_PORTAL" and cmb_cust["evidence_id"] is None
 
+            # Step 6: Twin-device isolation (2 identical drones -> split only 1)
+            setup_trip_baggage(
+                conn,
+                itinerary={
+                    "id": "itin_judge_twin",
+                    "name": "PEK -> SIN (twin device)",
+                    "legs": [{"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA"}],
+                },
+                traveler={"id": "trav_judge_twin", "name": "Twin Device Tester"},
+                bags=[
+                    {"id": "bag_twin_co", "bag_type": "carry_on"},
+                    {"id": "bag_twin_chk", "bag_type": "checked"},
+                ],
+                items=[
+                    {"packed_unit_id": "pu_twin_1", "bag_id": "bag_twin_chk", "item_id": "drone_dji_mini", "qty": 1},
+                    {"packed_unit_id": "pu_twin_2", "bag_id": "bag_twin_co", "item_id": "drone_dji_mini", "qty": 1},
+                ],
+            )
+            twin_plan = solve_minimal_packing_fix(
+                conn, "itin_judge_twin", "trav_judge_twin", max_depth=1, allow_drop=False, apply=True
+            )
+            snap_twin = _snapshot_bag_graph(conn, "trav_judge_twin")
+            assert twin_plan["applied"] is True and snap_twin["sub_unit_of_count"] == 1
+
+            # Step 7: Unsolvable >160Wh with allow_drop=False -> no_reliable_plan stop
+            setup_trip_baggage(
+                conn,
+                itinerary={
+                    "id": "itin_judge_unsolvable",
+                    "name": "PEK -> SIN (>160Wh stop)",
+                    "legs": [{"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA"}],
+                },
+                traveler={"id": "trav_judge_unsolvable", "name": "Unsolvable Tester"},
+                bags=[
+                    {"id": "bag_uns_co", "bag_type": "carry_on"},
+                    {"id": "bag_uns_chk", "bag_type": "checked"},
+                ],
+                items=[
+                    {"packed_unit_id": "pu_uns_pb", "bag_id": "bag_uns_co", "item_id": "power_bank_10000", "qty": 1, "unit_value": 200.0},
+                ],
+            )
+            stop_plan = solve_minimal_packing_fix(
+                conn, "itin_judge_unsolvable", "trav_judge_unsolvable", max_depth=2, allow_drop=False, apply=True
+            )
+            assert stop_plan["resolution_status"] == "no_reliable_plan" and stop_plan["applied"] is False
+
             return {
                 "step_1_baseline": {
                     "overall_action": rep_s1["overall_action"],
@@ -272,6 +351,7 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
                 "step_3_solver_preview_no_write": {
                     "solver_mode": "bounded_transaction_rollback (distinct from manual apply_split_pack)",
                     "resolution_status": preview_plan["resolution_status"],
+                    "plan_options_count": len(preview_plan.get("plan_options", [])),
                     "steps": preview_plan["steps"],
                     "residual_requirements": preview_plan["residual_requirements"],
                     "holds_count_before": snap_before_preview["holds_count"],
@@ -279,8 +359,14 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
                     "sub_unit_of_before": snap_before_preview["sub_unit_of_count"],
                     "sub_unit_of_after_rollback": snap_after_preview["sub_unit_of_count"],
                 },
+                "step_3b_stale_plan_refused": {
+                    "stale_plan": stale_attempt["stale_plan"],
+                    "applied": stale_attempt["applied"],
+                    "state_changes": stale_attempt["state_changes"]["changes"],
+                },
                 "step_4_confirm_and_reverify": {
                     "transition": f"{applied_plan['before_overall_action']} -> {rep_after_apply['overall_action']}",
+                    "commit_verified": applied_plan.get("commit_verified"),
                     "steps_committed": applied_plan["steps"],
                     "residual_requirements": applied_plan["residual_requirements"],
                     "detached_battery_holds": bat_holds,
@@ -291,6 +377,14 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
                     "overall_action": rep_s5["overall_action"],
                     "leg_1_verified_decision": sin_cust,
                     "leg_2_missing_evidence_decision": cmb_cust,
+                },
+                "step_6_twin_device_only_one_split": {
+                    "applied": twin_plan["applied"],
+                    "sub_unit_of_count": snap_twin["sub_unit_of_count"],
+                },
+                "step_7_no_reliable_plan_stop": {
+                    "resolution_status": stop_plan["resolution_status"],
+                    "applied": stop_plan["applied"],
                 },
             }
         finally:

@@ -266,6 +266,46 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def cmd_replay(args: argparse.Namespace) -> int:
+    import tempfile
+    from src.engine import check_itinerary_compliance, open_store
+
+    bundle_path = Path(args.input)
+    if not bundle_path.exists():
+        print(json.dumps({"ok": False, "error": f"Replay input not found: {bundle_path}"}))
+        return 1
+    bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+    itinerary = bundle.get("itinerary") or {}
+    itin_id = str(itinerary.get("id") or "itin_replay")
+    traveler_id = str(bundle.get("traveler_id") or "trav_replay")
+    trip_payload = {
+        "itinerary": {
+            "id": itin_id,
+            "name": itinerary.get("name") or "Replay Itinerary",
+            "legs": itinerary.get("legs") or [],
+        },
+        "traveler": {"id": traveler_id, "name": "Anonymous Replay Traveler"},
+        "bags": bundle.get("bags") or [],
+        "items": bundle.get("items") or [],
+    }
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_db = Path(tmpdir) / "replay.rl"
+        shutil.copy2(args.db, tmp_db)
+        conn = open_store(tmp_db)
+        try:
+            report = check_itinerary_compliance(
+                conn,
+                itin_id,
+                traveler_id,
+                trip_date=bundle.get("trip_date"),
+                trip_payload=trip_payload,
+            )
+        finally:
+            conn.close()
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="packsafe", description="PackSafe CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -296,6 +336,11 @@ def main() -> None:
     p_ver = sub.add_parser("verify", help="Verify SHA-256 sync, zero-PII, and README consistency")
     p_ver.add_argument("--db", default="store/packsafe.seed.rl")
     p_ver.set_defaults(func=cmd_verify)
+
+    p_rep = sub.add_parser("replay", help="Replay an anonymous exported checklist bundle JSON")
+    p_rep.add_argument("--db", default="store/packsafe.seed.rl")
+    p_rep.add_argument("--input", required=True, help="Path to replay_bundle.json")
+    p_rep.set_defaults(func=cmd_replay)
 
     args = parser.parse_args()
     raise SystemExit(args.func(args))

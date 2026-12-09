@@ -1,13 +1,24 @@
 {
-  "version": "1.0.0",
-  "description": "8-case independent holdout suite covering recheck toggles, hub/carrier swaps, twin-device split isolation, 2-step re-pack, unsolvable >160Wh, and missing transit facts.",
+  "version": "1.1.0",
+  "provenance_note": "Adversarial frozen holdout set with explicit official source URLs, verification date (2026-12-09), per-checkpoint expectations, and paired counterfactuals.",
+  "verified_at": "2026-12-09",
+  "description": "8-case adversarial holdout suite covering recheck toggles, hub/carrier swaps, twin-device split isolation, 2-step re-pack, unsolvable >160Wh, and missing transit facts.",
   "cases": [
     {
       "id": "ho_01_recheck_false",
       "category": "recheck_toggle_pair",
       "title": "PEK -> SIN (airside, recheck=false) -> LHR: drone checked + med carry-on",
+      "verified_at": "2026-12-09",
+      "source_urls": [
+        "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
+        "https://www.gov.uk/travelling-with-medicine"
+      ],
       "expected_overall_action": "ban",
       "expected_checkpoint_rule_ids": ["iata_li_checked_0_100", "uk_med_carry"],
+      "expected_checkpoints": [
+        {"checkpoint_id": "cp:leg1:PEK:origin_security:security_airside", "action": "ban", "rule_id": "iata_li_checked_0_100"},
+        {"checkpoint_id": "cp:leg2:LHR:destination_customs:customs_landside", "action": "pre_approval_required", "rule_id": "uk_med_carry"}
+      ],
       "expect_sin_transit_checked": false,
       "itinerary": {
         "id": "itin_ho_01",
@@ -28,8 +39,18 @@
       "id": "ho_02_recheck_true",
       "category": "recheck_toggle_pair",
       "title": "PEK -> SIN (airside, recheck=true) -> LHR: same items, SIN transit checked newly triggered",
+      "verified_at": "2026-12-09",
+      "source_urls": [
+        "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
+        "https://www.gov.uk/travelling-with-medicine"
+      ],
       "expected_overall_action": "ban",
       "expected_checkpoint_rule_ids": ["iata_li_checked_0_100", "uk_med_carry"],
+      "expected_checkpoints": [
+        {"checkpoint_id": "cp:leg1:PEK:origin_security:security_airside", "action": "ban", "rule_id": "iata_li_checked_0_100"},
+        {"checkpoint_id": "cp:leg1:SIN:transit_security:security_airside", "action": "ban", "rule_id": "iata_li_checked_0_100"},
+        {"checkpoint_id": "cp:leg2:LHR:destination_customs:customs_landside", "action": "pre_approval_required", "rule_id": "uk_med_carry"}
+      ],
       "expect_sin_transit_checked": true,
       "itinerary": {
         "id": "itin_ho_02",
@@ -50,8 +71,16 @@
       "id": "ho_03_carrier_sq_111wh",
       "category": "hub_or_carrier_swap",
       "title": "PEK -> SIN -> SYD on SQ with 111Wh power bank -> SQ airline_approval",
+      "verified_at": "2026-12-09",
+      "source_urls": [
+        "https://www.singaporeair.com/en_UK/sg/travel-info/baggage/baggage-restrictions/"
+      ],
       "expected_overall_action": "airline_approval",
       "expected_checkpoint_rule_ids": ["sq_li_carry_100_160"],
+      "expected_checkpoints": [
+        {"checkpoint_id": "cp:leg1:PEK:origin_security:security_airside", "action": "airline_approval", "rule_id": "sq_li_carry_100_160"},
+        {"checkpoint_id": "cp:leg1:SIN:transit_security:security_airside", "action": "airline_approval", "rule_id": "sq_li_carry_100_160"}
+      ],
       "itinerary": {
         "id": "itin_ho_03",
         "name": "PEK -> SIN -> SYD",
@@ -70,8 +99,16 @@
       "id": "ho_04_template_only_cmb",
       "category": "hub_or_carrier_swap",
       "title": "PEK -> SIN (landside) -> CMB with Tramadol: Leg 1 verified, Leg 2 template -> VERIFY_OFFICIAL_PORTAL",
+      "verified_at": "2026-12-09",
+      "source_urls": [
+        "https://www.hsa.gov.sg/personal-medication"
+      ],
       "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "expected_checkpoint_rule_ids": ["sg_med_carry"],
+      "expected_checkpoints": [
+        {"checkpoint_id": "cp:leg1:SIN:transit_customs:customs_landside", "action": "pre_approval_required", "rule_id": "sg_med_carry"},
+        {"checkpoint_id": "cp:leg2:CMB:destination_customs:customs_landside", "action": "VERIFY_OFFICIAL_PORTAL", "rule_id": null}
+      ],
       "expect_abstain": true,
       "itinerary": {
         "id": "itin_ho_04",
@@ -164,8 +201,12 @@
       "id": "ho_08_missing_transit_fact",
       "category": "recheck_toggle_pair",
       "title": "Unknown recheck_baggage at SIN -> explicit VERIFY_OFFICIAL_PORTAL prompt",
+      "verified_at": "2026-12-09",
       "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "expected_checkpoint_rule_ids": [],
+      "expected_checkpoints": [
+        {"checkpoint_id": "cp:leg1:SIN:transit_fact_missing:all", "action": "VERIFY_OFFICIAL_PORTAL", "rule_id": null}
+      ],
       "expect_abstain": true,
       "itinerary": {
         "id": "itin_ho_08",
@@ -180,6 +221,27 @@
       "items": [
         {"packed_unit_id": "pu_ho_08_pb", "bag_id": "bag_ho_08_co", "item_id": "power_bank_10000", "qty": 1, "unit_value": 80.0}
       ]
+    }
+  ],
+  "counterfactual_pairs": [
+    {
+      "pair_id": "cf_recheck_toggle",
+      "case_a": "ho_01_recheck_false",
+      "case_b": "ho_02_recheck_true",
+      "changed_factor": "transit_to_next.recheck_baggage (false -> true)",
+      "expected_changed_checkpoint_ids": ["cp:leg1:SIN:transit_security:security_airside"],
+      "expected_unchanged_checkpoint_ids": [
+        "cp:leg1:PEK:origin_security:security_airside",
+        "cp:leg2:LHR:destination_customs:customs_landside"
+      ]
+    },
+    {
+      "pair_id": "cf_recheck_unknown",
+      "case_a": "ho_01_recheck_false",
+      "case_b": "ho_08_missing_transit_fact",
+      "changed_factor": "transit_to_next.recheck_baggage (false -> null)",
+      "expected_changed_checkpoint_ids": ["cp:leg1:SIN:transit_fact_missing:all"],
+      "expected_unchanged_checkpoint_ids": []
     }
   ]
 }

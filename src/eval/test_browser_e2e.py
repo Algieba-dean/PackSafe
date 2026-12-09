@@ -114,9 +114,46 @@ def test_browser_wasm_hydration_and_interactive_flows(web_base_url: str) -> None
             page.locator("#btn-toggle-recheck-1").click()
             page.wait_for_timeout(200)
 
-            # 2. Click desktop Auto-Fix (#stub-autofix-btn) and verify Step 2 auto-switch & highlight
+            # 1b. Click a decision row -> verify "How This Decision Was Reached" & Copy to Cypher Console
+            first_row = page.locator(".decision-row__top").first
+            assert first_row.is_visible()
+            first_row.click()
+            page.wait_for_timeout(150)
+            mini_chain = page.locator("#inline-mini-chain")
+            assert mini_chain.is_visible()
+            assert "how this decision was reached" in mini_chain.inner_text().lower()
+            copy_btn = page.locator("#btn-copy-trace-cypher")
+            if copy_btn.count() > 0 and copy_btn.is_visible():
+                copy_btn.click()
+                page.wait_for_timeout(150)
+                assert not page.locator("#panel-console").is_hidden(), "Copy to Cypher Console should switch to Console tab"
+                assert "MATCH" in page.input_value("#cypher-input")
+                page.click("#nav-compliance")
+                page.wait_for_timeout(150)
+
+            # 1c. Lock Preview -> modify bag in Step 2 -> click Auto-Fix -> verify Stale Plan Refused & Re-Preview
+            page.click("#btn-lock-preview")
+            page.wait_for_timeout(150)
+            page.click('button.stepper-step[data-step="2"]')
+            page.fill("#add-item-filter", "power_bank_10000")
+            page.wait_for_timeout(150)
+            page.click("#btn-add-item")
+            page.wait_for_timeout(250)
+            page.click('button.stepper-step[data-step="1"]')
+            page.wait_for_timeout(150)
             stub_autofix = page.locator("#stub-autofix-btn")
             assert stub_autofix.is_visible(), "Desktop Auto-Fix CTA should be visible on demo trip"
+            stub_autofix.click()
+            page.wait_for_timeout(200)
+            stale_banner = page.locator("#autofix-diff-banner")
+            assert stale_banner.is_visible()
+            assert "Stale Plan Refused" in stale_banner.inner_text()
+            assert "power_bank_10000" in stale_banner.inner_text()
+            page.click("#btn-repreview-stale")
+            page.wait_for_timeout(250)
+
+            # 2. Click desktop Auto-Fix (#stub-autofix-btn) and verify Step 2 auto-switch & highlight
+            assert stub_autofix.is_visible(), "Desktop Auto-Fix CTA should be visible after re-preview"
             stub_autofix.click()
             page.wait_for_timeout(300)
             after_title = page.inner_text("#hero-status-title")
@@ -145,11 +182,19 @@ def test_browser_wasm_hydration_and_interactive_flows(web_base_url: str) -> None
             trip_date_input.dispatch_event("change")
             page.wait_for_timeout(150)
 
-            # 2c. Verify Printable Checklist export triggers download
+            # 2c. Verify Printable Checklist export triggers download & contains all 4 sections + replay command
             with page.expect_download() as dl_info:
                 page.click("#btn-export-checklist")
             download = dl_info.value
             assert download.suggested_filename == "packsafe-packing-checklist.html"
+            dl_path = download.path()
+            if dl_path:
+                dl_html = Path(dl_path).read_text(encoding="utf-8")
+                assert "1. Immediate Re-Pack Actions" in dl_html
+                assert "2. Pre-Departure Approvals" in dl_html
+                assert "3. Official Portal Verifications" in dl_html
+                assert "4. Anonymous Replay Bundle" in dl_html
+                assert "src.cli replay" in dl_html
 
             # 3. Toggle What-If unverified checkbox & check Step 3 Agent/MCP Trace
             whatif = page.locator("#toggle-whatif-unverified")

@@ -124,6 +124,8 @@ def create_server(
             stripped_allow_count = len(all_decisions) - len(non_allow)
 
             compact_keys = (
+                "decision_id",
+                "checkpoint_id",
                 "packed_unit_id",
                 "name",
                 "placement",
@@ -132,10 +134,16 @@ def create_server(
                 "leg_order",
                 "airport",
                 "airline",
+                "checkpoint_type",
+                "enforces_scope",
                 "domain",
                 "action",
                 "rule_id",
+                "evidence_id",
                 "source",
+                "selection_reason",
+                "triggered_facts",
+                "missing_evidence_reasons",
                 "decisive_edges",
                 "evidence",
                 "missing_facts",
@@ -150,6 +158,9 @@ def create_server(
                 "traveler_id": res["traveler_id"],
                 "overall_action": res["overall_action"],
                 "decisions": compact_decisions,
+                "pending_approvals": res.get("pending_approvals", []),
+                "pending_verifications": res.get("pending_verifications", []),
+                "unresolved_obligations": res.get("unresolved_obligations", []),
                 "decisive_edges": res.get("decisive_edges", []),
                 "triggered_scopes": res.get("triggered_scopes", []),
                 "aggregation_violations": res.get("aggregation_violations", []),
@@ -237,6 +248,9 @@ def create_server(
             allow_drop: bool = True,
             apply: bool = False,
             trip_date: str | None = None,
+            expected_state_digest: str | None = None,
+            expected_state_snapshot: dict[str, Any] | None = None,
+            plan_option: str | None = None,
         ) -> dict[str, Any]:
             """Find minimum-step split/move/drop plan verified via Relate transaction rollback."""
             conn = open_store(resolved_db)
@@ -250,6 +264,9 @@ def create_server(
                         allow_drop=allow_drop,
                         apply=apply,
                         trip_date=trip_date,
+                        expected_state_digest=expected_state_digest,
+                        expected_state_snapshot=expected_state_snapshot,
+                        plan_option=plan_option,
                     )
                 )
             finally:
@@ -295,8 +312,10 @@ def create_server(
             response_text: str,
             compliance_report: dict[str, Any],
             trip_date: str | None = None,
+            cited_decision_ids: list[str] | None = None,
+            cited_checkpoint_ids: list[str] | None = None,
         ) -> dict[str, Any]:
-            """Re-verify cited RuleTier IDs and numeric limits in an agent response."""
+            """Re-verify structured decision/checkpoint IDs, RuleTier IDs, and numeric limits in an agent response."""
             conn = open_store(resolved_db, read_only=True)
             try:
                 return dict(
@@ -305,6 +324,8 @@ def create_server(
                         response_text,
                         compliance_report,
                         trip_date=trip_date,
+                        cited_decision_ids=cited_decision_ids,
+                        cited_checkpoint_ids=cited_checkpoint_ids,
                     )
                 )
             finally:

@@ -50,10 +50,13 @@ jobs:
           cp store/packsafe.seed.rl store/packsafe.work.rl
           python -m src.eval --db store/packsafe.work.rl
 
-      - name: Run PurePythonOracle & 24-case real-world comparison
+      - name: Run PurePythonOracle, 24-case real-world & 8-case holdout/counterfactual comparison
+        shell: bash
         run: |
           python -m src.eval.oracle
           python -m src.eval.real_world_12 --db store/packsafe.seed.rl
+          python -m src.eval.same_evidence_eval --db store/packsafe.seed.rl
+          python -m src.engine.judge_experiment --db store/packsafe.seed.rl > /dev/null
 
       - name: Verify Relate WASM engine parity
         run: node web/verify_wasm.mjs

@@ -160,11 +160,13 @@ class SetupTripBaggageOutput(TypedDict):
 
 
 class ComplianceDecision(TypedDict, total=False):
-    packed_unit_id: str
+    decision_id: str
+    checkpoint_id: str
+    packed_unit_id: str | None
     item_id: str | None
     component_id: str | None
     name: str
-    bag_id: str
+    bag_id: str | None
     placement: Literal["carry_on", "checked"]
     reg_category: str | None
     unit_value: float | None
@@ -182,12 +184,19 @@ class ComplianceDecision(TypedDict, total=False):
     agg_scope: str
     action: str
     rule_id: str | None
+    evidence_id: str | None
     source: str | None
     override_mode: str | None
     notes: str | None
     evidence: list[dict[str, Any]]
     advisories: list[dict[str, Any]]
     decisive_edges: list[dict[str, Any]]
+    triggered_facts: dict[str, Any]
+    matched_rule: dict[str, Any] | None
+    candidate_rules_compared: list[dict[str, Any]]
+    selection_reason: str | None
+    missing_evidence_reasons: list[str]
+    provenance_trace: dict[str, Any] | None
     missing_facts: dict[str, Any] | None
     official_portals: list[dict[str, str]]
 
@@ -197,6 +206,9 @@ class CheckItineraryComplianceOutput(TypedDict, total=False):
     traveler_id: str
     overall_action: str
     decisions: list[ComplianceDecision]
+    pending_approvals: list[dict[str, Any]]
+    pending_verifications: list[dict[str, Any]]
+    unresolved_obligations: list[dict[str, Any]]
     decisive_edges: list[dict[str, Any]]
     triggered_scopes: list[dict[str, Any]]
     aggregation_violations: list[dict[str, Any]]

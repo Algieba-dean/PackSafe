@@ -4156,3 +4156,15 @@ a:hover {
   line-height: 1.45;
   word-break: break-word;
 }
+
+.mini-chain__detail {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.meta-chip.is-selected {
+  border-color: var(--accent-primary, #0f766e);
+  font-weight: 600;
+}

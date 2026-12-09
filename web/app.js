@@ -288,6 +288,9 @@ let sharedQueries = null;
 let activePresetId = PRESET_QUERIES[0].id;
 let lastResult = null;
 let lastCompliance = null;
+let previousCompliance = null;
+let lastPlanPreview = null;
+let lockedPlanPreview = null;
 let currentInventory = null;
 let catalogOptions = { airports: [], airlines: [], items: [] };
 let customLegs = [
@@ -901,6 +904,11 @@ function evaluateSelectedTrip() {
       travelerId,
       { includeUnverified, tripDate }
     );
+    if (lastCompliance && lastCompliance.itinerary_id === compliance.itinerary_id && lastCompliance.traveler_id === compliance.traveler_id) {
+      previousCompliance = lastCompliance;
+    } else {
+      previousCompliance = null;
+    }
     lastCompliance = compliance;
     const legCodes = new Set(
       (compliance.legs || []).flatMap((l) => [String(l.origin), String(l.destination)])
@@ -1105,7 +1113,7 @@ function renderRouteMap(compliance) {
 
     const isActiveAp = activeAirportFilter === node.code;
     svgContent += `
-      <g class="flight-node flight-node--${severityClass} is-clickable${isActiveAp ? " is-airport-active" : ""}" data-airport-code="${escapeHtml(node.code)}" role="button" tabindex="0" aria-pressed="${isActiveAp}" aria-label="Filter decisions by ${escapeHtml(node.code)}" transform="translate(${cx}, ${baseY})">
+      <g class="flight-node flight-node--${severityClass} is-clickable${isActiveAp ? " is-airport-active" : ""}" data-airport-code="${escapeHtml(node.code)}" role="button" tabindex="0" aria-pressed="${isActiveAp}" aria-label="${escapeHtml(node.code)} ${escapeHtml(shortRole)} — filter decisions" transform="translate(${cx}, ${baseY})">
         <circle cx="0" cy="0" r="14" class="flight-node__outer" />
         <circle cx="0" cy="0" r="5" class="flight-node__inner" />
         <text x="0" y="31" text-anchor="middle" class="flight-node__iata">${node.code}</text>
@@ -1510,7 +1518,6 @@ function renderDecisionsList(compliance) {
     top.setAttribute("role", "button");
     top.setAttribute("tabindex", "0");
     top.setAttribute("aria-pressed", "false");
-    top.setAttribute("aria-label", `Inspect provenance chain for ${d.itemName || d.itemId || "item"}`);
 
     const inspectRow = () => {
       dom.decisionsListWrap.querySelectorAll(".decision-row.is-inspected").forEach((el) => {
@@ -2182,7 +2189,7 @@ function renderInventoryAndSplitForm(inv) {
           moveBtn.type = "button";
           moveBtn.className = "btn btn--secondary btn--compact";
           moveBtn.textContent = `Move → ${otherBagLabel}`;
-          moveBtn.setAttribute("aria-label", `Move ${itemLabel} to ${otherBagLabel} bag`);
+          moveBtn.setAttribute("aria-label", `Move → ${otherBagLabel}: ${itemLabel}`);
           moveBtn.addEventListener("click", () =>
             executeQuickSplitPack({
               mode: "move",
@@ -2816,8 +2823,80 @@ function exportPrintableChecklist() {
     .join("");
 
   const risks = (lastCompliance.decisions || []).filter((d) => d.action !== "allow");
+  const immediateRepackHtml =
+    lastPlanPreview && Array.isArray(lastPlanPreview.changes) && lastPlanPreview.changes.length > 0
+      ? `<ul>${lastPlanPreview.changes
+          .map((c) => {
+            const target = c.component_name || c.item_name || c.packed_unit_id;
+            if (c.mode === "drop") {
+              return `<li><strong>Drop</strong> ${escapeHtml(target)} from ${escapeHtml(formatSnakeLabel(c.from_bag_type))}</li>`;
+            }
+            const verb = c.mode === "split" ? "Split" : "Move";
+            return `<li><strong>${verb}</strong> ${escapeHtml(target)} (qty ${escapeHtml(String(c.qty || 1))}): ${escapeHtml(formatSnakeLabel(c.from_bag_type))} → ${escapeHtml(formatSnakeLabel(c.to_bag_type))}</li>`;
+          })
+          .join("")}</ul>`
+      : `<p class="meta">No immediate bag re-pack steps required or available.</p>`;
+
+  const approvals = lastCompliance.pending_approvals || [];
+  const approvalsHtml =
+    approvals.length === 0
+      ? `<p class="meta">No pre-departure airline or customs approvals required.</p>`
+      : `<ul>${approvals
+          .map(
+            (a) =>
+              `<li><code>${escapeHtml(a.checkpoint_id || "")}</code> · <strong>${escapeHtml(formatActionLabel(a.action))}</strong> — ${escapeHtml(a.name)} at ${escapeHtml(a.airport || "")} (${escapeHtml(a.airline || "")}, rule <code>${escapeHtml(a.rule_id || "n/a")}</code>, evidence <code>${escapeHtml(a.evidence_id || "n/a")}</code>)</li>`
+          )
+          .join("")}</ul>`;
+
+  const verifications = lastCompliance.pending_verifications || [];
+  const verificationsHtml =
+    verifications.length === 0
+      ? `<p class="meta">No pending official portal verifications.</p>`
+      : `<ul>${verifications
+          .map((v) => {
+            const reasons = (v.missing_evidence_reasons || []).join(", ") || "missing_primary_excerpt";
+            const portal = v.official_portals?.[0]?.url || "";
+            const portalHtml = /^https?:\/\//i.test(portal)
+              ? ` — <a href="${escapeHtml(portal)}">${escapeHtml(portal)}</a>`
+              : "";
+            return `<li><code>${escapeHtml(v.checkpoint_id || "")}</code> · <strong>${escapeHtml(v.name)}</strong> at ${escapeHtml(v.airport || "trip")} — missing: <code>${escapeHtml(reasons)}</code> (checked ${escapeHtml(tripDate)})${portalHtml}</li>`;
+          })
+          .join("")}</ul>`;
+
+  const evidenceIds = [
+    ...new Set(
+      (lastCompliance.decisions || [])
+        .map((d) => d.evidence_id || d.evidence?.[0]?.evidence_id)
+        .filter(Boolean)
+    ),
+  ];
+  const replayBundle = {
+    itinerary: {
+      id: lastCompliance.itinerary_id,
+      legs: (lastCompliance.legs || []).map((l) => ({
+        leg_order: l.leg_order,
+        flight_no: l.flight_no,
+        origin: l.origin,
+        destination: l.destination,
+        airline: l.airline,
+        transit_to_next: l.transit_mode
+          ? { mode: l.transit_mode, recheck_baggage: l.recheck_baggage }
+          : null,
+      })),
+    },
+    bags: bags.map((b) => ({ id: b.bag_id, bag_type: b.bag_type })),
+    items: units.map((u) => ({
+      packed_unit_id: u.packed_unit_id,
+      bag_id: u.bag_id,
+      item_id: u.target_id,
+      qty: u.qty,
+      unit_value: u.unit_value ?? null,
+    })),
+    evidence_ids: evidenceIds,
+    trip_date: tripDate,
+  };
   const risksHtml =
-    risks.length === 0
+    (risks.length === 0
       ? `<p class="ok">All packed items cleared across all flight legs and customs checkpoints.</p>`
       : `<ul>${risks
           .map((r) => {
@@ -2825,9 +2904,15 @@ function exportPrintableChecklist() {
             const evLink = /^https?:\/\//i.test(evUrl)
               ? ` — <a href="${escapeHtml(evUrl)}">${escapeHtml(evUrl)}</a>`
               : "";
-            return `<li><strong>[${escapeHtml(formatActionLabel(r.action))}]</strong> ${escapeHtml(r.name || r.subject_id)} (${escapeHtml(formatSnakeLabel(r.placement))}, ${escapeHtml(r.airport || "")} / ${escapeHtml(r.jurisdiction_code || "")}): ${escapeHtml(r.notes || "")}${evLink}</li>`;
+            return `<li><code>${escapeHtml(r.checkpoint_id || "")}</code> <strong>[${escapeHtml(formatActionLabel(r.action))}]</strong> ${escapeHtml(r.name || r.subject_id)} (${escapeHtml(formatSnakeLabel(r.placement))}, ${escapeHtml(r.airport || "")} / ${escapeHtml(r.jurisdiction_code || "")}): ${escapeHtml(r.notes || "")}${evLink}</li>`;
           })
-          .join("")}</ul>`;
+          .join("")}</ul>`) +
+    `<h2>1. Immediate Re-Pack Actions</h2>${immediateRepackHtml}
+     <h2>2. Pre-Departure Approvals</h2>${approvalsHtml}
+     <h2>3. Official Portal Verifications</h2>${verificationsHtml}
+     <h2>4. Anonymous Replay Bundle</h2>
+     <p class="meta">CLI Replay: Save the JSON below as <code>replay_bundle.json</code> and run <code>python -m src.cli replay --db store/packsafe.seed.rl --input replay_bundle.json</code> · Evidence IDs: <code>${escapeHtml(evidenceIds.join(", ") || "none")}</code></p>
+     <pre style="background:#f4f6f9;padding:10px;border-radius:6px;overflow:auto;font-size:0.78rem;">${escapeHtml(JSON.stringify(replayBundle, null, 2))}</pre>`;
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -3797,18 +3882,58 @@ function renderInlineMiniChain(compliance, targetDecision = null) {
     focus.evidence_effective_date ||
     focus.effective_date ||
     "n/a";
+  const evId = focus.evidence_id || focus.evidence?.[0]?.evidence_id || "none";
   const nodes = [
     { text: itemLabel, hi: true },
     { text: apLabel, hi: false },
     { text: jurLabel, hi: false },
     { text: `${ruleLabel} → ${String(focus.action || "").toUpperCase()}`, hi: focus.action !== "allow" },
-    { text: `Evidence (${evDate})`, hi: false },
+    { text: `Evidence (${evId} · ${evDate})`, hi: false },
   ];
+
+  const candidatesHtml =
+    Array.isArray(focus.candidate_rules_compared) && focus.candidate_rules_compared.length > 0
+      ? `<div class="mini-chain__detail"><strong>Rules Compared:</strong> ${focus.candidate_rules_compared
+          .map(
+            (c) =>
+              `<span class="meta-chip${c.selected ? " is-selected" : ""}">${escapeHtml(c.domain)}: <code>${escapeHtml(c.rule_id || "none")}</code> (${escapeHtml(c.jurisdiction_code || "")}, ${escapeHtml(c.action)}${c.selected ? " ✓" : ""})</span>`
+          )
+          .join(" ")}</div>`
+      : "";
+  const missingHtml =
+    Array.isArray(focus.missing_evidence_reasons) && focus.missing_evidence_reasons.length > 0
+      ? `<div class="mini-chain__detail"><strong>Missing Evidence / Facts:</strong> <code>${escapeHtml(focus.missing_evidence_reasons.join(", "))}</code></div>`
+      : "";
+  const reasonHtml = focus.selection_reason
+    ? `<div class="mini-chain__detail"><strong>Why this verdict:</strong> ${escapeHtml(focus.selection_reason)}</div>`
+    : "";
+
+  let deltaHtml = "";
+  if (previousCompliance && compliance && previousCompliance !== compliance) {
+    const prevSigs = new Set(
+      (previousCompliance.decisions || []).map((d) => `${d.checkpoint_id || ""}|${d.name || ""}|${d.action || ""}`)
+    );
+    const curSigs = new Set(
+      (compliance.decisions || []).map((d) => `${d.checkpoint_id || ""}|${d.name || ""}|${d.action || ""}`)
+    );
+    const added = (compliance.decisions || []).filter(
+      (d) => !prevSigs.has(`${d.checkpoint_id || ""}|${d.name || ""}|${d.action || ""}`)
+    );
+    const removed = (previousCompliance.decisions || []).filter(
+      (d) => !curSigs.has(`${d.checkpoint_id || ""}|${d.name || ""}|${d.action || ""}`)
+    );
+    if (added.length > 0 || removed.length > 0) {
+      deltaHtml = `<div class="mini-chain__detail"><strong>Delta vs Previous Check:</strong> +${added.length} added, -${removed.length} removed${added[0] ? ` (<code>${escapeHtml(added[0].checkpoint_id || "")}</code>)` : ""}</div>`;
+    }
+  }
+
+  const hasTraceCypher = Boolean(focus.provenance_trace && focus.provenance_trace.cypher_query);
   wrap.innerHTML = `
     <div class="mini-chain__header">
-      <span>Local Multi-Hop Provenance Chain</span>
+      <span>How This Decision Was Reached · <code>${escapeHtml(focus.checkpoint_id || "checkpoint")}</code></span>
       <div style="display:flex;align-items:center;gap:6px;">
         <span class="meta-chip">Evidence: ${escapeHtml(evDate)}</span>
+        ${hasTraceCypher ? `<button type="button" class="btn btn--secondary btn--compact" id="btn-copy-trace-cypher">Copy to Cypher Console</button>` : ""}
         <button type="button" class="mini-chain__close" aria-label="Close provenance chain">×</button>
       </div>
     </div>
@@ -3821,7 +3946,31 @@ function renderInlineMiniChain(compliance, targetDecision = null) {
         )
         .join("")}
     </div>
+    ${reasonHtml}
+    ${candidatesHtml}
+    ${missingHtml}
+    ${deltaHtml}
   `;
+  const copyCypherBtn = wrap.querySelector("#btn-copy-trace-cypher");
+  if (copyCypherBtn && hasTraceCypher) {
+    copyCypherBtn.addEventListener("click", () => {
+      const trace = focus.provenance_trace;
+      const rid = trace.cypher_params?.rule_id || focus.rule_id || "";
+      const inlinedQuery = rid
+        ? trace.cypher_query.replace("$rule_id", JSON.stringify(String(rid)))
+        : trace.cypher_query;
+      if (dom.cypherInput) {
+        dom.cypherInput.value = `// Params: ${JSON.stringify(trace.cypher_params || {})}\n${inlinedQuery}`;
+        setMainPane("console");
+        dom.cypherInput.focus();
+        dom.cypherInput.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      const liveInp = document.getElementById("live-cypher-input");
+      if (liveInp) {
+        liveInp.value = inlinedQuery;
+      }
+    });
+  }
   const closeBtn = wrap.querySelector(".mini-chain__close");
   if (closeBtn) {
     closeBtn.addEventListener("click", () => {
@@ -3862,14 +4011,36 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
     includeUnverified,
     tripDate,
   });
+  lastPlanPreview = preview;
   if (previewNote && (preview.plan_summary || (preview.residual_requirements && preview.residual_requirements.length > 0))) {
     const resText = (preview.residual_requirements || [])
       .map((r) => (typeof r === "string" ? r : `${r.name}: ${r.action} @ ${r.airport}`))
       .join("; ");
+    const simScope = preview.simulation_verification?.search_scope;
+    const scopeStr = simScope
+      ? ` · Tested ${simScope.candidates_explored} plans (depth≤${simScope.max_depth}${simScope.exhaustive_within_bound ? ", exhaustive" : ", capped"})`
+      : "";
+    const optLabels = (preview.plan_options || [])
+      .map((o) => `${o.label}: ${o.steps.length} step(s) → ${o.after_overall_action}`)
+      .join(" | ");
+    const digestStr = preview.plan_precondition?.state_digest
+      ? ` · Digest: <code>${escapeHtml(preview.plan_precondition.state_digest)}</code>`
+      : "";
+    const isLocked = Boolean(lockedPlanPreview && lockedPlanPreview.plan_precondition?.state_digest === preview.plan_precondition?.state_digest);
+    const lockLabel = lockedPlanPreview ? "Preview Locked (Click to Unlock)" : "Lock Preview (Test Stale Guard)";
     previewNote.innerHTML = `
-      <span><strong>Solver Preview (rollback, no mutation):</strong> <code>${escapeHtml(preview.resolution_status || "unknown")}</code> — ${escapeHtml(preview.plan_summary || "No bag-move steps")}</span>
+      <span><strong>Solver Preview (rollback, no mutation):</strong> <code>${escapeHtml(preview.resolution_status || "unknown")}</code> — ${escapeHtml(preview.plan_summary || "No bag-move steps")}${escapeHtml(scopeStr)}${digestStr} <button type="button" class="btn btn--secondary btn--compact" id="btn-lock-preview" style="margin-left:6px;">${escapeHtml(lockLabel)}</button></span>
+      ${lockedPlanPreview && !isLocked ? `<span><strong>Locked Precondition:</strong> <code>${escapeHtml(lockedPlanPreview.plan_precondition?.state_digest || "")}</code> (differs from current state — clicking Auto-Fix will refuse stale plan)</span>` : ""}
+      ${optLabels ? `<span><strong>Options:</strong> ${escapeHtml(optLabels)}</span>` : ""}
       ${resText ? `<span><strong>Residual:</strong> ${escapeHtml(resText)}</span>` : ""}
     `;
+    const lockBtn = previewNote.querySelector("#btn-lock-preview");
+    if (lockBtn) {
+      lockBtn.addEventListener("click", () => {
+        lockedPlanPreview = lockedPlanPreview ? null : preview;
+        updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverified, tripDate);
+      });
+    }
     previewNote.hidden = false;
   }
   if (
@@ -3907,11 +4078,39 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
     }
     btn.onclick = () => {
       // Re-evaluate and commit under official authoritative evidence only (never commit What-If trial rules)
+      const activePreview = lockedPlanPreview || preview;
       const applied = solveMinimalPackingFix(executeCypher, sharedQueries, itineraryId, travelerId, {
         apply: true,
         includeUnverified: false,
         tripDate,
+        expectedStateDigest: activePreview.plan_precondition?.state_digest || null,
+        expectedStateSnapshot: activePreview.plan_precondition || null,
       });
+      if (applied.stale_plan) {
+        if (diffBanner) {
+          const chgHtml = (applied.state_changes?.changes || [])
+            .map((c) => `<li>${escapeHtml(c)}</li>`)
+            .join("");
+          diffBanner.innerHTML = `
+            <div class="autofix-diff-banner__header">
+              <strong>Stale Plan Refused — Bag or Itinerary Changed After Preview</strong>
+            </div>
+            <ul style="margin:6px 0 8px 18px;">${chgHtml}</ul>
+            <button type="button" class="btn btn--secondary btn--compact" id="btn-repreview-stale">Re-Preview Updated Plan</button>
+          `;
+          diffBanner.hidden = false;
+          const reprevBtn = diffBanner.querySelector("#btn-repreview-stale");
+          if (reprevBtn) {
+            reprevBtn.addEventListener("click", () => {
+              lockedPlanPreview = null;
+              diffBanner.hidden = true;
+              evaluateSelectedTrip();
+            });
+          }
+        }
+        return;
+      }
+      lockedPlanPreview = null;
       const firstStep = (applied.steps && applied.steps[0]) || step;
       const highlightStep =
         (applied.steps || []).find((s) => s.mode !== "drop") || firstStep;

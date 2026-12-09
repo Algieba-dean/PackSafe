@@ -59,10 +59,19 @@ def _extract_cited_rule_ids(conn: relate.Connection, response_text: str) -> set[
             cited.add(tok)
     return cited
 _NUMERIC_LIMIT_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*(ml|wh)\b", re.IGNORECASE)
+_CHECKPOINT_ID_RE = re.compile(r"\b(cp:(?:leg\d+|catalog):[A-Za-z0-9_:-]+)\b")
 _HARD_BAN_RE = re.compile(
     r"\b(strictly\s+banned|strictly\s+prohibited|prohibited|forbidden|illegal|banned)\b",
     re.IGNORECASE,
 )
+
+
+def _contains_airport_token(text_upper: str, airport_code: str) -> bool:
+    """Match 3-letter IATA airport code only on whole-word boundaries (blocks 'SIN' inside 'single'/'since')."""
+    ap = str(airport_code or "").strip().upper()
+    if not ap:
+        return False
+    return bool(re.search(rf"\b{re.escape(ap)}\b", text_upper))
 
 
 def _collect_allowed_numbers(compliance_report: dict[str, Any]) -> set[tuple[float, str]]:
@@ -111,10 +120,13 @@ def verify_agent_claims(
     compliance_report: dict[str, Any],
     *,
     trip_date: str | None = None,
+    cited_decision_ids: list[str] | None = None,
+    cited_checkpoint_ids: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Verify rule citations, verified status, effective_date, and numeric limits in response_text."""
+    """Verify structured decision/checkpoint IDs, rule citations, verified status, effective_date, and numeric limits."""
     cited_set = _extract_cited_rule_ids(conn, response_text)
-    for dec in compliance_report.get("decisions", []):
+    report_decisions = compliance_report.get("decisions", []) if compliance_report is not None else []
+    for dec in report_decisions:
         rid = dec.get("rule_id")
         if rid and rid in response_text:
             cited_set.add(str(rid))
@@ -122,8 +134,38 @@ def verify_agent_claims(
     issues: list[dict[str, Any]] = []
     verified_rules: list[dict[str, Any]] = []
 
-    report_decisions = compliance_report.get("decisions", []) if compliance_report is not None else []
     report_rule_ids = {str(d["rule_id"]) for d in report_decisions if d.get("rule_id")}
+    report_decision_ids = {str(d["decision_id"]) for d in report_decisions if d.get("decision_id")}
+    report_checkpoint_ids = {str(d["checkpoint_id"]) for d in report_decisions if d.get("checkpoint_id")}
+    for u in (compliance_report or {}).get("unresolved_items", []):
+        if u.get("decision_id"):
+            report_decision_ids.add(str(u["decision_id"]))
+        if u.get("checkpoint_id"):
+            report_checkpoint_ids.add(str(u["checkpoint_id"]))
+
+    extracted_cp_ids = set(_CHECKPOINT_ID_RE.findall(response_text))
+    all_cited_cp_ids = sorted(extracted_cp_ids | set(cited_checkpoint_ids or []))
+    all_cited_dec_ids = sorted(set(cited_decision_ids or []))
+
+    for cid in all_cited_cp_ids:
+        if cid not in report_checkpoint_ids:
+            issues.append(
+                {
+                    "type": "unknown_checkpoint_id",
+                    "checkpoint_id": cid,
+                    "message": f"Cited checkpoint_id '{cid}' is not present in this compliance report.",
+                }
+            )
+    for did in all_cited_dec_ids:
+        if did not in report_decision_ids:
+            issues.append(
+                {
+                    "type": "unknown_decision_id",
+                    "decision_id": did,
+                    "message": f"Cited decision_id '{did}' is not present in this compliance report.",
+                }
+            )
+
     pending_vop_decisions = [d for d in report_decisions if d.get("action") == "VERIFY_OFFICIAL_PORTAL"]
     has_pending_verification = len(pending_vop_decisions) > 0
     all_clear_re = re.compile(
@@ -213,23 +255,69 @@ def verify_agent_claims(
                 }
             )
         else:
+            resp_upper = response_text.upper()
+            resp_lower = response_text.lower()
             vop_airports = {str(d["airport"]).upper() for d in pending_vop_decisions if d.get("airport")}
-            if vop_airports and not any(ap in response_text.upper() for ap in vop_airports):
+            missing_airports = sorted(ap for ap in vop_airports if not _contains_airport_token(resp_upper, ap))
+            if missing_airports:
                 issues.append(
                     {
                         "type": "missing_verification_checkpoint",
-                        "airports": sorted(vop_airports),
-                        "message": f"Response mentions verification generically without naming pending checkpoint airport(s): {', '.join(sorted(vop_airports))}.",
+                        "airports": missing_airports,
+                        "message": f"Response omits pending verification checkpoint airport(s) as whole tokens: {', '.join(missing_airports)}.",
                     }
                 )
+            # Check same-airport multi-scope distinction (e.g. SIN security_airside vs SIN customs_landside)
+            scopes_by_airport: dict[str, set[str]] = {}
+            cps_by_airport: dict[str, set[str]] = {}
+            for d in pending_vop_decisions:
+                ap = str(d.get("airport") or "").upper()
+                sc = str(d.get("enforces_scope") or "")
+                cp_id = str(d.get("checkpoint_id") or "")
+                if ap and sc:
+                    scopes_by_airport.setdefault(ap, set()).add(sc)
+                if ap and cp_id:
+                    cps_by_airport.setdefault(ap, set()).add(cp_id)
+            for ap, scopes in sorted(scopes_by_airport.items()):
+                if len(scopes) > 1:
+                    cited_cps_for_ap = {c for c in all_cited_cp_ids if c in cps_by_airport.get(ap, set())}
+                    has_security_kw = any(k in resp_lower for k in ("security", "airside"))
+                    has_customs_kw = any(k in resp_lower for k in ("customs", "landside"))
+                    if len(cited_cps_for_ap) < len(cps_by_airport.get(ap, set())) and not (
+                        has_security_kw and has_customs_kw
+                    ):
+                        issues.append(
+                            {
+                                "type": "missing_verification_scope_distinction",
+                                "airport": ap,
+                                "scopes": sorted(scopes),
+                                "message": (
+                                    f"Airport {ap} has multiple pending verification scopes ({', '.join(sorted(scopes))}); "
+                                    "response must distinguish both scopes or cite all checkpoint_ids."
+                                ),
+                            }
+                        )
+            # If caller explicitly provided structured checkpoint_ids, ensure every pending VOP checkpoint is covered
+            if all_cited_cp_ids:
+                pending_cp_ids = {str(d["checkpoint_id"]) for d in pending_vop_decisions if d.get("checkpoint_id")}
+                uncovered_cps = sorted(pending_cp_ids - set(all_cited_cp_ids))
+                if uncovered_cps:
+                    issues.append(
+                        {
+                            "type": "missing_verification_checkpoint_id",
+                            "checkpoint_ids": uncovered_cps,
+                            "message": f"Structured checkpoint_id citation omits pending verification(s): {', '.join(uncovered_cps)}.",
+                        }
+                    )
 
     # Also check any unverified advisories in compliance_report if response claims a hard ban
-    # when overall_action is allow
-    if compliance_report.get("overall_action") == "allow" and _HARD_BAN_RE.search(response_text):
+    # when overall_action is allow or report has no decisions
+    overall_act = (compliance_report or {}).get("overall_action")
+    if (overall_act == "allow" or not report_decisions) and _HARD_BAN_RE.search(response_text):
         issues.append(
             {
                 "type": "verdict_mismatch",
-                "message": "Response uses hard-ban language even though graph overall_action is 'allow'.",
+                "message": "Response uses hard-ban language even though graph compliance report has no ban verdict.",
             }
         )
 
@@ -252,6 +340,8 @@ def verify_agent_claims(
     return {
         "passed": len(issues) == 0,
         "cited_rule_ids": cited_rule_ids,
+        "cited_checkpoint_ids": all_cited_cp_ids,
+        "cited_decision_ids": all_cited_dec_ids,
         "verified_rules": verified_rules,
         "claimed_numbers": [tok for _, _, tok in claimed_nums],
         "issues": issues,

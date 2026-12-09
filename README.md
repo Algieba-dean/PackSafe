@@ -13,13 +13,14 @@ The same item produces different rulings depending on graph state—and every au
 - **Transit Recheck (`PEK -> SIN -> LHR`):** Flipping `(:Transit {recheck_baggage: false -> true})` at `SIN` adds `SIN transit_security checked` (`iata_li_checked_0_100` -> `ban`, `ev_iata_dgr_checked_spare`) while leaving origin `PEK` and destination `LHR` customs (`uk_med_carry` -> `pre_approval_required`, `ev_uk_controlled_drugs`) untouched.
 - **Component Detachment (`SUB_UNIT_OF`):** Detaching the drone's `18.9Wh` battery into `carry_on` and moving `120ml` shampoo to `checked` transitions `ban -> pre_approval_required`, leaving only the destination customs prescription step.
 
-### 3. Prove It Hands-On (30 Seconds)
-- **Browser:** Open **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io/PackSafe/)**, toggle `SIN recheck_baggage`, inspect the decisive path, and click **Auto-Fix** to preview (`begin/rollback`) and apply the 2-step `Split-Pack` plan.
-- **Local 5-Step Experiment (`relate-db==1.6.0` on a temp copy of [store/packsafe.seed.rl](./store/packsafe.seed.rl)):**
+### 3. Prove It Hands-On (10 Seconds · 1 Minute · 5 Minutes)
+- **10 Seconds (Browser):** Open **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io/PackSafe/)** — lands directly on `PEK -> SIN -> LHR` with items, checkpoints, and a one-click **Recheck Baggage** toggle.
+- **1 Minute (Interactive Trace + Re-Pack):** Toggle `recheck_baggage` to see the exact checkpoint delta, click any decision row to open **How This Decision Was Reached** (copyable to Cypher Console), preview & apply the 2-step **Auto-Fix** (`keep_all_items` vs `allow_drop_items` + stale-plan guard), and export the checkpoint-ordered **Pre-Departure Checklist & Replay Bundle**.
+- **5 Minutes (Local `.rl` + Holdout + Failure Disclosure):**
   ```bash
   bash scripts/judge-demo.sh --quick
   ```
-  Prints: (1) baseline rulings + `rule_id`/`evidence_id`, (2) `recheck_baggage` diff, (3) bounded rollback preview (`HOLDS`/`SUB_UNIT_OF` unchanged), (4) confirmed apply (`ban -> pre_approval_required` + residual customs), and (5) per-checkpoint `VERIFY_OFFICIAL_PORTAL` stop (`PEK -> SIN -> CMB`).
+  Prints: (1) baseline rulings + `rule_id`/`evidence_id`, (2) `recheck_baggage` diff, (3) bounded rollback preview (`HOLDS`/`SUB_UNIT_OF` unchanged), (3b) stale-plan refusal after bag edit, (4) confirmed apply (`ban -> pre_approval_required` + residual customs), (5) per-checkpoint `VERIFY_OFFICIAL_PORTAL` stop (`PEK -> SIN -> CMB`), (6) twin-device isolation, and (7) `no_reliable_plan` stop (`>160Wh`).
 - **Full Verification:** `bash scripts/judge-demo.sh` (or PowerShell: `python -m src.cli verify --db store/packsafe.seed.rl; node web/verify_wasm.mjs; pytest -q`) · [30-Second Judge Guide](./docs/JUDGES.md) · [8-Case Holdout Report](./docs/holdout_report.md)
 
 ### 4. When PackSafe Stops (Honest Abstention)
@@ -42,9 +43,9 @@ Only verified `primary_excerpt` / `verified_exception` rules with an attached `(
 ### Architecture & Evaluation Overview
 
 **Same-Evidence 8-Case Holdout (`src.eval.same_evidence_eval`):**
-- **Single-Hop Ablation:** `3/8` exact match, `2/8` false allow, `0/2` proper abstain, `0/2` fix executed
-- **Strong Same-Evidence Baseline** (all legs + components + `primary_excerpt` tiers, no rollback solver / `SUB_UNIT_OF` state): `7/8` exact match, `0/8` false allow, `1/2` proper abstain, `0/2` fix executed
-- **PackSafe Relate Graph + Solver:** **`8/8` exact match, `0/8` false allow, `2/2` proper abstain, `3/3` fix executed cleanly, `0/3` post-fix conflicts** ([docs/holdout_report.md](./docs/holdout_report.md))
+- **Single-Hop Ablation:** `3/8` exact match, `2/8` false allow, `0/2` proper abstain, `N/A` re-pack
+- **Strong Same-Evidence Baseline** (all legs + components + `primary_excerpt` tiers, no rollback solver / `SUB_UNIT_OF` state): `7/8` exact match, `0/8` false allow, `1/2` proper abstain, `N/A` re-pack
+- **PackSafe Relate Graph + Solver:** **`8/8` exact match, `10/10` per-checkpoint accuracy, `0/8` false allow, `2/2` proper abstain, `2/2` fix executed cleanly, `1/1` proper stop (`no_reliable_plan`), `0/2` post-fix conflicts** ([docs/holdout_report.md](./docs/holdout_report.md))
 
 **24-Case Real-World Public-Rule Comparison (`src.eval.real_world_12`):** `17/24 (70.8%)` all-checkpoint `primary_excerpt` traceability, `4/24` `VERIFY_OFFICIAL_PORTAL` abstentions, **`0/20 (0.0%)` unsafe misses**, **`24/24 (100.0%)` safe-or-exact coverage** ([docs/real_world_comparison.md](./docs/real_world_comparison.md)).
 
