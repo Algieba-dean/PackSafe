@@ -46,7 +46,7 @@ Only verified `primary_excerpt` / `verified_exception` rules with an attached `(
 
 ### Architecture & Evaluation Overview
 
-The current 36-case historical suite reports 35/36 action matches, 39/42 checkpoint matches and 17/20 expected source matches; three cases fail at least one criterion. Its frozen labels include quarantined evidence and `--strict` does not pass. The current 8-case suite reports 8/8 action matches but only 4/8 expected rule-ID matches. Neither suite is an independent holdout.
+The current 36-case historical suite reports 34/36 action matches, 37/42 checkpoint matches and 16/20 expected source matches; four cases fail at least one criterion. Its frozen labels include quarantined evidence, and the current SQ quantity source does not establish historical applicability; `--strict` does not pass. The current 8-case suite reports 8/8 action matches but only 4/8 expected rule-ID matches. Neither suite is an independent holdout.
 
 **24-Case Internal Mixed Regression Suite (`src.eval.real_world_12`):** On the current author-designed suite: **`9/24` exact matches**, **`15/24` `VERIFY_OFFICIAL_PORTAL` abstentions**, **`7/24` cases with non-empty evidence fields on all returned decisions**, and **`0/19` unsafe misses under this suite's definition** ([report](./docs/real_world_comparison.md)). Verification is not evidence that a trip is safe; the labels are not independently validated.
 
@@ -105,7 +105,7 @@ WHERE r.placement = b.bag_type
 
 ## Why Embedded Relate Instead of a Remote Neo4j Server
 
-- **Zero-Infrastructure Portability:** The entire 5,032-node / 5,301-edge knowledge graph (`5,047-node / 5,326-edge preloaded` demo cartridge) and fulltext index live inside a single portable `.rl` file. No Docker daemon, JVM heap, or Bolt credentials required.
+- **Zero-Infrastructure Portability:** The entire 5,033-node / 5,301-edge knowledge graph (`5,048-node / 5,326-edge preloaded` demo cartridge) and fulltext index live inside a single portable `.rl` file. No Docker daemon, JVM heap, or Bolt credentials required.
 - **Transactional Rollback Search:** `solve_minimal_packing_fix` tests candidate `split`/`move` mutations inside native Relate transactions (`conn.autocommit = False` + `conn.rollback()`) without mutating the user's store during preview; it reports remaining verification and approval obligations.
 - **Route Comparison:** Compare identical baggage across candidate itineraries, returning checkpoint differences and the actual matched `Airline → RuleTier → Evidence` or `Airport → Jurisdiction → RuleTier → Evidence` graph paths. Each candidate is rolled back; missing evidence remains a verification stop. The comparison does not establish that a flight is scheduled or a route is bookable.
 - **Shared Cypher Traversal + Mirrored Host Orchestration:** Both Python (`relate-db==1.6.0`, [src/engine/engine.py](./src/engine/engine.py)) and Browser WASM (`@relate/relate-wasm@1.6.0`, [web/engine.js](./web/engine.js)) execute the exact same parameterized Cypher graph-traversal contract ([src/engine/queries.json](./src/engine/queries.json)) for multi-hop jurisdiction lookup, `SUB_UNIT_OF` detachment subtraction, `REQUIRES`/`INCOMPATIBLE_WITH`/`CONFLICTS_WITH` checks, temporal `trip_date` filtering, rule-tier arbitration `ORDER BY`, and `Evidence` provenance. Host-language orchestration handles 4-scope aggregation (`per_leg_bag`, `per_leg_person`, `per_customs_entry`, `per_trip`) and the native transactional rollback solver loop (`autocommit=False` + `ROLLBACK` in Python; `begin()` / `rollback()` / `commit()` in WASM 1.6.0).
@@ -301,8 +301,8 @@ On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fullt
 
 ## Where the data lives
 
-- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`5,047` nodes / `5,326` relationships) — includes 248 countries, 251 airlines, 3,500 airports, 180 seed `RuleTier`s, 640 catalog items, a multi-leg itinerary, and explicitly synthetic learned candidates. Rebuild via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl`.
-- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — rule and catalog data with evidence and candidate records (`5,032` nodes / `5,301` edges, `0` session nodes). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl`.
+- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`5,048` nodes / `5,326` relationships) — includes 248 countries, 251 airlines, 3,500 airports, 180 seed `RuleTier`s, 640 catalog items, a multi-leg itinerary, and explicitly synthetic learned candidates. Rebuild via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl`.
+- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — rule and catalog data, a topology itinerary, and no traveler baggage (`5,033` nodes / `5,301` edges). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl`.
 - **Mutable working store:** `store/packsafe.work.rl` (`.gitignore`d) — auto-initialized from `store/packsafe.seed.rl` by `make demo`, `make eval`, and `make reset` so `store/packsafe.rl` is never mutated during local runs.
 - **Rule & item sources:** [data/rules/](./data/rules/), [data/items_catalog.json](./data/items_catalog.json), [data/eval_cases.json](./data/eval_cases.json).
 

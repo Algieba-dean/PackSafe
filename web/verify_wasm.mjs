@@ -254,7 +254,9 @@ if (sharedQueries) {
   const aggregate = routeReport.checkpoint_differences.find((difference) => difference.kind === "aggregate");
   const aggregatePath = aggregate?.routes[0]?.observations[0]?.graph_path;
   if (!aggregatePath || aggregatePath.relationships.length < 2 ||
-      !aggregatePath.nodes.at(-1).labels.includes("Evidence") || aggregate.routes[1].observations.length) {
+      !aggregatePath.nodes.at(-1).labels.includes("Evidence") ||
+      !aggregatePath.nodes.at(-1).properties.exact_quote.includes("Maximum of 2 power banks per passenger") ||
+      aggregate.routes[1].observations.length) {
     throw new Error("Route comparison is missing the source-backed aggregation path.");
   }
   const afterRouteCounts = {

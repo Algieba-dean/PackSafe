@@ -172,6 +172,7 @@ def test_route_comparison_is_rolled_back_and_cites_real_rule_path(seed_conn) -> 
     path = report["routes"][0]["report"]["aggregation_violations"][0]["graph_path"]
     assert len(path["relationships"]) >= 2
     assert path["nodes"][-1]["labels"] == ["Evidence"]
+    assert "Maximum of 2 power banks per passenger" in path["nodes"][-1]["properties"]["exact_quote"]
     aggregate = next(diff for diff in report["checkpoint_differences"] if diff["kind"] == "aggregate")
     assert aggregate["routes"][0]["observations"][0]["action"] == ACTION_BAN
     assert aggregate["routes"][1]["observations"] == []
@@ -1469,7 +1470,7 @@ def test_sg_hsa_transit_counterfactual_suite(seed_conn) -> None:
 
 
 def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
-    """SQ 2026-04-15 power bank policy: placement, Wh tiers, 3-across-2-bags, non-PB exclusion, date & carrier swaps."""
+    """SQ policies: placement, Wh tiers, across-bag count, evidence date and carrier swaps."""
     def _run_sq(airline: str, trip_date: str, bags_spec: list, items_spec: list):
         setup_trip_baggage(
             seed_conn,
@@ -1494,7 +1495,7 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
 
     # 4. 3 power banks split across 2 carry-on bags -> BAN (per-person cap 2)
     r_3_across_2 = _run_sq(
-        "SQ", "2026-04-15",
+        "SQ", "2026-12-10",
         [{"id": "b_co1", "bag_type": "carry_on"}, {"id": "b_co2", "bag_type": "carry_on"}],
         [
             {"bag_id": "b_co1", "item_id": "power_bank_20000", "qty": 2, "unit_value": 74.0},
@@ -1502,6 +1503,16 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
         ],
     )
     assert r_3_across_2["overall_action"] == ACTION_BAN
+    assert r_3_across_2["aggregation_violations"][0]["rule_id"] == "sq_pb_carry_0_100"
+
+    # The current restriction page does not establish when its two-bank cap began.
+    r_before_current_snapshot = _run_sq(
+        "SQ", "2026-12-09",
+        [{"id": "b_co1", "bag_type": "carry_on"}, {"id": "b_co2", "bag_type": "carry_on"}],
+        [{"bag_id": "b_co1", "item_id": "power_bank_20000", "qty": 2, "unit_value": 74.0},
+         {"bag_id": "b_co2", "item_id": "power_bank_10000", "qty": 1, "unit_value": 37.0}],
+    )
+    assert r_before_current_snapshot["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
 
     # 5. 2 power banks + 1 spare camera battery -> ALLOW (spare camera battery is NOT counted as 3rd power bank)
     r_2pb_1cam = _run_sq(

@@ -13,7 +13,7 @@ web
 
 ## Product Purpose
 
-PackSafe is a local-first, dual-domain travel compliance reasoning workbench powered by Relate v1.5.0. It detects multi-leg aviation security and destination customs conflicts across itineraries, lets users resolve violations via `SUB_UNIT_OF` `Split-Pack` item/component relocation, and enforces strict separation between verified rules and unverified traveler advisories.
+PackSafe is a local-first, dual-domain travel compliance reasoning workbench powered by Relate v1.6.0. It detects multi-leg aviation security and destination customs conflicts across itineraries, lets users resolve violations via `SUB_UNIT_OF` `Split-Pack` item/component relocation, and enforces strict separation between verified rules and unverified traveler advisories.
 
 ## Positioning
 
@@ -21,13 +21,13 @@ Unlike flat single-leg keyword checklists, PackSafe models dual-domain rules (Ai
 
 ## Operating Context
 
-- Runs 100% client-side in the browser on an in-memory WASM copy (`web/seed/packsafe.demo.cypher`, mirroring `store/packsafe.rl`: `17.5 MB` with precomputed 384-dim embeddings; `4.2 MB` graph-only, `6,035` seed nodes / `6,932` relationships; `6,049` nodes / `6,955` relationships in demo cartridge) with zero external paid API keys.
+- Runs client-side in the browser on an in-memory WASM copy (`web/seed/packsafe.demo.cypher`, an embedding-free mirror of `store/packsafe.rl`): 5,033 seed nodes / 5,301 relationships, and 5,048 nodes / 5,326 relationships in the demo cartridge. No paid API key is required.
 - Core user tasks: (1) inspect multi-leg itinerary verdicts, (2) move/split removable components (`Split-Pack`) or build a 1–8 leg custom trip, (3) test verified vs. unverified evidence guardrails, (4) inspect minimal causal graph paths and Cypher console output.
 
 ## Capabilities and Constraints
 
-- **Must preserve**: Existing WASM engine parity (`src/engine/queries.json` 42-query contract), `Split-Pack` (`SUB_UNIT_OF`), `ADVISORY` (`verify=false`) vs. `exception` (`verify=true`) guardrails, `VERIFY_OFFICIAL_PORTAL` fallback, and JSON snapshot export.
-- **Constraint**: Do not modify backend/WASM logic or invent commercial/benchmark claims; visual redesign only when implementation begins.
+- **Must preserve**: Shared Python/WASM Cypher contracts, `Split-Pack` (`SUB_UNIT_OF`), evidence guardrails, `VERIFY_OFFICIAL_PORTAL` fallback, and JSON snapshot export.
+- **Constraint**: Do not invent commercial or benchmark claims, or interpret verification stops as clearance.
 
 ## Brand Commitments
 
@@ -35,9 +35,9 @@ Unlike flat single-leg keyword checklists, PackSafe models dual-domain rules (Ai
 
 ## Evidence on Hand
 
-- `store/packsafe.rl` (`17.5 MB`) & `store/packsafe.seed.rl` (`17.5 MB`)
+- `store/packsafe.rl` and `store/packsafe.seed.rl`
 - `web/verify_wasm.mjs` (verified passing on `@relate/relate-wasm@1.6.0`)
-- `docs/eval_report.md` (20/20 eval cases, 0.51s)
+- `docs/eval_report.md` (author-designed historical evaluation; not independent validation)
 - `docs/workbench-preview.png` (incumbent UI capture)
 
 ## Product Principles

@@ -35,20 +35,20 @@
   },
   "packsafe_graph_engine": {
     "total": 36,
-    "exact_match": "35/36",
-    "exact_match_rate": 0.9722,
+    "exact_match": "34/36",
+    "exact_match_rate": 0.9444,
     "false_allow": "0/36",
     "false_allow_rate": 0.0,
     "false_ban": "0/36",
     "false_ban_rate": 0.0,
     "proper_abstain": "15/15",
     "proper_abstain_rate": 1.0,
-    "unnecessary_abstain": "1/21",
-    "unnecessary_abstain_rate": 0.0476,
-    "per_checkpoint_accuracy": "39/42",
-    "per_checkpoint_accuracy_rate": 0.9286,
-    "source_support_ratio": "17/20",
-    "source_support_rate": 0.85,
+    "unnecessary_abstain": "2/21",
+    "unnecessary_abstain_rate": 0.0952,
+    "per_checkpoint_accuracy": "37/42",
+    "per_checkpoint_accuracy_rate": 0.881,
+    "source_support_ratio": "16/20",
+    "source_support_rate": 0.8,
     "fix_resolved": "7/7",
     "fix_new_conflicts": "0/7",
     "fix_preserved_obligations": "2/2"
@@ -61,8 +61,8 @@
     },
     "power_bank_and_sq_2026": {
       "total": 7,
-      "passed": 7,
-      "rate": 1.0
+      "passed": 5,
+      "rate": 0.7143
     },
     "sg_hsa_medication_counterfactual": {
       "total": 6,
@@ -127,6 +127,32 @@
       "raw_1hop_baseline": "allow",
       "checkpoint_match": false,
       "evidence_match": false,
+      "fix_match": true,
+      "passed": false
+    },
+    {
+      "case_id": "ib_08",
+      "family": "power_bank_and_sq_2026",
+      "title": "SQ 2026-05-15: 2 power banks across 2 carry-on bags allowed",
+      "expected_overall_action": "allow",
+      "observed_overall_action": "allow",
+      "flat_baseline": "allow",
+      "raw_1hop_baseline": "allow",
+      "checkpoint_match": false,
+      "evidence_match": false,
+      "fix_match": true,
+      "passed": false
+    },
+    {
+      "case_id": "ib_09",
+      "family": "power_bank_and_sq_2026",
+      "title": "SQ 2026-05-15: 3 power banks across 2 carry-on bags banned",
+      "expected_overall_action": "ban",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "flat_baseline": "allow",
+      "raw_1hop_baseline": "allow",
+      "checkpoint_match": false,
+      "evidence_match": true,
       "fix_match": true,
       "passed": false
     }
@@ -231,23 +257,23 @@
       "observed_overall_action": "allow",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
-      "checkpoint_match": true,
-      "evidence_match": true,
+      "checkpoint_match": false,
+      "evidence_match": false,
       "fix_match": true,
-      "passed": true
+      "passed": false
     },
     {
       "case_id": "ib_09",
       "family": "power_bank_and_sq_2026",
       "title": "SQ 2026-05-15: 3 power banks across 2 carry-on bags banned",
       "expected_overall_action": "ban",
-      "observed_overall_action": "ban",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
-      "checkpoint_match": true,
+      "checkpoint_match": false,
       "evidence_match": true,
       "fix_match": true,
-      "passed": true
+      "passed": false
     },
     {
       "case_id": "ib_10",
