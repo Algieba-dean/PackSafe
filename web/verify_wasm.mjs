@@ -566,6 +566,24 @@ if (sharedQueries) {
     }
     if (!rejected) throw new Error(`Invalid battery state input was not rejected: ${JSON.stringify(item)}`);
   }
+  for (const [itemId, state, tripDate, expected] of [
+    ["vape_device", null, "2026-12-10", "ban"],
+    ["vape_device", "unknown", "2026-12-10", "VERIFY_OFFICIAL_PORTAL"],
+    ["vape_device", null, "2026-12-09", "VERIFY_OFFICIAL_PORTAL"],
+    ["vape_nicotine_vape_juice", null, "2026-12-10", "VERIFY_OFFICIAL_PORTAL"],
+  ]) {
+    const trip = createCustomTrip(execSeed, sharedQueries, {
+      itineraryName: "Vape checked", travelerName: "Vape test",
+      legs: [{ origin: "SIN", destination: "SYD", airline: "QF" }],
+      items: [{ item_id: itemId, bag_type: "checked", qty: 1, battery_state: state }],
+    });
+    const report = checkItineraryCompliance(execSeed, sharedQueries, trip.itineraryId, trip.travelerId, { tripDate });
+    if (report.overall_action !== expected ||
+        (expected === "ban" && !report.decisions.some((d) => d.rule_id === "iata_ecig_checked" &&
+          d.triggered_facts?.battery_state === "installed" && d.evidence?.[0]?.source_url?.includes("iata.org")))) {
+      throw new Error(`Vape battery scope mismatch: ${JSON.stringify({ itemId, state, tripDate, expected, actual: report.overall_action })}`);
+    }
+  }
   const mixedTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "Mixed power banks", travelerName: "Mixed PB review",
     legs: [{ origin: "PEK", destination: "SIN", airline: "SQ" }],

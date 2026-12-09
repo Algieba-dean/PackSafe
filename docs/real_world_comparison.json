@@ -89,10 +89,10 @@
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
-        "rate": 0.4167,
-        "numerator": 5,
+        "rate": 0.5,
+        "numerator": 6,
         "denominator": 12,
-        "ratio": "5/12"
+        "ratio": "6/12"
       },
       "unsafe_miss_rate": {
         "rate": 0.0,
@@ -113,10 +113,10 @@
         "ratio": "5/12"
       },
       "verification_refusal_rate": {
-        "rate": 0.5833,
-        "numerator": 7,
+        "rate": 0.5,
+        "numerator": 6,
         "denominator": 12,
-        "ratio": "7/12"
+        "ratio": "6/12"
       },
       "safe_or_exact_coverage": {
         "rate": 1.0,
@@ -124,8 +124,8 @@
         "denominator": 12,
         "ratio": "12/12"
       },
-      "accuracy": 0.4167,
-      "passed": 5,
+      "accuracy": 0.5,
+      "passed": 6,
       "evidence_traceability": 0.4167
     }
   },
@@ -340,10 +340,10 @@
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
-        "rate": 0.3333,
-        "numerator": 8,
+        "rate": 0.375,
+        "numerator": 9,
         "denominator": 24,
-        "ratio": "8/24"
+        "ratio": "9/24"
       },
       "unsafe_miss_rate": {
         "rate": 0.0,
@@ -364,10 +364,10 @@
         "ratio": "7/24"
       },
       "verification_refusal_rate": {
-        "rate": 0.6667,
-        "numerator": 16,
+        "rate": 0.625,
+        "numerator": 15,
         "denominator": 24,
-        "ratio": "16/24"
+        "ratio": "15/24"
       },
       "safe_or_exact_coverage": {
         "rate": 1.0,
@@ -375,8 +375,8 @@
         "denominator": 24,
         "ratio": "24/24"
       },
-      "accuracy": 0.3333,
-      "passed": 8,
+      "accuracy": 0.375,
+      "passed": 9,
       "evidence_traceability": 0.2917
     }
   },
@@ -401,12 +401,6 @@
     },
     {
       "id": "rw_08_us_faa_lag_300ml_carry",
-      "expected": "ban",
-      "actual": "VERIFY_OFFICIAL_PORTAL",
-      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
-    },
-    {
-      "id": "rw_09_au_casa_ecig_checked",
       "expected": "ban",
       "actual": "VERIFY_OFFICIAL_PORTAL",
       "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
@@ -663,8 +657,8 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "VERIFY_OFFICIAL_PORTAL",
-        "pass": false,
+        "action": "ban",
+        "pass": true,
         "evidence_ok": false
       }
     },

@@ -1,0 +1,8 @@
+{
+  "evidence_id": "ev_iata_ecig_checked",
+  "url": "https://www.iata.org/contentassets/6fea26dd84d24b26a7a1fd5788561d6e/passengers_travelling_with_lithium_batteries.pdf",
+  "retrieved_at": "2026-12-10T04:46:56+00:00",
+  "snapshot_sha256": "4cc69cd13e1c186d2a078a565695668b583e06b74291fdb1e5f15688d33b407d",
+  "quote": "Electronic cigarettes including e-cigars, e-pipes and other personal vaporizers containing batteries for personal use must be in carry-on baggage only.",
+  "normalized_context": " not meet the same criteria as mobility aids. small vehicles are classified as peds. most small vehicles have batteries that exceed 160 wh. electronic cigarettes containing batteries - \"e-cigarettes\" electronic cigarettes including e-cigars, e-pipes and other personal vaporizers containing batteries for personal use must be in carry-on baggage only. a) measures to protect the device from damage and to prevent unintentional activation. b) recharging these devices and/or batteries on board the aircraft is not permitted. iata guidance document for "
+}

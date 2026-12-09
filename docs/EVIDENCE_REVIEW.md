@@ -24,6 +24,13 @@ It does not determine whether checked carriage is permitted, or cover medication
 infant nourishment, duty-free liquids, or other exemptions. An unknown effective
 date is not treated as proof that the current page applied historically.
 
+**IATA e-cigarette review, 2026-12-10:** IATA's passenger guidance states that
+electronic smoking devices containing batteries must be in carry-on baggage.
+The checked-baggage rule requires an installed battery and does not establish
+whether a destination permits importing the device. An e-liquid bottle was
+reclassified as liquid, not a battery-powered e-cigarette. A retrieval date is
+not treated as an effective date.
+
 For a manual source review, save the official page as a UTF-8 HTML or text snapshot and run
 `python -m src.ingest.verify_evidence --evidence-id <id> --snapshot <file> --html`
 (omit `--html` for plain text). The command checks whether the recorded `exact_quote`

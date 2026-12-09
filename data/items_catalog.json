@@ -260,6 +260,7 @@
       "source": "catalog_baseline",
       "verified": true,
       "reg_category": "e_cigarette",
+      "battery_state": "installed",
       "default_unit_value": null
     },
     {
@@ -4237,9 +4238,9 @@
         "vape juice",
         "e-liquid"
       ],
-      "category": "e_cigarette",
+      "category": "cosmetics_liquids",
       "description": "Liquid nicotine solution for e-cigarettes.",
-      "reg_category": "e_cigarette",
+      "reg_category": "liquid_aerosol_gel",
       "source": "catalog_baseline",
       "verified": true
     },

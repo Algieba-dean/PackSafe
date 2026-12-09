@@ -349,6 +349,16 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
 def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) -> int:
     """Ingest Item nodes, Component nodes, and category links."""
     for item in items:
+        if not item.get("components"):
+            existing_categories = list(db.execute(
+                "MATCH (i:Item {id:$id})-[:TRIGGERS_CATEGORY]->(cat:RegCategory) RETURN cat.code AS code",
+                {"id": item["id"]},
+            ))
+            if any(row["code"] != item["reg_category"] for row in existing_categories):
+                raise ValueError(
+                    f"Item {item['id']} has an existing category different from the catalog; "
+                    "rebuild a new store rather than retaining stale category links."
+                )
         aliases = item.get("aliases", [])
         aliases_text = ", ".join(aliases)
         db.execute(

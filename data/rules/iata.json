@@ -346,24 +346,29 @@
       "min_val": null,
       "max_val": null,
       "is_catch_all": true,
+      "battery_state": "installed",
       "action": "ban",
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": false,
+      "verified": true,
       "override_mode": null,
-      "notes": "IATA DGR 2.3.5.18: E-cigarettes and vaping devices are strictly prohibited in checked baggage.",
+      "notes": "IATA passenger guidance: battery-containing electronic cigarettes and personal vaporizers must be carried in cabin baggage. This rule requires a known installed battery and does not establish customs admissibility.",
       "evidence": {
         "id": "ev_iata_ecig_checked",
-        "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
-        "quote": null,
+        "source_url": "https://www.iata.org/contentassets/6fea26dd84d24b26a7a1fd5788561d6e/passengers_travelling_with_lithium_batteries.pdf",
+        "quote": "Electronic cigarettes including e-cigars, e-pipes and other personal vaporizers containing batteries for personal use must be in carry-on baggage only.",
         "effective_date": "Unknown",
-        "provenance_tier": "candidate_submission",
-        "verification_status": "needs_verbatim_review",
-        "policy_summary": "Battery-powered portable electronic smoking devices are forbidden in checked baggage.",
-        "exact_quote": null,
+        "provenance_tier": "primary_excerpt",
+        "verification_status": "verbatim_verified",
+        "policy_summary": "Electronic smoking devices with installed batteries must be carried in cabin baggage; customs and carrier restrictions remain separate.",
+        "exact_quote": "Electronic cigarettes including e-cigars, e-pipes and other personal vaporizers containing batteries for personal use must be in carry-on baggage only.",
         "publisher": "International Air Transport Association (IATA)",
-        "quote_locator": "Official Baggage / Customs Guidance"
+        "quote_locator": "IATA Guidance Document for Passengers Travelling with Lithium Batteries, electronic cigarettes",
+        "last_checked_at": "2026-12-10",
+        "retrieved_at": "2026-12-10T04:46:56+00:00",
+        "snapshot_sha256": "4cc69cd13e1c186d2a078a565695668b583e06b74291fdb1e5f15688d33b407d",
+        "date_basis": "retrieved"
       }
     }
   ]

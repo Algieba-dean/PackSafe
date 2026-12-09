@@ -8,7 +8,7 @@
 | :--- | ---: | ---: | ---: |
 | **Arm 1: Flat Single-Leg Keyword Baseline** | 66.7% | 16/24 | 0.0% |
 | **Arm 2: Raw 1-Hop Cypher (No `IN_BLOC`/Transit/`SUB_UNIT_OF`)** | 83.3% | 20/24 | 87.5% |
-| **Arm 3: PackSafe + Relate Graph Engine** | **33.3%** | **8/24** | **29.2%** |
+| **Arm 3: PackSafe + Relate Graph Engine** | **37.5%** | **9/24** | **29.2%** |
 
 Evidence metrics are not comparable: raw Cypher counts a URL on any returned rule, while PackSafe counts cases with nonempty URL, quote and date fields on every returned decision. A field may contain `Unknown` or a policy summary. Neither metric checks that a source is correct, applicable, or an exact quotation.
 
@@ -16,11 +16,11 @@ Evidence metrics are not comparable: raw Cypher counts a URL on any returned rul
 
 | Metric | Flat Baseline (24) | Raw 1-Hop Cypher (24) | PackSafe Graph (24) | PackSafe Subset (12) |
 | :--- | ---: | ---: | ---: | ---: |
-| Exact Action Match | 16/24 (66.7%) | 20/24 (83.3%) | **8/24 (33.3%)** | **3/12 (25.0%)** |
+| Exact Action Match | 16/24 (66.7%) | 20/24 (83.3%) | **9/24 (37.5%)** | **3/12 (25.0%)** |
 | Unsafe Miss Rate (FN on hazards) | 7/19 (36.8%) | 3/19 (15.8%) | **0/19 (0.0%)** | **0/9 (0.0%)** |
 | Over-Refusal Rate (FP on allows) | 0/5 (0.0%) | 0/5 (0.0%) | **4/5 (80.0%)** | **3/3 (100.0%)** |
 | Evidence fields present (arm-specific) | 0/24 (0.0%) | 21/24 (87.5%) | **7/24 (29.2%)** | **2/12 (16.7%)** |
-| Abstention (`VERIFY_OFFICIAL_PORTAL`) | 0/24 (0.0%) | 0/24 (0.0%) | **16/24 (66.7%)** | **9/12 (75.0%)** |
+| Abstention (`VERIFY_OFFICIAL_PORTAL`) | 0/24 (0.0%) | 0/24 (0.0%) | **15/24 (62.5%)** | **9/12 (75.0%)** |
 | Exact match or abstention | 16/24 (66.7%) | 20/24 (83.3%) | **24/24 (100.0%)** | **12/12 (100.0%)** |
 
 ## Failure & Abstention Disclosure
@@ -29,7 +29,6 @@ Evidence metrics are not comparable: raw Cypher counts a URL on any returned rul
 - **`rw_04_schengen_3hop_eu_customs`** (expected `pre_approval_required`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
 - **`rw_07_uae_mohap_transit_landside`** (expected `pre_approval_required`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
 - **`rw_08_us_faa_lag_300ml_carry`** (expected `ban`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
-- **`rw_09_au_casa_ecig_checked`** (expected `ban`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
 - **`rw_11_qa_qcaa_lag_checked_ok`** (expected `allow`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
 - **`rw_12_th_caat_pb_gt160_ban`** (expected `ban`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
 - **`rw_13_ca_health_canada_med`** (expected `pre_approval_required`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
@@ -54,7 +53,7 @@ Evidence metrics are not comparable: raw Cypher counts a URL on any returned rul
 | `rw_06_uk_home_office_med` | UK Home Office Travelling with Controlled Drugs | `ban` | FAIL (allow) | PASS (ban) | **PASS (ban)** |
 | `rw_07_uae_mohap_transit_landside` | UAE MOHAP Electronic Approval for Controlled Medicines | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_08_us_faa_lag_300ml_carry` | US TSA 3-1-1 Liquids Rule (>100ml ban in carry-on) | `ban` | PASS (ban) | PASS (ban) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
-| `rw_09_au_casa_ecig_checked` | IATA DGR / CASA E-Cigarettes Prohibited in Checked Baggage | `ban` | PASS (ban) | PASS (ban) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
+| `rw_09_au_casa_ecig_checked` | IATA DGR / CASA E-Cigarettes Prohibited in Checked Baggage | `ban` | PASS (ban) | PASS (ban) | **PASS (ban)** |
 | `rw_10_kr_molit_carry_pb_ok` | IATA / MOLIT Lithium Power Bank <=100Wh Carry-On Allowed | `allow` | PASS (allow) | PASS (allow) | **PASS (allow)** |
 | `rw_11_qa_qcaa_lag_checked_ok` | IATA LAGs >100ml Allowed in Checked Baggage | `allow` | PASS (allow) | PASS (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_12_th_caat_pb_gt160_ban` | IATA DGR / CAAT Lithium Batteries >160Wh Prohibited | `ban` | PASS (ban) | PASS (ban) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |

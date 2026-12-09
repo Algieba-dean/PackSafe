@@ -40,6 +40,31 @@ def test_liquid_candidates_are_unverified_in_both_stores() -> None:
 
 
 class TestRuleValidation:
+    def test_reingest_rejects_stale_item_categories_without_deleting_them(self, tmp_path: Path) -> None:
+        from src.ingest.ingest import ingest_items
+
+        db = tmp_path / "category_check.rl"
+        shutil.copy2(SEED_DB_PATH, db)
+        conn = relate.connect(str(db))
+        try:
+            conn.execute(
+                "MATCH (c:RegCategory {code:'e_cigarette'}) "
+                "CREATE (:Item {id:'synthetic_stale_item'})-[:TRIGGERS_CATEGORY]->(c)"
+            )
+            item = {
+                "id": "synthetic_stale_item", "name": "E-liquid", "aliases": [],
+                "category": "cosmetics_liquids", "description": "Liquid nicotine solution.",
+                "reg_category": "liquid_aerosol_gel",
+            }
+            with pytest.raises(ValueError, match="rebuild a new store"):
+                ingest_items(conn, [item])
+            rows = list(conn.execute(
+                "MATCH (:Item {id:'synthetic_stale_item'})-[:TRIGGERS_CATEGORY]->(c:RegCategory) RETURN c.code AS code"
+            ))
+            assert {row["code"] for row in rows} == {"e_cigarette"}
+        finally:
+            conn.close()
+
     def test_candidate_cannot_be_ingested_as_verified(self, tmp_path: Path) -> None:
         rules_dir = tmp_path / "rules"
         shutil.copytree(RULES_DIR, rules_dir)

@@ -196,6 +196,31 @@ def test_tsa_shampoo_requires_capacity_profile_and_current_source(seed_conn) -> 
     assert run(200, profile, "2026-12-09")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
 
 
+def test_iata_vape_checked_rule_requires_installed_battery(seed_conn) -> None:
+    def run(item_id: str, battery_state: str | None, trip_date: str) -> dict:
+        setup_trip_baggage(
+            seed_conn,
+            itinerary={"id": "vape_checked_itin", "legs": [
+                {"leg_order": 1, "origin": "SIN", "destination": "SYD", "airline": "QF"}
+            ]},
+            traveler={"id": "vape_checked_trav", "name": "Vape checked test"},
+            bags=[{"id": "vape_checked_bag", "bag_type": "checked"}],
+            items=[{"bag_id": "vape_checked_bag", "item_id": item_id, "qty": 1, "battery_state": battery_state}],
+        )
+        return check_itinerary_compliance(seed_conn, "vape_checked_itin", "vape_checked_trav", trip_date=trip_date)
+
+    result = run("vape_device", None, "2026-12-10")
+    assert result["overall_action"] == ACTION_BAN
+    decision = next(d for d in result["decisions"] if d["rule_id"] == "iata_ecig_checked")
+    assert decision["triggered_facts"]["battery_state"] == "installed"
+    assert decision["evidence"][0]["exact_quote"] and decision["evidence"][0]["source_url"].startswith("https://www.iata.org/")
+    assert run("vape_device", "unknown", "2026-12-10")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert run("vape_device", None, "2026-12-09")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    liquid = run("vape_nicotine_vape_juice", None, "2026-12-10")
+    assert liquid["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert not any(d["rule_id"] == "iata_ecig_checked" for d in liquid["decisions"])
+
+
 def test_learned_evidence_without_effective_date_remains_unknown(seed_conn) -> None:
     from src.engine import register_rule_with_evidence
 
