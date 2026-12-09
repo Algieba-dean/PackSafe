@@ -110,6 +110,28 @@ def test_direct_battery_state_is_preserved_and_invalidates_preview(seed_conn) ->
         run("spare", "drone_dji_mavic_pro")
 
 
+def test_trip_setup_respects_caller_transaction_and_rollback(seed_conn) -> None:
+    original = seed_conn.autocommit
+    seed_conn.autocommit = False
+    try:
+        before = list(seed_conn.execute("MATCH (n) RETURN count(n) AS n"))[0]["n"]
+        setup_trip_baggage(
+            seed_conn,
+            itinerary={"id": "rollback_test_itin", "legs": [
+                {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "CA"}
+            ]},
+            traveler={"id": "rollback_test_trav", "name": "Rollback test"},
+            bags=[{"id": "rollback_test_bag", "bag_type": "carry_on"}],
+            items=[],
+        )
+        seed_conn.rollback()
+        assert list(seed_conn.execute("MATCH (n) RETURN count(n) AS n"))[0]["n"] == before
+        assert not list(seed_conn.execute("MATCH (it:Itinerary {id:'rollback_test_itin'}) RETURN it.id AS id"))
+    finally:
+        seed_conn.rollback()
+        seed_conn.autocommit = original
+
+
 def test_medication_facts_invalidate_solver_preview(seed_conn) -> None:
     from src.engine.engine import _compute_state_snapshot
 

@@ -288,7 +288,7 @@ def setup_trip_baggage(
     bags: list[dict[str, Any]],
     items: list[dict[str, Any]],
 ) -> SetupTripBaggageOutput:
-    """Idempotently set up itinerary legs, transits, traveler bags, and packed units."""
+    """Set up a trip; an existing caller-managed transaction remains open."""
     itinerary = normalize_itinerary(itinerary)
     itinerary_id = str(itinerary["id"])
     itinerary_name = str(itinerary.get("name", itinerary_id))
@@ -522,7 +522,8 @@ def setup_trip_baggage(
                     {"packed_unit_id": pu_id, "bag_id": bag_id, "item_id": item_id, "qty": qty}
                 )
 
-        conn.commit()
+        if prev_autocommit:
+            conn.commit()
     except Exception:
         if prev_autocommit:
             conn.rollback()
