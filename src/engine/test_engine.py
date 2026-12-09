@@ -145,20 +145,40 @@ def _seed_test_graph(conn: relate.Connection) -> None:
             notes: 'UK duty free limit 200 units per trip'
           }),
 
-          // ENFORCES & APPLIES_TO
+          // ENFORCES, APPLIES_TO & primary_excerpt Evidence
+          (ev_seed:Evidence {
+            id: 'ev_seed_test',
+            source_url: 'https://www.iata.org/en/programs/cargo/dgr/',
+            quote: 'Primary excerpt fixture for engine unit tests',
+            effective_date: '2026-01-01',
+            provenance_tier: 'primary_excerpt'
+          }),
           (iata)-[:ENFORCES {scope: 'security_airside'}]->(r_iata_li_co_1)-[:APPLIES_TO]->(rc_li),
+          (r_iata_li_co_1)-[:BACKED_BY]->(ev_seed),
           (iata)-[:ENFORCES {scope: 'security_airside'}]->(r_iata_li_co_2)-[:APPLIES_TO]->(rc_li),
+          (r_iata_li_co_2)-[:BACKED_BY]->(ev_seed),
           (iata)-[:ENFORCES {scope: 'security_airside'}]->(r_iata_li_co_3)-[:APPLIES_TO]->(rc_li),
+          (r_iata_li_co_3)-[:BACKED_BY]->(ev_seed),
           (iata)-[:ENFORCES {scope: 'security_airside'}]->(r_iata_li_ch_all)-[:APPLIES_TO]->(rc_li),
+          (r_iata_li_ch_all)-[:BACKED_BY]->(ev_seed),
           (sq)-[:ENFORCES {scope: 'security_airside'}]->(r_sq_li_co_2)-[:APPLIES_TO]->(rc_li),
+          (r_sq_li_co_2)-[:BACKED_BY]->(ev_seed),
           (iata)-[:ENFORCES {scope: 'security_airside'}]->(r_iata_liq_co_1)-[:APPLIES_TO]->(rc_liq),
+          (r_iata_liq_co_1)-[:BACKED_BY]->(ev_seed),
           (iata)-[:ENFORCES {scope: 'security_airside'}]->(r_iata_liq_co_2)-[:APPLIES_TO]->(rc_liq),
+          (r_iata_liq_co_2)-[:BACKED_BY]->(ev_seed),
           (iata)-[:ENFORCES {scope: 'security_airside'}]->(r_iata_liq_ch)-[:APPLIES_TO]->(rc_liq),
+          (r_iata_liq_ch)-[:BACKED_BY]->(ev_seed),
           (sg)-[:ENFORCES {scope: 'customs_landside'}]->(r_sg_med_co)-[:APPLIES_TO]->(rc_med),
+          (r_sg_med_co)-[:BACKED_BY]->(ev_seed),
           (sg)-[:ENFORCES {scope: 'customs_landside'}]->(r_sg_med_ch)-[:APPLIES_TO]->(rc_med),
+          (r_sg_med_ch)-[:BACKED_BY]->(ev_seed),
           (uk)-[:ENFORCES {scope: 'customs_landside'}]->(r_uk_med_co)-[:APPLIES_TO]->(rc_med),
+          (r_uk_med_co)-[:BACKED_BY]->(ev_seed),
           (uk)-[:ENFORCES {scope: 'customs_landside'}]->(r_uk_med_ch)-[:APPLIES_TO]->(rc_med),
+          (r_uk_med_ch)-[:BACKED_BY]->(ev_seed),
           (uk)-[:ENFORCES {scope: 'customs_landside'}]->(r_uk_duty_co)-[:APPLIES_TO]->(rc_customs),
+          (r_uk_duty_co)-[:BACKED_BY]->(ev_seed),
 
           // Items & Components
           (c_drone_bat:Component {id: 'comp_drone_bat', name: 'Drone LiPo Battery 30Wh', unit_type: 'Wh'}),

@@ -122,10 +122,13 @@ def verify_agent_claims(
     issues: list[dict[str, Any]] = []
     verified_rules: list[dict[str, Any]] = []
 
-    report_decisions = compliance_report.get("decisions", [])
+    report_decisions = compliance_report.get("decisions", []) if compliance_report is not None else []
     report_rule_ids = {str(d["rule_id"]) for d in report_decisions if d.get("rule_id")}
-    has_pending_verification = any(
-        d.get("action") == "VERIFY_OFFICIAL_PORTAL" for d in report_decisions
+    pending_vop_decisions = [d for d in report_decisions if d.get("action") == "VERIFY_OFFICIAL_PORTAL"]
+    has_pending_verification = len(pending_vop_decisions) > 0
+    all_clear_re = re.compile(
+        r"\b(everything is allowed|all items are allowed|all clear|fully compliant|no restrictions apply|completely allowed)\b",
+        re.IGNORECASE,
     )
 
     if cited_rule_ids:
@@ -134,8 +137,8 @@ def verify_agent_claims(
                 "MATCH (r:RuleTier) WHERE r.id IN $ids "
                 "OPTIONAL MATCH (r)-[:BACKED_BY]->(ev:Evidence) "
                 "RETURN r.id AS rule_id, r.verified AS verified, r.action AS action, "
-                "r.enforces_scope AS enforces_scope, ev.effective_date AS effective_date, "
-                "ev.provenance_tier AS provenance_tier",
+                "r.enforces_scope AS enforces_scope, ev.id AS evidence_id, "
+                "ev.effective_date AS effective_date, ev.provenance_tier AS provenance_tier",
                 {"ids": cited_rule_ids},
             )
         )
@@ -152,7 +155,7 @@ def verify_agent_claims(
                 )
             else:
                 verified_rules.append(info)
-                if report_rule_ids and rid not in report_rule_ids:
+                if compliance_report is not None and rid not in report_rule_ids:
                     issues.append(
                         {
                             "type": "out_of_scope_rule_citation",
@@ -163,14 +166,15 @@ def verify_agent_claims(
                             ),
                         }
                     )
-                if info.get("provenance_tier") == "baseline_template" and _HARD_BAN_RE.search(response_text):
-                    issues.append(
-                        {
-                            "type": "template_cited_as_binding",
-                            "rule_id": rid,
-                            "message": f"Template rule '{rid}' (baseline_template) cannot be cited as a binding ruling.",
-                        }
-                    )
+                if info.get("provenance_tier") not in ("primary_excerpt", "verified_exception") or not info.get("evidence_id"):
+                    if _HARD_BAN_RE.search(response_text) or info.get("provenance_tier") == "baseline_template":
+                        issues.append(
+                            {
+                                "type": "template_cited_as_binding",
+                                "rule_id": rid,
+                                "message": f"Rule '{rid}' lacks authoritative primary_excerpt/verified_exception evidence and cannot be cited as a binding ruling.",
+                            }
+                        )
                 if not info.get("verified") and _HARD_BAN_RE.search(response_text):
                     issues.append(
                         {
@@ -191,15 +195,33 @@ def verify_agent_claims(
                         }
                     )
 
-    if has_pending_verification and not any(
-        kw in response_text.lower() for kw in ("verify", "verification", "portal", "unverified", "official")
-    ):
-        issues.append(
-            {
-                "type": "missing_verification_warning",
-                "message": "Compliance report requires official portal verification, but response omits verification warning.",
-            }
-        )
+    if has_pending_verification:
+        if all_clear_re.search(response_text):
+            issues.append(
+                {
+                    "type": "contradictory_all_clear_with_pending_verification",
+                    "message": "Response claims everything is allowed/clear even though checkpoints require VERIFY_OFFICIAL_PORTAL.",
+                }
+            )
+        if not any(
+            kw in response_text.lower() for kw in ("verify", "verification", "portal", "unverified", "official")
+        ):
+            issues.append(
+                {
+                    "type": "missing_verification_warning",
+                    "message": "Compliance report requires official portal verification, but response omits verification warning.",
+                }
+            )
+        else:
+            vop_airports = {str(d["airport"]).upper() for d in pending_vop_decisions if d.get("airport")}
+            if vop_airports and not any(ap in response_text.upper() for ap in vop_airports):
+                issues.append(
+                    {
+                        "type": "missing_verification_checkpoint",
+                        "airports": sorted(vop_airports),
+                        "message": f"Response mentions verification generically without naming pending checkpoint airport(s): {', '.join(sorted(vop_airports))}.",
+                    }
+                )
 
     # Also check any unverified advisories in compliance_report if response claims a hard ban
     # when overall_action is allow

@@ -22,17 +22,29 @@ Open **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io
 ## 2. One-Command Local Verification (`scripts/judge-demo.sh`)
 
 ```bash
+# 5-second Judge Experiment (temp copy of store/packsafe.seed.rl, relate-db==1.6.0)
+bash scripts/judge-demo.sh --quick
+
+# Full Verification Suite (24-case + 8-case holdout + WASM 1.6.0 + full pytest)
 bash scripts/judge-demo.sh
 ```
 
 ```powershell
 # Windows PowerShell
-python -m src.cli verify --db store/packsafe.seed.rl; node web/verify_wasm.mjs; pytest -q
+python -m src.cli verify --db store/packsafe.seed.rl; python -m src.engine.judge_experiment --db store/packsafe.seed.rl; node web/verify_wasm.mjs; pytest -q
 ```
 
-Runs 4 checks end-to-end in ~30 seconds:
+The `--quick` experiment executes 5 reproducible steps on a temporary copy of `store/packsafe.seed.rl`:
+1. **Baseline (`PEK -> SIN airside recheck=false -> LHR`):** Prints all checkpoint rulings, `rule_id`s, and `evidence_id`s (`ban` from checked drone battery + carry-on 120ml shampoo).
+2. **Toggle ONLY `recheck_baggage` (`false -> true`):** Shows `SIN transit_security checked` newly appearing while `PEK`, `LHR`, and bag inventory remain unchanged.
+3. **Preview 2-Step Re-Pack (`solve_minimal_packing_fix(..., apply=False)`):** Tests `split` + `move` inside a Relate rollback transaction and verifies `HOLDS` and `SUB_UNIT_OF` counts are identical after rollback.
+4. **Confirm & Re-Verify (`apply=True`):** Commits the 2 steps (`ban -> pre_approval_required`), prints residual `SG`/`UK` prescription requirements, and verifies the detached battery appears once in `carry_on`.
+5. **Per-Checkpoint Missing-Evidence Stop (`PEK -> SIN landside -> CMB`):** Preserves Leg 1 `SIN` (`sg_med_carry` -> `pre_approval_required`) while stopping at `VERIFY_OFFICIAL_PORTAL` for Leg 2 `CMB` (template-only customs).
+
+Full mode runs 4 checks end-to-end:
 1. **SHA-256 & Provenance Audit (`src.cli verify`):** Confirms `store/packsafe.seed.rl` matches `data/rules/*.json` + `data/items_catalog.json`, `data/benchmark_60.json` matches `data/benchmark_60.sha256`, `0` missing/invalid `Evidence` nodes (with `provenance_tier` counts), and `0` PII leaks.
-2. **24-Case Real-World Public-Rule Comparison (`src.eval.real_world_12`):**
+2. **24-Case Real-World + 8-Case Same-Evidence Holdout (`src.eval.real_world_12`, `src.eval.same_evidence_eval`):**
+   - **8-Case Independent Holdout ([docs/holdout_report.md](./holdout_report.md)):** Single-Hop Ablation (`3/8` exact, `2/8` false allow, `0/2` fix) vs. Strong Same-Evidence Baseline (`7/8` exact, `0/8` false allow, `0/2` fix) vs. PackSafe Relate Graph + Solver (`8/8` exact, `0/8` false allow, `2/2` proper abstain, `3/3` fix executed cleanly, `0/3` post-fix conflicts).
    - **24-Case Offline (`rw_01`–`rw_24`):** Flat Keyword **62.5% (15/24, 40.0% unsafe misses)** vs. Raw 1-Hop Cypher **75.0% (18/24, 25.0% unsafe misses)** vs. PackSafe + Relate **83.3% exact match (20/24; 11/12 = 91.7% on holdout `rw_13`–`rw_24`, 0/20 = 0.0% unsafe misses, 24/24 = 100.0% safe-or-exact coverage, 17/24 = 70.8% all-checkpoint `primary_excerpt`, 4/24 `VERIFY_OFFICIAL_PORTAL` abstentions)**.
    - **12-Case Live Web-LLM Subset (`rw_01`–`rw_12`, 9 blind runs of ChatGPT Web, Gemini 4 Neon, Gemini 4 Hydrogen):** Live LLMs scored **66.7%–91.7%** accuracy and **0.0%–33.3%** full evidence traceability vs. PackSafe **75.0% exact (9/12, 100% safe-or-exact, 0 unsafe misses, 58.3% all-checkpoint `primary_excerpt`)** ([docs/real_world_comparison.md](./real_world_comparison.md)).
 3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.6.0` executes the exact same `src/engine/queries.json` Cypher graph-traversal contract (including `trip_date` filtering, rule-winner arbitration `ORDER BY`, and native `begin()` / `rollback()` / `commit()` transactions; Exact Alias + Fulltext search in-browser; Python adds `fastembed` vector cosine) with identical node/edge counts (`6,035` nodes / `6,932` edges).

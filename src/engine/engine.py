@@ -478,17 +478,20 @@ def setup_trip_baggage(
 # ---------------------------------------------------------------------------
 
 
+_AUTHORITATIVE_TIERS = frozenset({"primary_excerpt", "verified_exception"})
 _NON_AUTHORITATIVE_TIERS = frozenset({"baseline_template", "candidate_submission"})
 _AIRSIDE_ONLY_CATEGORIES = frozenset({"lithium_battery", "li_battery", "liquid_aerosol_gel", "liquid_aerosol", "liquid"})
 _CUSTOMS_ONLY_CATEGORIES = frozenset({"controlled_medication", "controlled_med"})
 
 
 def _is_authoritative_rule_row(row: dict[str, Any]) -> bool:
-    """Only verified rules backed by authoritative evidence (not templates/candidates) govern rulings."""
+    """Only verified rules with an actual Evidence node and approved provenance_tier govern rulings."""
     if not row.get("verified"):
         return False
-    tier = str(row.get("provenance_tier") or "primary_excerpt")
-    return tier not in _NON_AUTHORITATIVE_TIERS
+    if not row.get("evidence_id"):
+        return False
+    tier = row.get("provenance_tier")
+    return isinstance(tier, str) and tier in _AUTHORITATIVE_TIERS
 
 
 def _is_category_applicable_to_scopes(reg_category: str, cp_scopes: list[str]) -> bool:
@@ -1124,6 +1127,7 @@ def check_itinerary_compliance(
             )
 
             conflicts = av_conflict + geo_conflict
+            candidates = [w for w in (av_win, geo_win) if w is not None]
             if conflicts:
                 matrix_counts["conflict"] += 1
                 conflict_evidences = [
@@ -1187,9 +1191,8 @@ def check_itinerary_compliance(
                         "official_portals": portals_for_trip,
                     }
                 )
-                continue
-
-            candidates = [w for w in (av_win, geo_win) if w is not None]
+                if not candidates:
+                    continue
             if not candidates:
                 matrix_counts["needs_verification"] += 1
                 missing_fields = ["primary_excerpt_rule_tier"]

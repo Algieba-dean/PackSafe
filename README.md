@@ -2,26 +2,51 @@
 
 [![Live Relate WASM Workbench](https://img.shields.io/badge/Live%20Demo-Relate%20WASM%20Workbench-0ea5e9?style=for-the-badge)](https://algieba-dean.github.io/PackSafe/)
 
-> **Live Browser Workbench (Zero Install, 100% In-Browser `@relate/relate-wasm@1.6.0`):** **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io/PackSafe/)**
+> **Core Principle:** *"Search proposes, relationships prove."*
+> **Live Browser Workbench (`@relate/relate-wasm@1.6.0`):** **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io/PackSafe/)**
 
-**International multi-leg flights hide baggage and customs traps that single-leg checklists miss.** A drone battery legal in carry-on gets your checked bag blocked at a `recheck_baggage` transit, and prescription medication triggers destination customs permits (`pre_approval_required`).
+### 1. Who It Is For
+Travelers and AI agents packing **items with detachable components** (drones, lithium batteries, liquids, controlled medications) across **multi-leg international itineraries** with transit baggage rechecks and destination customs.
 
-**Example (`PEK -> SIN (recheck_baggage=true) -> LHR`):** Pack a DJI Mini drone in checked luggage and codeine in carry-on. PackSafe traverses the multi-leg transit graph and `CONTAINS_COMPONENT` edges, flags the checked `18.9Wh` drone battery (`ban`) and destination customs (`pre_approval_required`), and uses `autocommit=False` transactional rollback search (**Split-Pack**) to detach the battery via `(:PackedUnit)-[:SUB_UNIT_OF]->(:PackedUnit)` into carry-on—clearing the bag without double-counting.
+### 2. What Relationships Change
+The same item produces different rulings depending on graph state—and every authoritative ruling traces to a `RuleTier` and `Evidence`:
+- **Transit Recheck (`PEK -> SIN -> LHR`):** Flipping `(:Transit {recheck_baggage: false -> true})` at `SIN` adds `SIN transit_security checked` (`iata_li_checked_0_100` -> `ban`, `ev_iata_dgr_checked_spare`) while leaving origin `PEK` and destination `LHR` customs (`uk_med_carry` -> `pre_approval_required`, `ev_uk_controlled_drugs`) untouched.
+- **Component Detachment (`SUB_UNIT_OF`):** Detaching the drone's `18.9Wh` battery into `carry_on` and moving `120ml` shampoo to `checked` transitions `ban -> pre_approval_required`, leaving only the destination customs prescription step.
 
-**Core Principle:** *"Search proposes, relationships prove."*
+### 3. Prove It Hands-On (30 Seconds)
+- **Browser:** Open **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io/PackSafe/)**, toggle `SIN recheck_baggage`, inspect the decisive path, and click **Auto-Fix** to preview (`begin/rollback`) and apply the 2-step `Split-Pack` plan.
+- **Local 5-Step Experiment (`relate-db==1.6.0` on a temp copy of [store/packsafe.seed.rl](./store/packsafe.seed.rl)):**
+  ```bash
+  bash scripts/judge-demo.sh --quick
+  ```
+  Prints: (1) baseline rulings + `rule_id`/`evidence_id`, (2) `recheck_baggage` diff, (3) bounded rollback preview (`HOLDS`/`SUB_UNIT_OF` unchanged), (4) confirmed apply (`ban -> pre_approval_required` + residual customs), and (5) per-checkpoint `VERIFY_OFFICIAL_PORTAL` stop (`PEK -> SIN -> CMB`).
+- **Full Verification:** `bash scripts/judge-demo.sh` (or PowerShell: `python -m src.cli verify --db store/packsafe.seed.rl; node web/verify_wasm.mjs; pytest -q`) · [30-Second Judge Guide](./docs/JUDGES.md) · [8-Case Holdout Report](./docs/holdout_report.md)
 
-### Why PackSafe (vs. Web-Search LLMs & Flat Checklists)
-1. **Primary-Source Provenance on Core Routes & Explicit Template Abstention:** Core routes (`PEK -> SIN -> LHR`) and **17/24 (70.8%)** real-world eval cases trace 100% of checkpoints to curated official primary excerpts (`provenance_tier: "primary_excerpt"`, with `source_url`, `quote`, and `effective_date`), while long-tail/template-backed checkpoints fall back to explicitly tagged `baseline_template` advisories and abstain with `VERIFY_OFFICIAL_PORTAL` (**0/20 = 0.0% unsafe misses**, **24/24 = 100.0% safe-or-exact coverage** vs. `0%–33.3%` full provenance across 9 blind live web-LLM runs).
-2. **100% Offline, On-Device Privacy & Zero Token Cost:** Personal itineraries, medications, and bag manifests stay inside a single portable `.rl` file (`store/packsafe.seed.rl`) with deterministic sub-50ms evaluation—no cloud APIs required.
-3. **Executable `Split-Pack` Transactional Plans:** `solve_minimal_packing_fix` uses native Relate transactions (`conn.autocommit = False` + `conn.rollback()` in Python; `db.begin()` + `db.rollback()` / `db.commit()` in `@relate/relate-wasm@1.6.0`) to compute verified `split`/`move` sequences over `SUB_UNIT_OF`, `REQUIRES`, and `INCOMPATIBLE_WITH` constraints—not prose advice.
+### 4. When PackSafe Stops (Honest Abstention)
+Only verified `primary_excerpt` / `verified_exception` rules with an attached `(:Evidence)` node govern formal rulings. If a downstream checkpoint only has a `baseline_template` stub (e.g. `CMB` customs on `PEK -> SIN -> CMB`), lacks `Evidence`, has an unresolved priority tie, or has `recheck_baggage: null`, PackSafe outputs `VERIFY_OFFICIAL_PORTAL` with the exact checkpoint and portal link—without hiding any confirmed `ban` on another checkpoint.
 
-**One-Command Judge Verification:** `bash scripts/judge-demo.sh` (full verify) or `bash scripts/judge-demo.sh --quick` (fast local demo; `make verify` / Windows PowerShell: `python -m src.cli verify --db store/packsafe.seed.rl; node web/verify_wasm.mjs; pytest -q`) · [30-Second Judge Guide](./docs/JUDGES.md) · [MCP Session Transcript](./docs/mcp-session.md)
-
-**Offline-first cross-border travel compliance graph memory and multi-hop Cypher reasoning engine for AI Agents, powered by Relate.**
-
-PackSafe gives external coding and travel-assistant agents (Claude Code, Cursor, or any MCP client) deterministic baggage and customs compliance checks over a portable single-file Relate graph (`.rl`), sharing the exact same Cypher graph-traversal contract ([src/engine/queries.json](./src/engine/queries.json)) across Python CLI, MCP Server, and in-browser Relate WASM.
+### 5. Where Relate Does the Core Work
+- **Parameterized Multi-Hop Traversal:** [evaluate_itinerary_compliance_graph](./src/engine/queries.json) traverses `FlightLeg -> Transit`, `Airline -> RegBody`, `Airport -> Country -> Bloc`, and subtracts detached `SUB_UNIT_OF` quantities in Cypher.
+- **Transactional Rollback Search & Re-Check:** [solve_minimal_packing_fix](./src/engine/engine.py) (`conn.autocommit = False` + `ROLLBACK`; `db.begin()` / `rollback()` in [web/engine.js](./web/engine.js)) tests `split`/`move`/`drop` plans inside real transactions before committing.
+- **Inspect the Persisted Store Directly (Read-Only Cypher):**
+  ```cypher
+  MATCH (j:Jurisdiction)-[:ENFORCES]->(r:RuleTier)-[:BACKED_BY]->(ev:Evidence)
+  WHERE r.id IN ['iata_li_checked_0_100', 'sg_med_carry', 'uk_med_carry']
+  RETURN j.code AS jurisdiction, r.id AS rule_id, r.action AS action, ev.id AS evidence_id, ev.provenance_tier AS tier, ev.source_url AS source_url;
+  ```
 
 ![PackSafe Browser Relate WASM Workbench](./docs/workbench-preview.png)
+
+---
+
+### Architecture & Evaluation Overview
+
+**Same-Evidence 8-Case Holdout (`src.eval.same_evidence_eval`):**
+- **Single-Hop Ablation:** `3/8` exact match, `2/8` false allow, `0/2` proper abstain, `0/2` fix executed
+- **Strong Same-Evidence Baseline** (all legs + components + `primary_excerpt` tiers, no rollback solver / `SUB_UNIT_OF` state): `7/8` exact match, `0/8` false allow, `1/2` proper abstain, `0/2` fix executed
+- **PackSafe Relate Graph + Solver:** **`8/8` exact match, `0/8` false allow, `2/2` proper abstain, `3/3` fix executed cleanly, `0/3` post-fix conflicts** ([docs/holdout_report.md](./docs/holdout_report.md))
+
+**24-Case Real-World Public-Rule Comparison (`src.eval.real_world_12`):** `17/24 (70.8%)` all-checkpoint `primary_excerpt` traceability, `4/24` `VERIFY_OFFICIAL_PORTAL` abstentions, **`0/20 (0.0%)` unsafe misses**, **`24/24 (100.0%)` safe-or-exact coverage** ([docs/real_world_comparison.md](./docs/real_world_comparison.md)).
 
 ```mermaid
 flowchart LR

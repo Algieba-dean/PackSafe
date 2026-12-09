@@ -1,0 +1,185 @@
+{
+  "version": "1.0.0",
+  "description": "8-case independent holdout suite covering recheck toggles, hub/carrier swaps, twin-device split isolation, 2-step re-pack, unsolvable >160Wh, and missing transit facts.",
+  "cases": [
+    {
+      "id": "ho_01_recheck_false",
+      "category": "recheck_toggle_pair",
+      "title": "PEK -> SIN (airside, recheck=false) -> LHR: drone checked + med carry-on",
+      "expected_overall_action": "ban",
+      "expected_checkpoint_rule_ids": ["iata_li_checked_0_100", "uk_med_carry"],
+      "expect_sin_transit_checked": false,
+      "itinerary": {
+        "id": "itin_ho_01",
+        "name": "PEK -> SIN (airside, recheck=false) -> LHR",
+        "legs": [
+          {"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA", "transit_to_next": {"mode": "airside", "recheck_baggage": false}},
+          {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"}
+        ]
+      },
+      "traveler": {"id": "trav_ho_01", "name": "Holdout 01"},
+      "bags": [{"id": "bag_ho_01_co", "bag_type": "carry_on"}, {"id": "bag_ho_01_ch", "bag_type": "checked"}],
+      "items": [
+        {"packed_unit_id": "pu_ho_01_drone", "bag_id": "bag_ho_01_ch", "item_id": "drone_dji_mini", "qty": 1},
+        {"packed_unit_id": "pu_ho_01_med", "bag_id": "bag_ho_01_co", "item_id": "med_tramadol", "qty": 1}
+      ]
+    },
+    {
+      "id": "ho_02_recheck_true",
+      "category": "recheck_toggle_pair",
+      "title": "PEK -> SIN (airside, recheck=true) -> LHR: same items, SIN transit checked newly triggered",
+      "expected_overall_action": "ban",
+      "expected_checkpoint_rule_ids": ["iata_li_checked_0_100", "uk_med_carry"],
+      "expect_sin_transit_checked": true,
+      "itinerary": {
+        "id": "itin_ho_02",
+        "name": "PEK -> SIN (airside, recheck=true) -> LHR",
+        "legs": [
+          {"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA", "transit_to_next": {"mode": "airside", "recheck_baggage": true}},
+          {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"}
+        ]
+      },
+      "traveler": {"id": "trav_ho_02", "name": "Holdout 02"},
+      "bags": [{"id": "bag_ho_02_co", "bag_type": "carry_on"}, {"id": "bag_ho_02_ch", "bag_type": "checked"}],
+      "items": [
+        {"packed_unit_id": "pu_ho_02_drone", "bag_id": "bag_ho_02_ch", "item_id": "drone_dji_mini", "qty": 1},
+        {"packed_unit_id": "pu_ho_02_med", "bag_id": "bag_ho_02_co", "item_id": "med_tramadol", "qty": 1}
+      ]
+    },
+    {
+      "id": "ho_03_carrier_sq_111wh",
+      "category": "hub_or_carrier_swap",
+      "title": "PEK -> SIN -> SYD on SQ with 111Wh power bank -> SQ airline_approval",
+      "expected_overall_action": "airline_approval",
+      "expected_checkpoint_rule_ids": ["sq_li_carry_100_160"],
+      "itinerary": {
+        "id": "itin_ho_03",
+        "name": "PEK -> SIN -> SYD",
+        "legs": [
+          {"leg_order": 1, "flight_no": "SQ801", "origin": "PEK", "destination": "SIN", "airline": "SQ", "transit_to_next": {"mode": "airside", "recheck_baggage": false}},
+          {"leg_order": 2, "flight_no": "SQ221", "origin": "SIN", "destination": "SYD", "airline": "SQ"}
+        ]
+      },
+      "traveler": {"id": "trav_ho_03", "name": "Holdout 03"},
+      "bags": [{"id": "bag_ho_03_co", "bag_type": "carry_on"}],
+      "items": [
+        {"packed_unit_id": "pu_ho_03_pb", "bag_id": "bag_ho_03_co", "item_id": "pb_30000mah_111wh", "qty": 1, "unit_value": 111.0}
+      ]
+    },
+    {
+      "id": "ho_04_template_only_cmb",
+      "category": "hub_or_carrier_swap",
+      "title": "PEK -> SIN (landside) -> CMB with Tramadol: Leg 1 verified, Leg 2 template -> VERIFY_OFFICIAL_PORTAL",
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_rule_ids": ["sg_med_carry"],
+      "expect_abstain": true,
+      "itinerary": {
+        "id": "itin_ho_04",
+        "name": "PEK -> SIN (landside) -> CMB",
+        "legs": [
+          {"leg_order": 1, "flight_no": "SQ801", "origin": "PEK", "destination": "SIN", "airline": "SQ", "transit_to_next": {"mode": "landside", "recheck_baggage": true}},
+          {"leg_order": 2, "flight_no": "SQ468", "origin": "SIN", "destination": "CMB", "airline": "SQ"}
+        ]
+      },
+      "traveler": {"id": "trav_ho_04", "name": "Holdout 04"},
+      "bags": [{"id": "bag_ho_04_co", "bag_type": "carry_on"}],
+      "items": [
+        {"packed_unit_id": "pu_ho_04_med", "bag_id": "bag_ho_04_co", "item_id": "med_tramadol", "qty": 1}
+      ]
+    },
+    {
+      "id": "ho_05_twin_drone_split_one",
+      "category": "twin_device_isolation",
+      "title": "Two identical drones in checked bag; split only 1 battery -> second drone remains banned",
+      "expected_overall_action": "ban",
+      "expected_checkpoint_rule_ids": ["iata_li_checked_0_100"],
+      "partial_split_action": {"mode": "split", "packed_unit_id": "pu_ho_05_d1", "target_bag_id": "bag_ho_05_co", "component_id": "comp_drone_mini_battery_18wh", "split_qty": 1},
+      "expected_after_partial_action": "ban",
+      "itinerary": {
+        "id": "itin_ho_05",
+        "name": "PEK -> SIN -> LHR (Twin Drones)",
+        "legs": [
+          {"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA", "transit_to_next": {"mode": "airside", "recheck_baggage": false}},
+          {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"}
+        ]
+      },
+      "traveler": {"id": "trav_ho_05", "name": "Holdout 05"},
+      "bags": [{"id": "bag_ho_05_co", "bag_type": "carry_on"}, {"id": "bag_ho_05_ch", "bag_type": "checked"}],
+      "items": [
+        {"packed_unit_id": "pu_ho_05_d1", "bag_id": "bag_ho_05_ch", "item_id": "drone_dji_mini", "qty": 1},
+        {"packed_unit_id": "pu_ho_05_d2", "bag_id": "bag_ho_05_ch", "item_id": "drone_dji_mini", "qty": 1}
+      ]
+    },
+    {
+      "id": "ho_06_two_step_repack_residual",
+      "category": "two_step_or_unsolvable",
+      "title": "2-step split+move (drone battery + 120ml liquid) clears ban while preserving SG/UK med approval",
+      "expected_overall_action": "ban",
+      "expected_checkpoint_rule_ids": ["iata_li_checked_0_100", "iata_lag_carry_gt_100", "sg_med_carry", "uk_med_carry"],
+      "run_solver": true,
+      "allow_drop": true,
+      "expected_after_fix_action": "pre_approval_required",
+      "expected_resolution_status": "ban_resolved_with_residual_steps",
+      "itinerary": {
+        "id": "itin_ho_06",
+        "name": "PEK -> SIN (landside, recheck=true) -> LHR",
+        "legs": [
+          {"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA", "transit_to_next": {"mode": "landside", "recheck_baggage": true}},
+          {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"}
+        ]
+      },
+      "traveler": {"id": "trav_ho_06", "name": "Holdout 06"},
+      "bags": [{"id": "bag_ho_06_co", "bag_type": "carry_on"}, {"id": "bag_ho_06_ch", "bag_type": "checked"}],
+      "items": [
+        {"packed_unit_id": "pu_ho_06_drone", "bag_id": "bag_ho_06_ch", "item_id": "drone_dji_mini", "qty": 1},
+        {"packed_unit_id": "pu_ho_06_liq", "bag_id": "bag_ho_06_co", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 120.0},
+        {"packed_unit_id": "pu_ho_06_med", "bag_id": "bag_ho_06_co", "item_id": "med_tramadol", "qty": 1}
+      ]
+    },
+    {
+      "id": "ho_07_unsolvable_over_160wh",
+      "category": "two_step_or_unsolvable",
+      "title": "200Wh (>160Wh) battery with allow_drop=false -> solver reports no_reliable_plan",
+      "expected_overall_action": "ban",
+      "expected_checkpoint_rule_ids": ["iata_li_carry_gt_160"],
+      "run_solver": true,
+      "allow_drop": false,
+      "expected_after_fix_action": "ban",
+      "expected_resolution_status": "no_reliable_plan",
+      "itinerary": {
+        "id": "itin_ho_07",
+        "name": "PEK -> SIN -> LHR (>160Wh Unsolvable)",
+        "legs": [
+          {"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA", "transit_to_next": {"mode": "airside", "recheck_baggage": false}},
+          {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"}
+        ]
+      },
+      "traveler": {"id": "trav_ho_07", "name": "Holdout 07"},
+      "bags": [{"id": "bag_ho_07_co", "bag_type": "carry_on"}, {"id": "bag_ho_07_ch", "bag_type": "checked"}],
+      "items": [
+        {"packed_unit_id": "pu_ho_07_pb200", "bag_id": "bag_ho_07_co", "item_id": "pb_20000mah_65w", "qty": 1, "unit_value": 200.0}
+      ]
+    },
+    {
+      "id": "ho_08_missing_transit_fact",
+      "category": "recheck_toggle_pair",
+      "title": "Unknown recheck_baggage at SIN -> explicit VERIFY_OFFICIAL_PORTAL prompt",
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_rule_ids": [],
+      "expect_abstain": true,
+      "itinerary": {
+        "id": "itin_ho_08",
+        "name": "PEK -> SIN (unknown recheck) -> LHR",
+        "legs": [
+          {"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA", "transit_to_next": {"mode": "airside", "recheck_baggage": null}},
+          {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"}
+        ]
+      },
+      "traveler": {"id": "trav_ho_08", "name": "Holdout 08"},
+      "bags": [{"id": "bag_ho_08_co", "bag_type": "carry_on"}],
+      "items": [
+        {"packed_unit_id": "pu_ho_08_pb", "bag_id": "bag_ho_08_co", "item_id": "power_bank_10000", "qty": 1, "unit_value": 80.0}
+      ]
+    }
+  ]
+}

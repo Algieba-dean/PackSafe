@@ -159,14 +159,17 @@ export function getTravelerInventory(execCypher, queries, travelerId) {
   };
 }
 
+const AUTHORITATIVE_TIERS = new Set(["primary_excerpt", "verified_exception"]);
 const NON_AUTHORITATIVE_TIERS = new Set(["baseline_template", "candidate_submission"]);
 const AIRSIDE_ONLY_CATEGORIES = new Set(["lithium_battery", "li_battery", "liquid_aerosol_gel", "liquid_aerosol", "liquid"]);
 const CUSTOMS_ONLY_CATEGORIES = new Set(["controlled_medication", "controlled_med"]);
 
 function isAuthoritativeRuleRow(row, includeUnverified = false) {
-  const tier = String(row.provenance_tier || "primary_excerpt");
+  const tier = row.provenance_tier;
   if (tier === "baseline_template") return false;
-  if (row.verified && !NON_AUTHORITATIVE_TIERS.has(tier)) return true;
+  if (row.verified && row.evidence_id && typeof tier === "string" && AUTHORITATIVE_TIERS.has(tier)) {
+    return true;
+  }
   return Boolean(includeUnverified);
 }
 
@@ -762,6 +765,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       const scopeLabel = cpScopes.includes("customs_landside") ? "customs_landside" : "security_airside";
 
       const conflicts = [...avConflicts, ...geoConflicts];
+      const candidates = [avWin, geoWin].filter(Boolean);
       if (conflicts.length > 0) {
         matrixCounts.conflict += 1;
         decisions.push({
@@ -816,10 +820,9 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
           },
           official_portals: portalsForTrip,
         });
-        continue;
+        if (candidates.length === 0) continue;
       }
 
-      const candidates = [avWin, geoWin].filter(Boolean);
       if (candidates.length === 0) {
         matrixCounts.needs_verification += 1;
         const missingFields = ["primary_excerpt_rule_tier"];
@@ -2628,30 +2631,52 @@ export function compactComplianceReport(res) {
 }
 
 const _HARD_BAN_RE = /\b(banned|prohibited|forbidden|not allowed|strictly illegal)\b/i;
+const _ALL_CLEAR_RE =
+  /\b(everything is allowed|all items are allowed|all clear|fully compliant|no restrictions apply|completely allowed)\b/i;
 
 /**
  * In-browser guardrail check (mirrors `src/engine/guardrails.py:verify_agent_claims`).
  */
 export function verifyAgentClaims(execCypher, responseText, complianceReport, { tripDate = null } = {}) {
   const text = String(responseText || "");
-  const citedSet = new Set();
-  for (const m of text.matchAll(/\brule_[A-Za-z0-9_]+\b/g)) {
-    citedSet.add(m[0]);
+  const candidateTokens = new Set();
+  for (const m of text.matchAll(/\b([a-zA-Z0-9]{2,6}_[a-zA-Z0-9_]+)\b/g)) {
+    candidateTokens.add(m[1]);
   }
+  const citedSet = new Set();
   for (const dec of complianceReport?.decisions || []) {
     if (dec.rule_id && text.includes(dec.rule_id)) {
       citedSet.add(String(dec.rule_id));
+    }
+  }
+  if (candidateTokens.size > 0) {
+    const tokenRows = execCypher(
+      `MATCH (r:RuleTier) WHERE r.id IN $ids RETURN r.id AS rule_id`,
+      { ids: [...candidateTokens] }
+    ).rows;
+    for (const r of tokenRows) {
+      citedSet.add(String(r.rule_id));
+    }
+    for (const tok of candidateTokens) {
+      if (tok.startsWith("rule_")) citedSet.add(tok);
     }
   }
   const citedRuleIds = [...citedSet].sort();
   const issues = [];
   const verifiedRules = [];
 
+  const hasReport = complianceReport !== null && complianceReport !== undefined;
+  const reportDecisions = hasReport ? complianceReport.decisions || [] : [];
+  const reportRuleIds = new Set(reportDecisions.filter((d) => d.rule_id).map((d) => String(d.rule_id)));
+  const pendingVopDecisions = reportDecisions.filter((d) => d.action === ACTION_VERIFY_OFFICIAL_PORTAL);
+  const hasPendingVerification = pendingVopDecisions.length > 0;
+
   if (citedRuleIds.length > 0) {
     const rows = execCypher(
       `MATCH (r:RuleTier) WHERE r.id IN $ids
        OPTIONAL MATCH (r)-[:BACKED_BY]->(ev:Evidence)
-       RETURN r.id AS rule_id, r.verified AS verified, r.action AS action, ev.effective_date AS effective_date`,
+       RETURN r.id AS rule_id, r.verified AS verified, r.action AS action,
+              ev.id AS evidence_id, ev.effective_date AS effective_date, ev.provenance_tier AS provenance_tier`,
       { ids: citedRuleIds }
     ).rows;
     const byId = new Map(rows.map((r) => [String(r.rule_id), r]));
@@ -2665,6 +2690,25 @@ export function verifyAgentClaims(execCypher, responseText, complianceReport, { 
         });
       } else {
         verifiedRules.push(info);
+        if (hasReport && !reportRuleIds.has(rid)) {
+          issues.push({
+            type: "out_of_scope_rule_citation",
+            rule_id: rid,
+            message: `Cited rule_id '${rid}' was not matched for this itinerary's checkpoints, scope, or trip_date.`,
+          });
+        }
+        if (
+          !AUTHORITATIVE_TIERS.has(info.provenance_tier) ||
+          !info.evidence_id
+        ) {
+          if (_HARD_BAN_RE.test(text) || info.provenance_tier === "baseline_template") {
+            issues.push({
+              type: "template_cited_as_binding",
+              rule_id: rid,
+              message: `Rule '${rid}' lacks authoritative primary_excerpt/verified_exception evidence.`,
+            });
+          }
+        }
         if (!info.verified && _HARD_BAN_RE.test(text)) {
           issues.push({
             type: "unverified_rule_as_hard_ban",
@@ -2686,6 +2730,32 @@ export function verifyAgentClaims(execCypher, responseText, complianceReport, { 
     }
   }
 
+  if (hasPendingVerification) {
+    if (_ALL_CLEAR_RE.test(text)) {
+      issues.push({
+        type: "contradictory_all_clear_with_pending_verification",
+        message: "Response claims everything is allowed/clear even though checkpoints require VERIFY_OFFICIAL_PORTAL.",
+      });
+    }
+    const lower = text.toLowerCase();
+    if (!["verify", "verification", "portal", "unverified", "official"].some((kw) => lower.includes(kw))) {
+      issues.push({
+        type: "missing_verification_warning",
+        message: "Compliance report requires official portal verification, but response omits verification warning.",
+      });
+    } else {
+      const vopAirports = [...new Set(pendingVopDecisions.map((d) => d.airport).filter(Boolean).map((a) => String(a).toUpperCase()))];
+      const upper = text.toUpperCase();
+      if (vopAirports.length > 0 && !vopAirports.some((ap) => upper.includes(ap))) {
+        issues.push({
+          type: "missing_verification_checkpoint",
+          airports: vopAirports,
+          message: `Response omits pending verification airport(s): ${vopAirports.join(", ")}.`,
+        });
+      }
+    }
+  }
+
   if (complianceReport?.overall_action === "allow" && _HARD_BAN_RE.test(text)) {
     issues.push({
       type: "verdict_mismatch",
@@ -2695,6 +2765,7 @@ export function verifyAgentClaims(execCypher, responseText, complianceReport, { 
 
   return {
     ok: issues.length === 0,
+    passed: issues.length === 0,
     cited_rule_ids: citedRuleIds,
     verified_rules: verifiedRules,
     issues,

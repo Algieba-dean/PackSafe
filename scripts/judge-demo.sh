@@ -35,18 +35,18 @@ echo "[1b] Verifying benchmark_60.json SHA-256..."
 
 if [ "$MODE" = "quick" ]; then
   echo ""
-  echo "[2/2] Quick Local Demo (PEK -> SIN -> LHR Split-Pack)..."
-  cp -f store/packsafe.seed.rl store/packsafe.work.rl
-  "$PY" -m src.engine.demo --db store/packsafe.work.rl
+  echo "[2/2] Quick 5-Step Judge Experiment (Recheck Toggle -> Solver Preview -> Apply -> Missing-Evidence Checkpoint)..."
+  "$PY" -m src.engine.judge_experiment --db store/packsafe.seed.rl
   END_TS=$(date +%s)
   ELAPSED=$((END_TS - START_TS))
-  echo "QUICK DEMO PASSED in ${ELAPSED}s! Run 'bash scripts/judge-demo.sh' without --quick for full verification."
+  echo "QUICK EXPERIMENT PASSED in ${ELAPSED}s! Run 'bash scripts/judge-demo.sh' without --quick for full verification."
   exit 0
 fi
 
 echo ""
-echo "[2/4] 24-Case Real-World Public-Rule 3-Way Comparison (incl. 12-Case Live-LLM Subset)..."
+echo "[2/4] 24-Case Real-World + 8-Case Same-Evidence Holdout Comparison..."
 "$PY" -m src.eval.real_world_12 --db store/packsafe.seed.rl
+"$PY" -m src.eval.same_evidence_eval --db store/packsafe.seed.rl
 
 echo ""
 echo "[3/4] @relate/relate-wasm@1.6.0 Browser Parity Check..."

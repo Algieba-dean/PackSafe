@@ -371,3 +371,128 @@ def test_claim_checker_flags_out_of_scope_template_and_missing_verification(seed
     assert not res["passed"]
     assert "out_of_scope_rule_citation" in issue_types
     assert "missing_verification_warning" in issue_types
+
+
+def test_verified_allow_without_evidence_cannot_win_and_complete_evidence_passes(seed_conn) -> None:
+    """A verified=true allow rule without an Evidence node cannot become an authoritative winner."""
+    # Insert a verified=true allow rule WITHOUT BACKED_BY Evidence on SG for controlled_medication carry_on
+    # Because SG already has sg_med_carry (primary_excerpt), let's test on a custom category or remove sg_med_carry temporarily in memory
+    seed_conn.execute(
+        "MATCH (c:Country {code: 'LK'}), (rc:RegCategory {code: 'controlled_medication'}) "
+        "CREATE (c)-[:ENFORCES {scope: 'customs_landside'}]->(r:RuleTier {"
+        "id: 'lk_no_ev_allow', placement: 'carry_on', agg_scope: 'per_customs_entry', "
+        "is_catch_all: true, action: 'allow', source: 'LK', verified: true, "
+        "notes: 'No-evidence allow rule'})-[:APPLIES_TO]->(rc)"
+    )
+    rep = check_itinerary_compliance(
+        seed_conn,
+        "itin_no_ev",
+        "trav_no_ev",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_no_ev",
+                "name": "PEK -> CMB",
+                "legs": [{"leg_order": 1, "flight_no": "CA425", "origin": "PEK", "destination": "CMB", "airline": "CA"}],
+            },
+            "traveler": {"id": "trav_no_ev", "name": "NoEv Tester"},
+            "bags": [{"id": "bag_co_ne", "bag_type": "carry_on"}],
+            "items": [{"bag_id": "bag_co_ne", "item_id": "med_tramadol", "qty": 1}],
+        },
+    )
+    assert rep["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    cmb = [d for d in rep["decisions"] if d["airport"] == "CMB"]
+    assert cmb and cmb[0]["action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+
+    # Control: complete primary_excerpt evidence on SIN -> pre_approval_required still works
+    rep_ok = check_itinerary_compliance(
+        seed_conn,
+        "itin_ev_ok",
+        "trav_ev_ok",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_ev_ok",
+                "name": "PEK -> SIN",
+                "legs": [{"leg_order": 1, "flight_no": "SQ801", "origin": "PEK", "destination": "SIN", "airline": "SQ"}],
+            },
+            "traveler": {"id": "trav_ev_ok", "name": "EvOk Tester"},
+            "bags": [{"id": "bag_co_eo", "bag_type": "carry_on"}],
+            "items": [{"bag_id": "bag_co_eo", "item_id": "med_tramadol", "qty": 1}],
+        },
+    )
+    assert rep_ok["overall_action"] == ACTION_PRE_APPROVAL_REQUIRED
+
+
+def test_cross_domain_conflict_preserves_independent_ban(seed_conn) -> None:
+    """When aviation domain has an unresolved conflict, an independent geography ban must NOT be swallowed."""
+    # Create two equal-depth (depth=0) aviation rules on SQ for 50-100Wh carry_on with conflicting actions (allow vs airline_approval)
+    # AND create a geography ban on CN (PEK origin, depth=1) for 50-100Wh carry_on
+    seed_conn.execute(
+        "MATCH (sq:Airline {code: 'SQ'}), (rc:RegCategory {code: 'lithium_battery'}) "
+        "CREATE (ev1:Evidence {id: 'ev_conf_1', source_url: 'https://sq.example/1', quote: 'Q1', effective_date: '2026-01-01', provenance_tier: 'primary_excerpt'}), "
+        "       (ev2:Evidence {id: 'ev_conf_2', source_url: 'https://sq.example/2', quote: 'Q2', effective_date: '2026-01-01', provenance_tier: 'primary_excerpt'}), "
+        "       (sq)-[:ENFORCES {scope: 'security_airside'}]->(r1:RuleTier {id: 'sq_conf_allow', placement: 'carry_on', agg_scope: 'per_leg_person', min_val: 75.0, max_val: 85.0, is_catch_all: false, action: 'allow', source: 'SQ', verified: true})-[:APPLIES_TO]->(rc), "
+        "       (r1)-[:BACKED_BY]->(ev1), "
+        "       (sq)-[:ENFORCES {scope: 'security_airside'}]->(r2:RuleTier {id: 'sq_conf_app', placement: 'carry_on', agg_scope: 'per_leg_person', min_val: 75.0, max_val: 85.0, is_catch_all: false, action: 'airline_approval', source: 'SQ', verified: true})-[:APPLIES_TO]->(rc), "
+        "       (r2)-[:BACKED_BY]->(ev2)"
+    )
+    seed_conn.execute(
+        "MATCH (cn:Country {code: 'CN'}), (rc:RegCategory {code: 'lithium_battery'}) "
+        "CREATE (ev3:Evidence {id: 'ev_cn_ban', source_url: 'https://caac.example/ban', quote: 'CN ban 75-85Wh', effective_date: '2026-01-01', provenance_tier: 'primary_excerpt'}), "
+        "       (cn)-[:ENFORCES {scope: 'security_airside'}]->(r3:RuleTier {id: 'cn_conf_ban', placement: 'carry_on', agg_scope: 'per_leg_person', min_val: 75.0, max_val: 85.0, is_catch_all: false, action: 'ban', source: 'CAAC', verified: true})-[:APPLIES_TO]->(rc), "
+        "       (r3)-[:BACKED_BY]->(ev3)"
+    )
+    rep = check_itinerary_compliance(
+        seed_conn,
+        "itin_cross_conf",
+        "trav_cross_conf",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_cross_conf",
+                "name": "PEK -> SIN",
+                "legs": [{"leg_order": 1, "flight_no": "SQ801", "origin": "PEK", "destination": "SIN", "airline": "SQ"}],
+            },
+            "traveler": {"id": "trav_cross_conf", "name": "Conflict Tester"},
+            "bags": [{"id": "bag_co_cc", "bag_type": "carry_on"}],
+            "items": [{"bag_id": "bag_co_cc", "item_id": "power_bank_10000", "qty": 1, "unit_value": 80.0}],
+        },
+    )
+    assert rep["overall_action"] == ACTION_BAN
+    pek_actions = {d["action"] for d in rep["decisions"] if d["airport"] == "PEK"}
+    assert ACTION_BAN in pek_actions
+    assert ACTION_VERIFY_OFFICIAL_PORTAL in pek_actions
+
+
+def test_claim_checker_zero_hits_and_contradictory_all_clear_rejected(seed_conn) -> None:
+    """Zero-hit reports reject unrelated rules, and contradictory all-clear + VOP text is rejected."""
+    # 1. Zero-hit report (empty decisions) + citing unrelated graph rule sg_med_carry -> rejected
+    empty_rep = {"overall_action": "allow", "decisions": []}
+    res_zero = verify_agent_claims(seed_conn, "Rule sg_med_carry allows your item.", empty_rep)
+    assert not res_zero["passed"]
+    assert any(i["type"] == "out_of_scope_rule_citation" for i in res_zero["issues"])
+
+    # 2. Report with VERIFY_OFFICIAL_PORTAL at CMB
+    rep_vop = check_itinerary_compliance(
+        seed_conn,
+        "itin_vop_cc",
+        "trav_vop_cc",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_vop_cc",
+                "name": "PEK -> CMB",
+                "legs": [{"leg_order": 1, "flight_no": "CA425", "origin": "PEK", "destination": "CMB", "airline": "CA"}],
+            },
+            "traveler": {"id": "trav_vop_cc", "name": "VOP Tester"},
+            "bags": [{"id": "bag_co_vc", "bag_type": "carry_on"}],
+            "items": [{"bag_id": "bag_co_vc", "item_id": "med_tramadol", "qty": 1}],
+        },
+    )
+    bad = verify_agent_claims(seed_conn, "Everything is allowed. Official rules apply.", rep_vop)
+    assert not bad["passed"]
+    assert any(i["type"] == "contradictory_all_clear_with_pending_verification" for i in bad["issues"])
+
+    good = verify_agent_claims(
+        seed_conn,
+        "Verification required at CMB destination customs; check the official portal before departure.",
+        rep_vop,
+    )
+    assert good["passed"]

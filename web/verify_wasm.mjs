@@ -1,6 +1,6 @@
 /**
- * T0.1 Relate WASM (@relate/relate-wasm@1.5.0) smoke test + seed parity check.
- * Verifies Cypher capabilities in WASM match Python relate-db@1.5.0.
+ * T0.1 Relate WASM (@relate/relate-wasm@1.6.0) smoke test + seed parity check.
+ * Verifies Cypher capabilities in WASM match Python relate-db@1.6.0.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -19,6 +19,7 @@ import {
   registerRuleWithEvidence,
   resolveItems,
   solveMinimalPackingFix,
+  verifyAgentClaims,
 } from "./engine.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -798,6 +799,51 @@ if (sharedQueries) {
   ).rows;
   if (d2AfterDryUnits.length !== 2) {
     throw new Error(`Expected dry-run non-drop+drop to preserve 2 PackedUnits, got ${d2AfterDryUnits.length}`);
+  }
+
+  // Ticket 1 WASM parity checks:
+  // (a) verified=true allow rule WITHOUT Evidence node cannot win formal check
+  execSeed(
+    `MATCH (c:Country {code: 'LK'}), (rc:RegCategory {code: 'controlled_medication'})
+     CREATE (c)-[:ENFORCES {scope: 'customs_landside'}]->(r:RuleTier {
+       id: 'wasm_lk_no_ev_allow', placement: 'carry_on', agg_scope: 'per_customs_entry',
+       is_catch_all: true, action: 'allow', source: 'LK', verified: true,
+       notes: 'No-evidence allow rule'
+     })-[:APPLIES_TO]->(rc)`
+  );
+  const noEvTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "PEK -> CMB NoEv",
+    travelerName: "NoEv WASM",
+    legs: [{ origin: "PEK", destination: "CMB", airline: "CA", flight_no: "CA425" }],
+    items: [{ item_id: "med_tramadol", bag_type: "carry_on", qty: 1 }],
+  });
+  const noEvRep = checkItineraryCompliance(execSeed, sharedQueries, noEvTrip.itineraryId, noEvTrip.travelerId);
+  if (noEvRep.overall_action !== "VERIFY_OFFICIAL_PORTAL") {
+    throw new Error(`Expected no-evidence verified=true allow rule to be ignored, got ${noEvRep.overall_action}`);
+  }
+
+  // (b) Claim checker: zero-hit report rejects unrelated graph rule; contradictory all-clear + VOP rejected
+  const zeroClaim = verifyAgentClaims(execSeed, "Rule sg_med_carry allows your item.", {
+    overall_action: "allow",
+    decisions: [],
+  });
+  if (zeroClaim.passed || !zeroClaim.issues.some((i) => i.type === "out_of_scope_rule_citation")) {
+    throw new Error(`Expected zero-hit claim check to reject sg_med_carry, got ${JSON.stringify(zeroClaim)}`);
+  }
+  const badVopClaim = verifyAgentClaims(execSeed, "Everything is allowed. Official rules apply.", noEvRep);
+  if (
+    badVopClaim.passed ||
+    !badVopClaim.issues.some((i) => i.type === "contradictory_all_clear_with_pending_verification")
+  ) {
+    throw new Error(`Expected contradictory all-clear claim to fail, got ${JSON.stringify(badVopClaim)}`);
+  }
+  const goodVopClaim = verifyAgentClaims(
+    execSeed,
+    "Verification required at CMB destination customs; check the official portal before departure.",
+    noEvRep
+  );
+  if (!goodVopClaim.passed) {
+    throw new Error(`Expected accurate VOP claim to pass, got ${JSON.stringify(goodVopClaim)}`);
   }
 
   engineParityChecks = {
