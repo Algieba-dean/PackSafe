@@ -14,9 +14,16 @@ export const AGG_SCOPE_VALUES = [
 ];
 export const ENFORCES_SCOPE_VALUES = ["security_airside", "customs_landside", "all"];
 export const SPLIT_PACK_MODES = ["split", "move"];
-export const RULE_ACTION_VALUES = ["allow", "airline_approval", "pre_approval_required", "ban"];
+export const RULE_ACTION_VALUES = [
+  "allow",
+  "documentation_required",
+  "airline_approval",
+  "pre_approval_required",
+  "ban",
+];
 
 export const ACTION_ALLOW = "allow";
+export const ACTION_DOCUMENTATION_REQUIRED = "documentation_required";
 export const ACTION_AIRLINE_APPROVAL = "airline_approval";
 export const ACTION_PRE_APPROVAL_REQUIRED = "pre_approval_required";
 export const ACTION_BAN = "ban";
@@ -27,18 +34,20 @@ export const OVERRIDE_MODE_EXCEPTION = "exception";
 
 export const ACTION_SEVERITY = {
   [ACTION_ALLOW]: 1,
-  [ACTION_AIRLINE_APPROVAL]: 2,
-  [ACTION_PRE_APPROVAL_REQUIRED]: 3,
-  [ACTION_BAN]: 4,
-  [ACTION_VERIFY_OFFICIAL_PORTAL]: 5,
+  [ACTION_DOCUMENTATION_REQUIRED]: 2,
+  [ACTION_AIRLINE_APPROVAL]: 3,
+  [ACTION_PRE_APPROVAL_REQUIRED]: 4,
+  [ACTION_BAN]: 5,
+  [ACTION_VERIFY_OFFICIAL_PORTAL]: 6,
 };
 
 export const OVERALL_ACTION_RANK = {
   [ACTION_ALLOW]: 1,
-  [ACTION_AIRLINE_APPROVAL]: 2,
-  [ACTION_PRE_APPROVAL_REQUIRED]: 3,
-  [ACTION_VERIFY_OFFICIAL_PORTAL]: 4,
-  [ACTION_BAN]: 5,
+  [ACTION_DOCUMENTATION_REQUIRED]: 2,
+  [ACTION_AIRLINE_APPROVAL]: 3,
+  [ACTION_PRE_APPROVAL_REQUIRED]: 4,
+  [ACTION_VERIFY_OFFICIAL_PORTAL]: 5,
+  [ACTION_BAN]: 6,
 };
 
 function newId(prefix) {
@@ -277,6 +286,7 @@ function collectExposures(execCypher, queries, travelerId) {
       reg_category: row.reg_category,
       qty: Number(row.qty),
       unit_value: row.unit_value,
+      battery_state: row.battery_state ?? null,
     });
   }
 
@@ -293,6 +303,7 @@ function collectExposures(execCypher, queries, travelerId) {
       reg_category: row.reg_category,
       qty: Number(row.qty),
       unit_value: row.unit_value,
+      battery_state: row.battery_state ?? null,
     });
   }
 
@@ -448,8 +459,16 @@ function buildTriggeredScopes(legs, bagTypes) {
   return entries;
 }
 
-function ruleMatches(row, enforcesScopes, val) {
+function ruleMatches(row, enforcesScopes, val, batteryState = null) {
   if (!enforcesScopes.includes(row.enforces_scope)) return false;
+  const rState = row.battery_state ?? null;
+  if (rState !== null && rState !== "any") {
+    if (rState === "spare") {
+      if (batteryState !== "spare" && batteryState !== "detached") return false;
+    } else if (rState !== batteryState) {
+      return false;
+    }
+  }
   if (row.is_catch_all) return true;
   if (val === null || val === undefined) return false;
   const valF = Number(val);
@@ -862,10 +881,10 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       const geoKey = `${cp.airport}|${exp.reg_category}|${cpPlacement}`;
 
       const avRows = (avIndex.get(avKey) || []).filter((r) =>
-        ruleMatches(r, cpScopes, val)
+        ruleMatches(r, cpScopes, val, exp.battery_state)
       );
       const geoRows = (geoIndex.get(geoKey) || []).filter((r) =>
-        ruleMatches(r, cpScopes, val)
+        ruleMatches(r, cpScopes, val, exp.battery_state)
       );
 
       const { winner: avWin, advisories: avAdv, conflicts: avConflicts } = pickDomainWinner(avRows, includeUnverified);
@@ -1755,14 +1774,15 @@ export function hydrateDemoTrip(execCypher, queries) {
   });
 
   const demoItems = [
-    { query: "drone", bag_id: "bag_demo_checked", qty: 1, unit_value: null, id: "trav_demo_pu_drone" },
+    { item_id: "spare_drone_bat_77wh", bag_id: "bag_demo_checked", qty: 1, unit_value: 77.0, id: "trav_demo_pu_spare_bat" },
+    { query: "drone", bag_id: "bag_demo_carry", qty: 1, unit_value: null, id: "trav_demo_pu_drone" },
     { query: "120ml liquid", bag_id: "bag_demo_carry", qty: 1, unit_value: 120.0, id: "trav_demo_pu_liquid" },
     { query: "power bank", bag_id: "bag_demo_carry", qty: 1, unit_value: 74.0, id: "trav_demo_pu_pbank" },
-    { query: "prescription painkiller", bag_id: "bag_demo_carry", qty: 1, unit_value: null, id: "trav_demo_pu_meds" },
+    { query: "prescription painkiller", bag_id: "bag_demo_carry", qty: 1, unit_value: 14.0, id: "trav_demo_pu_meds" },
   ];
 
   for (const item of demoItems) {
-    const itemId = resolveOne(item.query);
+    const itemId = item.item_id || resolveOne(item.query);
     if (itemId) {
       runNamed(execCypher, queries, "create_packed_unit_item", {
         bag_id: item.bag_id,
@@ -2109,7 +2129,9 @@ function buildPlanOptionDetails({
     planSummary = "All flagged violations resolved.";
   } else if (
     beforeAction === ACTION_BAN &&
-    (afterAction === ACTION_AIRLINE_APPROVAL || afterAction === ACTION_PRE_APPROVAL_REQUIRED)
+    (afterAction === ACTION_DOCUMENTATION_REQUIRED ||
+      afterAction === ACTION_AIRLINE_APPROVAL ||
+      afterAction === ACTION_PRE_APPROVAL_REQUIRED)
   ) {
     resolutionStatus = "ban_resolved_with_residual_steps";
     planSummary = "Ban cleared; residual airline or customs approval still required.";
@@ -2971,7 +2993,9 @@ export function solveMinimalPackingFix(
       : bestAfter === ACTION_ALLOW && bestReqViols === 0
         ? "resolved"
         : before.overall_action === ACTION_BAN &&
-            (bestAfter === ACTION_AIRLINE_APPROVAL || bestAfter === ACTION_PRE_APPROVAL_REQUIRED)
+            (bestAfter === ACTION_DOCUMENTATION_REQUIRED ||
+              bestAfter === ACTION_AIRLINE_APPROVAL ||
+              bestAfter === ACTION_PRE_APPROVAL_REQUIRED)
           ? "ban_resolved_with_residual_steps"
           : (ACTION_SEVERITY[bestAfter] ?? 99) < (ACTION_SEVERITY[before.overall_action] ?? 99)
             ? "improved_with_verification_or_residual"
@@ -3427,19 +3451,35 @@ export function verifyAgentClaims(
           cpsByAp.get(ap).add(cpId);
         }
       }
-      for (const [ap, scopes] of [...scopesByAp.entries()].sort()) {
-        if (scopes.size > 1) {
-          const apCps = cpsByAp.get(ap) || new Set();
+      for (const [ap, apCps] of [...cpsByAp.entries()].sort()) {
+        if (apCps.size > 1) {
           const citedForAp = allCitedCpIds.filter((c) => apCps.has(c));
-          const hasSec = lower.includes("security") || lower.includes("airside");
-          const hasCust = lower.includes("customs") || lower.includes("landside");
-          if (citedForAp.length < apCps.size && !(hasSec && hasCust)) {
-            issues.push({
-              type: "missing_verification_scope_distinction",
-              airport: ap,
-              scopes: [...scopes].sort(),
-              message: `Airport ${ap} has multiple pending verification scopes (${[...scopes].sort().join(", ")}); distinguish both scopes or cite all checkpoint_ids.`,
-            });
+          if (citedForAp.length < apCps.size) {
+            const multiScope = (scopesByAp.get(ap)?.size || 0) > 1;
+            const apDecs = pendingVopDecisions.filter((d) => String(d.airport || "").toUpperCase() === ap);
+            const unaddressed = [];
+            for (const d of apDecs) {
+              const cid = String(d.checkpoint_id || "");
+              if (citedForAp.includes(cid)) continue;
+              const cpType = String(d.checkpoint_type || "");
+              const hasTypeKw =
+                (cpType.includes("origin") && lower.includes("origin")) ||
+                (cpType.includes("transit") && lower.includes("transit")) ||
+                (cpType.includes("destination") && lower.includes("destination")) ||
+                (multiScope && cpType.includes("security") && (lower.includes("security") || lower.includes("airside"))) ||
+                (multiScope && cpType.includes("customs") && (lower.includes("customs") || lower.includes("landside")));
+              if (!hasTypeKw) unaddressed.push(cid || cpType);
+            }
+            if (unaddressed.length > 0) {
+              issues.push({
+                type: "missing_verification_scope_distinction",
+                airport: ap,
+                scopes: [...(scopesByAp.get(ap) || [])].sort(),
+                checkpoint_ids: [...apCps].sort(),
+                unaddressed_checkpoints: unaddressed,
+                message: `Airport ${ap} has ${apCps.size} distinct pending verification checkpoints (${[...apCps].sort().join(", ")}); distinguish each checkpoint or cite all checkpoint_ids.`,
+              });
+            }
           }
         }
       }

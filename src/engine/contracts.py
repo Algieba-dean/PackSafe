@@ -73,18 +73,22 @@ OFFICIAL_SOURCES = ("IATA", "CAAC", "SG", "JP", "EU", "UK", "US")
 AGENT_LEARNED_SOURCE = "agent_learned"
 
 ACTION_ALLOW = "allow"
+ACTION_DOCUMENTATION_REQUIRED = "documentation_required"
 ACTION_AIRLINE_APPROVAL = "airline_approval"
 ACTION_PRE_APPROVAL_REQUIRED = "pre_approval_required"
 ACTION_BAN = "ban"
 ACTION_VERIFY_OFFICIAL_PORTAL = "VERIFY_OFFICIAL_PORTAL"
 ACTION_ADVISORY = "ADVISORY"
 
+BATTERY_STATES = ("installed", "detached", "spare", "any")
+
 ACTION_SEVERITY: dict[str, int] = {
     ACTION_ALLOW: 1,
-    ACTION_AIRLINE_APPROVAL: 2,
-    ACTION_PRE_APPROVAL_REQUIRED: 3,
-    ACTION_BAN: 4,
-    ACTION_VERIFY_OFFICIAL_PORTAL: 5,
+    ACTION_DOCUMENTATION_REQUIRED: 2,
+    ACTION_AIRLINE_APPROVAL: 3,
+    ACTION_PRE_APPROVAL_REQUIRED: 4,
+    ACTION_BAN: 5,
+    ACTION_VERIFY_OFFICIAL_PORTAL: 6,
 }
 
 # ---------------------------------------------------------------------------

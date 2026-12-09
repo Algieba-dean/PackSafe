@@ -56,10 +56,10 @@ def run_demo(
         resolved = resolve_items(
             conn,
             [
-                {"item_query": "drone", "qty": 1},
+                {"item_query": "spare drone battery", "qty": 1, "unit_value": 77.0},
                 {"item_query": "120ml liquid", "qty": 1, "unit_value": 120.0},
                 {"item_query": "power bank", "qty": 1, "unit_value": 74.0},
-                {"item_query": "prescription painkiller", "qty": 1},
+                {"item_query": "prescription painkiller", "qty": 1, "unit_value": 14.0},
             ],
             hybrid=hybrid,
         )
@@ -97,8 +97,9 @@ def run_demo(
         packed_items = [
             {
                 "bag_id": "bag_demo_checked",
-                "item_id": by_query["drone"]["item_id"],
+                "item_id": by_query["spare drone battery"]["item_id"],
                 "qty": 1,
+                "unit_value": 77.0,
             },
             {
                 "bag_id": "bag_demo_carry",
@@ -116,6 +117,7 @@ def run_demo(
                 "bag_id": "bag_demo_carry",
                 "item_id": by_query["prescription painkiller"]["item_id"],
                 "qty": 1,
+                "unit_value": 14.0,
             },
         ]
 
@@ -123,18 +125,16 @@ def run_demo(
         act1_before = check_itinerary_compliance(conn, itinerary["id"], traveler["id"])
 
         # ------------------------------------------------------------------
-        # Act 2: Anti-ghost Split-Pack (split drone battery + move 120ml liquid)
+        # Act 2: Transactional Pack Fix (move spare battery to carry-on + move 120ml liquid to checked)
         # ------------------------------------------------------------------
         units_by_item = {
             u["item_id"]: u["packed_unit_id"] for u in setup_result["packed_units_created"]
         }
         split_battery = apply_split_pack(
             conn,
-            mode="split",
-            packed_unit_id=units_by_item[by_query["drone"]["item_id"]],
+            mode="move",
+            packed_unit_id=units_by_item[by_query["spare drone battery"]["item_id"]],
             target_bag_id="bag_demo_carry",
-            component_id="comp_drone_mini_battery_18wh",
-            split_qty=1,
         )
         move_liquid = apply_split_pack(
             conn,

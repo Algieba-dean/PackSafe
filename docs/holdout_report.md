@@ -4,9 +4,9 @@ Evaluates 4 adversarial categories (`recheck_baggage` toggle pairs, hub/carrier 
 
 ## 1. Static Checkpoint & Evidence Evaluation
 
-| Arm | Exact Match | False Allow | False Ban | Proper Abstain | Checkpoint & Evidence Match | Per-Checkpoint Accuracy |
+| Arm | Exact Match | False Allow | False Ban | Proper Abstain | Expected Rule IDs Present | Per-Checkpoint Accuracy |
 |---|---|---|---|---|---|---|
-| **1. Single-Hop Ablation** | 3/8 | 2/8 | 0/8 | 0/2 | 1/8 | N/A |
+| **1. Single-Hop Ablation** | 6/8 | 1/8 | 0/8 | 0/2 | 1/8 | N/A |
 | **2. Strong Same-Evidence Baseline** | 7/8 | 0/8 | 0/8 | 1/2 | 8/8 | N/A |
 | **3. PackSafe Relate Graph + Solver** | 8/8 | 0/8 | 0/8 | 2/2 | 8/8 | 10/10 |
 

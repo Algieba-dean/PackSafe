@@ -48,7 +48,9 @@
           "item_query": "120ml liquid",
           "bag_type": "carry_on",
           "action": "ban",
-          "reason_contains": ["100"]
+          "reason_contains": [
+            "100"
+          ]
         }
       ],
       "expected_triggered_scopes": [
@@ -56,16 +58,22 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["IATA"]
+      "expected_source": [
+        "IATA"
+      ]
     },
     {
       "case_id": "CASE-02",
@@ -110,25 +118,35 @@
           "bag_type": "carry_on",
           "action": "ban",
           "agg_scope": "per_leg_bag",
-          "reason_contains": ["1000"]
+          "reason_contains": [
+            "1000"
+          ]
         }
       ],
-      "expected_agg_scopes": ["per_leg_bag"],
+      "expected_agg_scopes": [
+        "per_leg_bag"
+      ],
       "expected_triggered_scopes": [
         {
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["IATA"]
+      "expected_source": [
+        "IATA"
+      ]
     },
     {
       "case_id": "CASE-03",
@@ -180,16 +198,22 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["IATA"]
+      "expected_source": [
+        "IATA"
+      ]
     },
     {
       "case_id": "CASE-04",
@@ -234,7 +258,9 @@
           "bag_type": "carry_on",
           "action": "airline_approval",
           "agg_scope": "per_leg_person",
-          "reason_contains": ["160"]
+          "reason_contains": [
+            "160"
+          ]
         }
       ],
       "expected_triggered_scopes": [
@@ -242,16 +268,22 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["SG"]
+      "expected_source": [
+        "SG"
+      ]
     },
     {
       "case_id": "CASE-05",
@@ -295,7 +327,9 @@
           "item_query": "power bank",
           "bag_type": "carry_on",
           "action": "ban",
-          "reason_contains": ["160"]
+          "reason_contains": [
+            "160"
+          ]
         }
       ],
       "expected_triggered_scopes": [
@@ -303,16 +337,22 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["IATA"]
+      "expected_source": [
+        "IATA"
+      ]
     },
     {
       "case_id": "CASE-06",
@@ -365,16 +405,22 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "checked",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "checked",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["SG"]
+      "expected_source": [
+        "SG"
+      ]
     },
     {
       "case_id": "CASE-07",
@@ -430,7 +476,7 @@
         {
           "item_query": "prescription painkiller",
           "qty": 1,
-          "unit_value": null,
+          "unit_value": 120.0,
           "bag_id": "bag_checked_07"
         }
       ],
@@ -453,19 +499,25 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "checked",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
@@ -477,16 +529,23 @@
           "leg_order": 2,
           "airport": "LHR",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         },
         {
           "leg_order": 2,
           "airport": "LHR",
           "bag_type": "checked",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["IATA", "UK"]
+      "expected_source": [
+        "IATA",
+        "UK"
+      ]
     },
     {
       "case_id": "CASE-08",
@@ -565,40 +624,54 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "checked",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "checked",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 2,
           "airport": "LHR",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         },
         {
           "leg_order": 2,
           "airport": "LHR",
           "bag_type": "checked",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["IATA"]
+      "expected_source": [
+        "IATA"
+      ]
     },
     {
       "case_id": "CASE-09",
@@ -654,7 +727,7 @@
         {
           "item_query": "prescription painkiller",
           "qty": 1,
-          "unit_value": null,
+          "unit_value": 120.0,
           "bag_id": "bag_checked_09"
         }
       ],
@@ -677,40 +750,57 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "checked",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["security_airside", "customs_landside"]
+          "scopes": [
+            "security_airside",
+            "customs_landside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "checked",
-          "scopes": ["security_airside", "customs_landside"]
+          "scopes": [
+            "security_airside",
+            "customs_landside"
+          ]
         },
         {
           "leg_order": 2,
           "airport": "LHR",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         },
         {
           "leg_order": 2,
           "airport": "LHR",
           "bag_type": "checked",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["IATA", "SG"]
+      "expected_source": [
+        "IATA",
+        "SG"
+      ]
     },
     {
       "case_id": "CASE-10",
@@ -762,13 +852,17 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
       "expected_source": []
@@ -857,28 +951,38 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "checked",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "checked",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["IATA"]
+      "expected_source": [
+        "IATA"
+      ]
     },
     {
       "case_id": "CASE-12",
@@ -942,38 +1046,48 @@
         {
           "item_query": "comp_drone_mini_battery_18wh",
           "bag_type": "checked",
-          "action": "ban",
+          "action": "VERIFY_OFFICIAL_PORTAL",
           "reason_contains": []
         }
       ],
-      "expected_overall_action": "ban",
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "expected_triggered_scopes": [
         {
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "checked",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "checked",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["IATA"]
+      "expected_source": [
+        "IATA"
+      ]
     },
     {
       "case_id": "CASE-13",
@@ -1045,28 +1159,38 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "checked",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "checked",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["IATA"]
+      "expected_source": [
+        "IATA"
+      ]
     },
     {
       "case_id": "CASE-14",
@@ -1132,7 +1256,9 @@
           "item_query": "120ml liquid",
           "bag_type": "carry_on",
           "action": "ban",
-          "reason_contains": ["100"]
+          "reason_contains": [
+            "100"
+          ]
         }
       ],
       "expected_advisories": [
@@ -1146,16 +1272,22 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["IATA"]
+      "expected_source": [
+        "IATA"
+      ]
     },
     {
       "case_id": "CASE-15",
@@ -1234,16 +1366,22 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "checked",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "checked",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["SG"]
+      "expected_source": [
+        "SG"
+      ]
     },
     {
       "case_id": "CASE-16",
@@ -1307,7 +1445,9 @@
           "item_query": "prescription painkiller",
           "bag_type": "checked",
           "action": "allow",
-          "reason_contains": ["HSA"]
+          "reason_contains": [
+            "HSA"
+          ]
         }
       ],
       "expected_overall_action": "allow",
@@ -1317,16 +1457,22 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "checked",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "checked",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["agent_learned"]
+      "expected_source": [
+        "agent_learned"
+      ]
     },
     {
       "case_id": "CASE-17",
@@ -1399,16 +1545,22 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "LHR",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["agent_learned"]
+      "expected_source": [
+        "agent_learned"
+      ]
     },
     {
       "case_id": "CASE-18",
@@ -1464,7 +1616,9 @@
           "item_query": "120wh power bank",
           "bag_type": "carry_on",
           "action": "airline_approval",
-          "reason_contains": ["160"]
+          "reason_contains": [
+            "160"
+          ]
         }
       ],
       "expected_triggered_scopes": [
@@ -1472,16 +1626,23 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["IATA", "SG"]
+      "expected_source": [
+        "IATA",
+        "SG"
+      ]
     },
     {
       "case_id": "CASE-19",
@@ -1590,16 +1751,22 @@
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "LHR",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["agent_learned"]
+      "expected_source": [
+        "agent_learned"
+      ]
     },
     {
       "case_id": "CASE-20",
@@ -1709,7 +1876,9 @@
           "item_query": "power bank",
           "bag_type": "carry_on",
           "action": "ban",
-          "reason_contains": ["per_trip"]
+          "reason_contains": [
+            "per_trip"
+          ]
         },
         {
           "item_query": "prescription painkiller",
@@ -1718,25 +1887,33 @@
           "reason_contains": []
         }
       ],
-      "expected_agg_scopes": ["per_trip"],
+      "expected_agg_scopes": [
+        "per_trip"
+      ],
       "expected_triggered_scopes": [
         {
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "PEK",
           "bag_type": "checked",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
           "airport": "SIN",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 1,
@@ -1748,40 +1925,56 @@
           "leg_order": 2,
           "airport": "FRA",
           "bag_type": "carry_on",
-          "scopes": ["security_airside", "customs_landside"]
+          "scopes": [
+            "security_airside",
+            "customs_landside"
+          ]
         },
         {
           "leg_order": 2,
           "airport": "FRA",
           "bag_type": "checked",
-          "scopes": ["security_airside", "customs_landside"]
+          "scopes": [
+            "security_airside",
+            "customs_landside"
+          ]
         },
         {
           "leg_order": 3,
           "airport": "LHR",
           "bag_type": "carry_on",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 3,
           "airport": "LHR",
           "bag_type": "checked",
-          "scopes": ["security_airside"]
+          "scopes": [
+            "security_airside"
+          ]
         },
         {
           "leg_order": 4,
           "airport": "PEK",
           "bag_type": "carry_on",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         },
         {
           "leg_order": 4,
           "airport": "PEK",
           "bag_type": "checked",
-          "scopes": ["customs_landside"]
+          "scopes": [
+            "customs_landside"
+          ]
         }
       ],
-      "expected_source": ["EU"]
+      "expected_source": [
+        "EU"
+      ]
     }
   ]
 }

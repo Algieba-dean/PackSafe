@@ -14,10 +14,10 @@
         "https://www.gov.uk/travelling-with-medicine"
       ],
       "expected_overall_action": "ban",
-      "expected_checkpoint_rule_ids": ["iata_li_checked_0_100", "uk_med_carry"],
+      "expected_checkpoint_rule_ids": ["iata_li_checked_0_100", "uk_med_carry_le_90d"],
       "expected_checkpoints": [
         {"checkpoint_id": "cp:leg1:PEK:origin_security:security_airside", "action": "ban", "rule_id": "iata_li_checked_0_100"},
-        {"checkpoint_id": "cp:leg2:LHR:destination_customs:customs_landside", "action": "pre_approval_required", "rule_id": "uk_med_carry"}
+        {"checkpoint_id": "cp:leg2:LHR:destination_customs:customs_landside", "action": "documentation_required", "rule_id": "uk_med_carry_le_90d"}
       ],
       "expect_sin_transit_checked": false,
       "itinerary": {
@@ -31,8 +31,8 @@
       "traveler": {"id": "trav_ho_01", "name": "Holdout 01"},
       "bags": [{"id": "bag_ho_01_co", "bag_type": "carry_on"}, {"id": "bag_ho_01_ch", "bag_type": "checked"}],
       "items": [
-        {"packed_unit_id": "pu_ho_01_drone", "bag_id": "bag_ho_01_ch", "item_id": "drone_dji_mini", "qty": 1},
-        {"packed_unit_id": "pu_ho_01_med", "bag_id": "bag_ho_01_co", "item_id": "med_tramadol", "qty": 1}
+        {"packed_unit_id": "pu_ho_01_spare", "bag_id": "bag_ho_01_ch", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
+        {"packed_unit_id": "pu_ho_01_med", "bag_id": "bag_ho_01_co", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0}
       ]
     },
     {
@@ -45,11 +45,11 @@
         "https://www.gov.uk/travelling-with-medicine"
       ],
       "expected_overall_action": "ban",
-      "expected_checkpoint_rule_ids": ["iata_li_checked_0_100", "uk_med_carry"],
+      "expected_checkpoint_rule_ids": ["iata_li_checked_0_100", "uk_med_carry_le_90d"],
       "expected_checkpoints": [
         {"checkpoint_id": "cp:leg1:PEK:origin_security:security_airside", "action": "ban", "rule_id": "iata_li_checked_0_100"},
         {"checkpoint_id": "cp:leg1:SIN:transit_security:security_airside", "action": "ban", "rule_id": "iata_li_checked_0_100"},
-        {"checkpoint_id": "cp:leg2:LHR:destination_customs:customs_landside", "action": "pre_approval_required", "rule_id": "uk_med_carry"}
+        {"checkpoint_id": "cp:leg2:LHR:destination_customs:customs_landside", "action": "documentation_required", "rule_id": "uk_med_carry_le_90d"}
       ],
       "expect_sin_transit_checked": true,
       "itinerary": {
@@ -63,8 +63,8 @@
       "traveler": {"id": "trav_ho_02", "name": "Holdout 02"},
       "bags": [{"id": "bag_ho_02_co", "bag_type": "carry_on"}, {"id": "bag_ho_02_ch", "bag_type": "checked"}],
       "items": [
-        {"packed_unit_id": "pu_ho_02_drone", "bag_id": "bag_ho_02_ch", "item_id": "drone_dji_mini", "qty": 1},
-        {"packed_unit_id": "pu_ho_02_med", "bag_id": "bag_ho_02_co", "item_id": "med_tramadol", "qty": 1}
+        {"packed_unit_id": "pu_ho_02_spare", "bag_id": "bag_ho_02_ch", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
+        {"packed_unit_id": "pu_ho_02_med", "bag_id": "bag_ho_02_co", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0}
       ]
     },
     {
@@ -130,11 +130,11 @@
       "title": "Two identical drones in checked bag; split only 1 battery -> second drone remains banned",
       "expected_overall_action": "ban",
       "expected_checkpoint_rule_ids": ["iata_li_checked_0_100"],
-      "partial_split_action": {"mode": "split", "packed_unit_id": "pu_ho_05_d1", "target_bag_id": "bag_ho_05_co", "component_id": "comp_drone_mini_battery_18wh", "split_qty": 1},
+      "partial_split_action": {"mode": "move", "packed_unit_id": "pu_ho_05_d1", "target_bag_id": "bag_ho_05_co"},
       "expected_after_partial_action": "ban",
       "itinerary": {
         "id": "itin_ho_05",
-        "name": "PEK -> SIN -> LHR (Twin Drones)",
+        "name": "PEK -> SIN -> LHR (Twin Spare Batteries)",
         "legs": [
           {"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA", "transit_to_next": {"mode": "airside", "recheck_baggage": false}},
           {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"}
@@ -143,8 +143,8 @@
       "traveler": {"id": "trav_ho_05", "name": "Holdout 05"},
       "bags": [{"id": "bag_ho_05_co", "bag_type": "carry_on"}, {"id": "bag_ho_05_ch", "bag_type": "checked"}],
       "items": [
-        {"packed_unit_id": "pu_ho_05_d1", "bag_id": "bag_ho_05_ch", "item_id": "drone_dji_mini", "qty": 1},
-        {"packed_unit_id": "pu_ho_05_d2", "bag_id": "bag_ho_05_ch", "item_id": "drone_dji_mini", "qty": 1}
+        {"packed_unit_id": "pu_ho_05_d1", "bag_id": "bag_ho_05_ch", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
+        {"packed_unit_id": "pu_ho_05_d2", "bag_id": "bag_ho_05_ch", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0}
       ]
     },
     {
@@ -152,7 +152,7 @@
       "category": "two_step_or_unsolvable",
       "title": "2-step split+move (drone battery + 120ml liquid) clears ban while preserving SG/UK med approval",
       "expected_overall_action": "ban",
-      "expected_checkpoint_rule_ids": ["iata_li_checked_0_100", "iata_lag_carry_gt_100", "sg_med_carry", "uk_med_carry"],
+      "expected_checkpoint_rule_ids": ["iata_li_checked_0_100", "iata_lag_carry_gt_100", "sg_med_carry", "uk_med_carry_le_90d"],
       "run_solver": true,
       "allow_drop": true,
       "expected_after_fix_action": "pre_approval_required",
@@ -168,9 +168,9 @@
       "traveler": {"id": "trav_ho_06", "name": "Holdout 06"},
       "bags": [{"id": "bag_ho_06_co", "bag_type": "carry_on"}, {"id": "bag_ho_06_ch", "bag_type": "checked"}],
       "items": [
-        {"packed_unit_id": "pu_ho_06_drone", "bag_id": "bag_ho_06_ch", "item_id": "drone_dji_mini", "qty": 1},
+        {"packed_unit_id": "pu_ho_06_spare", "bag_id": "bag_ho_06_ch", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
         {"packed_unit_id": "pu_ho_06_liq", "bag_id": "bag_ho_06_co", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 120.0},
-        {"packed_unit_id": "pu_ho_06_med", "bag_id": "bag_ho_06_co", "item_id": "med_tramadol", "qty": 1}
+        {"packed_unit_id": "pu_ho_06_med", "bag_id": "bag_ho_06_co", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0}
       ]
     },
     {

@@ -574,6 +574,7 @@ class MockEngineAdapter:
                                 "reg_category": comp["reg_category"],
                                 "qty": comp["qty"],
                                 "unit_value": comp["unit_value"],
+                                "battery_state": comp.get("battery_state", "installed"),
                                 "unresolved_query": None,
                             }
                         )
@@ -600,6 +601,7 @@ class MockEngineAdapter:
                         "reg_category": reg_cat,
                         "qty": int(item.get("qty", 1)),
                         "unit_value": item.get("unit_value"),
+                        "battery_state": item.get("battery_state", "spare" if reg_cat == "lithium_battery" else None),
                         "unresolved_query": item.get("unresolved_query"),
                     }
                 )
@@ -794,21 +796,38 @@ class MockEngineAdapter:
                     )
             elif reg_cat == "lithium_battery":
                 wh = float(val or 0)
+                bstate = exp.get("battery_state") or "spare"
                 if bag_type == "checked":
-                    decisions.append(
-                        {
-                            "item_id": item_id,
-                            "component_id": component_id,
-                            "name": exp.get("name"),
-                            "bag_type": bag_type,
-                            "placement": bag_type,
-                            "action": "ban",
-                            "source": "IATA",
-                            "agg_scope": "per_leg_bag",
-                            "reason": "Spare lithium batteries banned in checked baggage.",
-                            "evidence": [],
-                        }
-                    )
+                    if bstate == "installed":
+                        decisions.append(
+                            {
+                                "item_id": item_id,
+                                "component_id": component_id,
+                                "name": exp.get("name"),
+                                "bag_type": bag_type,
+                                "placement": bag_type,
+                                "action": "VERIFY_OFFICIAL_PORTAL",
+                                "source": "VERIFY_OFFICIAL_PORTAL",
+                                "agg_scope": "per_leg_bag",
+                                "reason": "No primary-source rule for installed lithium battery in checked baggage; verify official portal.",
+                                "evidence": [],
+                            }
+                        )
+                    else:
+                        decisions.append(
+                            {
+                                "item_id": item_id,
+                                "component_id": component_id,
+                                "name": exp.get("name"),
+                                "bag_type": bag_type,
+                                "placement": bag_type,
+                                "action": "ban",
+                                "source": "IATA",
+                                "agg_scope": "per_leg_bag",
+                                "reason": "Spare lithium batteries banned in checked baggage.",
+                                "evidence": [],
+                            }
+                        )
                 elif wh <= 100:
                     decisions.append(
                         {

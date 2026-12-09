@@ -193,7 +193,7 @@ def test_recheck_baggage_toggle_changes_only_transit_checked_checkpoint(seed_con
                     {"id": f"bag_ch_{recheck}", "bag_type": "checked"},
                 ],
                 "items": [
-                    {"bag_id": f"bag_ch_{recheck}", "item_id": "drone_dji_mini", "qty": 1},
+                    {"bag_id": f"bag_ch_{recheck}", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
                     {"bag_id": f"bag_co_{recheck}", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 120.0},
                 ],
             },
@@ -307,9 +307,9 @@ def test_solver_preview_idempotent_two_step_residual_and_twin_device_isolation(s
             {"id": "bag_ch_tw", "bag_type": "checked"},
         ],
         items=[
-            {"packed_unit_id": "pu_drone_1", "bag_id": "bag_ch_tw", "item_id": "drone_dji_mini", "qty": 1},
-            {"packed_unit_id": "pu_drone_2", "bag_id": "bag_ch_tw", "item_id": "drone_dji_mini", "qty": 1},
-            {"packed_unit_id": "pu_med_tw", "bag_id": "bag_co_tw", "item_id": "med_tramadol", "qty": 1},
+            {"packed_unit_id": "pu_drone_1", "bag_id": "bag_ch_tw", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
+            {"packed_unit_id": "pu_drone_2", "bag_id": "bag_ch_tw", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
+            {"packed_unit_id": "pu_med_tw", "bag_id": "bag_co_tw", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0},
         ],
     )
 
@@ -323,14 +323,12 @@ def test_solver_preview_idempotent_two_step_residual_and_twin_device_isolation(s
     assert p1["search_bounds"]["max_depth"] == 2
     assert any("pre_approval_required" in r for r in p1["residual_requirements"])
 
-    # Split ONLY drone_1's battery -> drone_2 must still be banned in checked!
+    # Move ONLY pu_drone_1 to carry_on -> pu_drone_2 must still be banned in checked!
     apply_split_pack(
         seed_conn,
-        mode="split",
+        mode="move",
         packed_unit_id="pu_drone_1",
         target_bag_id="bag_co_tw",
-        component_id="comp_drone_bat",
-        split_qty=1,
     )
     rep_after_one = check_itinerary_compliance(seed_conn, "itin_twin_res", "trav_twin_res")
     assert rep_after_one["overall_action"] == ACTION_BAN
@@ -496,3 +494,65 @@ def test_claim_checker_zero_hits_and_contradictory_all_clear_rejected(seed_conn)
         rep_vop,
     )
     assert good["passed"]
+
+
+def test_installed_vs_spare_vs_detached_battery_states(seed_conn) -> None:
+    """Installed battery in checked device requires verification when evidence only covers spare/detached."""
+    rep_inst = check_itinerary_compliance(
+        seed_conn,
+        "itin_inst_chk",
+        "trav_inst_chk",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_inst_chk",
+                "name": "PEK -> SIN (installed)",
+                "legs": [{"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA"}],
+            },
+            "traveler": {"id": "trav_inst_chk", "name": "Installed Tester"},
+            "bags": [{"id": "bag_chk_inst", "bag_type": "checked"}],
+            "items": [{"bag_id": "bag_chk_inst", "item_id": "drone_dji_mini", "qty": 1}],
+        },
+    )
+    assert rep_inst["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+
+    # Spare battery in checked -> ban; detached battery in carry_on -> allow
+    rep_spare = check_itinerary_compliance(
+        seed_conn,
+        "itin_spare_chk",
+        "trav_spare_chk",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_spare_chk",
+                "name": "PEK -> SIN (spare)",
+                "legs": [{"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA"}],
+            },
+            "traveler": {"id": "trav_spare_chk", "name": "Spare Tester"},
+            "bags": [{"id": "bag_chk_sp", "bag_type": "checked"}],
+            "items": [{"bag_id": "bag_chk_sp", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0}],
+        },
+    )
+    assert rep_spare["overall_action"] == ACTION_BAN
+
+
+def test_uk_controlled_med_three_way_split(seed_conn) -> None:
+    """UK controlled meds distinguish <=90d documentation_required, >90d pre_approval_required, and missing supply_days VERIFY_OFFICIAL_PORTAL."""
+    def _run(days):
+        return check_itinerary_compliance(
+            seed_conn,
+            f"itin_uk_{days}",
+            f"trav_uk_{days}",
+            trip_payload={
+                "itinerary": {
+                    "id": f"itin_uk_{days}",
+                    "name": "JFK -> LHR",
+                    "legs": [{"leg_order": 1, "flight_no": "BA112", "origin": "JFK", "destination": "LHR", "airline": "BA"}],
+                },
+                "traveler": {"id": f"trav_uk_{days}", "name": "UK Med Tester"},
+                "bags": [{"id": f"bag_co_{days}", "bag_type": "carry_on"}],
+                "items": [{"bag_id": f"bag_co_{days}", "item_id": "med_tramadol", "qty": 1, "unit_value": days}],
+            },
+        )
+
+    assert _run(14.0)["overall_action"] == "documentation_required"
+    assert _run(120.0)["overall_action"] == ACTION_PRE_APPROVAL_REQUIRED
+    assert _run(None)["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL

@@ -70,8 +70,8 @@
     },
     {
       "id": "rw_05_sin_recheck_drone_split",
-      "title": "Singapore Transit Recheck=True: Drone with detachable 18.9Wh battery in checked bag (PEK -> SIN -> LHR)",
-      "public_rule_ref": "Singapore Changi / IATA DGR Removable Drone Battery",
+      "title": "Singapore Transit Recheck=True: Spare 77Wh drone battery in checked bag (PEK -> SIN -> LHR)",
+      "public_rule_ref": "IATA DGR Spare Lithium Batteries Prohibited in Checked Baggage",
       "expected_overall_action": "ban",
       "itinerary": {
         "id": "itin_rw_05",
@@ -84,7 +84,7 @@
       },
       "traveler": {"id": "trav_rw_05", "name": "RW Traveler 05"},
       "bags": [{"id": "bag_carry", "bag_type": "carry_on"}, {"id": "bag_checked", "bag_type": "checked"}],
-      "items": [{"packed_unit_id": "pu_rw_05", "bag_id": "bag_checked", "item_id": "drone_dji_mini", "qty": 1}]
+      "items": [{"packed_unit_id": "pu_rw_05", "bag_id": "bag_checked", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0}]
     },
     {
       "id": "rw_06_uk_home_office_med",
@@ -99,7 +99,7 @@
       },
       "traveler": {"id": "trav_rw_06", "name": "RW Traveler 06"},
       "bags": [{"id": "bag_checked", "bag_type": "checked"}],
-      "items": [{"packed_unit_id": "pu_rw_06", "bag_id": "bag_checked", "item_id": "med_codeine_phosphate", "qty": 1}]
+      "items": [{"packed_unit_id": "pu_rw_06", "bag_id": "bag_checked", "item_id": "med_codeine_phosphate", "qty": 1, "unit_value": 120.0}]
     },
     {
       "id": "rw_07_uae_mohap_transit_landside",

@@ -84,7 +84,7 @@ def test_decision_and_checkpoint_ids_unique_across_scopes_and_revisits(work_conn
             "traveler": {"id": "trav_double_sin", "name": "Double SIN"},
             "bags": [{"id": "bag_ds_co", "bag_type": "carry_on"}],
             "items": [
-                {"packed_unit_id": "pu_ds_med", "bag_id": "bag_ds_co", "item_id": "med_tramadol", "qty": 1},
+                {"packed_unit_id": "pu_ds_med", "bag_id": "bag_ds_co", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0},
                 {"packed_unit_id": "pu_ds_liq", "bag_id": "bag_ds_co", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 120.0},
             ],
         },
@@ -236,7 +236,7 @@ def test_claim_checker_five_adversarial_counterexamples(work_conn: tuple[Any, Pa
     # 3. Out-of-scope rule citation
     res_oos = verify_agent_claims(
         conn,
-        "Your item is governed by uk_med_carry.",
+        "Your item is governed by uk_med_carry_le_90d.",
         {"overall_action": "allow", "decisions": [{"rule_id": "iata_li_carry_0_100", "action": "allow"}]},
     )
     assert not res_oos["passed"]
@@ -352,9 +352,9 @@ def test_cross_runtime_parity_python_mcp_wasm(work_conn: tuple[Any, Path]) -> No
             {"id": "bag_par_ch", "bag_type": "checked"},
         ],
         "items": [
-            {"packed_unit_id": "pu_par_drone", "bag_id": "bag_par_ch", "item_id": "drone_dji_mini", "qty": 1},
+            {"packed_unit_id": "pu_par_drone", "bag_id": "bag_par_ch", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
             {"packed_unit_id": "pu_par_liq", "bag_id": "bag_par_co", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 120.0},
-            {"packed_unit_id": "pu_par_med", "bag_id": "bag_par_co", "item_id": "med_tramadol", "qty": 1},
+            {"packed_unit_id": "pu_par_med", "bag_id": "bag_par_co", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0},
         ],
     }
     py_rep = check_itinerary_compliance(conn, "itin_parity_fixed", "trav_parity_fixed", trip_payload=payload)
@@ -496,10 +496,11 @@ def test_wasm_compact_and_claim_checker_counterexamples() -> None:
         "const compact = compactComplianceReport({ itinerary_id: 'i1', traveler_id: 't1', overall_action: 'ban', pending_approvals: [{checkpoint_id:'cp1'}], pending_verifications: [{checkpoint_id:'cp2'}], unresolved_obligations: [{checkpoint_id:'cp1'}], decisions: [{ decision_id: 'd1', checkpoint_id: 'cp1', action: 'ban', rule_id: 'iata_lag_carry_gt_100', evidence_id: 'ev_1', selection_reason: 'matched', triggered_facts: {leg_order:1} }] }); "
         "const c1 = verifyAgentClaims(exec, 'Verify SIN portal.', { overall_action: 'VERIFY_OFFICIAL_PORTAL', decisions: [{ checkpoint_id: 'cp:leg1:SIN:t:all', airport: 'SIN', enforces_scope: 'all', action: 'VERIFY_OFFICIAL_PORTAL' }, { checkpoint_id: 'cp:leg2:CMB:d:customs_landside', airport: 'CMB', enforces_scope: 'customs_landside', action: 'VERIFY_OFFICIAL_PORTAL' }] }); "
         "const c2 = verifyAgentClaims(exec, 'Verify SIN portal.', { overall_action: 'VERIFY_OFFICIAL_PORTAL', decisions: [{ checkpoint_id: 'cp:leg1:SIN:sec:security_airside', airport: 'SIN', enforces_scope: 'security_airside', action: 'VERIFY_OFFICIAL_PORTAL' }, { checkpoint_id: 'cp:leg1:SIN:cust:customs_landside', airport: 'SIN', enforces_scope: 'customs_landside', action: 'VERIFY_OFFICIAL_PORTAL' }] }); "
-        "const c3 = verifyAgentClaims(exec, 'Governed by uk_med_carry.', { overall_action: 'allow', decisions: [{ rule_id: 'iata_li_carry_0_100', action: 'allow' }] }); "
+        "const c3 = verifyAgentClaims(exec, 'Governed by uk_med_carry_le_90d.', { overall_action: 'allow', decisions: [{ rule_id: 'iata_li_carry_0_100', action: 'allow' }] }); "
         "const c4 = verifyAgentClaims(exec, 'Under iata_li_carry_0_100 this is banned.', { overall_action: 'allow', decisions: [] }); "
         "const c5 = verifyAgentClaims(exec, 'Verify every single business rule since rules vary.', { overall_action: 'VERIFY_OFFICIAL_PORTAL', decisions: [{ checkpoint_id: 'cp:leg1:SIN:t:all', airport: 'SIN', enforces_scope: 'all', action: 'VERIFY_OFFICIAL_PORTAL' }] }); "
-        "console.log(JSON.stringify({ compact, passes: [c1.passed, c2.passed, c3.passed, c4.passed, c5.passed] }));"
+        "const c6 = verifyAgentClaims(exec, 'Verify SIN security before departure.', { overall_action: 'VERIFY_OFFICIAL_PORTAL', decisions: [{ checkpoint_id: 'cp:leg1:SIN:transit_security:security_airside', checkpoint_type: 'transit_security', airport: 'SIN', enforces_scope: 'security_airside', action: 'VERIFY_OFFICIAL_PORTAL' }, { checkpoint_id: 'cp:leg2:SIN:origin_security:security_airside', checkpoint_type: 'origin_security', airport: 'SIN', enforces_scope: 'security_airside', action: 'VERIFY_OFFICIAL_PORTAL' }] }); "
+        "console.log(JSON.stringify({ compact, passes: [c1.passed, c2.passed, c3.passed, c4.passed, c5.passed, c6.passed] }));"
     )
     proc = subprocess.run(
         ["node", "--input-type=module", "-e", node_script],
@@ -508,7 +509,7 @@ def test_wasm_compact_and_claim_checker_counterexamples() -> None:
         check=True,
     )
     out = json.loads(proc.stdout.strip())
-    assert out["passes"] == [False, False, False, False, False]
+    assert out["passes"] == [False, False, False, False, False, False]
     dec = out["compact"]["decisions"][0]
     assert dec["decision_id"] == "d1"
     assert dec["checkpoint_id"] == "cp1"

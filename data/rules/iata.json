@@ -12,6 +12,7 @@
       "min_val": 0.0,
       "max_val": 100.0,
       "is_catch_all": false,
+      "battery_state": "spare",
       "action": "allow",
       "max_qty_per_person": 20,
       "max_agg_val": null,
@@ -51,7 +52,8 @@
         "quote": "Lithium ion batteries > 100 Wh but <= 160 Wh: operator approval required; max 2 spare batteries per person in carry-on.",
         "effective_date": "2026-01-01",
         "provenance_tier": "primary_excerpt"
-      }
+      },
+      "battery_state": "spare"
     },
     {
       "id": "iata_li_carry_gt_160",
@@ -64,6 +66,7 @@
       "min_val": 160.0,
       "max_val": null,
       "is_catch_all": false,
+      "battery_state": "any",
       "action": "ban",
       "max_qty_per_person": null,
       "max_agg_val": null,
@@ -90,6 +93,7 @@
       "min_val": 0.0,
       "max_val": 100.0,
       "is_catch_all": false,
+      "battery_state": "spare",
       "action": "ban",
       "max_qty_per_person": null,
       "max_agg_val": null,
@@ -116,6 +120,7 @@
       "min_val": 100.0,
       "max_val": 160.0,
       "is_catch_all": false,
+      "battery_state": "spare",
       "action": "ban",
       "max_qty_per_person": null,
       "max_agg_val": null,
@@ -142,6 +147,7 @@
       "min_val": 160.0,
       "max_val": null,
       "is_catch_all": false,
+      "battery_state": "any",
       "action": "ban",
       "max_qty_per_person": null,
       "max_agg_val": null,

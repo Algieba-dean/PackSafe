@@ -329,7 +329,7 @@ def evaluate_holdout(
                     "",
                     "## 1. Static Checkpoint & Evidence Evaluation",
                     "",
-                    "| Arm | Exact Match | False Allow | False Ban | Proper Abstain | Checkpoint & Evidence Match | Per-Checkpoint Accuracy |",
+                    "| Arm | Exact Match | False Allow | False Ban | Proper Abstain | Expected Rule IDs Present | Per-Checkpoint Accuracy |",
                     "|---|---|---|---|---|---|---|",
                 ]
                 labels = {

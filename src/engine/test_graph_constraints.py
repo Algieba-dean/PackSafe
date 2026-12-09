@@ -115,8 +115,9 @@ class TestGraphConstraints:
                 {
                     "packed_unit_id": "pu_drone",
                     "bag_id": "bag_checked",
-                    "item_id": "drone_dji_mini",
+                    "item_id": "spare_drone_bat_77wh",
                     "qty": 1,
+                    "unit_value": 77.0,
                 },
                 {
                     "packed_unit_id": "pu_aero",
@@ -128,7 +129,7 @@ class TestGraphConstraints:
             ],
         )
 
-        # Verify naive 1-step split causes INCOMPATIBLE_WITH in carry_on
+        # Verify naive 1-step move causes INCOMPATIBLE_WITH in carry_on
         before_rep = check_itinerary_compliance(self.conn, "itin_d2_1", "trav_d2_1")
         assert before_rep["overall_action"] == "ban"
 
@@ -139,7 +140,7 @@ class TestGraphConstraints:
         assert fix["after_overall_action"] == "allow"
         assert len(fix["steps"]) == 2
         modes = {s["mode"] for s in fix["steps"]}
-        assert modes == {"split", "move"}
+        assert modes == {"move"}
 
         after_rep = check_itinerary_compliance(self.conn, "itin_d2_1", "trav_d2_1")
         assert after_rep["overall_action"] == "allow"

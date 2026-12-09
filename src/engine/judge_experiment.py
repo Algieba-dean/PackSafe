@@ -105,10 +105,11 @@ def _base_payload(*, recheck_baggage: bool, transit_mode: str = "airside") -> di
         ],
         "items": [
             {
-                "packed_unit_id": "pu_judge_drone",
+                "packed_unit_id": "pu_judge_spare_bat",
                 "bag_id": "bag_judge_checked",
-                "item_id": "drone_dji_mini",
+                "item_id": "spare_drone_bat_77wh",
                 "qty": 1,
+                "unit_value": 77.0,
             },
             {
                 "packed_unit_id": "pu_judge_shampoo",
@@ -122,6 +123,7 @@ def _base_payload(*, recheck_baggage: bool, transit_mode: str = "airside") -> di
                 "bag_id": "bag_judge_carry",
                 "item_id": "med_tramadol",
                 "qty": 1,
+                "unit_value": 14.0,
             },
             {
                 "packed_unit_id": "pu_judge_pb",
@@ -247,10 +249,9 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
             snap_after_apply = _snapshot_bag_graph(conn, "trav_judge")
             assert applied_plan["applied"] is True
             assert rep_after_apply["overall_action"] == "pre_approval_required"
-            # Verify detached battery appears exactly once in carry_on and attached count decremented
-            bat_holds = [h for h in snap_after_apply["holds"] if "sub_" in str(h["packed_unit_id"])]
+            # Verify spare battery moved into carry_on once and shampoo moved into checked
+            bat_holds = [h for h in snap_after_apply["holds"] if h["packed_unit_id"] == "pu_judge_spare_bat"]
             assert len(bat_holds) == 1 and bat_holds[0]["bag_type"] == "carry_on"
-            assert snap_after_apply["sub_unit_of_count"] == 1
 
             # Step 5: Per-checkpoint missing-evidence scenario (Leg 1 SIN primary_excerpt vs Leg 2 CMB baseline_template)
             rep_s5 = check_itinerary_compliance(
@@ -291,11 +292,29 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
             assert cmb_cust["action"] == "VERIFY_OFFICIAL_PORTAL" and cmb_cust["evidence_id"] is None
 
             # Step 6: Twin-device isolation (2 identical drones -> split only 1)
+            # Step 6: Installed-in-device vs spare battery state distinction + twin-device isolation
+            rep_installed = check_itinerary_compliance(
+                conn,
+                "itin_judge_installed",
+                "trav_judge_installed",
+                trip_payload={
+                    "itinerary": {
+                        "id": "itin_judge_installed",
+                        "name": "PEK -> SIN (installed battery in checked)",
+                        "legs": [{"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA"}],
+                    },
+                    "traveler": {"id": "trav_judge_installed", "name": "Installed Battery Tester"},
+                    "bags": [{"id": "bag_inst_chk", "bag_type": "checked"}],
+                    "items": [{"packed_unit_id": "pu_inst_drone", "bag_id": "bag_inst_chk", "item_id": "drone_dji_mini", "qty": 1}],
+                },
+            )
+            assert rep_installed["overall_action"] == "VERIFY_OFFICIAL_PORTAL"
+
             setup_trip_baggage(
                 conn,
                 itinerary={
                     "id": "itin_judge_twin",
-                    "name": "PEK -> SIN (twin device)",
+                    "name": "PEK -> SIN (twin spare batteries)",
                     "legs": [{"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA"}],
                 },
                 traveler={"id": "trav_judge_twin", "name": "Twin Device Tester"},
@@ -304,15 +323,17 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
                     {"id": "bag_twin_chk", "bag_type": "checked"},
                 ],
                 items=[
-                    {"packed_unit_id": "pu_twin_1", "bag_id": "bag_twin_chk", "item_id": "drone_dji_mini", "qty": 1},
-                    {"packed_unit_id": "pu_twin_2", "bag_id": "bag_twin_co", "item_id": "drone_dji_mini", "qty": 1},
+                    {"packed_unit_id": "pu_twin_1", "bag_id": "bag_twin_chk", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
+                    {"packed_unit_id": "pu_twin_2", "bag_id": "bag_twin_chk", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
                 ],
             )
+            twin_move = apply_split_pack(conn, mode="move", packed_unit_id="pu_twin_1", target_bag_id="bag_twin_co")
+            assert twin_move["compliance_delta"]["after_overall_action"] == "ban"
             twin_plan = solve_minimal_packing_fix(
                 conn, "itin_judge_twin", "trav_judge_twin", max_depth=1, allow_drop=False, apply=True
             )
             snap_twin = _snapshot_bag_graph(conn, "trav_judge_twin")
-            assert twin_plan["applied"] is True and snap_twin["sub_unit_of_count"] == 1
+            assert twin_plan["applied"] is True and twin_plan["after_overall_action"] == "allow"
 
             # Step 7: Unsolvable >160Wh with allow_drop=False -> no_reliable_plan stop
             setup_trip_baggage(

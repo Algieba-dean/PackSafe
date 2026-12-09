@@ -48,16 +48,16 @@
     },
     "raw_1hop_cypher_baseline": {
       "exact_action_match": {
-        "rate": 0.8333,
-        "numerator": 10,
+        "rate": 0.9167,
+        "numerator": 11,
         "denominator": 12,
-        "ratio": "10/12"
+        "ratio": "11/12"
       },
       "unsafe_miss_rate": {
-        "rate": 0.2,
-        "numerator": 2,
+        "rate": 0.1,
+        "numerator": 1,
         "denominator": 10,
-        "ratio": "2/10"
+        "ratio": "1/10"
       },
       "over_refusal_rate": {
         "rate": 0.0,
@@ -66,10 +66,10 @@
         "ratio": "0/2"
       },
       "primary_evidence_traceability": {
-        "rate": 0.8333,
-        "numerator": 10,
+        "rate": 0.9167,
+        "numerator": 11,
         "denominator": 12,
-        "ratio": "10/12"
+        "ratio": "11/12"
       },
       "template_abstention_rate": {
         "rate": 0.0,
@@ -78,14 +78,14 @@
         "ratio": "0/12"
       },
       "safe_or_exact_coverage": {
-        "rate": 0.8333,
-        "numerator": 10,
+        "rate": 0.9167,
+        "numerator": 11,
         "denominator": 12,
-        "ratio": "10/12"
+        "ratio": "11/12"
       },
-      "accuracy": 0.8333,
-      "passed": 10,
-      "evidence_traceability": 0.8333
+      "accuracy": 0.9167,
+      "passed": 11,
+      "evidence_traceability": 0.9167
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
@@ -215,10 +215,10 @@
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
-        "rate": 0.9167,
-        "numerator": 11,
+        "rate": 0.8333,
+        "numerator": 10,
         "denominator": 12,
-        "ratio": "11/12"
+        "ratio": "10/12"
       },
       "unsafe_miss_rate": {
         "rate": 0.0,
@@ -239,10 +239,10 @@
         "ratio": "10/12"
       },
       "template_abstention_rate": {
-        "rate": 0.0833,
-        "numerator": 1,
+        "rate": 0.1667,
+        "numerator": 2,
         "denominator": 12,
-        "ratio": "1/12"
+        "ratio": "2/12"
       },
       "safe_or_exact_coverage": {
         "rate": 1.0,
@@ -250,8 +250,8 @@
         "denominator": 12,
         "ratio": "12/12"
       },
-      "accuracy": 0.9167,
-      "passed": 11,
+      "accuracy": 0.8333,
+      "passed": 10,
       "evidence_traceability": 0.8333
     }
   },
@@ -299,16 +299,16 @@
     },
     "raw_1hop_cypher_baseline": {
       "exact_action_match": {
-        "rate": 0.75,
-        "numerator": 18,
+        "rate": 0.7917,
+        "numerator": 19,
         "denominator": 24,
-        "ratio": "18/24"
+        "ratio": "19/24"
       },
       "unsafe_miss_rate": {
-        "rate": 0.25,
-        "numerator": 5,
+        "rate": 0.2,
+        "numerator": 4,
         "denominator": 20,
-        "ratio": "5/20"
+        "ratio": "4/20"
       },
       "over_refusal_rate": {
         "rate": 0.0,
@@ -317,10 +317,10 @@
         "ratio": "0/4"
       },
       "primary_evidence_traceability": {
-        "rate": 0.8333,
-        "numerator": 20,
+        "rate": 0.875,
+        "numerator": 21,
         "denominator": 24,
-        "ratio": "20/24"
+        "ratio": "21/24"
       },
       "template_abstention_rate": {
         "rate": 0.0,
@@ -329,21 +329,21 @@
         "ratio": "0/24"
       },
       "safe_or_exact_coverage": {
-        "rate": 0.75,
-        "numerator": 18,
+        "rate": 0.7917,
+        "numerator": 19,
         "denominator": 24,
-        "ratio": "18/24"
+        "ratio": "19/24"
       },
-      "accuracy": 0.75,
-      "passed": 18,
-      "evidence_traceability": 0.8333
+      "accuracy": 0.7917,
+      "passed": 19,
+      "evidence_traceability": 0.875
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
-        "rate": 0.8333,
-        "numerator": 20,
+        "rate": 0.7917,
+        "numerator": 19,
         "denominator": 24,
-        "ratio": "20/24"
+        "ratio": "19/24"
       },
       "unsafe_miss_rate": {
         "rate": 0.0,
@@ -364,10 +364,10 @@
         "ratio": "17/24"
       },
       "template_abstention_rate": {
-        "rate": 0.1667,
-        "numerator": 4,
+        "rate": 0.2083,
+        "numerator": 5,
         "denominator": 24,
-        "ratio": "4/24"
+        "ratio": "5/24"
       },
       "safe_or_exact_coverage": {
         "rate": 1.0,
@@ -375,8 +375,8 @@
         "denominator": 24,
         "ratio": "24/24"
       },
-      "accuracy": 0.8333,
-      "passed": 20,
+      "accuracy": 0.7917,
+      "passed": 19,
       "evidence_traceability": 0.7083
     }
   },
@@ -402,6 +402,12 @@
     {
       "id": "rw_16_sq_transit_secondary_111wh",
       "expected": "airline_approval",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL because at least one downstream checkpoint lacked a verified primary_excerpt rule (fell back to baseline_template)."
+    },
+    {
+      "id": "rw_17_lh_transit_recheck_drone_ban",
+      "expected": "ban",
       "actual": "VERIFY_OFFICIAL_PORTAL",
       "reason": "Abstained with VERIFY_OFFICIAL_PORTAL because at least one downstream checkpoint lacked a verified primary_excerpt rule (fell back to baseline_template)."
     }
@@ -493,8 +499,8 @@
     },
     {
       "id": "rw_05_sin_recheck_drone_split",
-      "title": "Singapore Transit Recheck=True: Drone with detachable 18.9Wh battery in checked bag (PEK -> SIN -> LHR)",
-      "public_rule_ref": "Singapore Changi / IATA DGR Removable Drone Battery",
+      "title": "Singapore Transit Recheck=True: Spare 77Wh drone battery in checked bag (PEK -> SIN -> LHR)",
+      "public_rule_ref": "IATA DGR Spare Lithium Batteries Prohibited in Checked Baggage",
       "expected": "ban",
       "flat_baseline": {
         "action": "ban",
@@ -502,9 +508,9 @@
         "evidence_ok": false
       },
       "raw_cypher": {
-        "action": "allow",
-        "pass": false,
-        "evidence_ok": false
+        "action": "ban",
+        "pass": true,
+        "evidence_ok": true
       },
       "packsafe_graph": {
         "action": "ban",
@@ -759,8 +765,8 @@
         "evidence_ok": false
       },
       "packsafe_graph": {
-        "action": "ban",
-        "pass": true,
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
         "evidence_ok": false
       }
     },

@@ -13,10 +13,11 @@ from typing import Any
 
 ACTION_SEVERITY = {
     "allow": 1,
-    "airline_approval": 2,
-    "pre_approval_required": 3,
-    "VERIFY_OFFICIAL_PORTAL": 4,
-    "ban": 5,
+    "documentation_required": 2,
+    "airline_approval": 3,
+    "pre_approval_required": 4,
+    "VERIFY_OFFICIAL_PORTAL": 5,
+    "ban": 6,
 }
 
 _NON_AUTHORITATIVE_TIERS = frozenset({"baseline_template", "candidate_submission"})
@@ -77,12 +78,23 @@ class PurePythonOracle:
 
     @staticmethod
     def _rule_matches(
-        rule: dict[str, Any], enforces_scopes: list[str], placement: str, val: float | None
+        rule: dict[str, Any],
+        enforces_scopes: list[str],
+        placement: str,
+        val: float | None,
+        battery_state: str | None = None,
     ) -> bool:
         if rule["scope"] not in enforces_scopes:
             return False
         if rule["placement"] != placement:
             return False
+        r_state = rule.get("battery_state")
+        if r_state is not None and r_state != "any":
+            if r_state == "spare":
+                if battery_state not in ("spare", "detached"):
+                    return False
+            elif r_state != battery_state:
+                return False
         if rule.get("is_catch_all"):
             return True
         if val is None:
@@ -231,6 +243,7 @@ class PurePythonOracle:
                         "reg_category": reg_cat,
                         "qty": qty,
                         "unit_value": pi.get("unit_value"),
+                        "battery_state": "detached",
                     }
                 )
                 continue
@@ -249,6 +262,7 @@ class PurePythonOracle:
                                 "reg_category": c["reg_category"],
                                 "qty": qty * rem,
                                 "unit_value": c.get("unit_value"),
+                                "battery_state": c.get("battery_state") or ("installed" if c["reg_category"] == "lithium_battery" else None),
                             }
                         )
             else:
@@ -263,6 +277,7 @@ class PurePythonOracle:
                         "reg_category": item["reg_category"],
                         "qty": qty,
                         "unit_value": val,
+                        "battery_state": item.get("battery_state") or ("spare" if item["reg_category"] == "lithium_battery" else None),
                     }
                 )
 
@@ -286,7 +301,7 @@ class PurePythonOracle:
                             r["jurisdiction_label"] == lbl
                             and r["jurisdiction_code"] == code
                             and r["reg_category"] == exp["reg_category"]
-                            and self._rule_matches(r, cp["enforces_scopes"], cp["placement"], val)
+                            and self._rule_matches(r, cp["enforces_scopes"], cp["placement"], val, exp.get("battery_state"))
                         ):
                             av_matches.append((depth, r))
 
@@ -297,7 +312,7 @@ class PurePythonOracle:
                             r["jurisdiction_label"] == lbl
                             and r["jurisdiction_code"] == code
                             and r["reg_category"] == exp["reg_category"]
-                            and self._rule_matches(r, cp["enforces_scopes"], cp["placement"], val)
+                            and self._rule_matches(r, cp["enforces_scopes"], cp["placement"], val, exp.get("battery_state"))
                         ):
                             geo_matches.append((depth, r))
 

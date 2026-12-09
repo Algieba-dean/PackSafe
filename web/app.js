@@ -318,10 +318,11 @@ const graphExplorer = new GraphExplorer({
 
 const ACTION_RANK = {
   allow: 1,
-  airline_approval: 2,
-  pre_approval_required: 3,
-  ban: 4,
+  documentation_required: 2,
+  airline_approval: 3,
+  pre_approval_required: 4,
   VERIFY_OFFICIAL_PORTAL: 5,
+  ban: 6,
 };
 
 function createSvgIcon(pathsHtml, className = "btn-icon") {
@@ -416,6 +417,7 @@ function formatShortAction(action) {
   if (action === "allow") return "CLEAR";
   if (action === "ban") return "BAN";
   if (action === "pre_approval_required") return "PRE-APPR";
+  if (action === "documentation_required") return "DOCS-REQ";
   if (action === "airline_approval") return "AIR-APPR";
   if (action === "VERIFY_OFFICIAL_PORTAL") return "HOLD";
   return String(action || "--").toUpperCase();
@@ -425,6 +427,7 @@ function formatActionLabel(action) {
   if (action === "allow") return "CLEARED";
   if (action === "ban") return "BAN";
   if (action === "pre_approval_required") return "PRE-APPROVAL";
+  if (action === "documentation_required") return "DOCS REQUIRED";
   if (action === "airline_approval") return "AIRLINE APPROVAL";
   if (action === "VERIFY_OFFICIAL_PORTAL") return "VERIFY PORTAL";
   if (action === "ADVISORY") return "ADVISORY";
@@ -460,6 +463,7 @@ function makeBadge(text, cls, displayLabel = null) {
     text === "allow" ||
     text === "ban" ||
     text === "pre_approval_required" ||
+    text === "documentation_required" ||
     text === "airline_approval" ||
     text === "VERIFY_OFFICIAL_PORTAL" ||
     text === "ADVISORY" ||

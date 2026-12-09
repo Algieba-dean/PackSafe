@@ -294,7 +294,7 @@ class TestIngestion:
                     "RETURN DISTINCT r.action AS action"
                 )
             }
-            assert med_actions == {"pre_approval_required"}
+            assert med_actions == {"pre_approval_required", "documentation_required"}
 
             # Verify 3-hop EU Bloc path (FRA -> DE -> EU)
             eu_rows = list(

@@ -210,7 +210,7 @@ def test_split_pack_and_reset_session_invariants(
                 {"id": "bag_ch", "bag_type": "checked"},
             ],
             "items": [
-                {"packed_unit_id": "pu_drone", "bag_id": "bag_ch", "item_id": "drone_dji_mini", "qty": 1}
+                {"packed_unit_id": "pu_drone", "bag_id": "bag_ch", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0}
             ],
         },
     )
@@ -218,11 +218,9 @@ def test_split_pack_and_reset_session_invariants(
 
     split_res = apply_split_pack(
         conn,
-        mode="split",
+        mode="move",
         packed_unit_id="pu_drone",
         target_bag_id="bag_co",
-        component_id="comp_drone_mini_battery_18wh",
-        split_qty=1,
     )
     assert split_res["status"] == "ok"
 

@@ -341,8 +341,18 @@ if (sharedQueries) {
     componentId: "comp_drone_mini_battery_18wh",
     splitQty: 1,
   });
-  if (splitRes.status !== "ok" || splitRes.remaining_qty !== 0 || splitRes.source_bag_id !== "bag_demo_checked") {
+  if (splitRes.status !== "ok" || splitRes.remaining_qty !== 0 || splitRes.source_bag_id !== "bag_demo_carry") {
     throw new Error(`Expected splitRes ok with remaining_qty=0 and source_bag_id, got ${JSON.stringify(splitRes)}`);
+  }
+
+  // Valid move: move spare 77Wh battery from checked to carry_on
+  const moveBatRes = applySplitPack(execSeed, sharedQueries, {
+    mode: "move",
+    packedUnitId: "trav_demo_pu_spare_bat",
+    targetBagId: "bag_demo_carry",
+  });
+  if (moveBatRes.status !== "ok") {
+    throw new Error(`Expected moveBatRes ok, got ${JSON.stringify(moveBatRes)}`);
   }
 
   // Valid move: move 120ml liquid to checked
@@ -605,7 +615,7 @@ if (sharedQueries) {
       { origin: "PEK", destination: "NRT", airline: "NH", flight_no: "NH956" },
     ],
     items: [
-      { item_id: "drone_dji_mini", bag_type: "checked", qty: 1 },
+      { item_id: "spare_drone_bat_77wh", bag_type: "checked", qty: 1, unit_value: 77.0 },
       { item_id: "aerosol_deodorant_150ml", bag_type: "carry_on", qty: 1, unit_value: 80.0 },
     ],
   });
@@ -617,11 +627,11 @@ if (sharedQueries) {
     apply: true,
   });
   if (!incFix.found || incFix.after_overall_action !== "allow" || incFix.steps.length !== 2) {
-    throw new Error(`Expected depth-2 split+move fix for INCOMPATIBLE_WITH, got ${JSON.stringify(incFix)}`);
+    throw new Error(`Expected depth-2 move+move fix for INCOMPATIBLE_WITH, got ${JSON.stringify(incFix)}`);
   }
   const incModes = new Set(incFix.steps.map((s) => s.mode));
-  if (!incModes.has("split") || !incModes.has("move")) {
-    throw new Error(`Expected depth-2 modes {split, move}, got ${JSON.stringify(incFix.steps)}`);
+  if (!incModes.has("move")) {
+    throw new Error(`Expected depth-2 move modes, got ${JSON.stringify(incFix.steps)}`);
   }
   const incAfter = checkItineraryCompliance(execSeed, sharedQueries, incTrip.itineraryId, incTrip.travelerId);
   if (
@@ -780,7 +790,7 @@ if (sharedQueries) {
     travelerName: "D2 Drop Tester",
     legs: [{ origin: "PEK", destination: "SIN", airline: "CA", flight_no: "CA975" }],
     items: [
-      { item_id: "drone_dji_mini", bag_type: "checked", qty: 1 },
+      { item_id: "spare_drone_bat_77wh", bag_type: "checked", qty: 1, unit_value: 77.0 },
       { item_id: "pb_20000mah_65w", bag_type: "carry_on", qty: 1, unit_value: 200 },
     ],
   });
@@ -844,6 +854,38 @@ if (sharedQueries) {
   );
   if (!goodVopClaim.passed) {
     throw new Error(`Expected accurate VOP claim to pass, got ${JSON.stringify(goodVopClaim)}`);
+  }
+
+  // Battery state (installed vs spare) & UK med 3-way parity in WASM
+  const instWasmTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "Installed Checked WASM",
+    travelerName: "Installed WASM",
+    legs: [{ origin: "PEK", destination: "SIN", airline: "CA", flight_no: "CA975" }],
+    items: [{ item_id: "drone_dji_mini", bag_type: "checked", qty: 1 }],
+  });
+  const instWasmRep = checkItineraryCompliance(execSeed, sharedQueries, instWasmTrip.itineraryId, instWasmTrip.travelerId);
+  if (instWasmRep.overall_action !== "VERIFY_OFFICIAL_PORTAL") {
+    throw new Error(`Expected installed drone battery in checked to return VERIFY_OFFICIAL_PORTAL, got ${instWasmRep.overall_action}`);
+  }
+  const ukDocsTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "UK Med <=90d WASM",
+    travelerName: "UK Docs WASM",
+    legs: [{ origin: "JFK", destination: "LHR", airline: "BA", flight_no: "BA112" }],
+    items: [{ item_id: "med_tramadol", bag_type: "carry_on", qty: 1, unit_value: 14.0 }],
+  });
+  const ukDocsRep = checkItineraryCompliance(execSeed, sharedQueries, ukDocsTrip.itineraryId, ukDocsTrip.travelerId);
+  if (ukDocsRep.overall_action !== "documentation_required") {
+    throw new Error(`Expected UK <=90d med to return documentation_required, got ${ukDocsRep.overall_action}`);
+  }
+  const ukLicTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "UK Med >90d WASM",
+    travelerName: "UK Lic WASM",
+    legs: [{ origin: "JFK", destination: "LHR", airline: "BA", flight_no: "BA112" }],
+    items: [{ item_id: "med_tramadol", bag_type: "carry_on", qty: 1, unit_value: 120.0 }],
+  });
+  const ukLicRep = checkItineraryCompliance(execSeed, sharedQueries, ukLicTrip.itineraryId, ukLicTrip.travelerId);
+  if (ukLicRep.overall_action !== "pre_approval_required") {
+    throw new Error(`Expected UK >90d med to return pre_approval_required, got ${ukLicRep.overall_action}`);
   }
 
   engineParityChecks = {

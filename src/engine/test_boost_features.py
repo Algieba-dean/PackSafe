@@ -565,7 +565,7 @@ def test_multileg_transit_split_pack_and_carrier_conflict(temp_conn) -> None:
             {"id": "bag_ch_phd", "bag_type": "checked"},
         ],
         items=[
-            {"packed_unit_id": "pu_drone_phd", "item_id": "drone_dji_mini", "bag_id": "bag_ch_phd", "qty": 1},
+            {"packed_unit_id": "pu_drone_phd", "item_id": "spare_drone_bat_77wh", "bag_id": "bag_ch_phd", "qty": 1, "unit_value": 77.0},
             {"item_id": "pb_20000mah_65w", "bag_id": "bag_co_phd", "qty": 1, "unit_value": 130.0},
             {"item_id": "controlled_painkiller", "bag_id": "bag_co_phd", "qty": 1},
         ],
@@ -576,14 +576,12 @@ def test_multileg_transit_split_pack_and_carrier_conflict(temp_conn) -> None:
     assert "hk_med_carry" in before_rules or "in_med_carry" in before_rules
     assert "ai_li_carry_100_160" in before_rules or "cx_li_carry_100_160" in before_rules
 
-    # Split-Pack the drone battery from checked to carry-on; remaining strictest rule is customs pre_approval_required
+    # Move the spare drone battery from checked to carry-on; remaining strictest rule is customs pre_approval_required
     apply_split_pack(
         temp_conn,
-        "split",
+        "move",
         "pu_drone_phd",
         "bag_co_phd",
-        component_id="comp_drone_mini_battery_18wh",
-        split_qty=1,
     )
 
     after = check_itinerary_compliance(temp_conn, "itin_pek_hkg_del", "trav_pek_hkg_del")

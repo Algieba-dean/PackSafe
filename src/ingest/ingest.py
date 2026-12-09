@@ -192,6 +192,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 r.min_val = $min_val,
                 r.max_val = $max_val,
                 r.is_catch_all = $is_catch_all,
+                r.battery_state = $battery_state,
                 r.action = $action,
                 r.max_qty_per_person = $max_qty_per_person,
                 r.max_agg_val = $max_agg_val,
@@ -217,6 +218,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 "min_val": rule.get("min_val"),
                 "max_val": rule.get("max_val"),
                 "is_catch_all": bool(rule.get("is_catch_all", False)),
+                "battery_state": rule.get("battery_state"),
                 "action": rule["action"],
                 "max_qty_per_person": rule.get("max_qty_per_person"),
                 "max_agg_val": rule.get("max_agg_val"),
@@ -299,7 +301,8 @@ def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) 
                 i.description = $description,
                 i.default_unit_value = $default_unit_value,
                 i.source = $source,
-                i.verified = $verified
+                i.verified = $verified,
+                i.battery_state = $battery_state
             """,
             {
                 "id": item["id"],
@@ -311,6 +314,7 @@ def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) 
                 "default_unit_value": item.get("default_unit_value"),
                 "source": item.get("source", "catalog_baseline"),
                 "verified": bool(item.get("verified", True)),
+                "battery_state": item.get("battery_state") or ("spare" if item.get("reg_category") == "lithium_battery" else None),
             },
         )
 
@@ -327,7 +331,8 @@ def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) 
                     MERGE (i)-[rel:CONTAINS_COMPONENT]->(c)
                     SET rel.removable = $removable,
                         rel.qty = $qty,
-                        rel.unit_value = $unit_value
+                        rel.unit_value = $unit_value,
+                        rel.battery_state = $battery_state
                     MERGE (c)-[:TRIGGERS_CATEGORY]->(cat)
                     """,
                     {
@@ -339,6 +344,7 @@ def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) 
                         "removable": bool(comp["removable"]),
                         "qty": int(comp["qty"]),
                         "unit_value": comp.get("unit_value"),
+                        "battery_state": comp.get("battery_state") or ("installed" if comp["reg_category"] == "lithium_battery" else None),
                     },
                 )
                 if comp["reg_category"] == "lithium_battery":

@@ -278,25 +278,41 @@ def verify_agent_claims(
                     scopes_by_airport.setdefault(ap, set()).add(sc)
                 if ap and cp_id:
                     cps_by_airport.setdefault(ap, set()).add(cp_id)
-            for ap, scopes in sorted(scopes_by_airport.items()):
-                if len(scopes) > 1:
-                    cited_cps_for_ap = {c for c in all_cited_cp_ids if c in cps_by_airport.get(ap, set())}
-                    has_security_kw = any(k in resp_lower for k in ("security", "airside"))
-                    has_customs_kw = any(k in resp_lower for k in ("customs", "landside"))
-                    if len(cited_cps_for_ap) < len(cps_by_airport.get(ap, set())) and not (
-                        has_security_kw and has_customs_kw
-                    ):
-                        issues.append(
-                            {
-                                "type": "missing_verification_scope_distinction",
-                                "airport": ap,
-                                "scopes": sorted(scopes),
-                                "message": (
-                                    f"Airport {ap} has multiple pending verification scopes ({', '.join(sorted(scopes))}); "
-                                    "response must distinguish both scopes or cite all checkpoint_ids."
-                                ),
-                            }
-                        )
+            for ap, cp_ids in sorted(cps_by_airport.items()):
+                if len(cp_ids) > 1:
+                    cited_cps_for_ap = {c for c in all_cited_cp_ids if c in cp_ids}
+                    if len(cited_cps_for_ap) < len(cp_ids):
+                        ap_decs = [d for d in pending_vop_decisions if str(d.get("airport") or "").upper() == ap]
+                        unaddressed = []
+                        multi_scope = len(scopes_by_airport.get(ap, set())) > 1
+                        for d in ap_decs:
+                            cid = str(d.get("checkpoint_id") or "")
+                            if cid in cited_cps_for_ap:
+                                continue
+                            cp_type = str(d.get("checkpoint_type") or "")
+                            has_type_kw = (
+                                ("origin" in cp_type and "origin" in resp_lower)
+                                or ("transit" in cp_type and "transit" in resp_lower)
+                                or ("destination" in cp_type and "destination" in resp_lower)
+                                or (multi_scope and "security" in cp_type and ("security" in resp_lower or "airside" in resp_lower))
+                                or (multi_scope and "customs" in cp_type and ("customs" in resp_lower or "landside" in resp_lower))
+                            )
+                            if not has_type_kw:
+                                unaddressed.append(cid or cp_type)
+                        if unaddressed:
+                            issues.append(
+                                {
+                                    "type": "missing_verification_scope_distinction",
+                                    "airport": ap,
+                                    "scopes": sorted(scopes_by_airport.get(ap, set())),
+                                    "checkpoint_ids": sorted(cp_ids),
+                                    "unaddressed_checkpoints": unaddressed,
+                                    "message": (
+                                        f"Airport {ap} has {len(cp_ids)} distinct pending verification checkpoints "
+                                        f"({', '.join(sorted(cp_ids))}); response must distinguish each checkpoint or cite all checkpoint_ids."
+                                    ),
+                                }
+                            )
             # If caller explicitly provided structured checkpoint_ids, ensure every pending VOP checkpoint is covered
             if all_cited_cp_ids:
                 pending_cp_ids = {str(d["checkpoint_id"]) for d in pending_vop_decisions if d.get("checkpoint_id")}

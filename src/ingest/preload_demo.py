@@ -69,8 +69,15 @@ def preload_demo(
         ]
         packed_items = [
             {
-                "packed_unit_id": "demo_pu_drone",
+                "packed_unit_id": "demo_pu_spare_bat",
                 "bag_id": "bag_demo_checked",
+                "item_id": "spare_drone_bat_77wh",
+                "qty": 1,
+                "unit_value": 77.0,
+            },
+            {
+                "packed_unit_id": "demo_pu_drone",
+                "bag_id": "bag_demo_carry",
                 "item_id": "drone_dji_mini",
                 "qty": 1,
             },
@@ -93,6 +100,7 @@ def preload_demo(
                 "bag_id": "bag_demo_carry",
                 "item_id": "controlled_painkiller",
                 "qty": 1,
+                "unit_value": 14.0,
             },
         ]
 

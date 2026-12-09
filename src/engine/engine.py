@@ -19,6 +19,7 @@ from src.engine.contracts import (
     ACTION_AIRLINE_APPROVAL,
     ACTION_ALLOW,
     ACTION_BAN,
+    ACTION_DOCUMENTATION_REQUIRED,
     ACTION_PRE_APPROVAL_REQUIRED,
     ACTION_SEVERITY,
     ACTION_VERIFY_OFFICIAL_PORTAL,
@@ -56,10 +57,11 @@ def _new_id(prefix: str) -> str:
 
 _OVERALL_ACTION_RANK: dict[str, int] = {
     ACTION_ALLOW: 1,
-    ACTION_AIRLINE_APPROVAL: 2,
-    ACTION_PRE_APPROVAL_REQUIRED: 3,
-    ACTION_VERIFY_OFFICIAL_PORTAL: 4,
-    ACTION_BAN: 5,
+    ACTION_DOCUMENTATION_REQUIRED: 2,
+    ACTION_AIRLINE_APPROVAL: 3,
+    ACTION_PRE_APPROVAL_REQUIRED: 4,
+    ACTION_VERIFY_OFFICIAL_PORTAL: 5,
+    ACTION_BAN: 6,
 }
 
 
@@ -585,6 +587,7 @@ def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[s
                 "reg_category": row["reg_category"],
                 "qty": int(row["qty"]),
                 "unit_value": row["unit_value"],
+                "battery_state": row.get("battery_state"),
             }
         )
 
@@ -602,6 +605,7 @@ def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[s
                 "reg_category": row["reg_category"],
                 "qty": int(row["qty"]),
                 "unit_value": row["unit_value"],
+                "battery_state": row.get("battery_state"),
             }
         )
 
@@ -1832,7 +1836,7 @@ def check_itinerary_compliance(
             "evidence_id": d.get("evidence_id"),
         }
         unresolved_obligations.append(obligation)
-        if act in (ACTION_AIRLINE_APPROVAL, ACTION_PRE_APPROVAL_REQUIRED):
+        if act in (ACTION_DOCUMENTATION_REQUIRED, ACTION_AIRLINE_APPROVAL, ACTION_PRE_APPROVAL_REQUIRED):
             pending_approvals.append(obligation)
         elif act == ACTION_VERIFY_OFFICIAL_PORTAL:
             pending_verifications.append(
@@ -2406,7 +2410,7 @@ def _build_plan_option_details(
     elif after_action == ACTION_ALLOW and after_req_viols == 0:
         resolution_status = "resolved"
         plan_summary = "All flagged violations resolved."
-    elif before_action == ACTION_BAN and after_action in (ACTION_AIRLINE_APPROVAL, ACTION_PRE_APPROVAL_REQUIRED):
+    elif before_action == ACTION_BAN and after_action in (ACTION_DOCUMENTATION_REQUIRED, ACTION_AIRLINE_APPROVAL, ACTION_PRE_APPROVAL_REQUIRED):
         resolution_status = "ban_resolved_with_residual_steps"
         plan_summary = "Ban cleared; residual airline or customs approval still required."
     elif ACTION_SEVERITY.get(after_action, 99) < ACTION_SEVERITY.get(before_action, 99) or after_bans < before_bans:
