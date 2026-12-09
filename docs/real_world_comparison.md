@@ -1,4 +1,4 @@
-# PackSafe 12-Case Real-World Public-Rule Comparison
+# PackSafe 24-Case Real-World Public-Rule Comparison
 
 > **Honest Disclosure:** Evaluated offline against `store/packsafe.seed.rl`. Live paid LLM API calls (GPT-4o / Claude / Gemini) were **not** executed in this offline/keyless workspace and are not fabricated.
 

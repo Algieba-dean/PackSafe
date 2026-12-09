@@ -239,6 +239,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 SET ev.source_url = $source_url,
                     ev.quote = $quote,
                     ev.effective_date = $effective_date,
+                    ev.last_checked_at = $last_checked_at,
                     ev.provenance_tier = $provenance_tier,
                     ev.learned_at = $learned_at
                 MERGE (r)-[:BACKED_BY]->(ev)
@@ -249,6 +250,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                     "source_url": ev["source_url"],
                     "quote": ev["quote"],
                     "effective_date": ev.get("effective_date", "2026-01-01"),
+                    "last_checked_at": ev.get("last_checked_at"),
                     "provenance_tier": ev.get("provenance_tier", "primary_excerpt"),
                     "learned_at": ev.get("learned_at", "2026-12-07T00:00:00Z"),
                 },

@@ -240,7 +240,7 @@ def write_reports(report: dict[str, Any]) -> None:
     s = report["summary"]
     n = report["n_cases"]
     lines = [
-        "# PackSafe 12-Case Real-World Public-Rule Comparison",
+        f"# PackSafe {n}-Case Real-World Public-Rule Comparison",
         "",
         "> **Honest Disclosure:** Evaluated offline against `store/packsafe.seed.rl`. Live paid LLM API calls (GPT-4o / Claude / Gemini) were **not** executed in this offline/keyless workspace and are not fabricated.",
         "",

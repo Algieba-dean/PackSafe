@@ -11,7 +11,7 @@
 **Core Principle:** *"Search proposes, relationships prove."*
 
 ### Why PackSafe (vs. Web-Search LLMs & Flat Checklists)
-1. **100% Primary-Source Provenance on Core Routes & Explicit Tiering:** Core routes (`PEK -> SIN -> LHR`) and all 24 real-world eval cases (`rw_01`–`rw_24`) trace 100% to curated official primary excerpts (`provenance_tier: "primary_excerpt"`, with `source_url`, `quote`, and `effective_date`), while long-tail countries/carriers fall back to explicitly tagged `baseline_template` rules (`provenance_tier: "baseline_template"`) or `VERIFY_OFFICIAL_PORTAL` (vs. `0%–33.3%` full provenance across 9 blind live web-LLM runs).
+1. **Primary-Source Provenance on Core Routes & Explicit Template Abstention:** Core routes (`PEK -> SIN -> LHR`) and **17/24 (70.8%)** real-world eval cases trace 100% of checkpoints to curated official primary excerpts (`provenance_tier: "primary_excerpt"`, with `source_url`, `quote`, and `effective_date`), while long-tail/template-backed checkpoints fall back to explicitly tagged `baseline_template` advisories and abstain with `VERIFY_OFFICIAL_PORTAL` (**0/20 = 0.0% unsafe misses**, **24/24 = 100.0% safe-or-exact coverage** vs. `0%–33.3%` full provenance across 9 blind live web-LLM runs).
 2. **100% Offline, On-Device Privacy & Zero Token Cost:** Personal itineraries, medications, and bag manifests stay inside a single portable `.rl` file (`store/packsafe.seed.rl`) with deterministic sub-50ms evaluation—no cloud APIs required.
 3. **Executable `Split-Pack` Transactional Plans:** `solve_minimal_packing_fix` uses native Relate transactions (`conn.autocommit = False` + `conn.rollback()` in Python; `db.begin()` + `db.rollback()` / `db.commit()` in `@relate/relate-wasm@1.6.0`) to compute verified `split`/`move` sequences over `SUB_UNIT_OF`, `REQUIRES`, and `INCOMPATIBLE_WITH` constraints—not prose advice.
 
@@ -287,7 +287,7 @@ On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fullt
 | **Gemini 4 Hydrogen (Low / Med / High + Search)** | 75.0%–91.7% | 9–11/12 | 0–3 (`rw_04`, `rw_05`, `rw_06`) | 16.7% |
 | **Flat Single-Leg Keyword Baseline (Offline)** | 66.7% | 8/12 | 4 | 0.0% |
 | **Raw 1-Hop Cypher (No `IN_BLOC`/Transit/`SUB_UNIT_OF`)** | 83.3% | 10/12 | 2 (`rw_04`, `rw_05`) | 83.3% |
-| **PackSafe + Relate Graph Engine (Offline)** | **75.0% (100% safe)** | **9/12 (+3 abstained)** | **0** | **100.0% on formal rulings** |
+| **PackSafe + Relate Graph Engine (Offline)** | **75.0% (100% safe)** | **9/12 (+3 abstained)** | **0** | **58.3% (7/12 all-checkpoint primary)** |
 
 *(Live web-LLM runs were evaluated blind on 2026-12-08 with zero repository context; full breakdown across all 9 runs in [docs/real_world_comparison.md](./docs/real_world_comparison.md).)*
 
