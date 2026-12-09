@@ -12,6 +12,13 @@ The Singapore counterfactual uses an illustrative codeine prescription: HSA's [p
 
 > **Important:** Automated checks (`packsafe audit-rules`, `src.cli verify`) verify that `source_url`, `quote`, `effective_date`, `last_checked_at`, and `provenance_tier` **fields are present and non-empty**. Automated checks do **not** prove statutory accuracy or legal validity. `audit-rules --require-exact-quotes` also reports primary rules missing an `exact_quote`, but does not compare quotations against a source. `quote` and `policy_summary` may be paraphrases and must not be represented as verbatim quotations. This log records human review of the primary rules governing the main demo, `--quick` judge experiment, and 24-case evaluation suite.
 
+For a manual source review, save the official page as a UTF-8 HTML or text snapshot and run
+`python -m src.ingest.verify_evidence --evidence-id <id> --snapshot <file> --html`
+(omit `--html` for plain text). The command checks whether the recorded `exact_quote`
+appears in the supplied snapshot and prints its SHA-256. It does not establish the snapshot's
+origin, the applicability of the rule, or its current validity; the reviewer must verify those
+separately. It never promotes a candidate rule.
+
 | Rule ID & Jurisdiction | Originating Agency & Link | Source Excerpt / Policy Summary | PackSafe Interpretation (`notes`) | Scope (Country/Airline, Item, Placement, Leg/Checkpoint) | Effective Date Basis & `last_checked_at` | Abstention Fallback | Test / Demo Mapping |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `iata_li_checked_0_100` (`IATA`) | International Air Transport Association (IATA) DGR ([iata.org](https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/)) | Policy summary (IATA DGR 2.3.5.9 / Lithium Batteries Passenger Guidance): *"Spare/loose lithium batteries, including power banks, are forbidden in checked baggage."* | Applies strictly to `spare` / `detached` lithium-ion batteries (`0–100Wh`) in `checked` baggage; does **not** apply to `installed` batteries inside devices. | All IATA baseline airlines · `lithium_battery` (`battery_state='spare'`, `0–100Wh`) · `checked` · `security_airside` | `effective_date: 2026-01-01` (IATA DGR 67th Ed.) · `last_checked_at: 2026-12-10` | Installed batteries in checked devices with no installed-PED rule fall back to `VERIFY_OFFICIAL_PORTAL`. | Main demo `PEK->SIN->LHR`, `judge_experiment` Steps 1–4, `ib_01`–`ib_07`, `rw_01`, `rw_05`, `CASE-08`, `CASE-11`, `ho_01`–`ho_02` |

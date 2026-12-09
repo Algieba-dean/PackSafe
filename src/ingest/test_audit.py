@@ -106,6 +106,18 @@ def test_exact_quote_audit_reports_missing_without_claiming_source_verification(
     assert proc.returncode == 1
 
 
+def test_snapshot_comparison_requires_a_real_quote_and_visible_text() -> None:
+    from src.ingest.verify_evidence import compare_snapshot
+
+    snapshot = b"<html><style>hidden passage</style><p>A real &amp; quoted passage.</p></html>"
+    evidence = {"id": "ev", "source_url": "https://example.test", "exact_quote": "A real & quoted passage."}
+    result = compare_snapshot(evidence, snapshot, html=True)
+    assert result["quote_status"] == "match"
+    assert len(result["snapshot_sha256"]) == 64
+    assert compare_snapshot({**evidence, "exact_quote": None}, snapshot, html=True)["quote_status"] == "missing_quote"
+    assert compare_snapshot({**evidence, "exact_quote": "hidden passage"}, snapshot, html=True)["quote_status"] == "mismatch"
+
+
 def test_audit_candidate_erroneously_marked_verified_fails_strict(tmp_path: Path) -> None:
     db = _copy_seed(tmp_path)
     conn = relate.connect(str(db))
