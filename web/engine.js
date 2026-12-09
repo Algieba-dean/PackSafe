@@ -1345,10 +1345,11 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       let winOfficialPortals = null;
       const isSched1 = isUkMed && String(exp.drug_schedule || "").toLowerCase() === "schedule_1";
       const winEffRaw = String(winner.effective_from || winner.effective_date || "").trim();
+      const winCheckedAt = String(winner.last_checked_at || "2026-12-09").slice(0, 10);
       if (
         tripDate &&
-        String(tripDate).slice(0, 10) < "2026-01-01" &&
-        (winEffRaw === "" || winEffRaw === "Unknown")
+        (winEffRaw === "" || winEffRaw === "Unknown") &&
+        String(tripDate).slice(0, 10) < winCheckedAt
       ) {
         if (actionStr !== ACTION_VERIFY_OFFICIAL_PORTAL) {
           winRuleId = null;
@@ -1368,10 +1369,11 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
           placement: cpPlacement,
           unit_value: exp.unit_value ?? null,
           trip_date: String(tripDate).slice(0, 10),
-          reason: `Rule effective_date is Unknown; cannot apply current policy snapshot to historical trip_date ${String(tripDate).slice(0, 10)}.`,
+          snapshot_checked_at: winCheckedAt,
+          reason: `Rule effective_date is Unknown; current policy snapshot was verified on ${winCheckedAt} and cannot establish historical applicability for ${String(tripDate).slice(0, 10)}.`,
         };
         winOfficialPortals = portalsForTrip;
-        winNotes = `Temporal verification required: rule effective_date is Unknown and cannot govern historical trip_date ${String(tripDate).slice(0, 10)}.`;
+        winNotes = `Temporal verification required: rule effective_date is Unknown (snapshot verified ${winCheckedAt}); cannot govern prior trip_date ${String(tripDate).slice(0, 10)}.`;
       } else if (isUkMed && cpPlacement === "carry_on") {
         if (isSched1) {
           // Winner is already uk_med_carry_schedule_1 (ev_uk_controlled_drugs_schedule_1).

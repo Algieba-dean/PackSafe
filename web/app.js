@@ -1688,12 +1688,16 @@ function renderDecisionsList(compliance) {
       metaLine.className = "meta-text";
       metaLine.textContent = reviewedMeta;
       evBox.appendChild(metaLine);
-      if (ev.policy_summary) {
+      if (ev.exact_quote) {
+        const qLine = document.createElement("div");
+        qLine.textContent = `Verbatim Excerpt: "${ev.exact_quote}" `;
+        evBox.appendChild(qLine);
+      } else if (ev.policy_summary) {
         const sumLine = document.createElement("div");
-        sumLine.textContent = `Policy Summary: "${ev.policy_summary}"`;
+        sumLine.textContent = `Policy Summary (non-verbatim): "${ev.policy_summary}" `;
         evBox.appendChild(sumLine);
       } else {
-        evBox.appendChild(document.createTextNode(`Excerpt: "${ev.quote}" `));
+        evBox.appendChild(document.createTextNode(`Source Note: "${ev.quote}" `));
       }
       if (ev.source_url) {
         const link = document.createElement("a");
@@ -3448,7 +3452,7 @@ if (dom.btnScenarioIncident) {
     setAlert(dom.splitPackResult, "");
     clearAutofixDiffBanner();
     try {
-      const created = setupCustomTrip(executeCypher, sharedQueries, {
+      const created = createCustomTrip(executeCypher, sharedQueries, {
         name: "Incident-Inspired: May 2026 Checked Power Bank (HRG → LTN)",
         travelerName: "Illustrative Traveler",
         legs: [{ origin: "HRG", destination: "LTN", airline: "U2", flight_no: "U22618", transit_mode: null, recheck_baggage: false }],
@@ -3476,7 +3480,7 @@ if (dom.btnScenarioHsaTransit) {
     setAlert(dom.splitPackResult, "");
     clearAutofixDiffBanner();
     try {
-      const created = setupCustomTrip(executeCypher, sharedQueries, {
+      const created = createCustomTrip(executeCypher, sharedQueries, {
         name: "Official Rule: SG HSA Transit vs Entry (PEK → SIN → LHR)",
         travelerName: "HSA Transit Traveler",
         legs: [
@@ -3506,7 +3510,7 @@ if (dom.btnScenarioSqPb) {
     setAlert(dom.splitPackResult, "");
     clearAutofixDiffBanner();
     try {
-      const created = setupCustomTrip(executeCypher, sharedQueries, {
+      const created = createCustomTrip(executeCypher, sharedQueries, {
         name: "Official Rule: SQ 2026-04-15 Power Bank Cap (PEK → SIN → SYD)",
         travelerName: "SQ Power Bank Traveler",
         legs: [

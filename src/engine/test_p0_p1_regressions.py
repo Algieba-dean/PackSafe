@@ -888,7 +888,7 @@ def test_sg_hsa_transit_counterfactual_suite(seed_conn) -> None:
                 "drug_schedule": "schedule_3", "substance_class": substance_class,
             }],
         )
-        return check_itinerary_compliance(seed_conn, "itin_sg_hsa", "trav_sg_hsa", trip_date="2026-06-01")
+        return check_itinerary_compliance(seed_conn, "itin_sg_hsa", "trav_sg_hsa", trip_date="2026-12-09")
 
     # A: Airside transit, medication stays airside -> no SG pre_approval_required
     rep_a = _run_sg("airside", False, False, "controlled_psychotropic")
@@ -943,7 +943,7 @@ def test_sg_hsa_transit_counterfactual_suite(seed_conn) -> None:
             "drug_schedule": "schedule_3", "substance_class": "controlled_psychotropic",
         }],
     )
-    rep_f = check_itinerary_compliance(seed_conn, "itin_sg_unk_med", "trav_sg_unk_med", trip_date="2026-06-01")
+    rep_f = check_itinerary_compliance(seed_conn, "itin_sg_unk_med", "trav_sg_unk_med", trip_date="2026-12-09")
     sin_f = [d for d in rep_f["decisions"] if d["airport"] == "SIN"]
     assert any(
         d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL
@@ -1069,22 +1069,50 @@ def test_unknown_effective_date_historical_abstention_and_shared_evidence_isolat
             "drug_schedule": "schedule_3", "substance_class": "controlled_psychotropic",
         }],
     )
-    # Historical date 2001-01-01: Unknown effective_date cannot deterministically govern -> VERIFY_OFFICIAL_PORTAL
-    rep_hist = check_itinerary_compliance(seed_conn, "itin_temp_ev", "trav_temp_ev", trip_date="2001-01-01")
-    sin_hist = [d for d in rep_hist["decisions"] if d["airport"] == "SIN"]
-    assert any(
-        d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL
-        and "temporal_scope_unknown" in (d.get("missing_facts") or {}).get("missing_fields", [])
-        and d["rule_id"] is None
-        for d in sin_hist
-    )
+    # Historical/pre-snapshot dates (2001-01-01, 2025-12-31, 2026-01-01, 2026-06-01):
+    # Unknown effective_date cannot deterministically govern prior to last_checked_at (2026-12-09)
+    for prior_date in ("2001-01-01", "2025-12-31", "2026-01-01", "2026-06-01"):
+        rep_hist = check_itinerary_compliance(seed_conn, "itin_temp_ev", "trav_temp_ev", trip_date=prior_date)
+        sin_hist = [d for d in rep_hist["decisions"] if d["airport"] == "SIN"]
+        assert any(
+            d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+            and "temporal_scope_unknown" in (d.get("missing_facts") or {}).get("missing_fields", [])
+            and d["rule_id"] is None
+            for d in sin_hist
+        ), f"Expected temporal_scope_unknown abstention on {prior_date}"
 
-    # Current date 2026-06-01: allow with carry-on interpretation (not overwritten by checked interpretation!)
-    rep_curr = check_itinerary_compliance(seed_conn, "itin_temp_ev", "trav_temp_ev", trip_date="2026-06-01")
-    sin_curr = [d for d in rep_curr["decisions"] if d["airport"] == "SIN" and d["rule_id"] == "sg_med_transit_airside_carry"]
-    assert len(sin_curr) >= 1
-    assert sin_curr[0]["action"] == ACTION_ALLOW
-    ev = sin_curr[0]["evidence"][0]
-    assert "carry-on" in (ev.get("interpretation") or "").lower()
-    assert "through-checked" not in (ev.get("interpretation") or "").lower()
-    assert "Unknown" in (ev.get("temporal_basis") or "")
+    # Snapshot date (2026-12-09) & future date (2027-02-01): allow with carry-on interpretation
+    for active_date in ("2026-12-09", "2027-02-01"):
+        rep_curr = check_itinerary_compliance(seed_conn, "itin_temp_ev", "trav_temp_ev", trip_date=active_date)
+        sin_curr = [d for d in rep_curr["decisions"] if d["airport"] == "SIN" and d["rule_id"] == "sg_med_transit_airside_carry"]
+        assert len(sin_curr) >= 1
+        assert sin_curr[0]["action"] == ACTION_ALLOW
+        ev = sin_curr[0]["evidence"][0]
+        assert "carry-on" in (ev.get("interpretation") or "").lower()
+        assert "through-checked" not in (ev.get("interpretation") or "").lower()
+        assert "2026-12-09" in (ev.get("temporal_basis") or "")
+
+    # WASM parity check on 2026-01-01 (abstain) vs 2026-12-09 (allow)
+    import json as _json
+    import subprocess as _sub
+    wasm_cmd = (
+        "import fs from 'node:fs'; "
+        "import init, { RelateDb } from './web/vendor/relate-wasm/relate.js'; "
+        "import { createCustomTrip, checkItineraryCompliance } from './web/engine.js'; "
+        "await init({ module_or_path: fs.readFileSync('./web/vendor/relate-wasm/relate_bg.wasm') }); "
+        "const q = JSON.parse(fs.readFileSync('./src/engine/queries.json', 'utf8')); "
+        "const db = new RelateDb(); "
+        "const exec = (c, p=null) => { const r = JSON.parse(db.execute(c, p ? JSON.stringify(p) : null)); if (r.error) throw new Error(r.error); return r; }; "
+        "for (const s of fs.readFileSync('./web/seed/packsafe.seed.cypher', 'utf8').split(/;\\s*\\n/).map(x=>x.trim()).filter(Boolean)) exec(s); "
+        "const t = createCustomTrip(exec, q, { name: 'WASM Temp', travelerName: 'WT', "
+        "legs: [{origin:'PEK',destination:'SIN',airline:'SQ',flight_no:'SQ801',transit_mode:'airside',recheck_baggage:false,traveler_enters_country:false,medication_enters_country:false},"
+        "{origin:'SIN',destination:'LHR',airline:'SQ',flight_no:'SQ322'}], "
+        "items: [{item_id:'med_tramadol',bag_type:'carry_on',qty:1,unit_value:14,drug_schedule:'schedule_3',substance_class:'controlled_psychotropic'}] }); "
+        "const rHist = checkItineraryCompliance(exec, q, t.itineraryId, t.travelerId, { tripDate: '2026-01-01' }); "
+        "const rCurr = checkItineraryCompliance(exec, q, t.itineraryId, t.travelerId, { tripDate: '2026-12-09' }); "
+        "console.log(JSON.stringify({ hist: rHist.decisions.filter(d=>d.airport==='SIN').map(d=>d.action), curr: rCurr.decisions.filter(d=>d.airport==='SIN'&&d.rule_id==='sg_med_transit_airside_carry').map(d=>d.action) }));"
+    )
+    proc = _sub.run(["node", "--input-type=module", "-e", wasm_cmd], check=True, capture_output=True, text=True)
+    wasm_out = _json.loads(proc.stdout.strip().splitlines()[-1])
+    assert ACTION_VERIFY_OFFICIAL_PORTAL in wasm_out["hist"]
+    assert wasm_out["curr"] and all(a == ACTION_ALLOW for a in wasm_out["curr"])

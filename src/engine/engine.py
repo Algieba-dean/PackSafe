@@ -1738,10 +1738,11 @@ def check_itinerary_compliance(
 
             is_sched1 = is_uk_med and str(exp.get("drug_schedule") or "").lower() == "schedule_1"
             win_eff_raw = str(winner.get("effective_from") or winner.get("effective_date") or "").strip()
+            win_checked_at = str(winner.get("last_checked_at") or "2026-12-09")[:10]
             if (
                 trip_date is not None
-                and str(trip_date)[:10] < "2026-01-01"
                 and win_eff_raw in ("", "Unknown", "None")
+                and str(trip_date)[:10] < win_checked_at
             ):
                 if action_str != ACTION_VERIFY_OFFICIAL_PORTAL:
                     win_rule_id = None
@@ -1760,10 +1761,11 @@ def check_itinerary_compliance(
                     "placement": cp_placement,
                     "unit_value": exp["unit_value"],
                     "trip_date": str(trip_date)[:10],
-                    "reason": f"Rule effective_date is Unknown; cannot apply current policy snapshot to historical trip_date {str(trip_date)[:10]}.",
+                    "snapshot_checked_at": win_checked_at,
+                    "reason": f"Rule effective_date is Unknown; current policy snapshot was verified on {win_checked_at} and cannot establish historical applicability for {str(trip_date)[:10]}.",
                 }
                 win_official_portals = portals_for_trip
-                win_notes = f"Temporal verification required: rule effective_date is Unknown and cannot govern historical trip_date {str(trip_date)[:10]}."
+                win_notes = f"Temporal verification required: rule effective_date is Unknown (snapshot verified {win_checked_at}); cannot govern prior trip_date {str(trip_date)[:10]}."
             elif is_uk_med and cp_placement == "carry_on":
                 if is_sched1:
                     # Winner is already uk_med_carry_schedule_1 (ev_uk_controlled_drugs_schedule_1).
