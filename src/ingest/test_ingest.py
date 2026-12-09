@@ -28,7 +28,7 @@ def test_liquid_candidates_are_unverified_in_both_stores() -> None:
             rows = list(conn.execute(
                 "MATCH (r:RuleTier)-[:APPLIES_TO]->(:RegCategory {code:'liquid_aerosol_gel'}), "
                 "(r)-[:BACKED_BY]->(e:Evidence) "
-                "WHERE r.id <> 'lhr_t235_shampoo_carry_2l' "
+                "WHERE r.id <> 'lhr_t235_shampoo_carry_2l' AND r.id <> 'us_tsa_shampoo_carry_gt100' "
                 "RETURN r.verified AS verified, e.provenance_tier AS tier, "
                 "e.effective_date AS effective_date, e.exact_quote AS exact_quote"
             ))
@@ -424,4 +424,3 @@ class TestIngestion:
                 assert vec_hits[0]["id"] == "drone_dji_mini"
             finally:
                 db.close()
-

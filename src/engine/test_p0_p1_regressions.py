@@ -114,6 +114,32 @@ def test_country_liquid_capacity_rule_is_scoped_to_known_item_facts(seed_conn) -
     assert run(200, profile, content=201)["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
 
 
+def test_tsa_shampoo_requires_capacity_profile_and_current_source(seed_conn) -> None:
+    def run(capacity: float, profile: str | None, trip_date: str) -> dict:
+        setup_trip_baggage(
+            seed_conn,
+            itinerary={"id": "tsa_shampoo_itin", "legs": [
+                {"leg_order": 1, "origin": "LAX", "destination": "LHR", "airline": "AA"}
+            ]},
+            traveler={"id": "tsa_shampoo_trav", "name": "Shampoo test"},
+            bags=[{"id": "tsa_shampoo_bag", "bag_type": "carry_on"}],
+            items=[{"bag_id": "tsa_shampoo_bag", "item_id": "shampoo_120ml", "qty": 1,
+                    "unit_value": 50, "liquid_profile": profile,
+                    "liquid_container_type": "nonmetal_noninsulated", "liquid_capacity_ml": capacity}],
+        )
+        return check_itinerary_compliance(seed_conn, "tsa_shampoo_itin", "tsa_shampoo_trav", trip_date=trip_date)
+
+    profile = "ordinary_shampoo_nonhazardous"
+    assert run(100, profile, "2026-12-10")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    result = run(100.1, profile, "2026-12-10")
+    assert result["overall_action"] == ACTION_BAN
+    decision = next(d for d in result["decisions"] if d["rule_id"] == "us_tsa_shampoo_carry_gt100")
+    assert decision["evidence"][0]["source_url"].startswith("https://www.tsa.gov/")
+    assert decision["evidence"][0]["exact_quote"]
+    assert run(200, None, "2026-12-10")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert run(200, profile, "2026-12-09")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+
+
 def test_learned_evidence_without_effective_date_remains_unknown(seed_conn) -> None:
     from src.engine import register_rule_with_evidence
 

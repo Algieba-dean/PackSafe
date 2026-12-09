@@ -16,6 +16,14 @@ Decision evidence exposes the retrieval timestamp, snapshot SHA-256 and date
 basis. The workbench labels the result as a match against retained text rather
 than a source-authenticity or legal-validity guarantee.
 
+**TSA review, 2026-12-10:** The retained TSA excerpt directs travelers to pack
+containers larger than 3.4 ounces or 100 milliliters in checked baggage. The
+formal rule is deliberately narrower: it applies only to the catalog's ordinary,
+non-hazardous shampoo when the traveler supplies its container type and capacity.
+It does not determine whether checked carriage is permitted, or cover medications,
+infant nourishment, duty-free liquids, or other exemptions. An unknown effective
+date is not treated as proof that the current page applied historically.
+
 For a manual source review, save the official page as a UTF-8 HTML or text snapshot and run
 `python -m src.ingest.verify_evidence --evidence-id <id> --snapshot <file> --html`
 (omit `--html` for plain text). The command checks whether the recorded `exact_quote`

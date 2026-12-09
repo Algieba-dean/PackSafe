@@ -266,6 +266,9 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
         n = len(group_rules)
         for i in range(n):
             for j in range(i + 1, n):
+                # An unverified lead cannot conflict with an authoritative rule.
+                if bool(group_rules[i].get("verified", True)) != bool(group_rules[j].get("verified", True)):
+                    continue
                 if _intervals_overlap(group_rules[i], group_rules[j]):
                     errors.append(
                         f"Overlapping baseline intervals for {key}: "
