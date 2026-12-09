@@ -58,7 +58,7 @@ class TestGraphConstraints:
                     "bag_id": "bag_carry",
                     "item_id": "aerosol_deodorant_150ml",
                     "qty": 1,
-                    "unit_value": 150.0,
+                    "unit_value": 80.0,
                 },
                 {
                     "packed_unit_id": "pu_pb",
@@ -70,12 +70,36 @@ class TestGraphConstraints:
             ],
         )
 
+        # Unbacked aerosol + power bank co-pack must NOT emit an official ban
+        rep_unbacked = check_itinerary_compliance(self.conn, "itin_inc_1", "trav_inc_1")
+        assert rep_unbacked["overall_action"] == "allow"
+        assert rep_unbacked["bag_constraint_violations"] == []
+
+        # Explicit user_preference INCOMPATIBLE_WITH -> packing_preference_conflict advisory (not ban)
+        self.conn.execute(
+            "MATCH (i:Item {id: 'aerosol_deodorant_150ml'}), (rc:RegCategory {code: 'lithium_battery'}) "
+            "MERGE (i)-[inc:INCOMPATIBLE_WITH]->(rc) "
+            "SET inc.constraint_type = 'user_preference', inc.reason = 'Traveler preference: keep spray away from battery.'"
+        )
+        self.conn.commit()
+        rep_pref = check_itinerary_compliance(self.conn, "itin_inc_1", "trav_inc_1")
+        assert rep_pref["overall_action"] == "allow"
+        assert rep_pref["bag_constraint_violations"] == []
+        assert any(a["action"] == "packing_preference_conflict" for a in rep_pref["bag_constraint_advisories"])
+
+        # Explicit official_rule INCOMPATIBLE_WITH with evidence fields -> emits ban and solver resolves in 1 move
+        self.conn.execute(
+            "MATCH (i:Item {id: 'aerosol_deodorant_150ml'})-[inc:INCOMPATIBLE_WITH]->(rc:RegCategory {code: 'lithium_battery'}) "
+            "SET inc.constraint_type = 'official_rule', inc.evidence_id = 'ev_test_inc', "
+            "inc.source_url = 'https://example.invalid/rule', inc.jurisdiction_code = 'IATA', "
+            "inc.effective_date = '2026-01-01', inc.reason = 'Backed official co-pack prohibition.'"
+        )
+        self.conn.commit()
         rep = check_itinerary_compliance(self.conn, "itin_inc_1", "trav_inc_1")
         assert rep["overall_action"] == "ban"
         assert len(rep["bag_constraint_violations"]) >= 1
         assert any(e["edge_type"] == "INCOMPATIBLE_WITH" for e in rep["decisive_edges"])
 
-        # Solver moves aerosol to checked -> both LAG (>100ml) and INCOMPATIBLE_WITH are resolved!
         fix = solve_minimal_packing_fix(
             self.conn, "itin_inc_1", "trav_inc_1", allow_drop=False, apply=True
         )
@@ -129,7 +153,15 @@ class TestGraphConstraints:
             ],
         )
 
-        # Verify naive 1-step move causes INCOMPATIBLE_WITH in carry_on
+        # Register an explicit backed official_rule INCOMPATIBLE_WITH edge to test depth-2 solver conflict avoidance
+        self.conn.execute(
+            "MATCH (i:Item {id: 'aerosol_deodorant_150ml'}), (rc:RegCategory {code: 'lithium_battery'}) "
+            "MERGE (i)-[inc:INCOMPATIBLE_WITH]->(rc) "
+            "SET inc.constraint_type = 'official_rule', inc.evidence_id = 'ev_test_d2', "
+            "inc.source_url = 'https://example.invalid/d2', inc.jurisdiction_code = 'IATA', "
+            "inc.effective_date = '2026-01-01', inc.reason = 'Backed official co-pack prohibition.'"
+        )
+        self.conn.commit()
         before_rep = check_itinerary_compliance(self.conn, "itin_d2_1", "trav_d2_1")
         assert before_rep["overall_action"] == "ban"
 

@@ -319,11 +319,11 @@
       ]
     },
     {
-      "id": "rw_20_aerosol_lithium_co_pack_ban",
-      "title": "INCOMPATIBLE_WITH Co-Pack: 80ml aerosol deodorant + 74Wh power bank in same carry-on (PEK -> SIN)",
-      "public_rule_ref": "IATA DGR Dangerous Goods Co-Location / Thermal Runaway Prevention",
-      "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
-      "expected_overall_action": "ban",
+      "id": "rw_20_personal_aerosol_and_pb_carryon_ok",
+      "title": "FAA / IATA Personal Care Co-Pack: 80ml deodorant aerosol + 74Wh power bank in carry-on (PEK -> SIN)",
+      "public_rule_ref": "FAA PackSafe Personal Care Aerosols & Lithium Batteries (no unbacked co-pack ban)",
+      "source_url": "https://www.tsa.gov/travel/security-screening/whatcanibring/items/aerosols",
+      "expected_overall_action": "allow",
       "itinerary": {
         "id": "itin_rw_20",
         "name": "PEK -> SIN",

@@ -193,6 +193,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 r.max_val = $max_val,
                 r.is_catch_all = $is_catch_all,
                 r.battery_state = $battery_state,
+                r.drug_schedule = $drug_schedule,
                 r.action = $action,
                 r.max_qty_per_person = $max_qty_per_person,
                 r.max_agg_val = $max_agg_val,
@@ -219,6 +220,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 "max_val": rule.get("max_val"),
                 "is_catch_all": bool(rule.get("is_catch_all", False)),
                 "battery_state": rule.get("battery_state"),
+                "drug_schedule": rule.get("drug_schedule"),
                 "action": rule["action"],
                 "max_qty_per_person": rule.get("max_qty_per_person"),
                 "max_agg_val": rule.get("max_agg_val"),
@@ -375,25 +377,42 @@ def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) 
                 },
             )
 
-        # Cross-item/category co-location incompatibility edges (pressurized aerosols vs lithium batteries / e-cigs)
-        item_text_l = f"{item['id']} {item['name']}".lower()
-        incompat_cats = list(item.get("incompatible_reg_categories") or [])
-        if "aerosol" in item_text_l and not incompat_cats:
-            incompat_cats = ["lithium_battery", "e_cigarette"]
-        for inc_rc in incompat_cats:
+        # Explicit cross-item/category co-location constraints only (never auto-inferred from item names).
+        # Unbacked constraints default to constraint_type='advisory' and never emit an official ban.
+        incompat_specs = list(item.get("incompatibilities") or [])
+        for inc_rc in item.get("incompatible_reg_categories") or []:
+            incompat_specs.append({"reg_category": inc_rc, "constraint_type": "advisory"})
+        for spec in incompat_specs:
+            inc_rc = spec["reg_category"]
+            ctype = str(spec.get("constraint_type") or "advisory")
+            if ctype not in {"official_rule", "user_preference", "synthetic_demo", "advisory"}:
+                ctype = "advisory"
             db.execute(
                 """
                 MATCH (i:Item {id: $item_id}), (rc:RegCategory {code: $rc_code})
                 MERGE (i)-[inc:INCOMPATIBLE_WITH]->(rc)
-                SET inc.reason = $reason
+                SET inc.constraint_type = $constraint_type,
+                    inc.reason = $reason,
+                    inc.evidence_id = $evidence_id,
+                    inc.source_url = $source_url,
+                    inc.jurisdiction_code = $jurisdiction_code,
+                    inc.effective_date = $effective_date,
+                    inc.scope = $scope
                 """,
                 {
                     "item_id": item["id"],
                     "rc_code": inc_rc,
-                    "reason": (
-                        f"Pressurized aerosol '{item['name']}' must not be co-packed in the same "
-                        f"TravelerBag as {inc_rc} items due to thermal-runaway ignition risk."
+                    "constraint_type": ctype,
+                    "reason": spec.get("reason")
+                    or (
+                        f"Co-packing advisory: '{item['name']}' and {inc_rc} items in the same bag "
+                        f"is flagged as {ctype} (not an official prohibition unless backed by primary-source evidence)."
                     ),
+                    "evidence_id": spec.get("evidence_id"),
+                    "source_url": spec.get("source_url"),
+                    "jurisdiction_code": spec.get("jurisdiction_code"),
+                    "effective_date": spec.get("effective_date"),
+                    "scope": spec.get("scope"),
                 },
             )
     return len(items)

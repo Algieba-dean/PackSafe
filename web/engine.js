@@ -118,6 +118,13 @@ function checkUkControlledMedFacts(exp) {
   const sStart = exp.supply_start_date;
   const sEnd = exp.supply_end_date;
   const uval = exp.unit_value;
+  if (uval !== null && uval !== undefined) {
+    const uvalNum = Number(uval);
+    if (!Number.isFinite(uvalNum) || uvalNum < 0) {
+      missingFields.push("invalid_supply_days");
+      missingReasons.push(`Supply duration must be a finite non-negative number; got ${uval}.`);
+    }
+  }
   if (sStart && sEnd) {
     const dStart = parseIsoDateUtc(sStart);
     const dEnd = parseIsoDateUtc(sEnd);
@@ -128,14 +135,26 @@ function checkUkControlledMedFacts(exp) {
     } else if (dEnd.getTime() < dStart.getTime()) {
       missingFields.push("invalid_supply_dates");
       missingReasons.push("supply_end_date cannot precede supply_start_date.");
-    } else if (dEnd.getTime() >= dLimit.getTime()) {
-      missingFields.push("three_month_calendar_limit_reached_or_exceeded");
-      missingReasons.push(
-        `Supply dates (${sStart} to ${sEnd}) reach or exceed 3 calendar months; Home Office DFLU / exceptional-circumstances verification required.`
-      );
-      if (!rxOrigin && !missingFields.includes("prescription_origin")) {
-        missingFields.push("prescription_origin");
-        missingReasons.push("missing_prescription_origin");
+    } else {
+      const deltaDays = Math.round((dEnd.getTime() - dStart.getTime()) / 86400000);
+      if (uval !== null && uval !== undefined && Number.isFinite(Number(uval)) && Number(uval) >= 0) {
+        const uvalNum = Number(uval);
+        if (Math.abs(uvalNum - deltaDays) > 2 && Math.abs(uvalNum - (deltaDays + 1)) > 2) {
+          missingFields.push("conflicting_supply_days_and_dates");
+          missingReasons.push(
+            `Provided supply_days (${uval}) conflicts with supply_start_date..supply_end_date span (${deltaDays} days).`
+          );
+        }
+      }
+      if (dEnd.getTime() >= dLimit.getTime()) {
+        missingFields.push("three_month_calendar_limit_reached_or_exceeded");
+        missingReasons.push(
+          `Supply dates (${sStart} to ${sEnd}) reach or exceed 3 calendar months; Home Office DFLU / exceptional-circumstances verification required.`
+        );
+        if (!rxOrigin && !missingFields.includes("prescription_origin")) {
+          missingFields.push("prescription_origin");
+          missingReasons.push("missing_prescription_origin");
+        }
       }
     }
   } else if (sStart || sEnd) {
@@ -338,12 +357,13 @@ function ruleRankTuple(row) {
   return [
     Number(row.depth ?? 99),
     row.override_mode === "exception" ? 0 : 1,
+    row.drug_schedule ? 0 : 1,
     row.is_catch_all ? 1 : 0,
   ];
 }
 
 function compareRankTuples(a, b) {
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 4; i += 1) {
     if (a[i] !== b[i]) return a[i] - b[i];
   }
   return 0;
@@ -603,13 +623,19 @@ function buildTriggeredScopes(legs, bagTypes) {
   return entries;
 }
 
-function ruleMatches(row, enforcesScopes, val, batteryState = null) {
+function ruleMatches(row, enforcesScopes, val, batteryState = null, drugSchedule = null) {
   if (!enforcesScopes.includes(row.enforces_scope)) return false;
   const rState = row.battery_state ?? null;
   if (rState !== null && rState !== "any") {
     if (rState === "spare") {
       if (batteryState !== "spare" && batteryState !== "detached") return false;
     } else if (rState !== batteryState) {
+      return false;
+    }
+  }
+  const rSched = row.drug_schedule ?? null;
+  if (rSched !== null) {
+    if (String(drugSchedule || "").toLowerCase() !== String(rSched).toLowerCase()) {
       return false;
     }
   }
@@ -1025,10 +1051,10 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       const geoKey = `${cp.airport}|${exp.reg_category}|${cpPlacement}`;
 
       const avRows = (avIndex.get(avKey) || []).filter((r) =>
-        ruleMatches(r, cpScopes, val, exp.battery_state)
+        ruleMatches(r, cpScopes, val, exp.battery_state, exp.drug_schedule)
       );
       const geoRows = (geoIndex.get(geoKey) || []).filter((r) =>
-        ruleMatches(r, cpScopes, val, exp.battery_state)
+        ruleMatches(r, cpScopes, val, exp.battery_state, exp.drug_schedule)
       );
 
       const { winner: avWin, advisories: avAdv, conflicts: avConflicts } = pickDomainWinner(avRows, includeUnverified);
@@ -1269,10 +1295,10 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       let winMissingReasons = [];
       let winMissingFacts = null;
       let winOfficialPortals = null;
+      const isSched1 = isUkMed && String(exp.drug_schedule || "").toLowerCase() === "schedule_1";
       if (isUkMed && cpPlacement === "carry_on") {
-        if (String(exp.drug_schedule || "").toLowerCase() === "schedule_1") {
-          actionStr = ACTION_PRE_APPROVAL_REQUIRED;
-          winNotes = "GOV.UK / Home Office DFLU: Schedule 1 controlled drugs require a specific DFLU licence.";
+        if (isSched1) {
+          // Winner is already uk_med_carry_schedule_1 (ev_uk_controlled_drugs_schedule_1).
         } else if (ukMissingFields.length > 0) {
           actionStr = ACTION_VERIFY_OFFICIAL_PORTAL;
           matrixCounts.decided -= 1;
@@ -1350,6 +1376,69 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         _winner: winner,
       });
 
+      if (isSched1 && ukMissingFields.length > 0) {
+        const coexistFields = ukMissingFields.filter(
+          (f) =>
+            f !== "home_office_licence_and_exceptional_circumstances" &&
+            f !== "three_month_calendar_limit_reached_or_exceeded"
+        );
+        if (coexistFields.length > 0) {
+          matrixCounts.needs_verification += 1;
+          decisions.push({
+            decision_id: `${decId}::fact_verification`,
+            checkpoint_id: `${cpId}::fact_verification`,
+            packed_unit_id: exp.packed_unit_id,
+            item_id: exp.item_id,
+            component_id: exp.component_id,
+            name: exp.name,
+            bag_id: exp.bag_id,
+            placement: cpPlacement,
+            reg_category: exp.reg_category,
+            unit_value: exp.unit_value ?? null,
+            leg_order: cp.leg_order,
+            airport: cp.airport,
+            airline: cp.airline,
+            flight_no: cp.flight_no ?? null,
+            checkpoint_type: cp.checkpoint_type ?? null,
+            transit_mode: cp.transit_mode ?? null,
+            recheck_baggage: cp.recheck_baggage ?? false,
+            enforces_scope: winScope,
+            domain: winnerDomain,
+            jurisdiction_code: "UK",
+            jurisdiction_labels: ["Country"],
+            depth: winner.depth !== null && winner.depth !== undefined ? Number(winner.depth) : null,
+            agg_scope: String(winner.agg_scope),
+            action: ACTION_VERIFY_OFFICIAL_PORTAL,
+            rule_id: null,
+            evidence_id: null,
+            source: "VERIFY_OFFICIAL_PORTAL",
+            override_mode: null,
+            notes: `Coexisting missing/invalid traveler or supply facts require verification (${coexistFields.join(", ")}).`,
+            evidence: [],
+            advisories: cpAdvisories,
+            decisive_edges: [],
+            triggered_facts: trigFacts,
+            matched_rule: null,
+            candidate_rules_compared: comparedCandidates,
+            selection_reason: "Schedule 1 licence requirement preserved alongside coexisting missing/invalid facts.",
+            missing_evidence_reasons: ukMissingReasons,
+            missing_facts: {
+              missing_fields: coexistFields,
+              airports: [cp.airport],
+              airlines: [cp.airline],
+              reg_category: exp.reg_category,
+              placement: cpPlacement,
+              unit_value: exp.unit_value ?? null,
+              reason: ukMissingReasons.join("; "),
+            },
+            official_portals: portalsForTrip,
+            provenance_trace: null,
+            _cp: cp,
+            _winner: winner,
+          });
+        }
+      }
+
       if (isUkMed && cpPlacement === "checked") {
         let supAction;
         let supRule;
@@ -1360,8 +1449,8 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         let supPortals = null;
         if (String(exp.drug_schedule || "").toLowerCase() === "schedule_1") {
           supAction = ACTION_PRE_APPROVAL_REQUIRED;
-          supRule = "uk_med_carry_gt_90d";
-          supEvId = "ev_uk_controlled_drugs_gt_90d";
+          supRule = "uk_med_carry_schedule_1";
+          supEvId = "ev_uk_controlled_drugs_schedule_1";
           supNotes = "GOV.UK / Home Office DFLU: Schedule 1 controlled drugs require a specific DFLU licence (in addition to hand-luggage placement).";
         } else if (ukMissingFields.length > 0) {
           const isGe90 = exp.unit_value !== null && exp.unit_value !== undefined && Number(exp.unit_value) >= 90.0;
@@ -1590,10 +1679,24 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
   }
 
   const bagConstraintViolations = [];
+  const bagConstraintAdvisories = [];
   if (queries.check_bag_incompatibilities) {
     const incRes = execCypher(queries.check_bag_incompatibilities, { traveler_id: travelerId });
     for (const row of incRes.rows || []) {
-      bagConstraintViolations.push({
+      const ctype = String(row.constraint_type || "advisory").toLowerCase();
+      const hasOfficialEvidence = Boolean(
+        ctype === "official_rule" &&
+          row.evidence_id &&
+          row.source_url &&
+          row.jurisdiction_code &&
+          row.effective_date
+      );
+      const rowAction = hasOfficialEvidence
+        ? ACTION_BAN
+        : ctype === "user_preference"
+          ? "packing_preference_conflict"
+          : ACTION_ADVISORY;
+      const entry = {
         bag_id: row.bag_id,
         bag_type: row.bag_type,
         unit_1_id: row.unit_1_id,
@@ -1603,9 +1706,21 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         item_2_id: row.item_2_id,
         item_2_name: row.item_2_name,
         incompatible_reg_category: row.incompatible_reg_category,
-        action: ACTION_BAN,
+        constraint_type: ctype,
+        evidence_id: row.evidence_id ?? null,
+        source_url: row.source_url ?? null,
+        jurisdiction_code: row.jurisdiction_code ?? null,
+        effective_date: row.effective_date ?? null,
+        scope: row.scope ?? null,
+        action: rowAction,
+        is_official_prohibition: hasOfficialEvidence,
         reason: row.reason,
-      });
+      };
+      if (hasOfficialEvidence) {
+        bagConstraintViolations.push(entry);
+      } else {
+        bagConstraintAdvisories.push(entry);
+      }
     }
   }
 
@@ -1738,6 +1853,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
     triggered_scopes: triggeredScopes,
     aggregation_violations: aggregationViolations,
     bag_constraint_violations: bagConstraintViolations,
+    bag_constraint_advisories: bagConstraintAdvisories,
     requires_violations: requiresViolations,
     advisories: allAdvisories,
     checkpoint_matrix: matrixCounts,
@@ -2129,6 +2245,28 @@ export function createCustomTrip(
 ) {
   if (!Array.isArray(legs) || legs.length === 0) {
     throw new Error("At least one flight leg is required.");
+  }
+  for (let idx = 0; idx < legs.length - 1; idx++) {
+    const destAp = String(legs[idx].destination || "").trim().toUpperCase();
+    const nextOrig = String(legs[idx + 1].origin || "").trim().toUpperCase();
+    if (destAp !== nextOrig) {
+      throw new Error(
+        `Discontinuous itinerary: leg ${idx + 1} arrives at ${destAp}, but leg ${idx + 2} departs from ${nextOrig}.`
+      );
+    }
+  }
+  for (const item of items) {
+    const qRaw = item.qty ?? 1;
+    const qNum = Number(qRaw);
+    if (!Number.isInteger(qNum) || qNum < 1) {
+      throw new Error(`Item quantity must be a positive integer >= 1; got ${qRaw}.`);
+    }
+    if (item.unit_value !== null && item.unit_value !== undefined) {
+      const uv = Number(item.unit_value);
+      if (!Number.isFinite(uv) || uv < 0) {
+        throw new Error(`Item unit_value must be a finite non-negative number; got ${item.unit_value}.`);
+      }
+    }
   }
 
   const routeLabel = [legs[0].origin, ...legs.map((l) => l.destination)].join(" -> ");

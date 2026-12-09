@@ -179,6 +179,8 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
                 rule["jurisdiction_code"],
                 rule["reg_category"],
                 rule["placement"],
+                rule.get("battery_state") or "any",
+                rule.get("drug_schedule") or "any",
             )
             grouped[key].append(rule)
 

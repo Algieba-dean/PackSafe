@@ -1675,7 +1675,8 @@ function renderDecisionsList(compliance) {
       const evBox = document.createElement("div");
       evBox.className = "decision-row__evidence";
       const effText = ev.effective_date ? ` [effective ${ev.effective_date}]` : "";
-      evBox.appendChild(document.createTextNode(`Evidence${effText}: "${ev.quote}" `));
+      const reviewedMeta = ` (Source fields present · Last reviewed ${ev.last_checked_at || "2026-12-09"} · Review the original source)`;
+      evBox.appendChild(document.createTextNode(`Evidence${effText}${reviewedMeta}: "${ev.quote}" `));
       if (ev.source_url) {
         const link = document.createElement("a");
         link.href = ev.source_url;

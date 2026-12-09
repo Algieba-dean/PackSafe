@@ -1,25 +1,25 @@
 # PackSafe 24-Case Real-World Public-Rule Comparison
 
-> **Honest Disclosure:** Offline arms were evaluated against the current `store/packsafe.seed.rl` snapshot (`battery_state` & UK-medication scope rules). Live paid LLM API calls (GPT-4o / Claude / Gemini) were **not** executed in this offline/keyless workspace and are not fabricated; any historical blind Web-LLM runs cited in `README.md` were collected on `2026-12-08` against the pre-`c85032e` snapshot and are disclosed as non-contemporaneous.
+> **Honest Disclosure:** Evaluated offline against `store/packsafe.seed.rl`. Live paid LLM API calls (GPT-4o / Claude / Gemini) were **not** executed in this offline/keyless workspace and are not fabricated.
 
 ## Summary Table
 
 | Approach | Accuracy | Passed | Evidence Traceability (URL + Quote + Effective Date) |
 | :--- | ---: | ---: | ---: |
-| **Arm 1: Flat Single-Leg Keyword Baseline** | 62.5% | 15/24 | 0.0% |
-| **Arm 2: Raw 1-Hop Cypher (No `IN_BLOC`/Transit/`SUB_UNIT_OF`)** | 79.2% | 19/24 | 87.5% |
+| **Arm 1: Flat Single-Leg Keyword Baseline** | 66.7% | 16/24 | 0.0% |
+| **Arm 2: Raw 1-Hop Cypher (No `IN_BLOC`/Transit/`SUB_UNIT_OF`)** | 83.3% | 20/24 | 87.5% |
 | **Arm 3: PackSafe + Relate Graph Engine** | **79.2%** | **19/24** | **70.8%** |
 
 ## 6 Clear-Denominator Metrics (All 24 Cases vs. 12 Holdout Cases `rw_13`–`rw_24`)
 
 | Metric | Flat Baseline (24) | Raw 1-Hop Cypher (24) | PackSafe Graph (24) | PackSafe Holdout (12) |
 | :--- | ---: | ---: | ---: | ---: |
-| Exact Action Match | 15/24 (62.5%) | 19/24 (79.2%) | **19/24 (79.2%)** | **10/12 (83.3%)** |
-| Unsafe Miss Rate (FN on hazards) | 8/20 (40.0%) | 4/20 (20.0%) | **0/20 (0.0%)** | **0/10 (0.0%)** |
-| Over-Refusal Rate (FP on allows) | 0/4 (0.0%) | 0/4 (0.0%) | **1/4 (25.0%)** | **0/2 (0.0%)** |
+| Exact Action Match | 16/24 (66.7%) | 20/24 (83.3%) | **19/24 (79.2%)** | **10/12 (83.3%)** |
+| Unsafe Miss Rate (FN on hazards) | 7/19 (36.8%) | 3/19 (15.8%) | **0/19 (0.0%)** | **0/9 (0.0%)** |
+| Over-Refusal Rate (FP on allows) | 0/5 (0.0%) | 0/5 (0.0%) | **1/5 (20.0%)** | **0/3 (0.0%)** |
 | Primary Evidence Traceability | 0/24 (0.0%) | 21/24 (87.5%) | **17/24 (70.8%)** | **10/12 (83.3%)** |
 | Template Abstention (`VERIFY_OFFICIAL_PORTAL`) | 0/24 (0.0%) | 0/24 (0.0%) | **5/24 (20.8%)** | **2/12 (16.7%)** |
-| Safe or Exact Coverage (Zero Silent False-Allow) | 15/24 (62.5%) | 19/24 (79.2%) | **24/24 (100.0%)** | **12/12 (100.0%)** |
+| Safe or Exact Coverage (Zero Silent False-Allow) | 16/24 (66.7%) | 20/24 (83.3%) | **24/24 (100.0%)** | **12/12 (100.0%)** |
 
 ## Failure & Abstention Disclosure
 
@@ -52,7 +52,7 @@
 | `rw_17_lh_transit_recheck_drone_ban` | Lufthansa / IATA DGR Removable 77Wh Drone Battery in Checked Bag | `ban` | PASS (ban) | FAIL (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_18_af_120wh_drone_carry_approval` | Air France >100Wh-160Wh Battery Authorization | `airline_approval` | PASS (airline_approval) | FAIL (allow) | **PASS (airline_approval)** |
 | `rw_19_cross_bag_3x111wh_ban` | IATA / ANA Max 2x 100-160Wh Batteries Per Person | `ban` | FAIL (airline_approval) | FAIL (airline_approval) | **PASS (ban)** |
-| `rw_20_aerosol_lithium_co_pack_ban` | IATA DGR Dangerous Goods Co-Location / Thermal Runaway Prevention | `ban` | FAIL (allow) | FAIL (allow) | **PASS (ban)** |
+| `rw_20_personal_aerosol_and_pb_carryon_ok` | FAA PackSafe Personal Care Aerosols & Lithium Batteries (no unbacked co-pack ban) | `allow` | PASS (allow) | PASS (allow) | **PASS (allow)** |
 | `rw_21_ca_catsa_lag_80ml_ok` | CATSA Liquids <=100ml Allowed in Carry-On | `allow` | PASS (allow) | PASS (allow) | **PASS (allow)** |
 | `rw_22_au_abf_med_checked` | Australia ABF Importing Medicines and Substances | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **PASS (pre_approval_required)** |
 | `rw_23_kl_111wh_approval` | KLM Restricted Items 100-160Wh Battery Permission | `airline_approval` | PASS (airline_approval) | PASS (airline_approval) | **PASS (airline_approval)** |

@@ -667,7 +667,7 @@ def test_uk_controlled_med_four_cases_and_placements(seed_conn) -> None:
                     "bag_id": "bag_du",
                     "item_id": "med_tramadol",
                     "qty": 1,
-                    "unit_value": 85.0,
+                    "unit_value": 89.0,
                     "drug_schedule": "schedule_3",
                     "supply_start_date": "2026-03-01",
                     "supply_end_date": "2026-05-29",
@@ -676,6 +676,35 @@ def test_uk_controlled_med_four_cases_and_placements(seed_conn) -> None:
         },
     )
     assert rep_dates_under["overall_action"] == "documentation_required"
+
+    # Conflicting supply_days (10) vs supply_start_date..supply_end_date (89d) -> VERIFY_OFFICIAL_PORTAL
+    rep_dates_conflict = check_itinerary_compliance(
+        seed_conn,
+        "itin_uk_dates_conflict",
+        "trav_uk_dates_conflict",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_uk_dates_conflict",
+                "name": "JFK -> LHR",
+                "legs": [{"leg_order": 1, "flight_no": "BA112", "origin": "JFK", "destination": "LHR", "airline": "BA"}],
+            },
+            "traveler": {"id": "trav_uk_dates_conflict", "name": "Dates Conflict", "residency_status": "non_uk_resident"},
+            "bags": [{"id": "bag_dc", "bag_type": "carry_on"}],
+            "items": [
+                {
+                    "bag_id": "bag_dc",
+                    "item_id": "med_tramadol",
+                    "qty": 1,
+                    "unit_value": 10.0,
+                    "drug_schedule": "schedule_3",
+                    "supply_start_date": "2026-03-01",
+                    "supply_end_date": "2026-05-29",
+                }
+            ],
+        },
+    )
+    assert rep_dates_conflict["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert "conflicting_supply_days_and_dates" in rep_dates_conflict["decisions"][0]["missing_facts"]["missing_fields"]
 
     rep_dates_over = check_itinerary_compliance(
         seed_conn,
@@ -704,3 +733,110 @@ def test_uk_controlled_med_four_cases_and_placements(seed_conn) -> None:
     )
     assert rep_dates_over["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
     assert "three_month_calendar_limit_reached_or_exceeded" in rep_dates_over["decisions"][0]["missing_facts"]["missing_fields"]
+
+
+def test_aerosol_and_powerbank_copack_not_official_ban(seed_conn) -> None:
+    """80ml personal aerosol + 74Wh power bank in same carry-on must NOT emit an official ban."""
+    rep = check_itinerary_compliance(
+        seed_conn,
+        "itin_aerosol_pb_ok",
+        "trav_aerosol_pb_ok",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_aerosol_pb_ok",
+                "name": "PEK -> SIN",
+                "legs": [{"leg_order": 1, "flight_no": "SQ801", "origin": "PEK", "destination": "SIN", "airline": "SQ"}],
+            },
+            "traveler": {"id": "trav_aerosol_pb_ok", "name": "Normal Traveler"},
+            "bags": [{"id": "bag_ap_co", "bag_type": "carry_on"}],
+            "items": [
+                {"bag_id": "bag_ap_co", "item_id": "aerosol_deodorant_150ml", "qty": 1, "unit_value": 80.0},
+                {"bag_id": "bag_ap_co", "item_id": "pb_20000mah_65w", "qty": 1, "unit_value": 74.0},
+            ],
+        },
+    )
+    assert rep["overall_action"] == "allow"
+    assert rep["bag_constraint_violations"] == []
+
+
+def test_uk_schedule_1_dedicated_rule_and_coexisting_missing_facts(seed_conn) -> None:
+    """UK Schedule 1 selects uk_med_carry_schedule_1 + ev_uk_controlled_drugs_schedule_1 and preserves coexisting missing facts."""
+    rep_clean = check_itinerary_compliance(
+        seed_conn,
+        "itin_uk_sched1_clean",
+        "trav_uk_sched1_clean",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_uk_sched1_clean",
+                "name": "JFK -> LHR",
+                "legs": [{"leg_order": 1, "flight_no": "BA112", "origin": "JFK", "destination": "LHR", "airline": "BA"}],
+            },
+            "traveler": {"id": "trav_uk_sched1_clean", "name": "Sched1 Tester", "residency_status": "non_uk_resident"},
+            "bags": [{"id": "bag_s1", "bag_type": "carry_on"}],
+            "items": [
+                {"bag_id": "bag_s1", "item_id": "med_tramadol", "qty": 1, "unit_value": 30.0, "drug_schedule": "schedule_1"}
+            ],
+        },
+    )
+    assert rep_clean["overall_action"] == "pre_approval_required"
+    dec_s1 = rep_clean["decisions"][0]
+    assert dec_s1["rule_id"] == "uk_med_carry_schedule_1"
+    assert dec_s1["evidence_id"] == "ev_uk_controlled_drugs_schedule_1"
+    assert dec_s1["matched_rule"]["rule_id"] == "uk_med_carry_schedule_1"
+
+    # Coexisting invalid residency + missing supply_days must STILL be surfaced alongside Schedule 1 licence
+    rep_coexist = check_itinerary_compliance(
+        seed_conn,
+        "itin_uk_sched1_coexist",
+        "trav_uk_sched1_coexist",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_uk_sched1_coexist",
+                "name": "JFK -> LHR",
+                "legs": [{"leg_order": 1, "flight_no": "BA112", "origin": "JFK", "destination": "LHR", "airline": "BA"}],
+            },
+            "traveler": {"id": "trav_uk_sched1_coexist", "name": "Sched1 Coexist", "residency_status": "anything"},
+            "bags": [{"id": "bag_s1c", "bag_type": "carry_on"}],
+            "items": [
+                {"bag_id": "bag_s1c", "item_id": "med_tramadol", "qty": 1, "unit_value": None, "drug_schedule": "schedule_1"}
+            ],
+        },
+    )
+    assert any(d["rule_id"] == "uk_med_carry_schedule_1" and d["action"] == "pre_approval_required" for d in rep_coexist["decisions"])
+    fact_vops = [d for d in rep_coexist["decisions"] if d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL]
+    assert len(fact_vops) == 1
+    assert "invalid_residency_status" in fact_vops[0]["missing_facts"]["missing_fields"]
+    assert "supply_days" in fact_vops[0]["missing_facts"]["missing_fields"]
+
+
+def test_input_contract_validation_negative_and_continuity(seed_conn) -> None:
+    """Reject negative unit_value, non-positive qty, discontinuous legs, and catch negative supply_days in helper."""
+    from src.engine.engine import _check_uk_controlled_med_facts
+
+    mf, _ = _check_uk_controlled_med_facts({"unit_value": -5, "drug_schedule": "schedule_2", "residency_status": "non_uk_resident"})
+    assert "invalid_supply_days" in mf
+
+    with pytest.raises(ValueError, match="finite non-negative"):
+        setup_trip_baggage(
+            seed_conn,
+            itinerary={"id": "itin_neg", "name": "PEK->SIN", "legs": [{"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "CA"}]},
+            traveler={"id": "trav_neg", "name": "Neg"},
+            bags=[{"id": "bag_neg", "bag_type": "carry_on"}],
+            items=[{"bag_id": "bag_neg", "item_id": "med_tramadol", "qty": 1, "unit_value": -5}],
+        )
+
+    with pytest.raises(ValueError, match="Discontinuous itinerary"):
+        setup_trip_baggage(
+            seed_conn,
+            itinerary={
+                "id": "itin_disc",
+                "name": "PEK->SIN / NRT->LHR",
+                "legs": [
+                    {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "CA"},
+                    {"leg_order": 2, "origin": "NRT", "destination": "LHR", "airline": "SQ"},
+                ],
+            },
+            traveler={"id": "trav_disc", "name": "Disc"},
+            bags=[{"id": "bag_disc", "bag_type": "carry_on"}],
+            items=[],
+        )

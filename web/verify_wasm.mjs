@@ -634,8 +634,8 @@ if (sharedQueries) {
   const incFix = solveMinimalPackingFix(execSeed, sharedQueries, incTrip.itineraryId, incTrip.travelerId, {
     apply: true,
   });
-  if (!incFix.found || incFix.after_overall_action !== "allow" || incFix.steps.length !== 2) {
-    throw new Error(`Expected depth-2 move+move fix for INCOMPATIBLE_WITH, got ${JSON.stringify(incFix)}`);
+  if (!incFix.found || incFix.after_overall_action !== "allow" || incFix.steps.length !== 1) {
+    throw new Error(`Expected 1-step move fix when aerosol co-pack is not an unbacked official ban, got ${JSON.stringify(incFix)}`);
   }
   const incModes = new Set(incFix.steps.map((s) => s.mode));
   if (!incModes.has("move")) {
@@ -946,6 +946,34 @@ if (sharedQueries) {
   const uk89Rep = checkItineraryCompliance(execSeed, sharedQueries, uk89Trip.itineraryId, uk89Trip.travelerId);
   if (uk89Rep.overall_action !== "VERIFY_OFFICIAL_PORTAL" || !uk89Rep.decisions[0].missing_facts?.missing_fields?.includes("three_month_calendar_boundary")) {
     throw new Error(`Expected 89d near-boundary in WASM to trigger VERIFY_OFFICIAL_PORTAL, got ${JSON.stringify(uk89Rep.decisions[0])}`);
+  }
+  const ukSched1Trip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "UK Schedule 1 WASM",
+    travelerName: "UK Sched1 WASM",
+    residency_status: "non_uk_resident",
+    legs: [{ origin: "JFK", destination: "LHR", airline: "BA", flight_no: "BA112" }],
+    items: [{ item_id: "med_tramadol", bag_type: "carry_on", qty: 1, unit_value: 30.0, drug_schedule: "schedule_1" }],
+  });
+  const ukSched1Rep = checkItineraryCompliance(execSeed, sharedQueries, ukSched1Trip.itineraryId, ukSched1Trip.travelerId);
+  if (
+    ukSched1Rep.overall_action !== "pre_approval_required" ||
+    ukSched1Rep.decisions[0].rule_id !== "uk_med_carry_schedule_1" ||
+    ukSched1Rep.decisions[0].evidence_id !== "ev_uk_controlled_drugs_schedule_1"
+  ) {
+    throw new Error(`Expected UK Schedule 1 in WASM to select uk_med_carry_schedule_1, got ${JSON.stringify(ukSched1Rep.decisions[0])}`);
+  }
+  const aerosolPbTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "Aerosol PB Co-Pack WASM",
+    travelerName: "Aerosol PB WASM",
+    legs: [{ origin: "PEK", destination: "NRT", airline: "NH", flight_no: "NH956" }],
+    items: [
+      { item_id: "aerosol_deodorant_150ml", bag_type: "carry_on", qty: 1, unit_value: 80.0 },
+      { item_id: "pb_20000mah_65w", bag_type: "carry_on", qty: 1, unit_value: 74.0 },
+    ],
+  });
+  const aerosolPbRep = checkItineraryCompliance(execSeed, sharedQueries, aerosolPbTrip.itineraryId, aerosolPbTrip.travelerId);
+  if (aerosolPbRep.overall_action !== "allow") {
+    throw new Error(`Expected 80ml aerosol + 74Wh power bank in WASM to be allow (not unbacked ban), got ${aerosolPbRep.overall_action}`);
   }
 
   engineParityChecks = {

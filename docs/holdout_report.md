@@ -26,7 +26,7 @@ Evaluates 4 adversarial categories (`recheck_baggage` toggle pairs, hub/carrier 
 | `cf_recheck_unknown` | transit_to_next.recheck_baggage (false -> null) | `cp:leg1:SIN:transit_fact_missing:all` | True | True |
 
 ## Honest Failure & Boundary Disclosure
-- **Provenance Note**: `data/holdout_8.json` is an adversarial frozen holdout set with explicit official source URLs and verification date (`2026-12-09`); baseline arms without re-pack execution are marked `N/A` rather than `0/N`.
+- **Provenance Note**: `data/holdout_8.json` is an 8-case author-designed adversarial regression suite (including cases used during development/debugging) with explicit official source URLs and verification date (`2026-12-09`); baseline arms without re-pack execution are marked `N/A` rather than `0/N`.
 - **Single-Hop Ablation**: Misses intermediate `Transit` checkpoints, `IN_BLOC`, and `SUB_UNIT_OF` component rules.
 - **Strong Same-Evidence Baseline**: Reads all legs, components, and `primary_excerpt` tiers (`7/8` exact match), missing `ho_01` per-checkpoint airside vs. landside `recheck_baggage` isolation; marked `N/A` for re-pack & proper-stop execution.
 - **PackSafe Graph Engine**: Explicitly stops at `VERIFY_OFFICIAL_PORTAL` on `ho_04` (Sri Lanka customs lacks `primary_excerpt`) and `ho_08` (unknown `recheck_baggage`), executes `2/2` re-packs cleanly (`ho_05`, `ho_06`), and scores `1/1` on Proper Stop (`ho_07`: `200Wh > 160Wh` with `allow_drop=false` -> `no_reliable_plan`).

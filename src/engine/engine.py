@@ -5,6 +5,7 @@ from __future__ import annotations
 import calendar
 import hashlib
 import json
+import math
 import re
 import time
 import uuid
@@ -314,6 +315,22 @@ def setup_trip_baggage(
         )
 
         legs = sorted(itinerary.get("legs", []), key=lambda l: int(l["leg_order"]))
+        if not legs:
+            raise ValueError("Itinerary must contain at least one FlightLeg.")
+        expected_orders = list(range(1, len(legs) + 1))
+        actual_orders = [int(l["leg_order"]) for l in legs]
+        if actual_orders != expected_orders:
+            raise ValueError(
+                f"FlightLeg leg_order must be sequential 1..{len(legs)} without gaps/duplicates; got {actual_orders}."
+            )
+        for idx in range(len(legs) - 1):
+            dest_ap = str(legs[idx]["destination"]).strip().upper()
+            next_orig_ap = str(legs[idx + 1]["origin"]).strip().upper()
+            if dest_ap != next_orig_ap:
+                raise ValueError(
+                    f"Discontinuous itinerary: leg {idx + 1} arrives at {dest_ap}, "
+                    f"but leg {idx + 2} departs from {next_orig_ap}."
+                )
         leg_ids: list[str] = []
         for leg in legs:
             leg_order = int(leg["leg_order"])
@@ -382,8 +399,21 @@ def setup_trip_baggage(
         for item in items:
             bag_id = str(item["bag_id"])
             raw_qty = item.get("qty")
-            qty = int(raw_qty) if raw_qty is not None else 1
+            if raw_qty is None:
+                qty = 1
+            elif isinstance(raw_qty, bool) or not isinstance(raw_qty, (int, float)) or int(raw_qty) != float(raw_qty) or int(raw_qty) < 1:
+                raise ValueError(f"Item quantity must be a positive integer >= 1; got {raw_qty!r}.")
+            else:
+                qty = int(raw_qty)
             unit_value = item.get("unit_value")
+            if unit_value is not None:
+                try:
+                    uval_f = float(unit_value)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"Item unit_value must be a finite non-negative number; got {unit_value!r}.") from exc
+                if not math.isfinite(uval_f) or uval_f < 0:
+                    raise ValueError(f"Item unit_value must be a finite non-negative number; got {unit_value!r}.")
+                unit_value = uval_f
             item_id = item.get("item_id")
             unresolved_query = item.get("unresolved_query")
             explicit_unit_id = item.get("packed_unit_id")
@@ -523,10 +553,11 @@ def _is_category_applicable_to_scopes(reg_category: str, cp_scopes: list[str]) -
     return False
 
 
-def _rule_rank_key(row: dict[str, Any]) -> tuple[int, int, int]:
+def _rule_rank_key(row: dict[str, Any]) -> tuple[int, int, int, int]:
     return (
         int(row["depth"]),
         0 if row.get("override_mode") == "exception" else 1,
+        0 if row.get("drug_schedule") else 1,
         1 if row.get("is_catch_all") else 0,
     )
 
@@ -633,6 +664,15 @@ def _check_uk_controlled_med_facts(exp: dict[str, Any]) -> tuple[list[str], list
     s_start = exp.get("supply_start_date")
     s_end = exp.get("supply_end_date")
     uval = exp.get("unit_value")
+    if uval is not None:
+        try:
+            uval_num = float(uval)
+        except (TypeError, ValueError):
+            uval_num = float("nan")
+        if not math.isfinite(uval_num) or uval_num < 0:
+            missing_fields.append("invalid_supply_days")
+            missing_reasons.append(f"Supply duration must be a finite non-negative number; got {uval!r}.")
+
     if s_start and s_end:
         try:
             d_start = date.fromisoformat(str(s_start))
@@ -640,14 +680,22 @@ def _check_uk_controlled_med_facts(exp: dict[str, Any]) -> tuple[list[str], list
             if d_end < d_start:
                 missing_fields.append("invalid_supply_dates")
                 missing_reasons.append("supply_end_date cannot precede supply_start_date.")
-            elif d_end >= _add_three_calendar_months(d_start):
-                missing_fields.append("three_month_calendar_limit_reached_or_exceeded")
-                missing_reasons.append(
-                    f"Supply dates ({s_start} to {s_end}) reach or exceed 3 calendar months; Home Office DFLU / exceptional-circumstances verification required."
-                )
-                if not rx_origin and "prescription_origin" not in missing_fields:
-                    missing_fields.append("prescription_origin")
-                    missing_reasons.append("missing_prescription_origin")
+            else:
+                delta_days = (d_end - d_start).days
+                if uval is not None and math.isfinite(float(uval)) and float(uval) >= 0:
+                    if abs(float(uval) - delta_days) > 2 and abs(float(uval) - (delta_days + 1)) > 2:
+                        missing_fields.append("conflicting_supply_days_and_dates")
+                        missing_reasons.append(
+                            f"Provided supply_days ({uval}) conflicts with supply_start_date..supply_end_date span ({delta_days} days)."
+                        )
+                if d_end >= _add_three_calendar_months(d_start):
+                    missing_fields.append("three_month_calendar_limit_reached_or_exceeded")
+                    missing_reasons.append(
+                        f"Supply dates ({s_start} to {s_end}) reach or exceed 3 calendar months; Home Office DFLU / exceptional-circumstances verification required."
+                    )
+                    if not rx_origin and "prescription_origin" not in missing_fields:
+                        missing_fields.append("prescription_origin")
+                        missing_reasons.append("missing_prescription_origin")
         except ValueError:
             missing_fields.append("invalid_supply_dates")
             missing_reasons.append("Invalid ISO date in supply_start_date / supply_end_date.")
@@ -1657,10 +1705,12 @@ def check_itinerary_compliance(
             win_missing_facts: dict[str, Any] | None = None
             win_official_portals: list[dict[str, Any]] | None = None
 
+            is_sched1 = is_uk_med and str(exp.get("drug_schedule") or "").lower() == "schedule_1"
             if is_uk_med and cp_placement == "carry_on":
-                if str(exp.get("drug_schedule") or "").lower() == "schedule_1":
-                    action_str = ACTION_PRE_APPROVAL_REQUIRED
-                    win_notes = "GOV.UK / Home Office DFLU: Schedule 1 controlled drugs require a specific DFLU licence."
+                if is_sched1:
+                    # Winner is already uk_med_carry_schedule_1 (ev_uk_controlled_drugs_schedule_1).
+                    # Preserve any coexisting missing/invalid facts as a separate fact_verification obligation.
+                    pass
                 elif uk_missing_fields:
                     action_str = ACTION_VERIFY_OFFICIAL_PORTAL
                     matrix_counts["decided"] -= 1
@@ -1743,12 +1793,75 @@ def check_itinerary_compliance(
                 }
             )
 
+            # Schedule 1 with coexisting missing/invalid facts -> emit separate VERIFY_OFFICIAL_PORTAL decision so missing facts are never swallowed
+            if is_sched1 and uk_missing_fields:
+                coexist_fields = [
+                    f
+                    for f in uk_missing_fields
+                    if f not in {"home_office_licence_and_exceptional_circumstances", "three_month_calendar_limit_reached_or_exceeded"}
+                ]
+                if coexist_fields:
+                    matrix_counts["needs_verification"] += 1
+                    decisions.append(
+                        {
+                            "decision_id": f"{win_dec_id}::fact_verification",
+                            "checkpoint_id": f"{win_cp_id}::fact_verification",
+                            "packed_unit_id": exp["packed_unit_id"],
+                            "item_id": exp["item_id"],
+                            "component_id": exp["component_id"],
+                            "name": exp["name"],
+                            "bag_id": exp["bag_id"],
+                            "placement": cp_placement,
+                            "reg_category": exp["reg_category"],
+                            "unit_value": exp["unit_value"],
+                            "leg_order": cp["leg_order"],
+                            "airport": cp["airport"],
+                            "airline": cp["airline"],
+                            "flight_no": cp.get("flight_no"),
+                            "checkpoint_type": cp.get("checkpoint_type"),
+                            "transit_mode": cp.get("transit_mode"),
+                            "recheck_baggage": cp.get("recheck_baggage"),
+                            "enforces_scope": win_scope,
+                            "domain": winner_domain,
+                            "jurisdiction_code": "UK",
+                            "depth": int(winner["depth"]) if winner.get("depth") is not None else None,
+                            "agg_scope": str(winner["agg_scope"]),
+                            "action": ACTION_VERIFY_OFFICIAL_PORTAL,
+                            "rule_id": None,
+                            "evidence_id": None,
+                            "source": "VERIFY_OFFICIAL_PORTAL",
+                            "override_mode": None,
+                            "notes": f"Coexisting missing/invalid traveler or supply facts require verification ({', '.join(coexist_fields)}).",
+                            "evidence": [],
+                            "advisories": cp_advisories,
+                            "decisive_edges": [],
+                            "triggered_facts": trig_facts,
+                            "matched_rule": None,
+                            "candidate_rules_compared": compared_candidates,
+                            "selection_reason": "Schedule 1 licence requirement preserved alongside coexisting missing/invalid facts.",
+                            "missing_evidence_reasons": uk_missing_reasons,
+                            "missing_facts": {
+                                "missing_fields": coexist_fields,
+                                "airports": [cp["airport"]],
+                                "airlines": [cp["airline"]],
+                                "reg_category": exp["reg_category"],
+                                "placement": cp_placement,
+                                "unit_value": exp["unit_value"],
+                                "reason": "; ".join(uk_missing_reasons),
+                            },
+                            "official_portals": portals_for_trip,
+                            "provenance_trace": None,
+                            "_cp": cp,
+                            "_winner": winner,
+                        }
+                    )
+
             # Checked UK controlled medication: emit separate supply/documentation/verification obligation
             if is_uk_med and cp_placement == "checked":
                 if str(exp.get("drug_schedule") or "").lower() == "schedule_1":
                     sup_action = ACTION_PRE_APPROVAL_REQUIRED
-                    sup_rule = "uk_med_carry_gt_90d"
-                    sup_ev_id = "ev_uk_controlled_drugs_gt_90d"
+                    sup_rule = "uk_med_carry_schedule_1"
+                    sup_ev_id = "ev_uk_controlled_drugs_schedule_1"
                     sup_notes = "GOV.UK / Home Office DFLU: Schedule 1 controlled drugs require a specific DFLU licence (in addition to hand-luggage placement)."
                     sup_missing_reasons: list[str] = []
                     sup_missing_facts: dict[str, Any] | None = None
@@ -2001,26 +2114,54 @@ def check_itinerary_compliance(
             )
 
     # Graph-level cross-item / cross-bag constraint checks (INCOMPATIBLE_WITH & REQUIRES)
+    # Only constraint_type == 'official_rule' with explicit evidence_id, source_url, jurisdiction_code,
+    # and effective_date may emit an official ACTION_BAN; user_preference -> packing_preference_conflict;
+    # synthetic_demo / advisory -> non-blocking ADVISORY.
     incompat_rows = run_query(
         conn, "check_bag_incompatibilities", {"traveler_id": traveler_id}
     )
     bag_constraint_violations: list[dict[str, Any]] = []
+    bag_constraint_advisories: list[dict[str, Any]] = []
     for row in incompat_rows:
-        bag_constraint_violations.append(
-            {
-                "bag_id": row["bag_id"],
-                "bag_type": row["bag_type"],
-                "unit_1_id": row["unit_1_id"],
-                "item_1_id": row["item_1_id"],
-                "item_1_name": row["item_1_name"],
-                "unit_2_id": row["unit_2_id"],
-                "item_2_id": row["item_2_id"],
-                "item_2_name": row["item_2_name"],
-                "incompatible_reg_category": row["incompatible_reg_category"],
-                "action": ACTION_BAN,
-                "reason": row["reason"],
-            }
+        ctype = str(row.get("constraint_type") or "advisory").lower()
+        has_official_evidence = bool(
+            ctype == "official_rule"
+            and row.get("evidence_id")
+            and row.get("source_url")
+            and row.get("jurisdiction_code")
+            and row.get("effective_date")
         )
+        if has_official_evidence:
+            row_action = ACTION_BAN
+        elif ctype == "user_preference":
+            row_action = "packing_preference_conflict"
+        else:
+            row_action = ACTION_ADVISORY
+
+        entry = {
+            "bag_id": row["bag_id"],
+            "bag_type": row["bag_type"],
+            "unit_1_id": row["unit_1_id"],
+            "item_1_id": row["item_1_id"],
+            "item_1_name": row["item_1_name"],
+            "unit_2_id": row["unit_2_id"],
+            "item_2_id": row["item_2_id"],
+            "item_2_name": row["item_2_name"],
+            "incompatible_reg_category": row["incompatible_reg_category"],
+            "constraint_type": ctype,
+            "evidence_id": row.get("evidence_id"),
+            "source_url": row.get("source_url"),
+            "jurisdiction_code": row.get("jurisdiction_code"),
+            "effective_date": row.get("effective_date"),
+            "scope": row.get("scope"),
+            "action": row_action,
+            "is_official_prohibition": has_official_evidence,
+            "reason": row["reason"],
+        }
+        if has_official_evidence:
+            bag_constraint_violations.append(entry)
+        else:
+            bag_constraint_advisories.append(entry)
 
     requires_rows = run_query(
         conn, "check_requires_dependencies", {"traveler_id": traveler_id}
@@ -2144,6 +2285,7 @@ def check_itinerary_compliance(
         "triggered_scopes": triggered_scopes,
         "aggregation_violations": aggregation_violations,
         "bag_constraint_violations": bag_constraint_violations,
+        "bag_constraint_advisories": bag_constraint_advisories,
         "requires_violations": requires_violations,
         "advisories": all_advisories,
         "checkpoint_matrix": matrix_counts,

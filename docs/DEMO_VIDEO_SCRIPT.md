@@ -1,3 +1,5 @@
+> **[ARCHIVED / SUPERSEDED DRAFT]** — This script was drafted for an earlier snapshot and contains outdated claims (`100% evidence traceability`, `pre-registered`, `zero missed hazards`). For current verified numbers and the two-case showcase (`spare_drone_bat_77wh` real-rule move vs. `SYNTHETIC_DEMO_RULE` `SUB_UNIT_OF` split-pack), see [README.md](../README.md) and [docs/JUDGES.md](./JUDGES.md).
+
 # PackSafe — 1:50 Hackathon Demo Video Script
 
 > **Target Duration:** `1:50` (strictly under the 2:00 cap, modeled after the highest-impact patterns from `#1 WaterChain`, `#4 Witness`, `#11 BlastRadius`, `#13 Crosswalk`, and `#16 Ripple`).  

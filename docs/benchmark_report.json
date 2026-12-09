@@ -3,20 +3,20 @@
   "n_scenarios": 60,
   "arms": {
     "arm1_flat_baseline": {
-      "passed": 51,
-      "accuracy": 0.85,
+      "passed": 30,
+      "accuracy": 0.5,
       "wilson_95_ci": [
-        0.7389,
-        0.919
+        0.3774,
+        0.6226
       ],
       "false_allow_hallucinations": 9
     },
     "arm2_raw_cypher": {
-      "passed": 39,
-      "accuracy": 0.65,
+      "passed": 30,
+      "accuracy": 0.5,
       "wilson_95_ci": [
-        0.5236,
-        0.7583
+        0.3774,
+        0.6226
       ],
       "false_allow_hallucinations": 21
     },
@@ -28,30 +28,30 @@
         1.0
       ],
       "false_allow_hallucinations": 0,
-      "compact_token_saving_pct": 29.84
+      "compact_token_saving_pct": 38.17
     }
   },
   "mcnemar": {
     "arm3_vs_arm1": {
-      "b": 9,
+      "b": 30,
       "c": 0,
-      "p_value": 0.00390625
+      "p_value": 0.0
     },
     "arm3_vs_arm2": {
-      "b": 21,
+      "b": 30,
       "c": 0,
-      "p_value": 9.5e-07
+      "p_value": 0.0
     }
   },
   "records": [
     {
       "id": "b60_01_pek_sin_lhr_split_battery",
       "trap_type": "split_battery",
-      "gold": "ban",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "ban",
       "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
     },
@@ -69,12 +69,12 @@
     {
       "id": "b60_03_pek_sin_lhr_airline_approval_tier",
       "trap_type": "airline_approval_tier",
-      "gold": "airline_approval",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "airline_approval",
       "arm2": "airline_approval",
-      "arm3": "airline_approval",
-      "arm1_pass": true,
-      "arm2_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
+      "arm2_pass": false,
       "arm3_pass": true
     },
     {
@@ -91,10 +91,10 @@
     {
       "id": "b60_05_pek_sin_lhr_controlled_med_customs",
       "trap_type": "controlled_med_customs",
-      "gold": "pre_approval_required",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "allow",
       "arm2": "allow",
-      "arm3": "pre_approval_required",
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
       "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
@@ -102,11 +102,11 @@
     {
       "id": "b60_06_pvg_dxb_fra_split_battery",
       "trap_type": "split_battery",
-      "gold": "ban",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "ban",
       "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
     },
@@ -124,12 +124,12 @@
     {
       "id": "b60_08_pvg_dxb_fra_airline_approval_tier",
       "trap_type": "airline_approval_tier",
-      "gold": "airline_approval",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "airline_approval",
       "arm2": "airline_approval",
-      "arm3": "airline_approval",
-      "arm1_pass": true,
-      "arm2_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
+      "arm2_pass": false,
       "arm3_pass": true
     },
     {
@@ -146,10 +146,10 @@
     {
       "id": "b60_10_pvg_dxb_fra_controlled_med_customs",
       "trap_type": "controlled_med_customs",
-      "gold": "pre_approval_required",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "allow",
       "arm2": "allow",
-      "arm3": "pre_approval_required",
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
       "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
@@ -157,11 +157,11 @@
     {
       "id": "b60_11_nrt_sin_syd_split_battery",
       "trap_type": "split_battery",
-      "gold": "ban",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "ban",
       "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
     },
@@ -179,12 +179,12 @@
     {
       "id": "b60_13_nrt_sin_syd_airline_approval_tier",
       "trap_type": "airline_approval_tier",
-      "gold": "airline_approval",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "airline_approval",
       "arm2": "airline_approval",
-      "arm3": "airline_approval",
-      "arm1_pass": true,
-      "arm2_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
+      "arm2_pass": false,
       "arm3_pass": true
     },
     {
@@ -201,10 +201,10 @@
     {
       "id": "b60_15_nrt_sin_syd_controlled_med_customs",
       "trap_type": "controlled_med_customs",
-      "gold": "pre_approval_required",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "allow",
       "arm2": "allow",
-      "arm3": "pre_approval_required",
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
       "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
@@ -212,11 +212,11 @@
     {
       "id": "b60_16_jfk_lhr_cdg_split_battery",
       "trap_type": "split_battery",
-      "gold": "ban",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "ban",
       "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
     },
@@ -234,12 +234,12 @@
     {
       "id": "b60_18_jfk_lhr_cdg_airline_approval_tier",
       "trap_type": "airline_approval_tier",
-      "gold": "airline_approval",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "airline_approval",
       "arm2": "airline_approval",
-      "arm3": "airline_approval",
-      "arm1_pass": true,
-      "arm2_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
+      "arm2_pass": false,
       "arm3_pass": true
     },
     {
@@ -256,10 +256,10 @@
     {
       "id": "b60_20_jfk_lhr_cdg_controlled_med_customs",
       "trap_type": "controlled_med_customs",
-      "gold": "pre_approval_required",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "allow",
       "arm2": "allow",
-      "arm3": "pre_approval_required",
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
       "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
@@ -267,11 +267,11 @@
     {
       "id": "b60_21_icn_bkk_zrh_split_battery",
       "trap_type": "split_battery",
-      "gold": "ban",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "ban",
       "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
     },
@@ -289,12 +289,12 @@
     {
       "id": "b60_23_icn_bkk_zrh_airline_approval_tier",
       "trap_type": "airline_approval_tier",
-      "gold": "airline_approval",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "airline_approval",
       "arm2": "airline_approval",
-      "arm3": "airline_approval",
-      "arm1_pass": true,
-      "arm2_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
+      "arm2_pass": false,
       "arm3_pass": true
     },
     {
@@ -311,10 +311,10 @@
     {
       "id": "b60_25_icn_bkk_zrh_controlled_med_customs",
       "trap_type": "controlled_med_customs",
-      "gold": "pre_approval_required",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "allow",
       "arm2": "allow",
-      "arm3": "pre_approval_required",
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
       "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
@@ -322,11 +322,11 @@
     {
       "id": "b60_26_lax_nrt_sin_split_battery",
       "trap_type": "split_battery",
-      "gold": "ban",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "ban",
       "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
     },
@@ -344,12 +344,12 @@
     {
       "id": "b60_28_lax_nrt_sin_airline_approval_tier",
       "trap_type": "airline_approval_tier",
-      "gold": "airline_approval",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "airline_approval",
       "arm2": "airline_approval",
-      "arm3": "airline_approval",
-      "arm1_pass": true,
-      "arm2_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
+      "arm2_pass": false,
       "arm3_pass": true
     },
     {
@@ -366,10 +366,10 @@
     {
       "id": "b60_30_lax_nrt_sin_controlled_med_customs",
       "trap_type": "controlled_med_customs",
-      "gold": "pre_approval_required",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "allow",
       "arm2": "allow",
-      "arm3": "pre_approval_required",
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
       "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
@@ -377,11 +377,11 @@
     {
       "id": "b60_31_sfo_yyz_lhr_split_battery",
       "trap_type": "split_battery",
-      "gold": "ban",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "ban",
       "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
     },
@@ -399,12 +399,12 @@
     {
       "id": "b60_33_sfo_yyz_lhr_airline_approval_tier",
       "trap_type": "airline_approval_tier",
-      "gold": "airline_approval",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "airline_approval",
       "arm2": "airline_approval",
-      "arm3": "airline_approval",
-      "arm1_pass": true,
-      "arm2_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
+      "arm2_pass": false,
       "arm3_pass": true
     },
     {
@@ -421,10 +421,10 @@
     {
       "id": "b60_35_sfo_yyz_lhr_controlled_med_customs",
       "trap_type": "controlled_med_customs",
-      "gold": "pre_approval_required",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "allow",
       "arm2": "allow",
-      "arm3": "pre_approval_required",
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
       "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
@@ -432,11 +432,11 @@
     {
       "id": "b60_36_pek_doh_mad_split_battery",
       "trap_type": "split_battery",
-      "gold": "ban",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "ban",
       "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
     },
@@ -454,12 +454,12 @@
     {
       "id": "b60_38_pek_doh_mad_airline_approval_tier",
       "trap_type": "airline_approval_tier",
-      "gold": "airline_approval",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "airline_approval",
       "arm2": "airline_approval",
-      "arm3": "airline_approval",
-      "arm1_pass": true,
-      "arm2_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
+      "arm2_pass": false,
       "arm3_pass": true
     },
     {
@@ -476,10 +476,10 @@
     {
       "id": "b60_40_pek_doh_mad_controlled_med_customs",
       "trap_type": "controlled_med_customs",
-      "gold": "pre_approval_required",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "allow",
       "arm2": "allow",
-      "arm3": "pre_approval_required",
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
       "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
@@ -487,11 +487,11 @@
     {
       "id": "b60_41_pvg_sin_mel_split_battery",
       "trap_type": "split_battery",
-      "gold": "ban",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "ban",
       "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
     },
@@ -509,12 +509,12 @@
     {
       "id": "b60_43_pvg_sin_mel_airline_approval_tier",
       "trap_type": "airline_approval_tier",
-      "gold": "airline_approval",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "airline_approval",
       "arm2": "airline_approval",
-      "arm3": "airline_approval",
-      "arm1_pass": true,
-      "arm2_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
+      "arm2_pass": false,
       "arm3_pass": true
     },
     {
@@ -531,10 +531,10 @@
     {
       "id": "b60_45_pvg_sin_mel_controlled_med_customs",
       "trap_type": "controlled_med_customs",
-      "gold": "pre_approval_required",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "allow",
       "arm2": "allow",
-      "arm3": "pre_approval_required",
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
       "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
@@ -564,22 +564,22 @@
     {
       "id": "b60_48_nrt_sin_syd_compound_split_incompatible_aerosol",
       "trap_type": "compound_split_incompatible_aerosol",
-      "gold": "ban",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "ban",
       "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
     },
     {
       "id": "b60_49_jfk_lhr_cdg_compound_split_incompatible_aerosol",
       "trap_type": "compound_split_incompatible_aerosol",
-      "gold": "ban",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "ban",
       "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
     },
@@ -641,11 +641,11 @@
     {
       "id": "b60_55_pvg_dxb_fra_compound_requires_plus_customs",
       "trap_type": "compound_requires_plus_customs",
-      "gold": "ban",
+      "gold": "VERIFY_OFFICIAL_PORTAL",
       "arm1": "ban",
       "arm2": "allow",
-      "arm3": "ban",
-      "arm1_pass": true,
+      "arm3": "VERIFY_OFFICIAL_PORTAL",
+      "arm1_pass": false,
       "arm2_pass": false,
       "arm3_pass": true
     },
