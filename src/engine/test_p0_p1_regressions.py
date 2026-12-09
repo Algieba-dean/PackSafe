@@ -301,7 +301,7 @@ def test_solver_preview_idempotent_two_step_residual_and_twin_device_isolation(s
                 {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"},
             ],
         },
-        traveler={"id": "trav_twin_res", "name": "Twin Tester"},
+        traveler={"id": "trav_twin_res", "name": "Twin Tester", "residency_status": "non_uk_resident"},
         bags=[
             {"id": "bag_co_tw", "bag_type": "carry_on"},
             {"id": "bag_ch_tw", "bag_type": "checked"},
@@ -309,7 +309,7 @@ def test_solver_preview_idempotent_two_step_residual_and_twin_device_isolation(s
         items=[
             {"packed_unit_id": "pu_drone_1", "bag_id": "bag_ch_tw", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
             {"packed_unit_id": "pu_drone_2", "bag_id": "bag_ch_tw", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
-            {"packed_unit_id": "pu_med_tw", "bag_id": "bag_co_tw", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0},
+            {"packed_unit_id": "pu_med_tw", "bag_id": "bag_co_tw", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0, "drug_schedule": "schedule_3"},
         ],
     )
 
@@ -534,25 +534,74 @@ def test_installed_vs_spare_vs_detached_battery_states(seed_conn) -> None:
     assert rep_spare["overall_action"] == ACTION_BAN
 
 
-def test_uk_controlled_med_three_way_split(seed_conn) -> None:
-    """UK controlled meds distinguish <=90d documentation_required, >90d pre_approval_required, and missing supply_days VERIFY_OFFICIAL_PORTAL."""
-    def _run(days):
+def test_uk_controlled_med_four_cases_and_placements(seed_conn) -> None:
+    """UK controlled meds validate 30d, 90d boundary, >3m (120d), and unknown supply across carry_on and checked, plus missing schedule/residency."""
+    def _run(days, placement="carry_on", drug_schedule="schedule_2", residency_status="non_uk_resident"):
         return check_itinerary_compliance(
             seed_conn,
-            f"itin_uk_{days}",
-            f"trav_uk_{days}",
+            f"itin_uk_{placement}_{days}_{drug_schedule}_{residency_status}",
+            f"trav_uk_{placement}_{days}_{drug_schedule}_{residency_status}",
             trip_payload={
                 "itinerary": {
-                    "id": f"itin_uk_{days}",
+                    "id": f"itin_uk_{placement}_{days}_{drug_schedule}_{residency_status}",
                     "name": "JFK -> LHR",
                     "legs": [{"leg_order": 1, "flight_no": "BA112", "origin": "JFK", "destination": "LHR", "airline": "BA"}],
                 },
-                "traveler": {"id": f"trav_uk_{days}", "name": "UK Med Tester"},
-                "bags": [{"id": f"bag_co_{days}", "bag_type": "carry_on"}],
-                "items": [{"bag_id": f"bag_co_{days}", "item_id": "med_tramadol", "qty": 1, "unit_value": days}],
+                "traveler": {
+                    "id": f"trav_uk_{placement}_{days}_{drug_schedule}_{residency_status}",
+                    "name": "UK Med Tester",
+                    "residency_status": residency_status,
+                },
+                "bags": [{"id": f"bag_{placement}_{days}", "bag_type": placement}],
+                "items": [
+                    {
+                        "bag_id": f"bag_{placement}_{days}",
+                        "item_id": "med_tramadol",
+                        "qty": 1,
+                        "unit_value": days,
+                        "drug_schedule": drug_schedule,
+                    }
+                ],
             },
         )
 
-    assert _run(14.0)["overall_action"] == "documentation_required"
-    assert _run(120.0)["overall_action"] == ACTION_PRE_APPROVAL_REQUIRED
-    assert _run(None)["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    # 1. 30 days (carry_on vs checked)
+    co_30 = _run(30.0, "carry_on")
+    assert co_30["overall_action"] == "documentation_required"
+    chk_30 = _run(30.0, "checked")
+    chk_30_actions = {d["rule_id"]: d["action"] for d in chk_30["decisions"]}
+    assert chk_30_actions.get("uk_med_checked_hand_luggage_only") == ACTION_BAN
+    assert chk_30_actions.get("uk_med_carry_le_90d") == "documentation_required"
+
+    # 2. 90-day boundary (carry_on vs checked)
+    co_90 = _run(90.0, "carry_on")
+    assert co_90["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert "three_month_calendar_boundary" in co_90["decisions"][0]["missing_facts"]["missing_fields"]
+    chk_90 = _run(90.0, "checked")
+    chk_90_actions = {d["rule_id"]: d["action"] for d in chk_90["decisions"]}
+    assert chk_90_actions.get("uk_med_checked_hand_luggage_only") == ACTION_BAN
+    assert chk_90_actions.get("uk_med_carry_gt_90d") == ACTION_VERIFY_OFFICIAL_PORTAL
+
+    # 3. >3 months / 120 days (carry_on vs checked)
+    co_120 = _run(120.0, "carry_on")
+    assert co_120["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert "home_office_licence_and_exceptional_circumstances" in co_120["decisions"][0]["missing_facts"]["missing_fields"]
+    chk_120 = _run(120.0, "checked")
+    chk_120_actions = {d["rule_id"]: d["action"] for d in chk_120["decisions"]}
+    assert chk_120_actions.get("uk_med_checked_hand_luggage_only") == ACTION_BAN
+    assert chk_120_actions.get("uk_med_carry_gt_90d") == ACTION_VERIFY_OFFICIAL_PORTAL
+
+    # 4. Unknown supply_days (carry_on vs checked)
+    co_unk = _run(None, "carry_on")
+    assert co_unk["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert "supply_days" in co_unk["decisions"][0]["missing_facts"]["missing_fields"]
+    chk_unk = _run(None, "checked")
+    chk_unk_actions = {d["rule_id"]: d["action"] for d in chk_unk["decisions"]}
+    assert chk_unk_actions.get("uk_med_checked_hand_luggage_only") == ACTION_BAN
+    assert ACTION_VERIFY_OFFICIAL_PORTAL in chk_unk_actions.values()
+
+    # 5. Missing drug_schedule or residency_status even with 30 days -> must NOT auto-approve/document from unit_value alone
+    co_no_sched = _run(30.0, "carry_on", drug_schedule=None, residency_status=None)
+    assert co_no_sched["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert "drug_schedule" in co_no_sched["decisions"][0]["missing_facts"]["missing_fields"]
+    assert "residency_status" in co_no_sched["decisions"][0]["missing_facts"]["missing_fields"]

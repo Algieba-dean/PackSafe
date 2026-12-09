@@ -877,24 +877,71 @@ class MockEngineAdapter:
             elif reg_cat == "controlled_medication":
                 if "EU" in blocs:
                     src = "EU"
-                elif "SG" in customs_countries:
-                    src = "SG"
-                elif "UK" in customs_countries:
-                    src = "UK"
+                    decisions.append(
+                        {
+                            "item_id": item_id,
+                            "bag_type": bag_type,
+                            "placement": bag_type,
+                            "action": "pre_approval_required",
+                            "source": src,
+                            "agg_scope": "per_customs_entry",
+                            "reason": f"Controlled medication requires pre-approval for {src} customs.",
+                            "evidence": [],
+                        }
+                    )
                 else:
-                    src = "IATA"
-                decisions.append(
-                    {
-                        "item_id": item_id,
-                        "bag_type": bag_type,
-                        "placement": bag_type,
-                        "action": "pre_approval_required",
-                        "source": src,
-                        "agg_scope": "per_customs_entry",
-                        "reason": f"Controlled medication requires pre-approval for {src} customs.",
-                        "evidence": [],
-                    }
-                )
+                    if "SG" in customs_countries:
+                        decisions.append(
+                            {
+                                "item_id": item_id,
+                                "bag_type": bag_type,
+                                "placement": bag_type,
+                                "action": "pre_approval_required",
+                                "source": "SG",
+                                "agg_scope": "per_customs_entry",
+                                "reason": "Controlled medication requires pre-approval for SG customs.",
+                                "evidence": [],
+                            }
+                        )
+                    if "UK" in customs_countries:
+                        if bag_type == "checked":
+                            decisions.append(
+                                {
+                                    "item_id": item_id,
+                                    "bag_type": bag_type,
+                                    "placement": bag_type,
+                                    "action": "ban",
+                                    "source": "UK",
+                                    "agg_scope": "per_customs_entry",
+                                    "reason": "Controlled drugs must be carried in hand luggage (carry-on), not checked baggage.",
+                                    "evidence": [],
+                                }
+                            )
+                        decisions.append(
+                            {
+                                "item_id": item_id,
+                                "bag_type": bag_type,
+                                "placement": bag_type,
+                                "action": "VERIFY_OFFICIAL_PORTAL",
+                                "source": "UK",
+                                "agg_scope": "per_customs_entry",
+                                "reason": "UK controlled medication verification required (supply_days / drug_schedule / residency_status).",
+                                "evidence": [],
+                            }
+                        )
+                    if "SG" not in customs_countries and "UK" not in customs_countries:
+                        decisions.append(
+                            {
+                                "item_id": item_id,
+                                "bag_type": bag_type,
+                                "placement": bag_type,
+                                "action": "pre_approval_required",
+                                "source": "IATA",
+                                "agg_scope": "per_customs_entry",
+                                "reason": "Controlled medication requires pre-approval for IATA customs.",
+                                "evidence": [],
+                            }
+                        )
             elif reg_cat == "e_cigarette":
                 if bag_type == "checked" or "SG" in customs_countries:
                     src = "SG" if "SG" in customs_countries else "IATA"

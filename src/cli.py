@@ -232,6 +232,17 @@ def cmd_verify(args: argparse.Namespace) -> int:
     ]
     readme_valid = len(missing_readme_tokens) == 0 and len(stale_readme_tokens) == 0
 
+    judges_path = Path("docs/JUDGES.md")
+    judges_text = judges_path.read_text(encoding="utf-8") if judges_path.exists() else ""
+    judges_expected = [
+        f"{nodes:,} nodes / {rels:,} edges",
+        f"{rw_pg['passed']}/{rw['n_cases']}",
+        f"{rw_12['passed']}/{rw['summary_live_12_subset']['n_cases']}",
+        f"{rw_pg['primary_evidence_traceability']['ratio']}",
+    ] if rw_rep_path.exists() else []
+    missing_judges_tokens = [t for t in judges_expected if t not in judges_text]
+    judges_valid = len(missing_judges_tokens) == 0
+
     audit_res = audit_rules(db_path)
     evidence_audit_ok = (
         audit_res["missing_evidence_count"] == 0
@@ -243,6 +254,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
         and benchmark_sha_ok
         and len(pii_hits) == 0
         and readme_valid
+        and judges_valid
         and evidence_audit_ok
     )
     print(
@@ -255,6 +267,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
                 "readme_valid": readme_valid,
                 "readme_missing": missing_readme_tokens,
                 "readme_stale": stale_readme_tokens,
+                "judges_valid": judges_valid,
+                "judges_missing": missing_judges_tokens,
                 "evidence_audit_ok": evidence_audit_ok,
                 "missing_evidence_count": audit_res["missing_evidence_count"],
                 "invalid_evidence_count": audit_res["invalid_evidence_count"],

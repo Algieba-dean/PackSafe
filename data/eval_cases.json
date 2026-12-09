@@ -490,7 +490,7 @@
         {
           "item_query": "prescription painkiller",
           "bag_type": "checked",
-          "action": "pre_approval_required",
+          "action": "ban",
           "reason_contains": []
         }
       ],
@@ -741,7 +741,7 @@
         {
           "item_query": "prescription painkiller",
           "bag_type": "checked",
-          "action": "pre_approval_required",
+          "action": "ban",
           "reason_contains": []
         }
       ],

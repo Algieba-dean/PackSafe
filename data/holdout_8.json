@@ -28,11 +28,11 @@
           {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"}
         ]
       },
-      "traveler": {"id": "trav_ho_01", "name": "Holdout 01"},
+      "traveler": {"id": "trav_ho_01", "name": "Holdout 01", "residency_status": "non_uk_resident"},
       "bags": [{"id": "bag_ho_01_co", "bag_type": "carry_on"}, {"id": "bag_ho_01_ch", "bag_type": "checked"}],
       "items": [
         {"packed_unit_id": "pu_ho_01_spare", "bag_id": "bag_ho_01_ch", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
-        {"packed_unit_id": "pu_ho_01_med", "bag_id": "bag_ho_01_co", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0}
+        {"packed_unit_id": "pu_ho_01_med", "bag_id": "bag_ho_01_co", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0, "drug_schedule": "schedule_3"}
       ]
     },
     {
@@ -60,11 +60,11 @@
           {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"}
         ]
       },
-      "traveler": {"id": "trav_ho_02", "name": "Holdout 02"},
+      "traveler": {"id": "trav_ho_02", "name": "Holdout 02", "residency_status": "non_uk_resident"},
       "bags": [{"id": "bag_ho_02_co", "bag_type": "carry_on"}, {"id": "bag_ho_02_ch", "bag_type": "checked"}],
       "items": [
         {"packed_unit_id": "pu_ho_02_spare", "bag_id": "bag_ho_02_ch", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
-        {"packed_unit_id": "pu_ho_02_med", "bag_id": "bag_ho_02_co", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0}
+        {"packed_unit_id": "pu_ho_02_med", "bag_id": "bag_ho_02_co", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0, "drug_schedule": "schedule_3"}
       ]
     },
     {
@@ -165,12 +165,12 @@
           {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"}
         ]
       },
-      "traveler": {"id": "trav_ho_06", "name": "Holdout 06"},
+      "traveler": {"id": "trav_ho_06", "name": "Holdout 06", "residency_status": "non_uk_resident"},
       "bags": [{"id": "bag_ho_06_co", "bag_type": "carry_on"}, {"id": "bag_ho_06_ch", "bag_type": "checked"}],
       "items": [
         {"packed_unit_id": "pu_ho_06_spare", "bag_id": "bag_ho_06_ch", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
         {"packed_unit_id": "pu_ho_06_liq", "bag_id": "bag_ho_06_co", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 120.0},
-        {"packed_unit_id": "pu_ho_06_med", "bag_id": "bag_ho_06_co", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0}
+        {"packed_unit_id": "pu_ho_06_med", "bag_id": "bag_ho_06_co", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0, "drug_schedule": "schedule_3"}
       ]
     },
     {

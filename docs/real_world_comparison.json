@@ -522,19 +522,19 @@
       "id": "rw_06_uk_home_office_med",
       "title": "UK Home Office Customs: Controlled medication entering LHR (JFK -> LHR)",
       "public_rule_ref": "UK Home Office Travelling with Controlled Drugs",
-      "expected": "pre_approval_required",
+      "expected": "ban",
       "flat_baseline": {
         "action": "allow",
         "pass": false,
         "evidence_ok": false
       },
       "raw_cypher": {
-        "action": "pre_approval_required",
+        "action": "ban",
         "pass": true,
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "pre_approval_required",
+        "action": "ban",
         "pass": true,
         "evidence_ok": true
       }

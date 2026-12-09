@@ -277,6 +277,8 @@ if (sharedQueries) {
     packed_unit_id: "trav_demo_pu_laptop",
     qty: 1,
     unit_value: null,
+    drug_schedule: null,
+    prescription_origin: null,
   });
   const badNonRemovable = applySplitPack(execSeed, sharedQueries, {
     mode: "split",
@@ -296,6 +298,8 @@ if (sharedQueries) {
     packed_unit_id: "trav_demo_pu_drone_qty2",
     qty: 2,
     unit_value: null,
+    drug_schedule: null,
+    prescription_origin: null,
   });
   const badUnitQty = applySplitPack(execSeed, sharedQueries, {
     mode: "split",
@@ -870,22 +874,36 @@ if (sharedQueries) {
   const ukDocsTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "UK Med <=90d WASM",
     travelerName: "UK Docs WASM",
+    residency_status: "non_uk_resident",
     legs: [{ origin: "JFK", destination: "LHR", airline: "BA", flight_no: "BA112" }],
-    items: [{ item_id: "med_tramadol", bag_type: "carry_on", qty: 1, unit_value: 14.0 }],
+    items: [{ item_id: "med_tramadol", bag_type: "carry_on", qty: 1, unit_value: 30.0, drug_schedule: "schedule_2" }],
   });
   const ukDocsRep = checkItineraryCompliance(execSeed, sharedQueries, ukDocsTrip.itineraryId, ukDocsTrip.travelerId);
   if (ukDocsRep.overall_action !== "documentation_required") {
-    throw new Error(`Expected UK <=90d med to return documentation_required, got ${ukDocsRep.overall_action}`);
+    throw new Error(`Expected UK 30d med (with schedule+residency) to return documentation_required, got ${ukDocsRep.overall_action}`);
+  }
+  const ukChkTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "UK Med Checked 30d WASM",
+    travelerName: "UK Chk WASM",
+    residency_status: "non_uk_resident",
+    legs: [{ origin: "JFK", destination: "LHR", airline: "BA", flight_no: "BA112" }],
+    items: [{ item_id: "med_tramadol", bag_type: "checked", qty: 1, unit_value: 30.0, drug_schedule: "schedule_2" }],
+  });
+  const ukChkRep = checkItineraryCompliance(execSeed, sharedQueries, ukChkTrip.itineraryId, ukChkTrip.travelerId);
+  const ukChkRules = Object.fromEntries(ukChkRep.decisions.map((d) => [d.rule_id, d.action]));
+  if (ukChkRules.uk_med_checked_hand_luggage_only !== "ban" || ukChkRules.uk_med_carry_le_90d !== "documentation_required") {
+    throw new Error(`Expected UK checked 30d med to emit both placement ban and documentation_required, got ${JSON.stringify(ukChkRules)}`);
   }
   const ukLicTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "UK Med >90d WASM",
     travelerName: "UK Lic WASM",
+    residency_status: "non_uk_resident",
     legs: [{ origin: "JFK", destination: "LHR", airline: "BA", flight_no: "BA112" }],
-    items: [{ item_id: "med_tramadol", bag_type: "carry_on", qty: 1, unit_value: 120.0 }],
+    items: [{ item_id: "med_tramadol", bag_type: "carry_on", qty: 1, unit_value: 120.0, drug_schedule: "schedule_2" }],
   });
   const ukLicRep = checkItineraryCompliance(execSeed, sharedQueries, ukLicTrip.itineraryId, ukLicTrip.travelerId);
-  if (ukLicRep.overall_action !== "pre_approval_required") {
-    throw new Error(`Expected UK >90d med to return pre_approval_required, got ${ukLicRep.overall_action}`);
+  if (ukLicRep.overall_action !== "VERIFY_OFFICIAL_PORTAL") {
+    throw new Error(`Expected UK >90d med to return VERIFY_OFFICIAL_PORTAL, got ${ukLicRep.overall_action}`);
   }
 
   engineParityChecks = {

@@ -21,6 +21,7 @@ from src.engine import (
     apply_split_pack,
     check_itinerary_compliance,
     open_store,
+    register_rule_with_evidence,
     setup_trip_baggage,
     solve_minimal_packing_fix,
 )
@@ -98,7 +99,12 @@ def _base_payload(*, recheck_baggage: bool, transit_mode: str = "airside") -> di
                 },
             ],
         },
-        "traveler": {"id": "trav_judge", "name": "Judge Demo Traveler"},
+        "traveler": {
+            "id": "trav_judge",
+            "name": "Judge Demo Traveler",
+            "residency_status": "non_uk_resident",
+            "prescription_origin": "foreign_prescriber",
+        },
         "bags": [
             {"id": "bag_judge_carry", "bag_type": "carry_on"},
             {"id": "bag_judge_checked", "bag_type": "checked"},
@@ -124,6 +130,7 @@ def _base_payload(*, recheck_baggage: bool, transit_mode: str = "airside") -> di
                 "item_id": "med_tramadol",
                 "qty": 1,
                 "unit_value": 14.0,
+                "drug_schedule": "schedule_3",
             },
             {
                 "packed_unit_id": "pu_judge_pb",
@@ -292,7 +299,8 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
             assert cmb_cust["action"] == "VERIFY_OFFICIAL_PORTAL" and cmb_cust["evidence_id"] is None
 
             # Step 6: Twin-device isolation (2 identical drones -> split only 1)
-            # Step 6: Installed-in-device vs spare battery state distinction + twin-device isolation
+            # Step 6: Synthetic Split-Pack Showcase (SUB_UNIT_OF + twin-device isolation + rollback)
+            # First prove real rules return VERIFY_OFFICIAL_PORTAL for installed checked battery
             rep_installed = check_itinerary_compliance(
                 conn,
                 "itin_judge_installed",
@@ -310,11 +318,41 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
             )
             assert rep_installed["overall_action"] == "VERIFY_OFFICIAL_PORTAL"
 
+            # Register an explicit SYNTHETIC DEMO RULE in this temp DB to demonstrate SUB_UNIT_OF & twin-device isolation
+            syn_res = register_rule_with_evidence(
+                conn,
+                evidence={
+                    "source_url": "https://example.invalid/synthetic-demo-split-pack",
+                    "quote": "[SYNTHETIC DEMO RULE] Carrier demo policy requiring removable drone batteries to be detached and carried in cabin.",
+                    "effective_date": "2026-01-01",
+                    "provenance_tier": "verified_exception",
+                },
+                verify=True,
+                rule_spec={
+                    "jurisdiction_code": "CA",
+                    "enforces_scope": "security_airside",
+                    "reg_category": "lithium_battery",
+                    "placement": "checked",
+                    "agg_scope": "per_leg_bag",
+                    "min_val": 0.0,
+                    "max_val": 100.0,
+                    "is_catch_all": False,
+                    "action": "ban",
+                    "notes": "SYNTHETIC_DEMO_RULE: Used solely to showcase SUB_UNIT_OF component split and twin-device isolation.",
+                },
+            )
+            if syn_res.get("created_rule_id"):
+                conn.execute(
+                    "MATCH (r:RuleTier {id: $rid}) SET r.battery_state = 'installed'",
+                    {"rid": syn_res["created_rule_id"]},
+                )
+                conn.commit()
+
             setup_trip_baggage(
                 conn,
                 itinerary={
                     "id": "itin_judge_twin",
-                    "name": "PEK -> SIN (twin spare batteries)",
+                    "name": "PEK -> SIN (twin-drone synthetic Split-Pack showcase)",
                     "legs": [{"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA"}],
                 },
                 traveler={"id": "trav_judge_twin", "name": "Twin Device Tester"},
@@ -323,17 +361,36 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
                     {"id": "bag_twin_chk", "bag_type": "checked"},
                 ],
                 items=[
-                    {"packed_unit_id": "pu_twin_1", "bag_id": "bag_twin_chk", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
-                    {"packed_unit_id": "pu_twin_2", "bag_id": "bag_twin_chk", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
+                    {"packed_unit_id": "pu_twin_1", "bag_id": "bag_twin_chk", "item_id": "drone_dji_mini", "qty": 1},
+                    {"packed_unit_id": "pu_twin_2", "bag_id": "bag_twin_chk", "item_id": "drone_dji_mini", "qty": 1},
                 ],
             )
-            twin_move = apply_split_pack(conn, mode="move", packed_unit_id="pu_twin_1", target_bag_id="bag_twin_co")
-            assert twin_move["compliance_delta"]["after_overall_action"] == "ban"
+            twin_preview = solve_minimal_packing_fix(
+                conn, "itin_judge_twin", "trav_judge_twin", max_depth=2, allow_drop=False, apply=False
+            )
+            snap_twin_after_preview = _snapshot_bag_graph(conn, "trav_judge_twin")
+            assert snap_twin_after_preview["sub_unit_of_count"] == 0
+
+            # Split ONLY the first drone's battery -> 1 SUB_UNIT_OF created, second drone remains banned
+            twin_split_one = apply_split_pack(
+                conn,
+                mode="split",
+                packed_unit_id="pu_twin_1",
+                component_id="comp_drone_mini_battery_18wh",
+                target_bag_id="bag_twin_co",
+                split_qty=1,
+            )
+            assert twin_split_one["compliance_delta"]["after_overall_action"] == "ban"
+            snap_twin_after_one = _snapshot_bag_graph(conn, "trav_judge_twin")
+            assert snap_twin_after_one["sub_unit_of_count"] == 1
+
+            # Solver completes the second drone split
             twin_plan = solve_minimal_packing_fix(
                 conn, "itin_judge_twin", "trav_judge_twin", max_depth=1, allow_drop=False, apply=True
             )
             snap_twin = _snapshot_bag_graph(conn, "trav_judge_twin")
             assert twin_plan["applied"] is True and twin_plan["after_overall_action"] == "allow"
+            assert snap_twin["sub_unit_of_count"] == 2
 
             # Step 7: Unsolvable >160Wh with allow_drop=False -> no_reliable_plan stop
             setup_trip_baggage(
@@ -399,9 +456,15 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
                     "leg_1_verified_decision": sin_cust,
                     "leg_2_missing_evidence_decision": cmb_cust,
                 },
-                "step_6_twin_device_only_one_split": {
-                    "applied": twin_plan["applied"],
-                    "sub_unit_of_count": snap_twin["sub_unit_of_count"],
+                "step_6_synthetic_split_pack_showcase": {
+                    "case_type": "SYNTHETIC_DEMO_RULE (explicitly labeled demo for SUB_UNIT_OF & twin-device isolation)",
+                    "real_rules_installed_battery_action": rep_installed["overall_action"],
+                    "preview_sub_unit_of_after_rollback": snap_twin_after_preview["sub_unit_of_count"],
+                    "after_first_split_overall": twin_split_one["compliance_delta"]["after_overall_action"],
+                    "after_first_split_sub_unit_of": snap_twin_after_one["sub_unit_of_count"],
+                    "after_second_split_applied": twin_plan["applied"],
+                    "after_second_split_overall": twin_plan["after_overall_action"],
+                    "after_second_split_sub_unit_of": snap_twin["sub_unit_of_count"],
                 },
                 "step_7_no_reliable_plan_stop": {
                     "resolution_status": stop_plan["resolution_status"],

@@ -1,6 +1,6 @@
 # PackSafe 24-Case Real-World Public-Rule Comparison
 
-> **Honest Disclosure:** Evaluated offline against `store/packsafe.seed.rl`. Live paid LLM API calls (GPT-4o / Claude / Gemini) were **not** executed in this offline/keyless workspace and are not fabricated.
+> **Honest Disclosure:** Offline arms were evaluated against the current `store/packsafe.seed.rl` snapshot (`battery_state` & UK-medication scope rules). Live paid LLM API calls (GPT-4o / Claude / Gemini) were **not** executed in this offline/keyless workspace and are not fabricated; any historical blind Web-LLM runs cited in `README.md` were collected on `2026-12-08` against the pre-`c85032e` snapshot and are disclosed as non-contemporaneous.
 
 ## Summary Table
 
@@ -38,7 +38,7 @@
 | `rw_03_jp_mhlw_controlled_med` | Japan MHLW Narcotics & Psychotropics Control Law | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **PASS (pre_approval_required)** |
 | `rw_04_schengen_3hop_eu_customs` | EU 2015/1998 & Schengen Customs Medication Controls | `pre_approval_required` | FAIL (allow) | FAIL (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_05_sin_recheck_drone_split` | IATA DGR Spare Lithium Batteries Prohibited in Checked Baggage | `ban` | PASS (ban) | PASS (ban) | **PASS (ban)** |
-| `rw_06_uk_home_office_med` | UK Home Office Travelling with Controlled Drugs | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **PASS (pre_approval_required)** |
+| `rw_06_uk_home_office_med` | UK Home Office Travelling with Controlled Drugs | `ban` | FAIL (allow) | PASS (ban) | **PASS (ban)** |
 | `rw_07_uae_mohap_transit_landside` | UAE MOHAP Electronic Approval for Controlled Medicines | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_08_us_faa_lag_300ml_carry` | US TSA 3-1-1 Liquids Rule (>100ml ban in carry-on) | `ban` | PASS (ban) | PASS (ban) | **PASS (ban)** |
 | `rw_09_au_casa_ecig_checked` | IATA DGR / CASA E-Cigarettes Prohibited in Checked Baggage | `ban` | PASS (ban) | PASS (ban) | **PASS (ban)** |

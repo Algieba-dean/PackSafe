@@ -302,7 +302,8 @@ def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) 
                 i.default_unit_value = $default_unit_value,
                 i.source = $source,
                 i.verified = $verified,
-                i.battery_state = $battery_state
+                i.battery_state = $battery_state,
+                i.drug_schedule = $drug_schedule
             """,
             {
                 "id": item["id"],
@@ -315,6 +316,7 @@ def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) 
                 "source": item.get("source", "catalog_baseline"),
                 "verified": bool(item.get("verified", True)),
                 "battery_state": item.get("battery_state") or ("spare" if item.get("reg_category") == "lithium_battery" else None),
+                "drug_schedule": item.get("drug_schedule"),
             },
         )
 

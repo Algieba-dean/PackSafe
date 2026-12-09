@@ -377,4 +377,90 @@ class TestPackSafeMCPServer:
         setup_out = json.loads(buf.getvalue())
         assert "--extended" in setup_out["mcp_config"]["mcpServers"]["packsafe"]["args"]
 
+    def test_stdio_session_same_airport_same_scope_claim_checker(self) -> None:
+        """Real MCP stdio session: verify_agent_claims distinguishes two same-airport same-scope checkpoints via cited_checkpoint_ids."""
+        import sys
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+
+        report = {
+            "overall_action": "VERIFY_OFFICIAL_PORTAL",
+            "decisions": [
+                {
+                    "decision_id": "dec:sin1",
+                    "checkpoint_id": "cp:leg1:SIN:transit_security:security_airside",
+                    "airport": "SIN",
+                    "checkpoint_type": "transit_security",
+                    "enforces_scope": "security_airside",
+                    "action": "VERIFY_OFFICIAL_PORTAL",
+                    "rule_id": None,
+                    "evidence": [],
+                    "missing_facts": {"missing_fields": ["primary_excerpt_rule_tier"]},
+                },
+                {
+                    "decision_id": "dec:sin2",
+                    "checkpoint_id": "cp:leg2:SIN:origin_security:security_airside",
+                    "airport": "SIN",
+                    "checkpoint_type": "origin_security",
+                    "enforces_scope": "security_airside",
+                    "action": "VERIFY_OFFICIAL_PORTAL",
+                    "rule_id": None,
+                    "evidence": [],
+                    "missing_facts": {"missing_fields": ["primary_excerpt_rule_tier"]},
+                },
+            ],
+            "aggregation_violations": [],
+        }
+
+        async def _run_stdio() -> tuple[dict[str, Any], dict[str, Any]]:
+            server_params = StdioServerParameters(
+                command=sys.executable,
+                args=[
+                    "-m",
+                    "src.mcp_server",
+                    "--db",
+                    str(self.db_path),
+                    "--no-hybrid",
+                    "--extended",
+                ],
+            )
+            async with stdio_client(server_params) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    one_res = _extract_json_payload(
+                        await session.call_tool(
+                            "verify_agent_claims",
+                            {
+                                "response_text": "Verify SIN transit security before departure.",
+                                "compliance_report": report,
+                                "cited_checkpoint_ids": [
+                                    "cp:leg1:SIN:transit_security:security_airside"
+                                ],
+                            },
+                        )
+                    )
+                    both_res = _extract_json_payload(
+                        await session.call_tool(
+                            "verify_agent_claims",
+                            {
+                                "response_text": "Verify SIN transit security and SIN origin security before departure.",
+                                "compliance_report": report,
+                                "cited_checkpoint_ids": [
+                                    "cp:leg1:SIN:transit_security:security_airside",
+                                    "cp:leg2:SIN:origin_security:security_airside",
+                                ],
+                            },
+                        )
+                    )
+                    return one_res, both_res
+
+        one_res, both_res = asyncio.run(_run_stdio())
+        assert one_res["passed"] is False
+        assert any(
+            "cp:leg2:SIN:origin_security:security_airside" in (i.get("checkpoint_ids") or [])
+            for i in one_res.get("issues", [])
+        ), f"Expected missing leg2 SIN checkpoint_id in issues: {one_res}"
+        assert both_res["passed"] is True
+
+
 

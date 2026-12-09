@@ -287,6 +287,9 @@ function collectExposures(execCypher, queries, travelerId) {
       qty: Number(row.qty),
       unit_value: row.unit_value,
       battery_state: row.battery_state ?? null,
+      drug_schedule: row.drug_schedule ?? null,
+      residency_status: row.residency_status ?? null,
+      prescription_origin: row.prescription_origin ?? null,
     });
   }
 
@@ -304,6 +307,9 @@ function collectExposures(execCypher, queries, travelerId) {
       qty: Number(row.qty),
       unit_value: row.unit_value,
       battery_state: row.battery_state ?? null,
+      drug_schedule: row.drug_schedule ?? null,
+      residency_status: row.residency_status ?? null,
+      prescription_origin: row.prescription_origin ?? null,
     });
   }
 
@@ -1085,9 +1091,81 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       const selReason = buildSelectionReason(avWin, geoWin, winner, winnerDomain, []);
 
       const decIdx = decisions.length;
-      const actionStr = String(winner.action);
+      let actionStr = String(winner.action);
       const decisiveEdges =
         actionStr !== ACTION_ALLOW ? buildDecisiveEdges(cp, winner, winnerDomain) : [];
+      const winScope = String(winner.enforces_scope);
+      const isUkMed =
+        String(winner.jurisdiction_code || "") === "UK" &&
+        exp.reg_category === "controlled_medication" &&
+        winScope === "customs_landside";
+      const ukMissingFields = [];
+      const ukMissingReasons = [];
+      if (isUkMed) {
+        const uval = exp.unit_value;
+        if (uval === null || uval === undefined) {
+          ukMissingFields.push("supply_days");
+          ukMissingReasons.push("missing_supply_days");
+        }
+        if (!exp.drug_schedule) {
+          ukMissingFields.push("drug_schedule");
+          ukMissingReasons.push("missing_drug_schedule");
+        }
+        if (!exp.residency_status) {
+          ukMissingFields.push("residency_status");
+          ukMissingReasons.push("missing_residency_status");
+        }
+        if (uval !== null && uval !== undefined) {
+          const days = Number(uval);
+          if (days === 90.0) {
+            ukMissingFields.push("three_month_calendar_boundary");
+            ukMissingReasons.push(
+              "90 days sits on the 3-calendar-month boundary (89-92 days); Home Office licence threshold depends on exact calendar dates."
+            );
+          } else if (days > 90.0) {
+            ukMissingFields.push("home_office_licence_and_exceptional_circumstances");
+            ukMissingReasons.push(
+              "Supplies of 3 months or more (>90 days) require Home Office DFLU / exceptional-circumstances verification depending on drug schedule, residency, and prescription origin."
+            );
+            if (!exp.prescription_origin) {
+              ukMissingFields.push("prescription_origin");
+              ukMissingReasons.push("missing_prescription_origin");
+            }
+          }
+        }
+      }
+      const ukMissingFactsObj =
+        ukMissingFields.length > 0
+          ? {
+              missing_fields: ukMissingFields,
+              airports: [cp.airport],
+              airlines: [cp.airline],
+              reg_category: exp.reg_category,
+              placement: cpPlacement,
+              unit_value: exp.unit_value ?? null,
+              reason: ukMissingReasons.join("; "),
+            }
+          : null;
+
+      let winNotes = winner.notes ?? null;
+      let winMissingReasons = [];
+      let winMissingFacts = null;
+      let winOfficialPortals = null;
+      if (isUkMed && cpPlacement === "carry_on") {
+        if (String(exp.drug_schedule || "").toLowerCase() === "schedule_1") {
+          actionStr = ACTION_PRE_APPROVAL_REQUIRED;
+          winNotes = "GOV.UK / Home Office DFLU: Schedule 1 controlled drugs require a specific DFLU licence.";
+        } else if (ukMissingFields.length > 0) {
+          actionStr = ACTION_VERIFY_OFFICIAL_PORTAL;
+          matrixCounts.decided -= 1;
+          matrixCounts.needs_verification += 1;
+          winMissingReasons = ukMissingReasons;
+          winMissingFacts = ukMissingFactsObj;
+          winOfficialPortals = portalsForTrip;
+          winNotes = `UK controlled drug verification required (${ukMissingReasons.join("; ")}).`;
+        }
+      }
+
       decisions.push({
         decision_id: decId,
         checkpoint_id: cpId,
@@ -1106,7 +1184,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         checkpoint_type: cp.checkpoint_type ?? null,
         transit_mode: cp.transit_mode ?? null,
         recheck_baggage: cp.recheck_baggage ?? false,
-        enforces_scope: String(winner.enforces_scope),
+        enforces_scope: winScope,
         domain: winnerDomain,
         jurisdiction_code: winner.jurisdiction_code ? String(winner.jurisdiction_code) : null,
         jurisdiction_labels: Array.isArray(winner.jurisdiction_labels)
@@ -1120,7 +1198,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         evidence_id: winner.evidence_id ?? null,
         source: String(winner.source),
         override_mode: winner.override_mode ?? null,
-        notes: winner.notes ?? null,
+        notes: winNotes,
         evidence: evidenceList,
         advisories: cpAdvisories,
         decisive_edges: decisiveEdges,
@@ -1128,7 +1206,9 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         matched_rule: winnerSummary,
         candidate_rules_compared: comparedCandidates,
         selection_reason: selReason,
-        missing_evidence_reasons: [],
+        missing_evidence_reasons: winMissingReasons,
+        missing_facts: winMissingFacts,
+        official_portals: winOfficialPortals,
         provenance_trace: {
           query_name: winnerDomain === "aviation" ? "match_aviation_rules_batch" : "match_geography_rules_batch",
           cypher_query:
@@ -1151,6 +1231,93 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         _cp: cp,
         _winner: winner,
       });
+
+      if (isUkMed && cpPlacement === "checked") {
+        let supAction;
+        let supRule;
+        let supEvId;
+        let supNotes;
+        let supMissingReasons = [];
+        let supMissingFacts = null;
+        let supPortals = null;
+        if (String(exp.drug_schedule || "").toLowerCase() === "schedule_1") {
+          supAction = ACTION_PRE_APPROVAL_REQUIRED;
+          supRule = "uk_med_carry_gt_90d";
+          supEvId = "ev_uk_controlled_drugs_gt_90d";
+          supNotes = "GOV.UK / Home Office DFLU: Schedule 1 controlled drugs require a specific DFLU licence (in addition to hand-luggage placement).";
+        } else if (ukMissingFields.length > 0) {
+          const isGe90 = exp.unit_value !== null && exp.unit_value !== undefined && Number(exp.unit_value) >= 90.0;
+          supAction = ACTION_VERIFY_OFFICIAL_PORTAL;
+          supRule = isGe90 ? "uk_med_carry_gt_90d" : "uk_med_carry_le_90d";
+          supEvId = isGe90 ? "ev_uk_controlled_drugs_gt_90d" : "ev_uk_controlled_drugs_le_90d";
+          supNotes = `Separate UK supply/documentation check requires verification (${ukMissingReasons.join("; ")}).`;
+          supMissingReasons = ukMissingReasons;
+          supMissingFacts = ukMissingFactsObj;
+          supPortals = portalsForTrip;
+          matrixCounts.needs_verification += 1;
+        } else {
+          supAction = ACTION_DOCUMENTATION_REQUIRED;
+          supRule = "uk_med_carry_le_90d";
+          supEvId = "ev_uk_controlled_drugs_le_90d";
+          supNotes = "GOV.UK / Misuse of Drugs Regulations 2001: Eligible personal supply <3 months requires prescription or prescriber letter (in addition to moving to hand luggage).";
+        }
+        decisions.push({
+          decision_id: `${decId}::supply_obligation`,
+          checkpoint_id: `${cpId}::supply_obligation`,
+          packed_unit_id: exp.packed_unit_id,
+          item_id: exp.item_id,
+          component_id: exp.component_id,
+          name: exp.name,
+          bag_id: exp.bag_id,
+          placement: cpPlacement,
+          reg_category: exp.reg_category,
+          unit_value: exp.unit_value ?? null,
+          leg_order: cp.leg_order,
+          airport: cp.airport,
+          airline: cp.airline,
+          flight_no: cp.flight_no ?? null,
+          checkpoint_type: cp.checkpoint_type ?? null,
+          transit_mode: cp.transit_mode ?? null,
+          recheck_baggage: cp.recheck_baggage ?? false,
+          enforces_scope: winScope,
+          domain: winnerDomain,
+          jurisdiction_code: "UK",
+          jurisdiction_labels: ["Country"],
+          depth: winner.depth !== null && winner.depth !== undefined ? Number(winner.depth) : null,
+          agg_scope: String(winner.agg_scope),
+          action: supAction,
+          rule_id: supRule,
+          evidence_id: supEvId,
+          source: "UK",
+          override_mode: null,
+          notes: supNotes,
+          evidence: [
+            {
+              evidence_id: supEvId,
+              source_url: "https://www.gov.uk/take-medicine-in-or-out-uk",
+              quote:
+                supEvId === "ev_uk_controlled_drugs_gt_90d"
+                  ? "You cannot bring Schedule 1 drugs into the UK without a specific licence from the Home Office Drug and Firearms Licensing Unit (DFLU)."
+                  : "You can bring up to a 3-month supply of your personal medicine into the UK. If you are not a UK resident, you must carry a letter of proof containing your details, travel dates, medicine breakdown, and the prescriber's signature.",
+              effective_date: "2002-02-01",
+              provenance_tier: "primary_excerpt",
+            },
+          ],
+          advisories: cpAdvisories,
+          decisive_edges: [],
+          triggered_facts: trigFacts,
+          matched_rule: winnerSummary,
+          candidate_rules_compared: comparedCandidates,
+          selection_reason:
+            "Checked UK controlled medication triggers both a hand-luggage placement ban and a separate supply documentation/verification obligation.",
+          missing_evidence_reasons: supMissingReasons,
+          missing_facts: supMissingFacts,
+          official_portals: supPortals,
+          provenance_trace: null,
+          _cp: cp,
+          _winner: winner,
+        });
+      }
 
       for (const domWin of candidates) {
         const maxAggVal = domWin.max_agg_val;
@@ -1733,6 +1900,8 @@ export function hydrateDemoTrip(execCypher, queries) {
     itinerary_name: "Beijing (PEK) -> Singapore (SIN Recheck) -> London (LHR)",
     traveler_id: travelerId,
     traveler_name: "Demo Traveler",
+    residency_status: "non_uk_resident",
+    prescription_origin: "foreign_prescriber",
   });
 
   runNamed(execCypher, queries, "create_flight_leg", {
@@ -1778,7 +1947,7 @@ export function hydrateDemoTrip(execCypher, queries) {
     { query: "drone", bag_id: "bag_demo_carry", qty: 1, unit_value: null, id: "trav_demo_pu_drone" },
     { query: "120ml liquid", bag_id: "bag_demo_carry", qty: 1, unit_value: 120.0, id: "trav_demo_pu_liquid" },
     { query: "power bank", bag_id: "bag_demo_carry", qty: 1, unit_value: 74.0, id: "trav_demo_pu_pbank" },
-    { query: "prescription painkiller", bag_id: "bag_demo_carry", qty: 1, unit_value: 14.0, id: "trav_demo_pu_meds" },
+    { query: "prescription painkiller", bag_id: "bag_demo_carry", qty: 1, unit_value: 14.0, drug_schedule: "schedule_2", id: "trav_demo_pu_meds" },
   ];
 
   for (const item of demoItems) {
@@ -1790,6 +1959,8 @@ export function hydrateDemoTrip(execCypher, queries) {
         packed_unit_id: item.id,
         qty: item.qty,
         unit_value: item.unit_value,
+        drug_schedule: item.drug_schedule ?? null,
+        prescription_origin: item.prescription_origin ?? null,
       });
     }
   }
@@ -1834,7 +2005,7 @@ export function getCatalogAndTopologyOptions(execCypher) {
 export function createCustomTrip(
   execCypher,
   queries,
-  { itineraryName, travelerName = "Custom Traveler", legs, items = [] }
+  { itineraryName, travelerName = "Custom Traveler", legs, items = [], residency_status = null, prescription_origin = null }
 ) {
   if (!Array.isArray(legs) || legs.length === 0) {
     throw new Error("At least one flight leg is required.");
@@ -1850,6 +2021,8 @@ export function createCustomTrip(
     itinerary_name: finalName,
     traveler_id: travelerId,
     traveler_name: travelerName,
+    residency_status: residency_status ?? null,
+    prescription_origin: prescription_origin ?? null,
   });
 
   for (let idx = 0; idx < legs.length; idx++) {
@@ -1909,6 +2082,8 @@ export function createCustomTrip(
         packed_unit_id: puId,
         qty: Number(item.qty || 1),
         unit_value: item.unit_value ?? null,
+        drug_schedule: item.drug_schedule ?? null,
+        prescription_origin: item.prescription_origin ?? null,
       });
     } else if (item.unresolved_query) {
       runNamed(execCypher, queries, "create_packed_unit_unresolved", {
@@ -1958,6 +2133,8 @@ export function addItemToTravelerBag(
       packed_unit_id: puId,
       qty: qtyNum,
       unit_value: Number.isFinite(parsedVal) ? parsedVal : null,
+      drug_schedule: null,
+      prescription_origin: null,
     });
   } else {
     const qStr = String(unresolvedQuery || "").trim();

@@ -8,7 +8,8 @@ from typing import Any
 
 ACTION_SEVERITY: dict[str, int] = {
     "allow": 1,
-    "airline_approval": 2,
+    "documentation_required": 2,
+    "airline_approval": 3,
     "pre_approval_required": 3,
     "VERIFY_OFFICIAL_PORTAL": 4,
     "ban": 5,

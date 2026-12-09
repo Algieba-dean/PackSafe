@@ -304,6 +304,8 @@ def setup_trip_baggage(
                 "itinerary_name": itinerary_name,
                 "traveler_id": traveler_id,
                 "traveler_name": traveler_name,
+                "residency_status": traveler.get("residency_status"),
+                "prescription_origin": traveler.get("prescription_origin"),
             },
         )
 
@@ -427,6 +429,8 @@ def setup_trip_baggage(
                             "packed_unit_id": pu_id,
                             "qty": 1,
                             "unit_value": None,
+                            "drug_schedule": item.get("drug_schedule"),
+                            "prescription_origin": item.get("prescription_origin"),
                         },
                     )
                     if not pu_rows:
@@ -448,6 +452,8 @@ def setup_trip_baggage(
                         "packed_unit_id": pu_id,
                         "qty": qty,
                         "unit_value": unit_value,
+                        "drug_schedule": item.get("drug_schedule"),
+                        "prescription_origin": item.get("prescription_origin"),
                     },
                 )
                 if not pu_rows:
@@ -588,6 +594,9 @@ def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[s
                 "qty": int(row["qty"]),
                 "unit_value": row["unit_value"],
                 "battery_state": row.get("battery_state"),
+                "drug_schedule": row.get("drug_schedule"),
+                "residency_status": row.get("residency_status"),
+                "prescription_origin": row.get("prescription_origin"),
             }
         )
 
@@ -606,6 +615,9 @@ def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[s
                 "qty": int(row["qty"]),
                 "unit_value": row["unit_value"],
                 "battery_state": row.get("battery_state"),
+                "drug_schedule": row.get("drug_schedule"),
+                "residency_status": row.get("residency_status"),
+                "prescription_origin": row.get("prescription_origin"),
             }
         )
 
@@ -1381,6 +1393,16 @@ def check_itinerary_compliance(
                 if exp["unit_value"] is None:
                     missing_fields.append("unit_value")
                     missing_reasons.append("missing_unit_value")
+                    if exp["reg_category"] == "controlled_medication":
+                        missing_fields.append("supply_days")
+                        missing_reasons.append("missing_supply_days")
+                if exp["reg_category"] == "controlled_medication":
+                    if not exp.get("drug_schedule"):
+                        missing_fields.append("drug_schedule")
+                        missing_reasons.append("missing_drug_schedule")
+                    if not exp.get("residency_status"):
+                        missing_fields.append("residency_status")
+                        missing_reasons.append("missing_residency_status")
                 if not av_rows:
                     missing_reasons.append("missing_airline_specific_policy")
                 if not trip_date:
@@ -1499,6 +1521,74 @@ def check_itinerary_compliance(
             win_dec_id = _make_decision_id(
                 win_cp_id, exp["packed_unit_id"], exp["component_id"], exp["item_id"], cp_placement
             )
+            is_uk_med = (
+                str(winner.get("jurisdiction_code") or "") == "UK"
+                and exp["reg_category"] == "controlled_medication"
+                and win_scope == "customs_landside"
+            )
+            uk_missing_fields: list[str] = []
+            uk_missing_reasons: list[str] = []
+            if is_uk_med:
+                uval = exp.get("unit_value")
+                if uval is None:
+                    uk_missing_fields.append("supply_days")
+                    uk_missing_reasons.append("missing_supply_days")
+                if not exp.get("drug_schedule"):
+                    uk_missing_fields.append("drug_schedule")
+                    uk_missing_reasons.append("missing_drug_schedule")
+                if not exp.get("residency_status"):
+                    uk_missing_fields.append("residency_status")
+                    uk_missing_reasons.append("missing_residency_status")
+                if uval is not None:
+                    days = float(uval)
+                    if days == 90.0:
+                        uk_missing_fields.append("three_month_calendar_boundary")
+                        uk_missing_reasons.append(
+                            "90 days sits on the 3-calendar-month boundary (89-92 days); Home Office licence threshold depends on exact calendar dates."
+                        )
+                    elif days > 90.0:
+                        uk_missing_fields.append("home_office_licence_and_exceptional_circumstances")
+                        uk_missing_reasons.append(
+                            "Supplies of 3 months or more (>90 days) require Home Office DFLU / exceptional-circumstances verification depending on drug schedule, residency, and prescription origin."
+                        )
+                        if not exp.get("prescription_origin"):
+                            uk_missing_fields.append("prescription_origin")
+                            uk_missing_reasons.append("missing_prescription_origin")
+
+            uk_missing_facts_obj = (
+                {
+                    "missing_fields": uk_missing_fields,
+                    "airports": [cp["airport"]],
+                    "airlines": [cp["airline"]],
+                    "reg_category": exp["reg_category"],
+                    "placement": cp_placement,
+                    "unit_value": exp["unit_value"],
+                    "reason": "; ".join(uk_missing_reasons),
+                }
+                if uk_missing_fields
+                else None
+            )
+
+            win_notes = winner.get("notes")
+            win_rule_id: str | None = str(winner["rule_id"])
+            win_evidence_id = winner.get("evidence_id")
+            win_missing_reasons: list[str] = []
+            win_missing_facts: dict[str, Any] | None = None
+            win_official_portals: list[dict[str, Any]] | None = None
+
+            if is_uk_med and cp_placement == "carry_on":
+                if str(exp.get("drug_schedule") or "").lower() == "schedule_1":
+                    action_str = ACTION_PRE_APPROVAL_REQUIRED
+                    win_notes = "GOV.UK / Home Office DFLU: Schedule 1 controlled drugs require a specific DFLU licence."
+                elif uk_missing_fields:
+                    action_str = ACTION_VERIFY_OFFICIAL_PORTAL
+                    matrix_counts["decided"] -= 1
+                    matrix_counts["needs_verification"] += 1
+                    win_missing_reasons = uk_missing_reasons
+                    win_missing_facts = uk_missing_facts_obj
+                    win_official_portals = portals_for_trip
+                    win_notes = f"UK controlled drug verification required ({'; '.join(uk_missing_reasons)})."
+
             decisions.append(
                 {
                     "decision_id": win_dec_id,
@@ -1532,11 +1622,11 @@ def check_itinerary_compliance(
                     ),
                     "agg_scope": str(winner["agg_scope"]),
                     "action": action_str,
-                    "rule_id": str(winner["rule_id"]),
-                    "evidence_id": winner.get("evidence_id"),
+                    "rule_id": win_rule_id,
+                    "evidence_id": win_evidence_id,
                     "source": str(winner["source"]),
                     "override_mode": winner.get("override_mode"),
-                    "notes": winner.get("notes"),
+                    "notes": win_notes,
                     "evidence": evidence_list,
                     "advisories": cp_advisories,
                     "decisive_edges": decisive_edges,
@@ -1544,7 +1634,9 @@ def check_itinerary_compliance(
                     "matched_rule": winner_summary,
                     "candidate_rules_compared": compared_candidates,
                     "selection_reason": sel_reason,
-                    "missing_evidence_reasons": [],
+                    "missing_evidence_reasons": win_missing_reasons,
+                    "missing_facts": win_missing_facts,
+                    "official_portals": win_official_portals,
                     "provenance_trace": {
                         "query_name": "evaluate_itinerary_compliance_graph",
                         "cypher_query": (
@@ -1569,6 +1661,92 @@ def check_itinerary_compliance(
                     "_winner": winner,
                 }
             )
+
+            # Checked UK controlled medication: emit separate supply/documentation/verification obligation
+            if is_uk_med and cp_placement == "checked":
+                if str(exp.get("drug_schedule") or "").lower() == "schedule_1":
+                    sup_action = ACTION_PRE_APPROVAL_REQUIRED
+                    sup_rule = "uk_med_carry_gt_90d"
+                    sup_ev_id = "ev_uk_controlled_drugs_gt_90d"
+                    sup_notes = "GOV.UK / Home Office DFLU: Schedule 1 controlled drugs require a specific DFLU licence (in addition to hand-luggage placement)."
+                    sup_missing_reasons: list[str] = []
+                    sup_missing_facts: dict[str, Any] | None = None
+                    sup_portals: list[dict[str, Any]] | None = None
+                elif uk_missing_fields:
+                    sup_action = ACTION_VERIFY_OFFICIAL_PORTAL
+                    sup_rule = "uk_med_carry_gt_90d" if (exp.get("unit_value") is not None and float(exp["unit_value"]) >= 90.0) else "uk_med_carry_le_90d"
+                    sup_ev_id = "ev_uk_controlled_drugs_gt_90d" if (exp.get("unit_value") is not None and float(exp["unit_value"]) >= 90.0) else "ev_uk_controlled_drugs_le_90d"
+                    sup_notes = f"Separate UK supply/documentation check requires verification ({'; '.join(uk_missing_reasons)})."
+                    sup_missing_reasons = uk_missing_reasons
+                    sup_missing_facts = uk_missing_facts_obj
+                    sup_portals = portals_for_trip
+                    matrix_counts["needs_verification"] += 1
+                else:
+                    sup_action = ACTION_DOCUMENTATION_REQUIRED
+                    sup_rule = "uk_med_carry_le_90d"
+                    sup_ev_id = "ev_uk_controlled_drugs_le_90d"
+                    sup_notes = "GOV.UK / Misuse of Drugs Regulations 2001: Eligible personal supply <3 months requires prescription or prescriber letter (in addition to moving to hand luggage)."
+                    sup_missing_reasons = []
+                    sup_missing_facts = None
+                    sup_portals = None
+
+                decisions.append(
+                    {
+                        "decision_id": f"{win_dec_id}::supply_obligation",
+                        "checkpoint_id": f"{win_cp_id}::supply_obligation",
+                        "packed_unit_id": exp["packed_unit_id"],
+                        "item_id": exp["item_id"],
+                        "component_id": exp["component_id"],
+                        "name": exp["name"],
+                        "bag_id": exp["bag_id"],
+                        "placement": cp_placement,
+                        "reg_category": exp["reg_category"],
+                        "unit_value": exp["unit_value"],
+                        "leg_order": cp["leg_order"],
+                        "airport": cp["airport"],
+                        "airline": cp["airline"],
+                        "flight_no": cp.get("flight_no"),
+                        "checkpoint_type": cp.get("checkpoint_type"),
+                        "transit_mode": cp.get("transit_mode"),
+                        "recheck_baggage": cp.get("recheck_baggage"),
+                        "enforces_scope": win_scope,
+                        "domain": winner_domain,
+                        "jurisdiction_code": "UK",
+                        "depth": int(winner["depth"]) if winner.get("depth") is not None else None,
+                        "agg_scope": str(winner["agg_scope"]),
+                        "action": sup_action,
+                        "rule_id": sup_rule,
+                        "evidence_id": sup_ev_id,
+                        "source": "UK",
+                        "override_mode": None,
+                        "notes": sup_notes,
+                        "evidence": [
+                            {
+                                "evidence_id": sup_ev_id,
+                                "source_url": "https://www.gov.uk/take-medicine-in-or-out-uk",
+                                "quote": (
+                                    "You cannot bring Schedule 1 drugs into the UK without a specific licence from the Home Office Drug and Firearms Licensing Unit (DFLU)."
+                                    if sup_ev_id == "ev_uk_controlled_drugs_gt_90d"
+                                    else "You can bring up to a 3-month supply of your personal medicine into the UK. If you are not a UK resident, you must carry a letter of proof containing your details, travel dates, medicine breakdown, and the prescriber's signature."
+                                ),
+                                "effective_date": "2002-02-01",
+                                "provenance_tier": "primary_excerpt",
+                            }
+                        ],
+                        "advisories": cp_advisories,
+                        "decisive_edges": [],
+                        "triggered_facts": trig_facts,
+                        "matched_rule": winner_summary,
+                        "candidate_rules_compared": compared_candidates,
+                        "selection_reason": "Checked UK controlled medication triggers both a hand-luggage placement ban and a separate supply documentation/verification obligation.",
+                        "missing_evidence_reasons": sup_missing_reasons,
+                        "missing_facts": sup_missing_facts,
+                        "official_portals": sup_portals,
+                        "provenance_trace": None,
+                        "_cp": cp,
+                        "_winner": winner,
+                    }
+                )
 
             # Register into aggregation buckets if max_agg_val or max_qty_per_person is set
             for dom_win in candidates:

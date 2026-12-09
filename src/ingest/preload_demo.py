@@ -62,7 +62,12 @@ def preload_demo(
                 },
             ],
         }
-        traveler = {"id": "trav_demo", "name": "Demo Traveler"}
+        traveler = {
+            "id": "trav_demo",
+            "name": "Demo Traveler",
+            "residency_status": "non_uk_resident",
+            "prescription_origin": "foreign_prescriber",
+        }
         bags = [
             {"id": "bag_demo_carry", "bag_type": "carry_on"},
             {"id": "bag_demo_checked", "bag_type": "checked"},
@@ -101,6 +106,7 @@ def preload_demo(
                 "item_id": "controlled_painkiller",
                 "qty": 1,
                 "unit_value": 14.0,
+                "drug_schedule": "schedule_2",
             },
         ]
 
