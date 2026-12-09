@@ -29,6 +29,11 @@
   ],
   "airlines": [
     {
+      "code": "U2",
+      "name": "easyJet",
+      "baseline": "IATA"
+    },
+    {
       "code": "0B",
       "name": "Blue Air",
       "baseline": "IATA"

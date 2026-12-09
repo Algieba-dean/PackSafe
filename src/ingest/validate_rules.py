@@ -158,8 +158,8 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
         else:
             _check_english_text(ev["quote"], f"Evidence {ev['id']} quote", errors)
             eff_date = ev.get("effective_date")
-            if eff_date is not None and not re.match(r"^\d{4}-\d{2}-\d{2}$", str(eff_date)):
-                errors.append(f"Evidence {ev['id']} effective_date must be YYYY-MM-DD, got {eff_date!r}")
+            if eff_date is not None and str(eff_date) != "Unknown" and not re.match(r"^\d{4}-\d{2}-\d{2}$", str(eff_date)):
+                errors.append(f"Evidence {ev['id']} effective_date must be YYYY-MM-DD or 'Unknown', got {eff_date!r}")
             prov_tier = ev.get("provenance_tier")
             if prov_tier is not None and prov_tier not in VALID_PROVENANCE_TIERS:
                 errors.append(
@@ -177,10 +177,13 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
             key = (
                 rule["jurisdiction_label"],
                 rule["jurisdiction_code"],
+                rule["scope"],
                 rule["reg_category"],
                 rule["placement"],
                 rule.get("battery_state") or "any",
                 rule.get("drug_schedule") or "any",
+                rule.get("item_subtype") or "any",
+                rule.get("substance_class") or "any",
             )
             grouped[key].append(rule)
 

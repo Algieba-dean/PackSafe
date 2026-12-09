@@ -315,16 +315,26 @@
               </div>
 
               <div class="graph-scenarios-bar" aria-label="One-click graph constraint scenarios">
-                <span class="quick-add-bar__label">Graph Scenarios:</span>
+                <span class="quick-add-bar__label">Scenarios:</span>
                 <div class="quick-add-chips">
-                  <button id="btn-scenario-incompatible" type="button" class="quick-add-chip scenario-chip" title="Add pressurized aerosol + 120Wh power bank to carry-on to trigger INCOMPATIBLE_WITH & depth-2 Auto-Fix">
-                    Aerosol + Battery Conflict (INCOMPATIBLE_WITH)
+                  <button id="btn-scenario-incident" type="button" class="quick-add-chip scenario-chip" title="Incident-Inspired (May 2026 easyJet Rome diversion): illustrative 74Wh power bank in checked luggage (HRG -> LTN)">
+                    [Incident-Inspired] May 2026 Checked Power Bank
                   </button>
-                  <button id="btn-scenario-requires" type="button" class="quick-add-chip scenario-chip" title="Verify REQUIRES edge blocks dropping a drone's required battery">
-                    Drone Battery Drop (REQUIRES)
+                  <button id="btn-scenario-hsa-transit" type="button" class="quick-add-chip scenario-chip" title="Official Rule: Singapore HSA transit airside vs landside entry counterfactual (PEK -> SIN -> LHR)">
+                    [Official Rule] SG HSA Transit vs Entry
+                  </button>
+                  <button id="btn-scenario-sq-pb" type="button" class="quick-add-chip scenario-chip" title="Official Rule: Singapore Airlines 2026-04-15 max 2 power banks per traveler across 2 carry-on bags">
+                    [Official Rule] SQ 2026-04-15 Power Bank Cap
+                  </button>
+                  <button id="btn-scenario-incompatible" type="button" class="quick-add-chip scenario-chip" title="Synthetic Demo: Add pressurized aerosol + 120Wh power bank to carry-on to trigger INCOMPATIBLE_WITH & depth-2 Auto-Fix">
+                    [Synthetic Demo] Aerosol + Battery Conflict
+                  </button>
+                  <button id="btn-scenario-requires" type="button" class="quick-add-chip scenario-chip" title="Synthetic Demo: Verify REQUIRES edge blocks dropping a drone's required battery">
+                    [Synthetic Demo] Drone Battery Drop (REQUIRES)
                   </button>
                 </div>
               </div>
+              <div id="scenario-notice-banner" class="alert alert--info" hidden role="status"></div>
 
               <div id="bag-columns-wrap" class="bag-columns"></div>
 

@@ -52,7 +52,7 @@
 | `rw_17_lh_transit_recheck_drone_ban` | Lufthansa / IATA DGR Removable 77Wh Drone Battery in Checked Bag | `ban` | PASS (ban) | FAIL (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_18_af_120wh_drone_carry_approval` | Air France >100Wh-160Wh Battery Authorization | `airline_approval` | PASS (airline_approval) | FAIL (allow) | **PASS (airline_approval)** |
 | `rw_19_cross_bag_3x111wh_ban` | IATA / ANA Max 2x 100-160Wh Batteries Per Person | `ban` | FAIL (airline_approval) | FAIL (airline_approval) | **PASS (ban)** |
-| `rw_20_personal_aerosol_and_pb_carryon_ok` | FAA PackSafe Personal Care Aerosols & Lithium Batteries (no unbacked co-pack ban) | `allow` | PASS (allow) | PASS (allow) | **PASS (allow)** |
+| `rw_20_personal_aerosol_and_pb_carryon_ok` | PEK (CAAC LAG <=100ml), SQ (Power Bank <=100Wh, max 2), SIN (Changi LAG <=100ml) | `allow` | PASS (allow) | PASS (allow) | **PASS (allow)** |
 | `rw_21_ca_catsa_lag_80ml_ok` | CATSA Liquids <=100ml Allowed in Carry-On | `allow` | PASS (allow) | PASS (allow) | **PASS (allow)** |
 | `rw_22_au_abf_med_checked` | Australia ABF Importing Medicines and Substances | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **PASS (pre_approval_required)** |
 | `rw_23_kl_111wh_approval` | KLM Restricted Items 100-160Wh Battery Permission | `airline_approval` | PASS (airline_approval) | PASS (airline_approval) | **PASS (airline_approval)** |

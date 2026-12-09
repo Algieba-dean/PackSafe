@@ -390,7 +390,7 @@ def cross_check_oracle_vs_graph(seed_db: str | Path = "store/packsafe.seed.rl") 
                 {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"},
             ],
             "bags": [{"id": "bag_co", "bag_type": "carry_on"}, {"id": "bag_ch", "bag_type": "checked"}],
-            "items": [{"id": "u1", "bag_id": "bag_ch", "item_id": "drone_dji_mini", "qty": 1}],
+            "items": [{"id": "u1", "bag_id": "bag_ch", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0}],
         },
         {
             "name": "pek_sin_recheck_false_liquid_checked",

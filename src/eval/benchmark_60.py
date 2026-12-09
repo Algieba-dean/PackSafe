@@ -45,7 +45,7 @@ def mcnemar_p_value(b: int, c: int) -> float:
     k = min(b, c)
     # Two-sided exact binomial sum P(X <= k) * 2
     p_one_sided = sum(math.comb(n, i) * (0.5**n) for i in range(k + 1))
-    return round(min(1.0, 2.0 * p_one_sided), 8)
+    return min(1.0, 2.0 * p_one_sided)
 
 
 def generate_60_scenarios() -> list[dict[str, Any]]:

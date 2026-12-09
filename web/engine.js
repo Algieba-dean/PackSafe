@@ -446,6 +446,7 @@ function collectExposures(execCypher, queries, travelerId) {
       prescription_origin: row.prescription_origin ?? null,
       supply_start_date: row.supply_start_date ?? null,
       supply_end_date: row.supply_end_date ?? null,
+      substance_class: row.substance_class ?? null,
     });
   }
 
@@ -468,6 +469,7 @@ function collectExposures(execCypher, queries, travelerId) {
       prescription_origin: row.prescription_origin ?? null,
       supply_start_date: row.supply_start_date ?? null,
       supply_end_date: row.supply_end_date ?? null,
+      substance_class: row.substance_class ?? null,
     });
   }
 
@@ -534,7 +536,9 @@ function buildTriggerCheckpoints(legs) {
         });
       }
 
-      if (transitMode === "landside") {
+      const travEnters = leg.traveler_enters_country;
+      const medEnters = leg.medication_enters_country;
+      if (transitMode === "landside" || travEnters === true) {
         for (const placement of PLACEMENT_VALUES) {
           checkpoints.push({
             leg_order: legOrder,
@@ -546,6 +550,8 @@ function buildTriggerCheckpoints(legs) {
             checkpoint_type: "transit_customs",
             transit_mode: String(transitMode),
             recheck_baggage: recheck,
+            traveler_enters_country: travEnters === null || travEnters === undefined ? true : Boolean(travEnters),
+            medication_enters_country: medEnters ?? null,
             customs_entry_airport: dest,
           });
         }
@@ -623,7 +629,13 @@ function buildTriggeredScopes(legs, bagTypes) {
   return entries;
 }
 
-function ruleMatches(row, enforcesScopes, val, batteryState = null, drugSchedule = null) {
+function isPowerBankExposure(exp) {
+  const id = String(exp?.item_id || "");
+  const nm = String(exp?.name || "").toLowerCase();
+  return id.startsWith("power_bank_") || id.startsWith("pb_") || nm.includes("power bank");
+}
+
+function ruleMatches(row, enforcesScopes, val, batteryState = null, drugSchedule = null, exp = null) {
   if (!enforcesScopes.includes(row.enforces_scope)) return false;
   const rState = row.battery_state ?? null;
   if (rState !== null && rState !== "any") {
@@ -636,6 +648,16 @@ function ruleMatches(row, enforcesScopes, val, batteryState = null, drugSchedule
   const rSched = row.drug_schedule ?? null;
   if (rSched !== null) {
     if (String(drugSchedule || "").toLowerCase() !== String(rSched).toLowerCase()) {
+      return false;
+    }
+  }
+  const rSubtype = row.item_subtype ?? null;
+  if (rSubtype !== null) {
+    if (rSubtype === "power_bank" && !isPowerBankExposure(exp)) return false;
+  }
+  const rSubClass = row.substance_class ?? null;
+  if (rSubClass !== null) {
+    if (String(exp?.substance_class || "").toLowerCase() !== String(rSubClass).toLowerCase()) {
       return false;
     }
   }
@@ -1051,10 +1073,10 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       const geoKey = `${cp.airport}|${exp.reg_category}|${cpPlacement}`;
 
       const avRows = (avIndex.get(avKey) || []).filter((r) =>
-        ruleMatches(r, cpScopes, val, exp.battery_state, exp.drug_schedule)
+        ruleMatches(r, cpScopes, val, exp.battery_state, exp.drug_schedule, exp)
       );
       const geoRows = (geoIndex.get(geoKey) || []).filter((r) =>
-        ruleMatches(r, cpScopes, val, exp.battery_state, exp.drug_schedule)
+        ruleMatches(r, cpScopes, val, exp.battery_state, exp.drug_schedule, exp)
       );
 
       const { winner: avWin, advisories: avAdv, conflicts: avConflicts } = pickDomainWinner(avRows, includeUnverified);
@@ -1062,9 +1084,17 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       const cpAdvisories = [...avAdv, ...geoAdv];
       allAdvisories.push(...cpAdvisories);
 
-      if (!isCategoryApplicableToScopes(exp.reg_category, cpScopes)) {
+      if (!isCategoryApplicableToScopes(exp.reg_category, cpScopes) && !avWin && !geoWin) {
         matrixCounts.not_applicable += 1;
         continue;
+      }
+
+      if (cp.checkpoint_type === "transit_customs" && exp.reg_category === "controlled_medication" && cp.airport === "SIN") {
+        const rawMedEnters = cp.medication_enters_country;
+        if (rawMedEnters === false && String(exp.substance_class || "").toLowerCase() !== "prohibited") {
+          matrixCounts.not_applicable += 1;
+          continue;
+        }
       }
 
       matrixCounts.applicable += 1;
@@ -1253,6 +1283,11 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
               quote: winner.quote,
               effective_date: winner.effective_date ?? null,
               provenance_tier: winner.provenance_tier ?? null,
+              publisher: winner.publisher ?? null,
+              quote_locator: winner.quote_locator ?? null,
+              interpretation: winner.interpretation ?? null,
+              verification_status: winner.verification_status ?? null,
+              last_checked_at: winner.last_checked_at ?? null,
             },
           ]
         : [];
@@ -1291,6 +1326,10 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
             }
           : null;
 
+      let winRuleId = String(winner.rule_id);
+      let winEvidenceId = winner.evidence_id ?? null;
+      let winSummary = winnerSummary;
+      let winEvidenceList = evidenceList;
       let winNotes = winner.notes ?? null;
       let winMissingReasons = [];
       let winMissingFacts = null;
@@ -1300,6 +1339,12 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         if (isSched1) {
           // Winner is already uk_med_carry_schedule_1 (ev_uk_controlled_drugs_schedule_1).
         } else if (ukMissingFields.length > 0) {
+          if (actionStr !== ACTION_VERIFY_OFFICIAL_PORTAL) {
+            winRuleId = null;
+            winEvidenceId = null;
+            winEvidenceList = [];
+            winSummary = null;
+          }
           actionStr = ACTION_VERIFY_OFFICIAL_PORTAL;
           matrixCounts.decided -= 1;
           matrixCounts.needs_verification += 1;
@@ -1308,6 +1353,63 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
           winOfficialPortals = portalsForTrip;
           winNotes = `UK controlled drug verification required (${ukMissingReasons.join("; ")}).`;
         }
+      } else if (
+        cp.airport === "SIN" &&
+        exp.reg_category === "controlled_medication" &&
+        String(exp.substance_class || "").toLowerCase() !== "prohibited" &&
+        (cp.medication_enters_country === null || cp.medication_enters_country === undefined) &&
+        (
+          (cp.checkpoint_type === "transit_customs" && (cpPlacement === "checked" || cp.transit_mode === "airside")) ||
+          (cp.checkpoint_type === "transit_security" && cpPlacement === "checked" && cp.recheck_baggage === true)
+        )
+      ) {
+        if (actionStr !== ACTION_VERIFY_OFFICIAL_PORTAL) {
+          winRuleId = null;
+          winEvidenceId = null;
+          winEvidenceList = [];
+          winSummary = null;
+        }
+        actionStr = ACTION_VERIFY_OFFICIAL_PORTAL;
+        matrixCounts.decided -= 1;
+        matrixCounts.needs_verification += 1;
+        winMissingReasons = ["missing_medication_enters_country"];
+        winMissingFacts = {
+          missing_fields: ["medication_enters_country"],
+          airports: [cp.airport],
+          airlines: [cp.airline],
+          reg_category: exp.reg_category,
+          placement: cpPlacement,
+          unit_value: exp.unit_value ?? null,
+          reason: "Confirm whether the controlled medication enters Singapore customs (medication_enters_country=true/false); baggage recheck or traveler entry alone does not prove medication entry.",
+        };
+        winOfficialPortals = portalsForTrip;
+        winNotes = "Singapore HSA verification required: confirm whether medication enters Singapore customs (medication_enters_country).";
+      } else if (
+        cp.airport === "SIN" &&
+        exp.reg_category === "controlled_medication" &&
+        String(exp.substance_class || "").toLowerCase() === "unknown"
+      ) {
+        if (actionStr !== ACTION_VERIFY_OFFICIAL_PORTAL) {
+          winRuleId = null;
+          winEvidenceId = null;
+          winEvidenceList = [];
+          winSummary = null;
+        }
+        actionStr = ACTION_VERIFY_OFFICIAL_PORTAL;
+        matrixCounts.decided -= 1;
+        matrixCounts.needs_verification += 1;
+        winMissingReasons = ["unknown_substance_class"];
+        winMissingFacts = {
+          missing_fields: ["substance_class"],
+          airports: [cp.airport],
+          airlines: [cp.airline],
+          reg_category: exp.reg_category,
+          placement: cpPlacement,
+          unit_value: exp.unit_value ?? null,
+          reason: "Active ingredient / substance_class is unknown; confirm against Singapore HSA Controlled/Psychotropic/Prohibited list.",
+        };
+        winOfficialPortals = portalsForTrip;
+        winNotes = "Singapore HSA verification required: active ingredient (substance_class) is unknown.";
       }
 
       decisions.push({
@@ -1338,16 +1440,16 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
           winner.depth !== null && winner.depth !== undefined ? Number(winner.depth) : null,
         agg_scope: String(winner.agg_scope),
         action: actionStr,
-        rule_id: String(winner.rule_id),
-        evidence_id: winner.evidence_id ?? null,
+        rule_id: winRuleId,
+        evidence_id: winEvidenceId,
         source: String(winner.source),
         override_mode: winner.override_mode ?? null,
         notes: winNotes,
-        evidence: evidenceList,
+        evidence: winEvidenceList,
         advisories: cpAdvisories,
         decisive_edges: decisiveEdges,
         triggered_facts: trigFacts,
-        matched_rule: winnerSummary,
+        matched_rule: winSummary,
         candidate_rules_compared: comparedCandidates,
         selection_reason: selReason,
         missing_evidence_reasons: winMissingReasons,
@@ -1455,8 +1557,8 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         } else if (ukMissingFields.length > 0) {
           const isGe90 = exp.unit_value !== null && exp.unit_value !== undefined && Number(exp.unit_value) >= 90.0;
           supAction = ACTION_VERIFY_OFFICIAL_PORTAL;
-          supRule = isGe90 ? "uk_med_carry_gt_90d" : "uk_med_carry_le_90d";
-          supEvId = isGe90 ? "ev_uk_controlled_drugs_gt_90d" : "ev_uk_controlled_drugs_le_90d";
+          supRule = isGe90 ? "uk_med_carry_gt_90d" : null;
+          supEvId = isGe90 ? "ev_uk_controlled_drugs_gt_90d" : null;
           supNotes = `Separate UK supply/documentation check requires verification (${ukMissingReasons.join("; ")}).`;
           supMissingReasons = ukMissingReasons;
           supMissingFacts = ukMissingFactsObj;
@@ -1537,16 +1639,17 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         }
 
         const aggScope = String(domWin.agg_scope);
+        const subtypeKey = domWin.item_subtype ?? null;
         let gkey;
         if (aggScope === "per_leg_bag") {
-          gkey = [cp.leg_order, exp.bag_id, exp.reg_category, cpPlacement];
+          gkey = [cp.leg_order, exp.bag_id, exp.reg_category, cpPlacement, subtypeKey];
         } else if (aggScope === "per_leg_person") {
-          gkey = [cp.leg_order, travelerId, exp.reg_category, cpPlacement];
+          gkey = [cp.leg_order, travelerId, exp.reg_category, cpPlacement, subtypeKey];
         } else if (aggScope === "per_customs_entry") {
           const entryAp = cp.customs_entry_airport || cp.airport;
-          gkey = [entryAp, travelerId, exp.reg_category, cpPlacement];
+          gkey = [entryAp, travelerId, exp.reg_category, cpPlacement, subtypeKey];
         } else {
-          gkey = [itineraryId, travelerId, exp.reg_category, cpPlacement];
+          gkey = [itineraryId, travelerId, exp.reg_category, cpPlacement, subtypeKey];
         }
 
         const ruleIdStr = String(domWin.rule_id);
@@ -2163,6 +2266,8 @@ export function hydrateDemoTrip(execCypher, queries) {
     mode: "airside",
     recheck_baggage: true,
     recheck_unknown: false,
+    traveler_enters_country: null,
+    medication_enters_country: null,
   });
 
   runNamed(execCypher, queries, "create_bag", {
@@ -2197,6 +2302,7 @@ export function hydrateDemoTrip(execCypher, queries) {
         prescription_origin: item.prescription_origin ?? null,
         supply_start_date: item.supply_start_date ?? null,
         supply_end_date: item.supply_end_date ?? null,
+        substance_class: item.substance_class ?? null,
       });
     }
   }
@@ -2313,6 +2419,8 @@ export function createCustomTrip(
         mode: tMode,
         recheck_baggage: recheckUnknown ? false : Boolean(rawRecheck),
         recheck_unknown: recheckUnknown,
+        traveler_enters_country: prevLeg.traveler_enters_country ?? null,
+        medication_enters_country: prevLeg.medication_enters_country ?? null,
       });
     }
   }
@@ -2344,6 +2452,7 @@ export function createCustomTrip(
         prescription_origin: item.prescription_origin ?? null,
         supply_start_date: item.supply_start_date ?? null,
         supply_end_date: item.supply_end_date ?? null,
+        substance_class: item.substance_class ?? null,
       });
     } else if (item.unresolved_query) {
       runNamed(execCypher, queries, "create_packed_unit_unresolved", {
@@ -2397,6 +2506,7 @@ export function addItemToTravelerBag(
       prescription_origin: null,
       supply_start_date: null,
       supply_end_date: null,
+      substance_class: null,
     });
   } else {
     const qStr = String(unresolvedQuery || "").trim();

@@ -281,6 +281,7 @@ if (sharedQueries) {
     prescription_origin: null,
     supply_start_date: null,
     supply_end_date: null,
+    substance_class: null,
   });
   const badNonRemovable = applySplitPack(execSeed, sharedQueries, {
     mode: "split",
@@ -304,6 +305,7 @@ if (sharedQueries) {
     prescription_origin: null,
     supply_start_date: null,
     supply_end_date: null,
+    substance_class: null,
   });
   const badUnitQty = applySplitPack(execSeed, sharedQueries, {
     mode: "split",

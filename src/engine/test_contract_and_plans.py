@@ -391,10 +391,10 @@ def test_cross_runtime_parity_python_mcp_wasm(work_conn: tuple[Any, Path]) -> No
         "for (let i = 0; i < p.itinerary.legs.length; i++) { "
         "  const l = p.itinerary.legs[i]; const lid = `${p.itinerary.id}_leg_${l.leg_order}`; "
         "  exec(queries.create_flight_leg, { itinerary_id: p.itinerary.id, leg_id: lid, leg_order: l.leg_order, flight_no: l.flight_no, origin: l.origin, destination: l.destination, airline: l.airline }); "
-        "  if (i > 0) { const pl = p.itinerary.legs[i-1]; const t = pl.transit_to_next; exec(queries.create_transit, { from_leg_id: `${p.itinerary.id}_leg_${pl.leg_order}`, to_leg_id: lid, transit_id: `${p.itinerary.id}_tr_${pl.leg_order}`, mode: t.mode, recheck_baggage: t.recheck_baggage, recheck_unknown: false }); } "
+        "  if (i > 0) { const pl = p.itinerary.legs[i-1]; const t = pl.transit_to_next; exec(queries.create_transit, { from_leg_id: `${p.itinerary.id}_leg_${pl.leg_order}`, to_leg_id: lid, transit_id: `${p.itinerary.id}_tr_${pl.leg_order}`, mode: t.mode, recheck_baggage: t.recheck_baggage, recheck_unknown: false, traveler_enters_country: null, medication_enters_country: null }); } "
         "} "
         "for (const b of p.bags) { exec(queries.create_bag, { traveler_id: p.traveler.id, bag_id: b.id, bag_type: b.bag_type }); } "
-        "for (const it of p.items) { exec(queries.create_packed_unit_item, { bag_id: it.bag_id, packed_unit_id: it.packed_unit_id, item_id: it.item_id, qty: it.qty, unit_value: it.unit_value ?? null, drug_schedule: it.drug_schedule ?? null, prescription_origin: it.prescription_origin ?? null, supply_start_date: it.supply_start_date ?? null, supply_end_date: it.supply_end_date ?? null }); } "
+        "for (const it of p.items) { exec(queries.create_packed_unit_item, { bag_id: it.bag_id, packed_unit_id: it.packed_unit_id, item_id: it.item_id, qty: it.qty, unit_value: it.unit_value ?? null, drug_schedule: it.drug_schedule ?? null, prescription_origin: it.prescription_origin ?? null, supply_start_date: it.supply_start_date ?? null, supply_end_date: it.supply_end_date ?? null, substance_class: it.substance_class ?? null }); } "
         "const rep = checkItineraryCompliance(exec, queries, 'itin_parity_fixed', 'trav_parity_fixed'); "
         "console.log(JSON.stringify(rep.decisions.map(d => [d.decision_id, d.checkpoint_id, d.action, d.rule_id, d.evidence_id]).sort()));"
     )

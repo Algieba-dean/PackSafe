@@ -299,6 +299,7 @@ class TestIngestion:
                 "documentation_required",
                 "ban",
                 "VERIFY_OFFICIAL_PORTAL",
+                "allow",
             }
 
             # Verify 3-hop EU Bloc path (FRA -> DE -> EU)

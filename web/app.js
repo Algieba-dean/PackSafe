@@ -145,6 +145,10 @@ const dom = {
   btnWhatifSimulateRumor: document.getElementById("btn-whatif-simulate-rumor"),
   btnScenarioIncompatible: document.getElementById("btn-scenario-incompatible"),
   btnScenarioRequires: document.getElementById("btn-scenario-requires"),
+  btnScenarioIncident: document.getElementById("btn-scenario-incident"),
+  btnScenarioHsaTransit: document.getElementById("btn-scenario-hsa-transit"),
+  btnScenarioSqPb: document.getElementById("btn-scenario-sq-pb"),
+  scenarioNoticeBanner: document.getElementById("scenario-notice-banner"),
   addItemSpecPreview: document.getElementById("add-item-spec-preview"),
   mcpTraceBody: document.getElementById("mcp-trace-body"),
 
@@ -1674,9 +1678,16 @@ function renderDecisionsList(compliance) {
       const ev = d.evidence[0];
       const evBox = document.createElement("div");
       evBox.className = "decision-row__evidence";
-      const effText = ev.effective_date ? ` [effective ${ev.effective_date}]` : "";
-      const reviewedMeta = ` (Source fields present · Last reviewed ${ev.last_checked_at || "2026-12-09"} · Review the original source)`;
-      evBox.appendChild(document.createTextNode(`Evidence${effText}${reviewedMeta}: "${ev.quote}" `));
+      const effText = ev.effective_date ? `Effective: ${ev.effective_date}` : "Effective: Unknown";
+      const pubText = ev.publisher ? `Publisher: ${ev.publisher} · ` : "";
+      const locText = ev.quote_locator ? `Section: ${ev.quote_locator} · ` : "";
+      const statusText = ev.verification_status ? `Status: ${ev.verification_status} · ` : "";
+      const reviewedMeta = `${pubText}${locText}${effText} · ${statusText}Last reviewed ${ev.last_checked_at || "2026-12-09"} · Review the original source`;
+      const metaLine = document.createElement("div");
+      metaLine.className = "meta-text";
+      metaLine.textContent = reviewedMeta;
+      evBox.appendChild(metaLine);
+      evBox.appendChild(document.createTextNode(`Quote: "${ev.quote}" `));
       if (ev.source_url) {
         const link = document.createElement("a");
         link.href = ev.source_url;
@@ -1684,6 +1695,12 @@ function renderDecisionsList(compliance) {
         link.rel = "noopener noreferrer";
         link.textContent = ev.source_url;
         evBox.appendChild(link);
+      }
+      if (ev.interpretation) {
+        const interpLine = document.createElement("div");
+        interpLine.className = "meta-text";
+        interpLine.textContent = `PackSafe interpretation: ${ev.interpretation}`;
+        evBox.appendChild(interpLine);
       }
       proofBody.appendChild(evBox);
     }
@@ -3415,6 +3432,98 @@ if (dom.btnWhatifSimulateRumor) {
     const whatIfEl = document.getElementById("toggle-whatif-unverified");
     if (whatIfEl) whatIfEl.checked = true;
     fillEvidencePreset("unverified", true);
+  });
+}
+if (dom.btnScenarioIncident) {
+  dom.btnScenarioIncident.addEventListener("click", () => {
+    if (!db || !sharedQueries) return;
+    setAlert(dom.splitPackError, "");
+    setAlert(dom.splitPackResult, "");
+    clearAutofixDiffBanner();
+    try {
+      const created = setupCustomTrip(executeCypher, sharedQueries, {
+        name: "Incident-Inspired: May 2026 Checked Power Bank (HRG → LTN)",
+        travelerName: "Illustrative Traveler",
+        legs: [{ origin: "HRG", destination: "LTN", airline: "U2", flight_no: "U22618", transit_mode: null, recheck_baggage: false }],
+        items: [{ item_id: "power_bank_20000", bag_type: "checked", qty: 1, unit_value: 74.0 }],
+      });
+      activeTrip = { itineraryId: created.itineraryId, travelerId: created.travelerId };
+      if (dom.inputTripDate) dom.inputTripDate.value = "2026-05-15";
+      refreshGraphStats();
+      evaluateSelectedTrip();
+      if (dom.scenarioNoticeBanner) {
+        dom.scenarioNoticeBanner.hidden = false;
+        dom.scenarioNoticeBanner.textContent =
+          "Incident-Inspired Scenario (May 2026 easyJet EZY2618 Rome diversion): Confirmed facts — power bank in checked luggage, flight diverted to Rome. Illustrative assumptions — 74Wh capacity, 1 checked bag, pre-departure PackSafe check. Inspired by a reported incident. The traveler, packing list, battery capacity, and PackSafe interaction are illustrative.";
+      }
+      markTourStepDone(2);
+    } catch (err) {
+      setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
+    }
+  });
+}
+if (dom.btnScenarioHsaTransit) {
+  dom.btnScenarioHsaTransit.addEventListener("click", () => {
+    if (!db || !sharedQueries) return;
+    setAlert(dom.splitPackError, "");
+    setAlert(dom.splitPackResult, "");
+    clearAutofixDiffBanner();
+    try {
+      const created = setupCustomTrip(executeCypher, sharedQueries, {
+        name: "Official Rule: SG HSA Transit vs Entry (PEK → SIN → LHR)",
+        travelerName: "HSA Transit Traveler",
+        legs: [
+          { origin: "PEK", destination: "SIN", airline: "SQ", flight_no: "SQ801", transit_mode: "airside", recheck_baggage: false, traveler_enters_country: false, medication_enters_country: false },
+          { origin: "SIN", destination: "LHR", airline: "SQ", flight_no: "SQ322", transit_mode: null, recheck_baggage: false },
+        ],
+        items: [{ item_id: "med_tramadol", bag_type: "carry_on", qty: 1, unit_value: 14.0, drug_schedule: "schedule_3", substance_class: "controlled_psychotropic" }],
+      });
+      activeTrip = { itineraryId: created.itineraryId, travelerId: created.travelerId };
+      refreshGraphStats();
+      evaluateSelectedTrip();
+      if (dom.scenarioNoticeBanner) {
+        dom.scenarioNoticeBanner.hidden = false;
+        dom.scenarioNoticeBanner.textContent =
+          "Official Rule Scenario (Singapore HSA Personal Medication): Airside transit without clearing immigration does not require prior HSA approval for controlled/psychotropic medications (excludes prohibited substances). Toggle SIN transit airside/landside or recheck to observe the checkpoint delta.";
+      }
+      markTourStepDone(2);
+    } catch (err) {
+      setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
+    }
+  });
+}
+if (dom.btnScenarioSqPb) {
+  dom.btnScenarioSqPb.addEventListener("click", () => {
+    if (!db || !sharedQueries) return;
+    setAlert(dom.splitPackError, "");
+    setAlert(dom.splitPackResult, "");
+    clearAutofixDiffBanner();
+    try {
+      const created = setupCustomTrip(executeCypher, sharedQueries, {
+        name: "Official Rule: SQ 2026-04-15 Power Bank Cap (PEK → SIN → SYD)",
+        travelerName: "SQ Power Bank Traveler",
+        legs: [
+          { origin: "PEK", destination: "SIN", airline: "SQ", flight_no: "SQ801", transit_mode: "airside", recheck_baggage: false },
+          { origin: "SIN", destination: "SYD", airline: "SQ", flight_no: "SQ231", transit_mode: null, recheck_baggage: false },
+        ],
+        items: [
+          { item_id: "power_bank_20000", bag_type: "carry_on", qty: 2, unit_value: 74.0 },
+          { item_id: "power_bank_10000", bag_type: "carry_on", qty: 1, unit_value: 37.0 },
+        ],
+      });
+      activeTrip = { itineraryId: created.itineraryId, travelerId: created.travelerId };
+      if (dom.inputTripDate) dom.inputTripDate.value = "2026-04-15";
+      refreshGraphStats();
+      evaluateSelectedTrip();
+      if (dom.scenarioNoticeBanner) {
+        dom.scenarioNoticeBanner.hidden = false;
+        dom.scenarioNoticeBanner.textContent =
+          "Official Rule Scenario (Singapore Airlines Advisory on Power Banks, effective 2026-04-15): 3 power banks <=100Wh exceed the 2-per-passenger cap -> BAN. Try changing Trip Date to 2026-04-14 to observe pre-effective-date behavior.";
+      }
+      markTourStepDone(2);
+    } catch (err) {
+      setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
+    }
   });
 }
 if (dom.btnScenarioIncompatible) {

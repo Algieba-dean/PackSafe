@@ -201,7 +201,7 @@ def test_traveler_feedback_and_claim_checker(temp_conn) -> None:
     rep = check_itinerary_compliance(temp_conn, "itin_guard", "trav_guard")
     ok_check = verify_agent_claims(
         temp_conn,
-        "Your 74Wh power bank is allowed in carry-on under iata_li_carry_0_100 (up to 100Wh).",
+        "Your 74Wh power bank is allowed in carry-on under sq_pb_carry_0_100 (up to 100Wh).",
         rep,
     )
     assert ok_check["passed"] is True
@@ -278,7 +278,7 @@ def test_keyless_http_mock_openai_tool_call_e2e(temp_conn) -> None:
                         {
                             "message": {
                                 "role": "assistant",
-                                "content": "Moved your 74Wh power bank to carry-on; itinerary is now allow under iata_li_carry_0_100.",
+                                "content": "Moved your 74Wh power bank to carry-on; itinerary is now allow under sq_pb_carry_0_100.",
                             }
                         }
                     ]

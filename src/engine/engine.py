@@ -377,6 +377,8 @@ def setup_trip_baggage(
                         "mode": mode,
                         "recheck_baggage": recheck,
                         "recheck_unknown": recheck_unknown,
+                        "traveler_enters_country": transit.get("traveler_enters_country"),
+                        "medication_enters_country": transit.get("medication_enters_country"),
                     },
                 )
 
@@ -467,6 +469,7 @@ def setup_trip_baggage(
                             "prescription_origin": item.get("prescription_origin"),
                             "supply_start_date": item.get("supply_start_date"),
                             "supply_end_date": item.get("supply_end_date"),
+                            "substance_class": item.get("substance_class"),
                         },
                     )
                     if not pu_rows:
@@ -492,6 +495,7 @@ def setup_trip_baggage(
                         "prescription_origin": item.get("prescription_origin"),
                         "supply_start_date": item.get("supply_start_date"),
                         "supply_end_date": item.get("supply_end_date"),
+                        "substance_class": item.get("substance_class"),
                     },
                 )
                 if not pu_rows:
@@ -750,6 +754,7 @@ def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[s
                 "prescription_origin": row.get("prescription_origin"),
                 "supply_start_date": row.get("supply_start_date"),
                 "supply_end_date": row.get("supply_end_date"),
+                "substance_class": row.get("substance_class"),
             }
         )
 
@@ -773,6 +778,7 @@ def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[s
                 "prescription_origin": row.get("prescription_origin"),
                 "supply_start_date": row.get("supply_start_date"),
                 "supply_end_date": row.get("supply_end_date"),
+                "substance_class": row.get("substance_class"),
             }
         )
 
@@ -844,8 +850,10 @@ def _build_trigger_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any
                         "customs_entry_airport": None,
                     }
                 )
-            # landside transit triggers customs_landside for BOTH carry_on and checked
-            if transit_mode == "landside":
+            # landside transit OR explicit traveler_enters_country triggers customs_landside for BOTH carry_on and checked
+            trav_enters = leg.get("traveler_enters_country")
+            med_enters = leg.get("medication_enters_country")
+            if transit_mode == "landside" or trav_enters is True:
                 for placement in ("carry_on", "checked"):
                     checkpoints.append(
                         {
@@ -858,6 +866,8 @@ def _build_trigger_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any
                             "checkpoint_type": "transit_customs",
                             "transit_mode": str(transit_mode),
                             "recheck_baggage": recheck,
+                            "traveler_enters_country": True if trav_enters is None else bool(trav_enters),
+                            "medication_enters_country": med_enters,
                             "customs_entry_airport": dest,
                         }
                     )
@@ -1428,9 +1438,15 @@ def check_itinerary_compliance(
             cp_advisories = av_adv + geo_adv
             all_advisories.extend(cp_advisories)
 
-            if not _is_category_applicable_to_scopes(exp["reg_category"], cp_scopes):
+            if not _is_category_applicable_to_scopes(exp["reg_category"], cp_scopes) and not (av_win or geo_win):
                 matrix_counts["not_applicable"] += 1
                 continue
+
+            if cp.get("checkpoint_type") == "transit_customs" and exp["reg_category"] == "controlled_medication" and cp["airport"] == "SIN":
+                raw_med_enters = cp.get("medication_enters_country")
+                if raw_med_enters is False and str(exp.get("substance_class") or "").lower() != "prohibited":
+                    matrix_counts["not_applicable"] += 1
+                    continue
 
             matrix_counts["applicable"] += 1
             scope_label = (
@@ -1647,6 +1663,11 @@ def check_itinerary_compliance(
                         "quote": winner["quote"],
                         "effective_date": winner.get("effective_date"),
                         "provenance_tier": winner.get("provenance_tier"),
+                        "publisher": winner.get("publisher"),
+                        "quote_locator": winner.get("quote_locator"),
+                        "interpretation": winner.get("interpretation"),
+                        "verification_status": winner.get("verification_status"),
+                        "last_checked_at": winner.get("last_checked_at"),
                     }
                 ]
                 if winner.get("evidence_id")
@@ -1712,6 +1733,11 @@ def check_itinerary_compliance(
                     # Preserve any coexisting missing/invalid facts as a separate fact_verification obligation.
                     pass
                 elif uk_missing_fields:
+                    if action_str != ACTION_VERIFY_OFFICIAL_PORTAL:
+                        win_rule_id = None
+                        win_evidence_id = None
+                        evidence_list = []
+                        winner_summary = None
                     action_str = ACTION_VERIFY_OFFICIAL_PORTAL
                     matrix_counts["decided"] -= 1
                     matrix_counts["needs_verification"] += 1
@@ -1719,6 +1745,61 @@ def check_itinerary_compliance(
                     win_missing_facts = uk_missing_facts_obj
                     win_official_portals = portals_for_trip
                     win_notes = f"UK controlled drug verification required ({'; '.join(uk_missing_reasons)})."
+            elif (
+                cp["airport"] == "SIN"
+                and exp["reg_category"] == "controlled_medication"
+                and str(exp.get("substance_class") or "").lower() != "prohibited"
+                and cp.get("medication_enters_country") is None
+                and (
+                    (cp.get("checkpoint_type") == "transit_customs" and (cp_placement == "checked" or cp.get("transit_mode") == "airside"))
+                    or (cp.get("checkpoint_type") == "transit_security" and cp_placement == "checked" and cp.get("recheck_baggage") is True)
+                )
+            ):
+                if action_str != ACTION_VERIFY_OFFICIAL_PORTAL:
+                    win_rule_id = None
+                    win_evidence_id = None
+                    evidence_list = []
+                    winner_summary = None
+                action_str = ACTION_VERIFY_OFFICIAL_PORTAL
+                matrix_counts["decided"] -= 1
+                matrix_counts["needs_verification"] += 1
+                win_missing_reasons = ["missing_medication_enters_country"]
+                win_missing_facts = {
+                    "missing_fields": ["medication_enters_country"],
+                    "airports": [cp["airport"]],
+                    "airlines": [cp["airline"]],
+                    "reg_category": exp["reg_category"],
+                    "placement": cp_placement,
+                    "unit_value": exp["unit_value"],
+                    "reason": "Confirm whether the controlled medication enters Singapore customs (medication_enters_country=true/false); baggage recheck or traveler entry alone does not prove medication entry.",
+                }
+                win_official_portals = portals_for_trip
+                win_notes = "Singapore HSA verification required: confirm whether medication enters Singapore customs (medication_enters_country)."
+            elif (
+                cp["airport"] == "SIN"
+                and exp["reg_category"] == "controlled_medication"
+                and str(exp.get("substance_class") or "").lower() == "unknown"
+            ):
+                if action_str != ACTION_VERIFY_OFFICIAL_PORTAL:
+                    win_rule_id = None
+                    win_evidence_id = None
+                    evidence_list = []
+                    winner_summary = None
+                action_str = ACTION_VERIFY_OFFICIAL_PORTAL
+                matrix_counts["decided"] -= 1
+                matrix_counts["needs_verification"] += 1
+                win_missing_reasons = ["unknown_substance_class"]
+                win_missing_facts = {
+                    "missing_fields": ["substance_class"],
+                    "airports": [cp["airport"]],
+                    "airlines": [cp["airline"]],
+                    "reg_category": exp["reg_category"],
+                    "placement": cp_placement,
+                    "unit_value": exp["unit_value"],
+                    "reason": "Active ingredient / substance_class is unknown; confirm against Singapore HSA Controlled/Psychotropic/Prohibited list.",
+                }
+                win_official_portals = portals_for_trip
+                win_notes = "Singapore HSA verification required: active ingredient (substance_class) is unknown."
 
             decisions.append(
                 {
@@ -1868,8 +1949,9 @@ def check_itinerary_compliance(
                     sup_portals: list[dict[str, Any]] | None = None
                 elif uk_missing_fields:
                     sup_action = ACTION_VERIFY_OFFICIAL_PORTAL
-                    sup_rule = "uk_med_carry_gt_90d" if (exp.get("unit_value") is not None and float(exp["unit_value"]) >= 90.0) else "uk_med_carry_le_90d"
-                    sup_ev_id = "ev_uk_controlled_drugs_gt_90d" if (exp.get("unit_value") is not None and float(exp["unit_value"]) >= 90.0) else "ev_uk_controlled_drugs_le_90d"
+                    is_ge90 = exp.get("unit_value") is not None and float(exp["unit_value"]) >= 90.0
+                    sup_rule = "uk_med_carry_gt_90d" if is_ge90 else None
+                    sup_ev_id = "ev_uk_controlled_drugs_gt_90d" if is_ge90 else None
                     sup_notes = f"Separate UK supply/documentation check requires verification ({'; '.join(uk_missing_reasons)})."
                     sup_missing_reasons = uk_missing_reasons
                     sup_missing_facts = uk_missing_facts_obj
@@ -1950,15 +2032,16 @@ def check_itinerary_compliance(
                     continue
 
                 agg_scope = str(dom_win["agg_scope"])
+                subtype_key = dom_win.get("item_subtype")
                 if agg_scope == "per_leg_bag":
-                    gkey = (cp["leg_order"], exp["bag_id"], exp["reg_category"], cp_placement)
+                    gkey = (cp["leg_order"], exp["bag_id"], exp["reg_category"], cp_placement, subtype_key)
                 elif agg_scope == "per_leg_person":
-                    gkey = (cp["leg_order"], traveler_id, exp["reg_category"], cp_placement)
+                    gkey = (cp["leg_order"], traveler_id, exp["reg_category"], cp_placement, subtype_key)
                 elif agg_scope == "per_customs_entry":
                     entry_ap = cp["customs_entry_airport"] or cp["airport"]
-                    gkey = (entry_ap, traveler_id, exp["reg_category"], cp_placement)
+                    gkey = (entry_ap, traveler_id, exp["reg_category"], cp_placement, subtype_key)
                 else:  # per_trip
-                    gkey = (itinerary_id, traveler_id, exp["reg_category"], cp_placement)
+                    gkey = (itinerary_id, traveler_id, exp["reg_category"], cp_placement, subtype_key)
 
                 rule_id_str = str(dom_win["rule_id"])
                 bkey = (agg_scope, gkey, rule_id_str)
