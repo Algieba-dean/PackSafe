@@ -59,8 +59,7 @@ jobs:
         run: node web/verify_wasm.mjs
 
       - name: Verify benchmark_60 SHA-256
-        shell: bash
-        run: (cd data && tr -d '\r' < benchmark_60.sha256 | sha256sum -c -)
+        run: python -c "import hashlib, pathlib; expected=pathlib.Path('data/benchmark_60.sha256').read_text(encoding='utf-8').split()[0]; actual=hashlib.sha256(pathlib.Path('data/benchmark_60.json').read_bytes().replace(b'\r\n', b'\n')).hexdigest(); assert actual == expected, (actual, expected)"
 
   wasm-verify:
     runs-on: ubuntu-latest

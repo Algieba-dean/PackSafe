@@ -533,6 +533,7 @@ function setBootLoaderProgress(pct, statusText) {
   const pctEl = document.getElementById("boot-loader-pct");
   const statusEl = document.getElementById("boot-loader-status");
   if (!loader) return;
+  loader.hidden = false;
   loader.classList.remove("is-done");
   if (fill) fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
   if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
@@ -543,6 +544,7 @@ function hideBootLoader() {
   const loader = document.getElementById("boot-loader");
   if (!loader) return;
   loader.classList.add("is-done");
+  loader.hidden = true;
 }
 
 async function cachedFetchText(url) {
@@ -1115,7 +1117,7 @@ function renderRouteMap(compliance) {
   const svgWrap = document.createElement("div");
   svgWrap.className = count > 4 ? "flight-arc-wrap is-scrollable" : "flight-arc-wrap";
   const svgMinW = count > 4 ? ` style="min-width:${count * 150}px"` : "";
-  svgWrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="flight-arc-svg"${svgMinW} role="img" aria-label="Flight route ${nodes.map((n) => n.code).join(" to ")}">${svgContent}</svg>`;
+  svgWrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="flight-arc-svg"${svgMinW} role="group" aria-label="Flight route ${nodes.map((n) => n.code).join(" to ")}">${svgContent}</svg>`;
   dom.routeMapWrap.appendChild(svgWrap);
   if (count > 4) {
     const hint = document.createElement("div");
@@ -1441,19 +1443,24 @@ function renderDecisionsList(compliance) {
     const row = document.createElement("div");
     const isRefusal = d.action === "VERIFY_OFFICIAL_PORTAL";
     row.className = isRefusal ? "decision-row decision-row--refusal" : "decision-row";
-    row.setAttribute("role", "button");
-    row.setAttribute("tabindex", "0");
-    row.setAttribute("aria-pressed", "false");
     row.style.cursor = "pointer";
     row.title = "Inspect multi-hop provenance chain above";
+
+    const top = document.createElement("div");
+    top.className = "decision-row__top";
+    top.setAttribute("role", "button");
+    top.setAttribute("tabindex", "0");
+    top.setAttribute("aria-pressed", "false");
+    top.setAttribute("aria-label", `Inspect provenance chain for ${d.itemName || d.itemId || "item"}`);
 
     const inspectRow = () => {
       dom.decisionsListWrap.querySelectorAll(".decision-row.is-inspected").forEach((el) => {
         el.classList.remove("is-inspected");
-        el.setAttribute("aria-pressed", "false");
+        const topBtn = el.querySelector(".decision-row__top");
+        if (topBtn) topBtn.setAttribute("aria-pressed", "false");
       });
       row.classList.add("is-inspected");
-      row.setAttribute("aria-pressed", "true");
+      top.setAttribute("aria-pressed", "true");
       renderInlineMiniChain(compliance, d);
     };
 
@@ -1461,16 +1468,12 @@ function renderDecisionsList(compliance) {
       if (e.target.closest("a, button, summary, details")) return;
       inspectRow();
     });
-    row.addEventListener("keydown", (e) => {
-      if (e.target.closest("a, button, summary, details, input, select, textarea")) return;
+    top.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         inspectRow();
       }
     });
-
-    const top = document.createElement("div");
-    top.className = "decision-row__top";
 
     const titleGroup = document.createElement("div");
     titleGroup.className = "decision-row__title-group";

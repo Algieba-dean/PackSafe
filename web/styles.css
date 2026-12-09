@@ -3508,7 +3508,7 @@ a:hover {
   justify-content: space-between;
   font-family: var(--font-mono);
   font-size: var(--type-micro);
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .boot-loader__tag {
