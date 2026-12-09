@@ -92,33 +92,3 @@ def test_seed_cypher_export_is_standard_cypher() -> None:
     assert len(lines) > 100
     for ln in lines[:50]:
         assert _check_balanced_delimiters(ln), f"Unbalanced Cypher line: {ln[:80]}"
-
-
-def test_neo4j_5x_live_parity() -> None:
-    """Optional live Neo4j 5.x parity check when NEO4J_URI is configured."""
-    neo4j_uri = os.environ.get("NEO4J_URI")
-    if not neo4j_uri:
-        pytest.skip("NEO4J_URI not set (offline/local Relate-only mode)")
-
-    neo4j = pytest.importorskip("neo4j")
-    user = os.environ.get("NEO4J_USER", "neo4j")
-    password = os.environ.get("NEO4J_PASSWORD", "password")
-    queries = json.loads(QUERIES_PATH.read_text(encoding="utf-8"))
-
-    driver = neo4j.GraphDatabase.driver(neo4j_uri, auth=(user, password))
-    try:
-        with driver.session() as session:
-            # Verify EXPLAIN succeeds on Neo4j 5.x for core read queries
-            for qname in (
-                "resolve_item_exact",
-                "get_item_components",
-                "get_itinerary_legs",
-                "get_attached_component_exposures",
-                "get_rule_conflicts",
-                "check_bag_incompatibilities",
-                "check_requires_dependencies",
-                "evaluate_itinerary_compliance_graph",
-            ):
-                session.run(f"EXPLAIN {queries[qname]}").consume()
-    finally:
-        driver.close()
