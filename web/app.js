@@ -147,6 +147,7 @@ const dom = {
   btnScenarioRequires: document.getElementById("btn-scenario-requires"),
   btnScenarioIncident: document.getElementById("btn-scenario-incident"),
   btnScenarioHsaTransit: document.getElementById("btn-scenario-hsa-transit"),
+  btnScenarioLhrLiquid: document.getElementById("btn-scenario-lhr-liquid"),
   btnScenarioSqPb: document.getElementById("btn-scenario-sq-pb"),
   scenarioNoticeBanner: document.getElementById("scenario-notice-banner"),
   addItemSpecPreview: document.getElementById("add-item-spec-preview"),
@@ -1186,7 +1187,7 @@ function renderRouteMap(compliance) {
     if (node.riskCount > 0) {
       const risk = document.createElement("span");
       risk.className = `badge ${node.worst === "ban" || node.worst === "VERIFY_OFFICIAL_PORTAL" ? "badge--ban" : "badge--approval"}`;
-      risk.textContent = `${node.riskCount} ${formatShortAction(node.worst)}`;
+      risk.textContent = `${node.riskCount} FLAGGED · ${formatShortAction(node.worst)} HIGHEST`;
       cp.appendChild(risk);
     } else {
       const ok = document.createElement("span");
@@ -1248,6 +1249,27 @@ function renderRouteMap(compliance) {
         }
       });
       trBar.appendChild(btn);
+      if (tLeg.destination === "SIN" && (compliance.decisions || []).some(
+        (d) => d.airport === "SIN" && d.reg_category === "controlled_medication"
+      )) {
+        const medButton = document.createElement("button");
+        medButton.type = "button";
+        medButton.id = `btn-toggle-medication-entry-${tLeg.leg_order}`;
+        medButton.className = "btn btn--secondary btn--sm";
+        const enters = tLeg.medication_enters_country === true;
+        medButton.textContent = enters ? "Medication enters Singapore: Yes" :
+          tLeg.medication_enters_country === false ? "Medication enters Singapore: No" : "Medication enters Singapore: Unknown";
+        medButton.title = "Compare an airside transit with entering Singapore while carrying the medication";
+        medButton.addEventListener("click", () => {
+          const next = !enters;
+          executeCypher(
+            "MATCH (leg:FlightLeg {id: $leg_id})-[:CONNECTS_VIA]->(tr:Transit) SET tr.mode = $mode, tr.traveler_enters_country = $enters, tr.medication_enters_country = $enters RETURN tr.id AS id",
+            { leg_id: tLeg.leg_id, mode: next ? "landside" : "airside", enters: next }
+          );
+          evaluateSelectedTrip();
+        });
+        trBar.appendChild(medButton);
+      }
     }
     const diffPill = document.createElement("span");
     diffPill.id = "transit-recheck-diff";
@@ -1510,7 +1532,7 @@ function renderDecisionsList(compliance) {
   if (visibleRows.length === 0) {
     dom.decisionsListWrap.innerHTML = activeAirportFilter
       ? `<div class="empty-state">No ${isRisks ? "flagged risks" : "decisions"} at <strong>${escapeHtml(activeAirportFilter)}</strong>. Click <strong>Show all legs ×</strong> above to view the full itinerary.</div>`
-      : '<div class="empty-state">Zero flagged risks! All packed items are currently <strong>CLEARED</strong>. Switch to "All" to inspect every rule match.</div>';
+      : '<div class="empty-state">No flags in the modeled checks. Switch to "All" to inspect each decision and its scope.</div>';
     return;
   }
 
@@ -1682,8 +1704,8 @@ function renderDecisionsList(compliance) {
       const pubText = ev.publisher ? `Publisher: ${ev.publisher} · ` : "";
       const locText = ev.quote_locator ? `Section: ${ev.quote_locator} · ` : "";
       const revStatus = ev.verification_status || "needs_review";
-      const revMeta = ev.reviewed_by ? `${revStatus} (${ev.reviewed_by}, ${ev.reviewed_at || ev.last_checked_at || "2026-12-09"})` : revStatus;
-      const reviewedMeta = `${pubText}${locText}${effText} · Review: ${revMeta} · Last checked ${ev.last_checked_at || "2026-12-09"} · Review the original source`;
+      const revMeta = ev.reviewed_by ? `${revStatus} (${ev.reviewed_by}, ${ev.reviewed_at || "date unknown"})` : revStatus;
+      const reviewedMeta = `${pubText}${locText}${effText} · Review: ${revMeta} · Last checked ${ev.last_checked_at || "unknown"} · Review the original source`;
       const metaLine = document.createElement("div");
       metaLine.className = "meta-text";
       metaLine.textContent = reviewedMeta;
@@ -1799,11 +1821,11 @@ function updateHeroStatusBanner(compliance) {
   } else if (action === "ban" || action === "VERIFY_OFFICIAL_PORTAL") {
     mod = "ban";
     title = action === "ban" ? "Prohibited — BAN Enforced" : "Hold — Verify Official Portal";
-    desc = `${riskCount} flagged · ${legCount} legs · Split or relocate to resolve`;
+    desc = action === "ban" ? `${riskCount} flagged · ${legCount} legs · Review available fixes` : `${riskCount} flagged · ${legCount} legs · Check official guidance`;
   } else if (action === "allow") {
     mod = "allow";
-    title = "Customs Cleared — OK to Fly";
-    desc = `${allRows.length} checks passed · ${legCount} legs`;
+    title = "No Flags in Modeled Checks";
+    desc = `${allRows.length} modeled checks · ${legCount} legs · Review applicable guidance`;
   } else {
     mod = "approval";
     title =
@@ -3453,12 +3475,14 @@ if (dom.btnScenarioIncident) {
     clearAutofixDiffBanner();
     try {
       const created = createCustomTrip(executeCypher, sharedQueries, {
-        name: "Incident-Inspired: May 2026 Checked Power Bank (HRG → LTN)",
+        itineraryName: "Incident-Inspired: May 2026 Checked Power Bank (HRG → LTN)",
         travelerName: "Illustrative Traveler",
         legs: [{ origin: "HRG", destination: "LTN", airline: "U2", flight_no: "U22618", transit_mode: null, recheck_baggage: false }],
         items: [{ item_id: "power_bank_20000", bag_type: "checked", qty: 1, unit_value: 74.0 }],
       });
-      activeTrip = { itineraryId: created.itineraryId, travelerId: created.travelerId };
+      refreshComplianceAndInventory();
+      dom.selectItinerary.value = created.itineraryId;
+      dom.selectTraveler.value = created.travelerId;
       if (dom.inputTripDate) dom.inputTripDate.value = "2026-05-15";
       refreshGraphStats();
       evaluateSelectedTrip();
@@ -3481,22 +3505,72 @@ if (dom.btnScenarioHsaTransit) {
     clearAutofixDiffBanner();
     try {
       const created = createCustomTrip(executeCypher, sharedQueries, {
-        name: "Official Rule: SG HSA Transit vs Entry (PEK → SIN → LHR)",
+        itineraryName: "Official Rule: SG HSA Transit vs Entry (PEK → SIN → LHR)",
         travelerName: "HSA Transit Traveler",
         legs: [
           { origin: "PEK", destination: "SIN", airline: "SQ", flight_no: "SQ801", transit_mode: "airside", recheck_baggage: false, traveler_enters_country: false, medication_enters_country: false },
           { origin: "SIN", destination: "LHR", airline: "SQ", flight_no: "SQ322", transit_mode: null, recheck_baggage: false },
         ],
-        items: [{ item_id: "med_tramadol", bag_type: "carry_on", qty: 1, unit_value: 14.0, drug_schedule: "schedule_3", substance_class: "controlled_psychotropic" }],
+        items: [{ item_id: "controlled_painkiller", bag_type: "carry_on", qty: 1, unit_value: 14.0, drug_schedule: "schedule_2", substance_class: "controlled_psychotropic" }],
       });
-      activeTrip = { itineraryId: created.itineraryId, travelerId: created.travelerId };
+      refreshComplianceAndInventory();
+      dom.selectItinerary.value = created.itineraryId;
+      dom.selectTraveler.value = created.travelerId;
+      if (dom.inputTripDate) dom.inputTripDate.value = "2026-12-09";
       refreshGraphStats();
       evaluateSelectedTrip();
       if (dom.scenarioNoticeBanner) {
         dom.scenarioNoticeBanner.hidden = false;
         dom.scenarioNoticeBanner.textContent =
-          "Official Rule Scenario (Singapore HSA Personal Medication): Airside transit without clearing immigration does not require prior HSA approval for controlled/psychotropic medications (excludes prohibited substances). Toggle SIN transit airside/landside or recheck to observe the checkpoint delta.";
+          "Official Rule Scenario (Singapore HSA Personal Medication): Airside transit without clearing immigration does not require prior HSA approval for controlled/psychotropic medications (excludes prohibited substances). Use the Medication enters Singapore button on the route to compare carrying the medication through immigration.";
       }
+      markTourStepDone(2);
+    } catch (err) {
+      setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
+    }
+  });
+}
+if (dom.btnScenarioLhrLiquid) {
+  dom.btnScenarioLhrLiquid.addEventListener("click", () => {
+    if (!db || !sharedQueries) return;
+    setAlert(dom.splitPackError, "");
+    setAlert(dom.splitPackResult, "");
+    clearAutofixDiffBanner();
+    try {
+      const created = createCustomTrip(executeCypher, sharedQueries, {
+        itineraryName: "Heathrow liquid screening: terminal comparison",
+        travelerName: "Illustrative traveler",
+        legs: [{ origin: "LHR", destination: "JFK", airline: "BA", flight_no: "BA117", origin_terminal: "3" }],
+        items: [{ item_id: "shampoo_120ml", bag_type: "carry_on", qty: 1, unit_value: 120,
+          liquid_profile: "ordinary_shampoo_nonhazardous", liquid_container_type: "nonmetal_noninsulated", liquid_capacity_ml: 120 }],
+      });
+      refreshComplianceAndInventory();
+      dom.selectItinerary.value = created.itineraryId;
+      dom.selectTraveler.value = created.travelerId;
+      if (dom.inputTripDate) dom.inputTripDate.value = "2026-12-10";
+      refreshGraphStats();
+      evaluateSelectedTrip();
+      let terminal = "3";
+      const renderNotice = () => {
+        if (!dom.scenarioNoticeBanner) return;
+        const label = document.createElement("span");
+        label.textContent = `Illustrative 120 ml ordinary, nonhazardous shampoo in a nonmetal, noninsulated container. Heathrow T${terminal}: ${terminal === "3" ? "the airport's checked snapshot permits this screening case" : "airport sources differ; verify the terminal policy"}. Other travel restrictions still apply. `;
+        const toggle = document.createElement("button");
+        toggle.id = "btn-toggle-lhr-terminal";
+        toggle.type = "button";
+        toggle.className = "btn btn--secondary btn--sm";
+        toggle.textContent = terminal === "3" ? "Compare Terminal 4" : "Compare Terminal 3";
+        toggle.addEventListener("click", () => {
+          if (dom.selectItinerary.value !== created.itineraryId) return;
+          terminal = terminal === "3" ? "4" : "3";
+          executeCypher("MATCH (fl:FlightLeg {id:$id}) SET fl.origin_terminal=$terminal", { id: `${created.itineraryId}_leg_1`, terminal });
+          evaluateSelectedTrip();
+          renderNotice();
+        });
+        dom.scenarioNoticeBanner.replaceChildren(label, toggle);
+        dom.scenarioNoticeBanner.hidden = false;
+      };
+      renderNotice();
       markTourStepDone(2);
     } catch (err) {
       setAlert(dom.splitPackError, err instanceof Error ? err.message : String(err));
@@ -3511,7 +3585,7 @@ if (dom.btnScenarioSqPb) {
     clearAutofixDiffBanner();
     try {
       const created = createCustomTrip(executeCypher, sharedQueries, {
-        name: "Official Rule: SQ 2026-04-15 Power Bank Cap (PEK → SIN → SYD)",
+        itineraryName: "Official Rule: SQ 2026-04-15 Power Bank Cap (PEK → SIN → SYD)",
         travelerName: "SQ Power Bank Traveler",
         legs: [
           { origin: "PEK", destination: "SIN", airline: "SQ", flight_no: "SQ801", transit_mode: "airside", recheck_baggage: false },
@@ -3522,7 +3596,9 @@ if (dom.btnScenarioSqPb) {
           { item_id: "power_bank_10000", bag_type: "carry_on", qty: 1, unit_value: 37.0 },
         ],
       });
-      activeTrip = { itineraryId: created.itineraryId, travelerId: created.travelerId };
+      refreshComplianceAndInventory();
+      dom.selectItinerary.value = created.itineraryId;
+      dom.selectTraveler.value = created.travelerId;
       if (dom.inputTripDate) dom.inputTripDate.value = "2026-04-15";
       refreshGraphStats();
       evaluateSelectedTrip();
@@ -3548,17 +3624,28 @@ if (dom.btnScenarioIncompatible) {
     clearAutofixDiffBanner();
     const beforeOverall = lastCompliance?.overall_action || null;
     try {
+      // This relation is created only in the browser's session graph. It is an
+      // illustrative preference, not an aviation rule or an official ban.
+      const demo = executeCypher(
+        "MATCH (lag:RegCategory {code:'liquid_aerosol_gel'}), (battery:RegCategory {code:'lithium_battery'}) " +
+        "MERGE (i:Item {id:'synthetic_demo_aerosol_80ml'}) " +
+        "SET i.name = 'Synthetic demo aerosol (80ml)', i.category = 'demo', i.description = 'Illustrative item, not an official rule', i.aliases = [], i.default_unit_value = 80.0 " +
+        "MERGE (i)-[:TRIGGERS_CATEGORY]->(lag) " +
+        "MERGE (i)-[r:INCOMPATIBLE_WITH]->(battery) " +
+        "SET r.constraint_type = 'synthetic_demo', r.reason = 'Synthetic demonstration only; not an official prohibition.' RETURN i.id AS id"
+      );
+      if (!demo.rows?.length) throw new Error("Could not create the synthetic demonstration relationship.");
       const r1 = addItemToTravelerBag(executeCypher, sharedQueries, {
         bagId: carryOnBag.bag_id,
-        itemId: "aerosol_sunscreen_150ml",
+        itemId: "synthetic_demo_aerosol_80ml",
         qty: 1,
-        unitValue: 150,
+        unitValue: 80,
       });
       const r2 = addItemToTravelerBag(executeCypher, sharedQueries, {
         bagId: carryOnBag.bag_id,
-        itemId: "power_bank_120wh",
+        itemId: "power_bank_20000",
         qty: 1,
-        unitValue: 120,
+        unitValue: 74,
       });
       lastSplitHighlightId = r1.packed_unit_id || r2.packed_unit_id || null;
       refreshGraphStats();
@@ -3567,9 +3654,12 @@ if (dom.btnScenarioIncompatible) {
         graphExplorer.loadPreset(graphExplorer.currentPreset);
       }
       showStatusDelta(beforeOverall, lastCompliance?.overall_action || null);
-      setAlert(
-        dom.splitPackResult,
-        "Scenario loaded: Aerosol Sunscreen (150ml) + 120Wh Power Bank co-packed in Carry-on. INCOMPATIBLE_WITH edge triggered!"
+      const synthetic = (lastCompliance?.bag_constraint_advisories || []).some(
+        (a) => a.item_1_id === "synthetic_demo_aerosol_80ml" && a.constraint_type === "synthetic_demo"
+      );
+      if (!synthetic) throw new Error("Synthetic relationship did not produce the expected advisory.");
+      setAlert(dom.splitPackResult,
+        "Synthetic demo: INCOMPATIBLE_WITH produced a non-binding advisory. This is not an official prohibition."
       );
       markTourStepDone(2);
     } catch (err) {

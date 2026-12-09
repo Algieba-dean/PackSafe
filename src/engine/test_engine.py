@@ -538,7 +538,7 @@ class TestPackSafeEngine:
         # 2. verify=True -> override_mode='exception' on SG overrides SG baseline!
         reg_exc = register_rule_with_evidence(
             self.conn,
-            evidence={"source_url": "https://hsa.gov.sg/permit/123", "quote": "HSA permit approved"},
+            evidence={"source_url": "https://hsa.gov.sg/permit/123", "quote": "HSA permit approved", "effective_date": "2026-01-01"},
             verify=True,
             rule_spec={
                 "jurisdiction_code": "SG",

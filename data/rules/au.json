@@ -16,15 +16,18 @@
       "max_qty_per_person": null,
       "max_agg_val": 1000.0,
       "source": "AU",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Australia Home Affairs: International carry-on liquids, aerosols, and gels must be <=100ml per container in a 1L resealable bag.",
       "evidence": {
         "id": "ev_au_lag_limit",
         "source_url": "https://www.homeaffairs.gov.au/about-us/what-we-do/travelsecure/carry-on-baggage/travelling-with-powders-liquids-aerosols-and-gels",
         "quote": "Each container of liquids, aerosols or gels in carry-on baggage on international flights must be 100ml or less.",
-        "effective_date": "2026-02-10",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Each container of liquids, aerosols or gels in carry-on baggage on international flights must be 100ml or less.",
+        "verification_status": "pending_review"
       }
     },
     {
@@ -42,15 +45,18 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "AU",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Australia Home Affairs: Liquid containers >100ml are prohibited in international carry-on baggage.",
       "evidence": {
         "id": "ev_au_lag_ban",
         "source_url": "https://www.homeaffairs.gov.au/about-us/what-we-do/travelsecure/carry-on-baggage/travelling-with-powders-liquids-aerosols-and-gels",
         "quote": "Containers larger than 100ml are not permitted in carry-on baggage for international departures.",
-        "effective_date": "2026-02-10",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Containers larger than 100ml are not permitted in carry-on baggage for international departures.",
+        "verification_status": "pending_review"
       }
     },
     {

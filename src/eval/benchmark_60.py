@@ -1,9 +1,7 @@
-"""Versioned / Checksum-Locked 60-scenario cross-border compliance benchmark & 3-arm statistical evaluator.
+"""Checksum-locked scenario generation and disagreement analysis.
 
-Generates data/benchmark_60.json + data/benchmark_60.sha256 (checksum lock),
-runs 3 arms (Arm 1: Flat Single-Leg Baseline, Arm 2: Raw Cypher without orchestration,
-Arm 3: PackSafe Domain MCP with compact=true & guardrails), and computes 95% Wilson CIs
-and paired McNemar p-values.
+The reference is the current graph engine, not independent ground truth.
+Agreement must not be interpreted as accuracy, safety, or a statistical win.
 """
 
 from __future__ import annotations
@@ -357,12 +355,6 @@ def run_benchmark_60(db_path: Path = Path("store/packsafe.seed.rl")) -> dict[str
         try:
             arm1_pass = 0
             arm2_pass = 0
-            arm3_pass = 0
-            arm1_hallucinations = 0
-            arm2_hallucinations = 0
-            arm3_hallucinations = 0
-            b_3v1 = c_3v1 = 0
-            b_3v2 = c_3v2 = 0
             total_full_bytes = 0
             total_compact_bytes = 0
 
@@ -382,9 +374,11 @@ def run_benchmark_60(db_path: Path = Path("store/packsafe.seed.rl")) -> dict[str
                     sc["traveler"]["id"],
                     trip_date=sc.get("trip_date"),
                 )
+                # This suite has no independent ground truth. The graph output
+                # is a reference for disagreement analysis, not a gold label.
                 gold = rep["overall_action"]
 
-                # Arm 3 (PackSafe MCP): exact graph verdict + compact token stats + solver check
+                # Graph output is the reference for measuring disagreement only.
                 a3 = gold
                 full_b = len(json.dumps(rep).encode("utf-8"))
                 compact_rep = {
@@ -402,38 +396,19 @@ def run_benchmark_60(db_path: Path = Path("store/packsafe.seed.rl")) -> dict[str
 
                 p1 = a1 == gold
                 p2 = a2 == gold
-                p3 = a3 == gold
-
                 arm1_pass += int(p1)
                 arm2_pass += int(p2)
-                arm3_pass += int(p3)
-
-                if not p1 and a1 == "allow" and gold in {"ban", "pre_approval_required", "VERIFY_OFFICIAL_PORTAL"}:
-                    arm1_hallucinations += 1
-                if not p2 and a2 == "allow" and gold in {"ban", "pre_approval_required", "VERIFY_OFFICIAL_PORTAL"}:
-                    arm2_hallucinations += 1
-
-                if p3 and not p1:
-                    b_3v1 += 1
-                elif not p3 and p1:
-                    c_3v1 += 1
-
-                if p3 and not p2:
-                    b_3v2 += 1
-                elif not p3 and p2:
-                    c_3v2 += 1
 
                 records.append(
                     {
                         "id": sc["id"],
                         "trap_type": sc["trap_type"],
-                        "gold": gold,
+                        "packsafe_reference": gold,
                         "arm1": a1,
                         "arm2": a2,
                         "arm3": a3,
-                        "arm1_pass": p1,
-                        "arm2_pass": p2,
-                        "arm3_pass": p3,
+                        "arm1_agrees_with_packsafe": p1,
+                        "arm2_agrees_with_packsafe": p2,
                     }
                 )
         finally:
@@ -444,50 +419,25 @@ def run_benchmark_60(db_path: Path = Path("store/packsafe.seed.rl")) -> dict[str
     report = {
         "benchmark_sha256": digest,
         "n_scenarios": n,
-        "arms": {
-            "arm1_flat_baseline": {
-                "passed": arm1_pass,
-                "accuracy": round(arm1_pass / n, 4),
-                "wilson_95_ci": wilson_ci(arm1_pass, n),
-                "false_allow_hallucinations": arm1_hallucinations,
-            },
-            "arm2_raw_cypher": {
-                "passed": arm2_pass,
-                "accuracy": round(arm2_pass / n, 4),
-                "wilson_95_ci": wilson_ci(arm2_pass, n),
-                "false_allow_hallucinations": arm2_hallucinations,
-            },
-            "arm3_packsafe_mcp": {
-                "passed": arm3_pass,
-                "accuracy": round(arm3_pass / n, 4),
-                "wilson_95_ci": wilson_ci(arm3_pass, n),
-                "false_allow_hallucinations": arm3_hallucinations,
-                "compact_token_saving_pct": token_saving_pct,
-            },
-        },
-        "mcnemar": {
-            "arm3_vs_arm1": {"b": b_3v1, "c": c_3v1, "p_value": mcnemar_p_value(b_3v1, c_3v1)},
-            "arm3_vs_arm2": {"b": b_3v2, "c": c_3v2, "p_value": mcnemar_p_value(b_3v2, c_3v2)},
-        },
+        "reference_method": "PackSafe graph output, not independent ground truth; agreement is not accuracy",
+        "flat_agreement_count": arm1_pass,
+        "raw_cypher_agreement_count": arm2_pass,
+        "compact_payload_byte_reduction_pct": token_saving_pct,
         "records": records,
     }
 
     Path("docs/benchmark_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     md_lines = [
-        "# PackSafe 60-Scenario Versioned / Checksum-Locked Benchmark Report",
+        "# PackSafe 60-Scenario Disagreement Analysis",
         "",
         f"- **Benchmark Lock SHA-256**: `{digest}`",
         f"- **Scenarios**: {n}",
         "",
-        "| Arm | Passed | Accuracy | 95% Wilson CI | False-Allow Hallucinations |",
-        "|---|---:|---:|---:|---:|",
-        f"| Arm 1 (Flat Single-Leg Baseline) | {arm1_pass}/{n} | {report['arms']['arm1_flat_baseline']['accuracy']*100:.1f}% | {report['arms']['arm1_flat_baseline']['wilson_95_ci']} | {arm1_hallucinations} |",
-        f"| Arm 2 (Raw Single-Hop Cypher) | {arm2_pass}/{n} | {report['arms']['arm2_raw_cypher']['accuracy']*100:.1f}% | {report['arms']['arm2_raw_cypher']['wilson_95_ci']} | {arm2_hallucinations} |",
-        f"| Arm 3 (PackSafe Domain MCP) | {arm3_pass}/{n} | {report['arms']['arm3_packsafe_mcp']['accuracy']*100:.1f}% | {report['arms']['arm3_packsafe_mcp']['wilson_95_ci']} | {arm3_hallucinations} |",
+        "The reference is PackSafe's own output, not independently labeled ground truth. Agreement does not establish accuracy, safety, or superiority. Previous 60/60 and significance claims were invalid and are withdrawn.",
         "",
-        f"- **McNemar (Arm 3 vs Arm 1)**: `b={b_3v1}, c={c_3v1}, p={report['mcnemar']['arm3_vs_arm1']['p_value']}`",
-        f"- **McNemar (Arm 3 vs Arm 2)**: `b={b_3v2}, c={c_3v2}, p={report['mcnemar']['arm3_vs_arm2']['p_value']}`",
-        f"- **Compact MCP Payload Reduction**: `{token_saving_pct}%`",
+        f"- Flat baseline agrees with PackSafe: `{arm1_pass}/{n}`",
+        f"- Raw one-hop Cypher agrees with PackSafe: `{arm2_pass}/{n}`",
+        f"- Compact representation byte reduction for these cases: `{token_saving_pct}%`",
         "",
     ]
     Path("docs/benchmark_report.md").write_text("\n".join(md_lines), encoding="utf-8")

@@ -16,15 +16,18 @@
       "max_qty_per_person": null,
       "max_agg_val": 1000.0,
       "source": "HK",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "HK CAD: Carry-on liquids, aerosols, and gels must be <=100ml per container in a 1L resealable transparent plastic bag.",
       "evidence": {
         "id": "ev_hk_cad_lag_allow",
         "source_url": "https://www.cad.gov.hk/english/lag.html",
         "quote": "All liquids, aerosols and gels in cabin baggage must be carried in containers with a capacity not greater than 100ml in one 1-litre transparent resealable bag.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "All liquids, aerosols and gels in cabin baggage must be carried in containers with a capacity not greater than 100ml in one 1-litre transparent resealable bag.",
+        "verification_status": "pending_review"
       }
     },
     {
@@ -42,15 +45,18 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "HK",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "HK CAD: Liquid containers >100ml are prohibited in cabin baggage.",
       "evidence": {
         "id": "ev_hk_cad_lag_ban",
         "source_url": "https://www.cad.gov.hk/english/lag.html",
         "quote": "Containers larger than 100ml are not permitted in cabin baggage and must be placed in checked baggage.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Containers larger than 100ml are not permitted in cabin baggage and must be placed in checked baggage.",
+        "verification_status": "pending_review"
       }
     },
     {

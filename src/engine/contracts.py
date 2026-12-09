@@ -130,6 +130,7 @@ class FlightLegInput(TypedDict, total=False):
     origin: str  # Airport IATA code, e.g. "PEK"
     destination: str  # Airport IATA code, e.g. "SIN"
     airline: str  # Airline IATA code, e.g. "SQ"
+    origin_terminal: str | None  # Explicit security terminal, e.g. "2".
     transit_to_next: dict[str, Any] | None  # {mode: "airside"|"landside", recheck_baggage: bool}
 
 
@@ -156,6 +157,9 @@ class PackedItemInput(TypedDict, total=False):
     unresolved_query: str | None
     qty: int
     unit_value: float | None
+    liquid_profile: str | None
+    liquid_container_type: str | None
+    liquid_capacity_ml: float | None  # Container capacity, not contents volume.
 
 
 class SetupTripBaggageOutput(TypedDict):

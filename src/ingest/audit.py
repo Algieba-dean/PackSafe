@@ -114,7 +114,7 @@ def audit_rules(
         all_ev_rows = list(
             conn.execute(
                 "MATCH (j:Jurisdiction)-[:ENFORCES]->(r:RuleTier)-[:BACKED_BY]->(ev:Evidence) "
-                "RETURN r.id AS rule_id, j.code AS jurisdiction, ev.id AS evidence_id, "
+                "RETURN r.id AS rule_id, r.verified AS rule_verified, j.code AS jurisdiction, ev.id AS evidence_id, "
                 "ev.effective_date AS effective_date, ev.last_checked_at AS last_checked_at, "
                 "ev.source_url AS source_url, ev.quote AS quote, ev.provenance_tier AS provenance_tier"
             )
@@ -133,7 +133,10 @@ def audit_rules(
                 and str(row["quote"]).strip()
                 and row.get("effective_date")
                 and str(row["effective_date"]).strip()
-                and row.get("provenance_tier") in {"primary_excerpt", "baseline_template"}
+                and (
+                    row.get("provenance_tier") in {"primary_excerpt", "baseline_template"}
+                    or (row.get("provenance_tier") == "candidate_submission" and row.get("rule_verified") is False)
+                )
             )
         ]
         # Countries that have no direct rules AND no bloc rules (only covered by IATA airside)

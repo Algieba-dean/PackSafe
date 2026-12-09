@@ -42,15 +42,18 @@
       "max_qty_per_person": null,
       "max_agg_val": 1000.0,
       "source": "US",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "US TSA 3-1-1 Liquids Rule: Liquids, aerosols, and gels in carry-on must be <=3.4 oz (100ml) per container in a 1-quart clear bag.",
       "evidence": {
         "id": "ev_us_tsa_lags_limit",
         "source_url": "https://www.tsa.gov/travel/security-screening/liquids-aerosols-gels-rule",
         "quote": "Passengers may bring liquids, aerosols, gels, creams and pastes in travel-sized containers of 3.4 ounces (100 milliliters) or less per item.",
-        "effective_date": "2026-02-15",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Passengers may bring liquids, aerosols, gels, creams and pastes in travel-sized containers of 3.4 ounces (100 milliliters) or less per item.",
+        "verification_status": "pending_review"
       }
     },
     {
@@ -68,15 +71,18 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "US",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "US TSA: Liquid, aerosol, and gel containers >100ml (3.4 oz) are not permitted in carry-on baggage.",
       "evidence": {
         "id": "ev_us_tsa_lags_ban",
         "source_url": "https://www.tsa.gov/travel/security-screening/liquids-aerosols-gels-rule",
         "quote": "Containers larger than 3.4 ounces (100 milliliters) must be packed in checked baggage.",
-        "effective_date": "2026-02-15",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Containers larger than 3.4 ounces (100 milliliters) must be packed in checked baggage.",
+        "verification_status": "pending_review"
       }
     },
     {

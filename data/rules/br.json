@@ -16,15 +16,18 @@
       "max_qty_per_person": null,
       "max_agg_val": 1000.0,
       "source": "BR",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "ANAC Brazil: International carry-on liquids, aerosols, and gels must be <=100ml per container in a 1L transparent resealable bag.",
       "evidence": {
         "id": "ev_br_anac_lag_allow",
         "source_url": "https://www.gov.br/anac/en/topics/passengers/baggage",
         "quote": "On international flights, liquids in carry-on baggage must be in containers of up to 100ml inside a transparent resealable plastic bag of up to 1 litre.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "On international flights, liquids in carry-on baggage must be in containers of up to 100ml inside a transparent resealable plastic bag of up to 1 litre.",
+        "verification_status": "pending_review"
       }
     },
     {
@@ -42,15 +45,18 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "BR",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "ANAC Brazil: Liquid containers >100ml are prohibited in international carry-on baggage.",
       "evidence": {
         "id": "ev_br_anac_lag_ban",
         "source_url": "https://www.gov.br/anac/en/topics/passengers/baggage",
         "quote": "Liquid containers exceeding 100ml are prohibited in cabin baggage on international flights departing Brazil.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Liquid containers exceeding 100ml are prohibited in cabin baggage on international flights departing Brazil.",
+        "verification_status": "pending_review"
       }
     },
     {

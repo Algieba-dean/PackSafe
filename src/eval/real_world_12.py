@@ -106,7 +106,7 @@ def evaluate_real_world(
                 )
                 ps_act = ps_rep["overall_action"]
                 ps_ok = ps_act == expected
-                ps_ev = all(
+                ps_ev = bool(ps_rep["decisions"]) and all(
                     bool(d.get("evidence"))
                     and all(
                         ev.get("source_url") and ev.get("quote") and ev.get("effective_date")
@@ -193,8 +193,8 @@ def evaluate_real_world(
             "expected": r["expected"],
             "actual": r["packsafe_graph"]["action"],
             "reason": (
-                "Abstained with VERIFY_OFFICIAL_PORTAL because at least one downstream checkpoint "
-                "lacked a verified primary_excerpt rule (fell back to baseline_template)."
+                "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence "
+                "for the specific checkpoint."
                 if r["packsafe_graph"]["action"] == "VERIFY_OFFICIAL_PORTAL"
                 else "Action mismatch against expected label."
             ),
@@ -206,10 +206,11 @@ def evaluate_real_world(
     return {
         "n_cases": n,
         "live_llm_executed": False,
-        "same_evidence_scope": True,
+        "same_evidence_scope": False,
         "note": (
-            "Same-evidence offline comparison across 24 real-world cases: rw_01-rw_12 (primary/live-LLM subset) "
-            "and rw_13-rw_24 (holdout subset). All 3 arms evaluate against the same curated rules/catalog."
+            "Author-designed mixed regression suite, including a synthetic scenario. The flat keyword baseline "
+            "uses its own rule logic; the graph arms have different graph access. This is not a controlled "
+            "same-evidence comparison or an independent holdout. Evidence field metrics are not a source audit."
         ),
         "summary_live_12_subset": {
             "n_cases": len(sub12),
@@ -240,21 +241,23 @@ def write_reports(report: dict[str, Any]) -> None:
     s = report["summary"]
     n = report["n_cases"]
     lines = [
-        f"# PackSafe {n}-Case Real-World Public-Rule Comparison",
+        f"# PackSafe {n}-Case Internal Mixed Regression Comparison",
         "",
-        "> **Honest Disclosure:** Evaluated offline against `store/packsafe.seed.rl`. Live paid LLM API calls (GPT-4o / Claude / Gemini) were **not** executed in this offline/keyless workspace and are not fabricated.",
+        "> **Scope:** Author-designed cases include a synthetic regression. These cases are not an independent holdout. The keyword baseline uses its own rules; the graph arms have different access to the store, so this is not a controlled same-evidence comparison. Historical live-LLM results used an earlier snapshot and are not head-to-head results for this version.",
         "",
         "## Summary Table",
         "",
-        "| Approach | Accuracy | Passed | Evidence Traceability (URL + Quote + Effective Date) |",
+        "| Approach | Exact action match | Passed | Evidence fields present (arm-specific; see below) |",
         "| :--- | ---: | ---: | ---: |",
         f"| **Arm 1: Flat Single-Leg Keyword Baseline** | {s['flat_single_leg_baseline']['accuracy']*100:.1f}% | {s['flat_single_leg_baseline']['passed']}/{n} | 0.0% |",
         f"| **Arm 2: Raw 1-Hop Cypher (No `IN_BLOC`/Transit/`SUB_UNIT_OF`)** | {s['raw_1hop_cypher_baseline']['accuracy']*100:.1f}% | {s['raw_1hop_cypher_baseline']['passed']}/{n} | {s['raw_1hop_cypher_baseline']['evidence_traceability']*100:.1f}% |",
         f"| **Arm 3: PackSafe + Relate Graph Engine** | **{s['packsafe_relate_graph']['accuracy']*100:.1f}%** | **{s['packsafe_relate_graph']['passed']}/{n}** | **{s['packsafe_relate_graph']['evidence_traceability']*100:.1f}%** |",
         "",
-        "## 6 Clear-Denominator Metrics (All 24 Cases vs. 12 Holdout Cases `rw_13`–`rw_24`)",
+        "Evidence metrics are not comparable: raw Cypher counts a URL on any returned rule, while PackSafe counts cases with nonempty URL, quote and date fields on every returned decision. A field may contain `Unknown` or a policy summary. Neither metric checks that a source is correct, applicable, or an exact quotation.",
         "",
-        "| Metric | Flat Baseline (24) | Raw 1-Hop Cypher (24) | PackSafe Graph (24) | PackSafe Holdout (12) |",
+        "## Metrics (all 24 cases vs. 12-case adversarial subset `rw_13`–`rw_24`)",
+        "",
+        "| Metric | Flat Baseline (24) | Raw 1-Hop Cypher (24) | PackSafe Graph (24) | PackSafe Subset (12) |",
         "| :--- | ---: | ---: | ---: | ---: |",
     ]
     h = report["summary_holdout_12_subset"]
@@ -262,9 +265,9 @@ def write_reports(report: dict[str, Any]) -> None:
         ("exact_action_match", "Exact Action Match"),
         ("unsafe_miss_rate", "Unsafe Miss Rate (FN on hazards)"),
         ("over_refusal_rate", "Over-Refusal Rate (FP on allows)"),
-        ("primary_evidence_traceability", "Primary Evidence Traceability"),
-        ("template_abstention_rate", "Template Abstention (`VERIFY_OFFICIAL_PORTAL`)"),
-        ("safe_or_exact_coverage", "Safe or Exact Coverage (Zero Silent False-Allow)"),
+        ("primary_evidence_traceability", "Evidence fields present (arm-specific)"),
+        ("template_abstention_rate", "Abstention (`VERIFY_OFFICIAL_PORTAL`)"),
+        ("safe_or_exact_coverage", "Exact match or abstention"),
     ]:
         f_m = s["flat_single_leg_baseline"][m_key]
         r_m = s["raw_1hop_cypher_baseline"][m_key]

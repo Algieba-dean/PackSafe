@@ -140,6 +140,15 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
         if rule.get("action") not in VALID_ACTIONS:
             errors.append(f"Rule {rid} has invalid action: {rule.get('action')}")
 
+        if rule.get("liquid_profile"):
+            capacity = rule.get("liquid_capacity_max_ml")
+            terminals = rule.get("allowed_terminals")
+            if (rule.get("jurisdiction_label") != "Airport" or rule.get("reg_category") != "liquid_aerosol_gel"
+                or not rule.get("liquid_item_id") or not rule.get("liquid_container_type") or isinstance(capacity, bool)
+                or not isinstance(capacity, (int, float)) or not 0 < capacity < float("inf")
+                or not isinstance(terminals, list) or not terminals or not all(isinstance(t, str) and t for t in terminals)):
+                errors.append(f"Rule {rid} has incomplete airport liquid applicability constraints")
+
         is_catch_all = bool(rule.get("is_catch_all", False))
         min_val = rule.get("min_val")
         max_val = rule.get("max_val")
@@ -165,6 +174,8 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
                 errors.append(
                     f"Evidence {ev['id']} provenance_tier must be one of {sorted(VALID_PROVENANCE_TIERS)}, got {prov_tier!r}"
                 )
+            if prov_tier == "candidate_submission" and rule.get("verified") is not False:
+                errors.append(f"Rule {rid} has candidate evidence but is not explicitly unverified")
             ev_sig = (
                 ev["source_url"],
                 ev["quote"],

@@ -1,4 +1,4 @@
-# PackSafe 8-Case Adversarial Holdout & Same-Evidence Comparison
+# PackSafe 8-Case Adversarial Regression Comparison
 
 Evaluates 4 adversarial categories (`recheck_baggage` toggle pairs, hub/carrier swaps + template stop, twin-device split isolation, and 2-step re-pack / unsolvable >160Wh) using a single scorer over `store/packsafe.seed.rl`.
 
@@ -7,8 +7,8 @@ Evaluates 4 adversarial categories (`recheck_baggage` toggle pairs, hub/carrier 
 | Arm | Exact Match | False Allow | False Ban | Proper Abstain | Expected Rule IDs Present | Per-Checkpoint Accuracy |
 |---|---|---|---|---|---|---|
 | **1. Single-Hop Ablation** | 6/8 | 1/8 | 0/8 | 0/2 | 1/8 | N/A |
-| **2. Strong Same-Evidence Baseline** | 7/8 | 0/8 | 0/8 | 1/2 | 8/8 | N/A |
-| **3. PackSafe Relate Graph + Solver** | 8/8 | 0/8 | 0/8 | 2/2 | 8/8 | 10/10 |
+| **2. Strong Same-Evidence Baseline** | 7/8 | 0/8 | 1/8 | 1/2 | 7/8 | N/A |
+| **3. PackSafe Relate Graph + Solver** | 8/8 | 0/8 | 0/8 | 2/2 | 5/8 | 7/10 |
 
 ## 2. Re-Pack & Proper-Stop Execution
 
@@ -16,7 +16,7 @@ Evaluates 4 adversarial categories (`recheck_baggage` toggle pairs, hub/carrier 
 |---|---|---|---|
 | **1. Single-Hop Ablation** | N/A | N/A | N/A |
 | **2. Strong Same-Evidence Baseline** | N/A | N/A | N/A |
-| **3. PackSafe Relate Graph + Solver** | 2/2 | 1/1 | 0/2 |
+| **3. PackSafe Relate Graph + Solver** | 1/2 | 1/1 | 0/2 |
 
 ## 3. Paired Counterfactual Deltas
 
@@ -26,7 +26,7 @@ Evaluates 4 adversarial categories (`recheck_baggage` toggle pairs, hub/carrier 
 | `cf_recheck_unknown` | transit_to_next.recheck_baggage (false -> null) | `cp:leg1:SIN:transit_fact_missing:all` | True | True |
 
 ## Honest Failure & Boundary Disclosure
-- **Provenance Note**: `data/holdout_8.json` is an 8-case author-designed adversarial regression suite (including cases used during development/debugging) with explicit official source URLs and verification date (`2026-12-09`); baseline arms without re-pack execution are marked `N/A` rather than `0/N`.
+- **Provenance Note**: These author-designed cases were used during development and are not an independent holdout. Baselines without re-pack execution are marked `N/A` rather than `0/N`.
 - **Single-Hop Ablation**: Misses intermediate `Transit` checkpoints, `IN_BLOC`, and `SUB_UNIT_OF` component rules.
 - **Strong Same-Evidence Baseline**: Reads all legs, components, and `primary_excerpt` tiers (`7/8` exact match), missing `ho_01` per-checkpoint airside vs. landside `recheck_baggage` isolation; marked `N/A` for re-pack & proper-stop execution.
-- **PackSafe Graph Engine**: Explicitly stops at `VERIFY_OFFICIAL_PORTAL` on `ho_04` (Sri Lanka customs lacks `primary_excerpt`) and `ho_08` (unknown `recheck_baggage`), executes `2/2` re-packs cleanly (`ho_05`, `ho_06`), and scores `1/1` on Proper Stop (`ho_07`: `200Wh > 160Wh` with `allow_drop=false` -> `no_reliable_plan`).
+- **PackSafe Graph Engine**: Results above are generated from the current engine. Inspect the machine-readable output for per-case reasons; a verification stop does not prove a real-world trip is safe.

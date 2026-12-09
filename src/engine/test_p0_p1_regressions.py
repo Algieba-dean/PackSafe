@@ -30,6 +30,28 @@ from src.engine import (
 SEED_DB = Path("store/packsafe.seed.rl")
 
 
+def test_subtype_preference_does_not_hide_conflicting_actions() -> None:
+    from src.engine.engine import _pick_domain_winner
+
+    generic = {"depth": 0, "verified": True, "evidence_id": "ev_test", "provenance_tier": "primary_excerpt", "action": "airline_approval"}
+    specific = {**generic, "item_subtype": "power_bank"}
+    winner, _, conflicts = _pick_domain_winner([generic, specific])
+    assert winner is specific and not conflicts
+    winner, _, conflicts = _pick_domain_winner([generic, {**specific, "action": "ban"}])
+    assert winner is None and len(conflicts) == 2
+
+
+def test_learned_evidence_without_effective_date_remains_unknown(seed_conn) -> None:
+    from src.engine import register_rule_with_evidence
+
+    result = register_rule_with_evidence(seed_conn, evidence={"source_url": "https://example.invalid/test", "quote": "Synthetic test"}, verify=False, rule_spec={
+        "jurisdiction_code": "SQ", "enforces_scope": "security_airside", "reg_category": "lithium_battery",
+        "placement": "carry_on", "agg_scope": "per_leg_person", "is_catch_all": True, "action": "allow",
+    })
+    row = list(seed_conn.execute("MATCH (e:Evidence {id:$id}) RETURN e.effective_date AS d, e.learned_at AS learned_at", {"id": result["evidence_id"]}))[0]
+    assert row["d"] == "Unknown" and row["learned_at"]
+
+
 @pytest.fixture()
 def seed_conn(tmp_path: Path):
     if not SEED_DB.exists():
@@ -106,7 +128,7 @@ def test_template_only_route_requires_verification_and_primary_wins(seed_conn) -
             "traveler": {"id": "trav_pri_sin", "name": "Primary Tester"},
             "bags": [{"id": "bag_co_sin", "bag_type": "carry_on"}],
             "items": [
-                {"bag_id": "bag_co_sin", "item_id": "med_tramadol", "qty": 1},
+                {"bag_id": "bag_co_sin", "item_id": "controlled_painkiller", "qty": 1, "substance_class": "controlled_psychotropic"},
             ],
         },
     )
@@ -130,7 +152,7 @@ def test_per_checkpoint_first_leg_covered_second_leg_template_still_flags_second
                         "origin": "PEK",
                         "destination": "SIN",
                         "airline": "SQ",
-                        "transit_to_next": {"mode": "landside", "recheck_baggage": True},
+                        "transit_to_next": {"mode": "landside", "recheck_baggage": True, "traveler_enters_country": True, "medication_enters_country": True},
                     },
                     {
                         "leg_order": 2,
@@ -143,7 +165,7 @@ def test_per_checkpoint_first_leg_covered_second_leg_template_still_flags_second
             },
             "traveler": {"id": "trav_sin_cmb", "name": "Multi-Leg Tester"},
             "bags": [{"id": "bag_co_sc", "bag_type": "carry_on"}],
-            "items": [{"bag_id": "bag_co_sc", "item_id": "med_tramadol", "qty": 1}],
+            "items": [{"bag_id": "bag_co_sc", "item_id": "controlled_painkiller", "qty": 1, "substance_class": "controlled_psychotropic"}],
         },
     )
     sin_cust = [
@@ -296,7 +318,7 @@ def test_solver_preview_idempotent_two_step_residual_and_twin_device_isolation(s
                     "origin": "PEK",
                     "destination": "SIN",
                     "airline": "CA",
-                    "transit_to_next": {"mode": "landside", "recheck_baggage": True},
+                    "transit_to_next": {"mode": "landside", "recheck_baggage": True, "traveler_enters_country": True, "medication_enters_country": True},
                 },
                 {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"},
             ],
@@ -309,7 +331,7 @@ def test_solver_preview_idempotent_two_step_residual_and_twin_device_isolation(s
         items=[
             {"packed_unit_id": "pu_drone_1", "bag_id": "bag_ch_tw", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
             {"packed_unit_id": "pu_drone_2", "bag_id": "bag_ch_tw", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
-            {"packed_unit_id": "pu_med_tw", "bag_id": "bag_co_tw", "item_id": "med_tramadol", "qty": 1, "unit_value": 14.0, "drug_schedule": "schedule_3"},
+            {"packed_unit_id": "pu_med_tw", "bag_id": "bag_co_tw", "item_id": "controlled_painkiller", "qty": 1, "unit_value": 14.0, "drug_schedule": "schedule_2", "substance_class": "controlled_psychotropic"},
         ],
     )
 
@@ -414,7 +436,7 @@ def test_verified_allow_without_evidence_cannot_win_and_complete_evidence_passes
             },
             "traveler": {"id": "trav_ev_ok", "name": "EvOk Tester"},
             "bags": [{"id": "bag_co_eo", "bag_type": "carry_on"}],
-            "items": [{"bag_id": "bag_co_eo", "item_id": "med_tramadol", "qty": 1}],
+            "items": [{"bag_id": "bag_co_eo", "item_id": "controlled_painkiller", "qty": 1, "substance_class": "controlled_psychotropic"}],
         },
     )
     assert rep_ok["overall_action"] == ACTION_PRE_APPROVAL_REQUIRED
@@ -755,8 +777,102 @@ def test_aerosol_and_powerbank_copack_not_official_ban(seed_conn) -> None:
             ],
         },
     )
-    assert rep["overall_action"] == "allow"
+    assert rep["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert all(d["action"] != ACTION_BAN for d in rep["decisions"])
     assert rep["bag_constraint_violations"] == []
+
+
+@pytest.mark.parametrize("placement,volume,quantity", [("carry_on", 80, 20), ("carry_on", 120, 1), ("checked", 120, 1)])
+def test_liquid_policy_requires_verification_without_invented_ban(seed_conn, placement, volume, quantity) -> None:
+    rep = check_itinerary_compliance(seed_conn, "itin_liquid_scope", "trav_liquid_scope", trip_payload={
+        "itinerary": {"id": "itin_liquid_scope", "legs": [{"leg_order": 1, "origin": "LHR", "destination": "SIN", "airline": "SQ"}]},
+        "traveler": {"id": "trav_liquid_scope"},
+        "bags": [{"id": "bag_liquid_scope", "bag_type": placement}],
+        "items": [{"bag_id": "bag_liquid_scope", "item_id": "shampoo_120ml", "qty": quantity, "unit_value": volume}],
+    })
+    liquid = [d for d in rep["decisions"] if d["reg_category"] == "liquid_aerosol_gel"]
+    assert liquid and rep["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert all(d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL and d["rule_id"] is None and not d["evidence"] and not d["decisive_edges"] for d in liquid)
+    assert all("liquid_airport_policy_and_exemptions" in d["missing_facts"]["missing_fields"] for d in liquid)
+    assert not rep["aggregation_violations"]
+
+
+@pytest.mark.parametrize("terminal,capacity,profile,container,travel_date,expected", [
+    ("T2", 2000, "ordinary_shampoo_nonhazardous", "nonmetal_noninsulated", "2026-12-10", ACTION_ALLOW),
+    ("3", 120, "ordinary_shampoo_nonhazardous", "nonmetal_noninsulated", "2026-12-10", ACTION_ALLOW),
+    ("5", 120, "ordinary_shampoo_nonhazardous", "nonmetal_noninsulated", "2026-12-10", ACTION_ALLOW),
+    ("4", 120, "ordinary_shampoo_nonhazardous", "nonmetal_noninsulated", "2026-12-10", ACTION_VERIFY_OFFICIAL_PORTAL),
+    (None, 120, "ordinary_shampoo_nonhazardous", "nonmetal_noninsulated", "2026-12-10", ACTION_VERIFY_OFFICIAL_PORTAL),
+    ("3", None, "ordinary_shampoo_nonhazardous", "nonmetal_noninsulated", "2026-12-10", ACTION_VERIFY_OFFICIAL_PORTAL),
+    ("3", 2001, "ordinary_shampoo_nonhazardous", "nonmetal_noninsulated", "2026-12-10", ACTION_VERIFY_OFFICIAL_PORTAL),
+    ("3", 119, "ordinary_shampoo_nonhazardous", "nonmetal_noninsulated", "2026-12-10", ACTION_VERIFY_OFFICIAL_PORTAL),
+    ("3", 120, None, "nonmetal_noninsulated", "2026-12-10", ACTION_VERIFY_OFFICIAL_PORTAL),
+    ("3", 120, "ordinary_shampoo_nonhazardous", "metal", "2026-12-10", ACTION_VERIFY_OFFICIAL_PORTAL),
+    ("3", 120, "ordinary_shampoo_nonhazardous", "nonmetal_noninsulated", "2026-12-09", ACTION_VERIFY_OFFICIAL_PORTAL),
+])
+def test_heathrow_shampoo_scoped_by_terminal_and_container(seed_conn, terminal, capacity, profile, container, travel_date, expected) -> None:
+    payload = {
+        "itinerary": {"id": "itin_lhr_liquid", "legs": [{"leg_order": 1, "origin": "LHR", "destination": "JFK", "airline": "BA", "origin_terminal": terminal}]},
+        "traveler": {"id": "trav_lhr_liquid"}, "bags": [{"id": "bag_lhr_liquid", "bag_type": "carry_on"}],
+        "items": [{"bag_id": "bag_lhr_liquid", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 120,
+                   "liquid_profile": profile, "liquid_container_type": container, "liquid_capacity_ml": capacity}],
+    }
+    rep = check_itinerary_compliance(seed_conn, "itin_lhr_liquid", "trav_lhr_liquid", trip_payload=payload, trip_date=travel_date)
+    assert rep["overall_action"] == expected
+    decision = next(d for d in rep["decisions"] if d["airport"] == "LHR" and d["checkpoint_type"] == "origin_security")
+    if expected == ACTION_ALLOW:
+        assert decision["rule_id"] == "lhr_t235_shampoo_carry_2l"
+        assert decision["evidence"][0]["source_url"].startswith("https://www.heathrow.com/")
+        assert decision["triggered_facts"]["liquid_capacity_ml"] == capacity
+    else:
+        assert decision["action"] == ACTION_VERIFY_OFFICIAL_PORTAL and decision["rule_id"] is None
+
+
+def test_liquid_facts_and_terminal_invalidate_solver_preview(seed_conn) -> None:
+    from src.engine.engine import _compute_state_snapshot
+    setup_trip_baggage(seed_conn,
+        itinerary={"id": "itin_lhr_snapshot", "legs": [{"leg_order": 1, "origin": "LHR", "destination": "JFK", "airline": "BA", "origin_terminal": "3"}]},
+        traveler={"id": "trav_lhr_snapshot"}, bags=[{"id": "bag_lhr_snapshot", "bag_type": "carry_on"}],
+        items=[{"packed_unit_id": "pu_lhr_snapshot", "bag_id": "bag_lhr_snapshot", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 120,
+                "liquid_profile": "ordinary_shampoo_nonhazardous", "liquid_container_type": "nonmetal_noninsulated", "liquid_capacity_ml": 120}])
+    before = _compute_state_snapshot(seed_conn, "itin_lhr_snapshot", "trav_lhr_snapshot")
+    seed_conn.execute("MATCH (fl:FlightLeg {id:'itin_lhr_snapshot_leg_1'}) SET fl.origin_terminal='4'")
+    after_terminal = _compute_state_snapshot(seed_conn, "itin_lhr_snapshot", "trav_lhr_snapshot")
+    assert before["state_digest"] != after_terminal["state_digest"]
+    seed_conn.execute("MATCH (u:PackedUnit {id:'pu_lhr_snapshot'}) SET u.liquid_capacity_ml=2001")
+    after_capacity = _compute_state_snapshot(seed_conn, "itin_lhr_snapshot", "trav_lhr_snapshot")
+    assert after_terminal["state_digest"] != after_capacity["state_digest"]
+
+
+def test_heathrow_transit_permission_does_not_clear_other_airports(seed_conn) -> None:
+    rep = check_itinerary_compliance(seed_conn, "itin_lhr_transit", "trav_lhr_transit", trip_date="2026-12-10", trip_payload={
+        "itinerary": {"id": "itin_lhr_transit", "legs": [
+            {"leg_order": 1, "origin": "PEK", "destination": "LHR", "airline": "CA", "transit_to_next": {"mode": "airside", "recheck_baggage": False}},
+            {"leg_order": 2, "origin": "LHR", "destination": "JFK", "airline": "BA", "origin_terminal": "3"},
+        ]},
+        "traveler": {"id": "trav_lhr_transit"}, "bags": [{"id": "bag_lhr_transit", "bag_type": "carry_on"}],
+        "items": [{"bag_id": "bag_lhr_transit", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 120,
+                   "liquid_profile": "ordinary_shampoo_nonhazardous", "liquid_container_type": "nonmetal_noninsulated", "liquid_capacity_ml": 120}],
+    })
+    assert rep["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert any(d["airport"] == "PEK" and d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL for d in rep["decisions"])
+    assert any(d["airport"] == "LHR" and d["checkpoint_type"] == "transit_security" and d["rule_id"] == "lhr_t235_shampoo_carry_2l" and d["action"] == ACTION_ALLOW for d in rep["decisions"])
+
+
+def test_solver_prefers_battery_move_over_dropping_liquid_with_residual_verification(seed_conn) -> None:
+    setup_trip_baggage(seed_conn,
+        itinerary={"id": "itin_residual", "legs": [{"leg_order": 1, "origin": "PEK", "destination": "NRT", "airline": "NH"}]},
+        traveler={"id": "trav_residual"},
+        bags=[{"id": "bag_residual_co", "bag_type": "carry_on"}, {"id": "bag_residual_ch", "bag_type": "checked"}],
+        items=[{"packed_unit_id": "pu_residual_liquid", "bag_id": "bag_residual_co", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 80},
+               {"packed_unit_id": "pu_residual_battery", "bag_id": "bag_residual_ch", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77}])
+    plan = solve_minimal_packing_fix(seed_conn, "itin_residual", "trav_residual", max_depth=2, allow_drop=True, apply=True)
+    assert plan["selected_option"] == "keep_all_items" and plan["applied"]
+    assert not plan["found"] and plan["after_overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert plan["resolution_status"] == "improved_with_verification_or_residual"
+    assert len(plan["steps"]) == 1 and plan["steps"][0]["packed_unit_id"] == "pu_residual_battery"
+    assert plan["steps"][0]["mode"] == "move"
+    assert any("VERIFY_OFFICIAL_PORTAL" in item for item in plan["residual_requirements"])
 
 
 def test_uk_schedule_1_dedicated_rule_and_coexisting_missing_facts(seed_conn) -> None:
@@ -999,7 +1115,7 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
     )
     assert r_2pb_1cam["overall_action"] == ACTION_ALLOW
 
-    # 6. Pre-effective date (2026-04-14) with 3 power banks -> ALLOW
+    # 6. Before SQ's rule but after the ICAO addendum, adoption needs verification.
     r_pre_date = _run_sq(
         "SQ", "2026-04-14",
         [{"id": "b_co1", "bag_type": "carry_on"}, {"id": "b_co2", "bag_type": "carry_on"}],
@@ -1008,9 +1124,9 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
             {"bag_id": "b_co2", "item_id": "power_bank_10000", "qty": 1, "unit_value": 37.0},
         ],
     )
-    assert r_pre_date["overall_action"] == ACTION_ALLOW
+    assert r_pre_date["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
 
-    # 7. Non-SQ carrier (CA) on 2026-04-15 with 3 power banks -> ALLOW
+    # 7. Non-SQ carrier (CA) on 2026-04-15: do not infer adoption or allow.
     r_ca = _run_sq(
         "CA", "2026-04-15",
         [{"id": "b_co1", "bag_type": "carry_on"}, {"id": "b_co2", "bag_type": "carry_on"}],
@@ -1019,7 +1135,19 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
             {"bag_id": "b_co2", "item_id": "power_bank_10000", "qty": 1, "unit_value": 37.0},
         ],
     )
-    assert r_ca["overall_action"] == ACTION_ALLOW
+    assert r_ca["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert any("power_bank_quantity_policy" in (d.get("missing_facts") or {}).get("missing_fields", []) for d in r_ca["decisions"])
+
+    # Count mixed capacity tiers together; an SQ 2+1 split must not silently pass.
+    r_mixed = _run_sq("SQ", "2026-04-15",
+        [{"id": "b_co1", "bag_type": "carry_on"}, {"id": "b_co2", "bag_type": "carry_on"}],
+        [{"bag_id": "b_co1", "item_id": "power_bank_20000", "qty": 2, "unit_value": 74.0},
+         {"bag_id": "b_co2", "item_id": "pb_30000mah_111wh", "qty": 1, "unit_value": 111.0}])
+    assert r_mixed["overall_action"] in (ACTION_BAN, ACTION_VERIFY_OFFICIAL_PORTAL)
+
+    r_earlier = _run_sq("CA", "2026-03-26", [{"id": "b_co1", "bag_type": "carry_on"}],
+        [{"bag_id": "b_co1", "item_id": "power_bank_20000", "qty": 3, "unit_value": 74.0}])
+    assert not any("power_bank_quantity_policy" in (d.get("missing_facts") or {}).get("missing_fields", []) for d in r_earlier["decisions"])
 
     # 8. Missing Wh capacity in carry-on -> VERIFY_OFFICIAL_PORTAL
     r_unk = _run_sq("SQ", "2026-04-15", [{"id": "b_co1", "bag_type": "carry_on"}], [{"bag_id": "b_co1", "item_id": "power_bank_20000", "qty": 1, "unit_value": None}])
@@ -1110,9 +1238,123 @@ def test_unknown_effective_date_historical_abstention_and_shared_evidence_isolat
         "items: [{item_id:'med_tramadol',bag_type:'carry_on',qty:1,unit_value:14,drug_schedule:'schedule_3',substance_class:'controlled_psychotropic'}] }); "
         "const rHist = checkItineraryCompliance(exec, q, t.itineraryId, t.travelerId, { tripDate: '2026-01-01' }); "
         "const rCurr = checkItineraryCompliance(exec, q, t.itineraryId, t.travelerId, { tripDate: '2026-12-09' }); "
-        "console.log(JSON.stringify({ hist: rHist.decisions.filter(d=>d.airport==='SIN').map(d=>d.action), curr: rCurr.decisions.filter(d=>d.airport==='SIN'&&d.rule_id==='sg_med_transit_airside_carry').map(d=>d.action) }));"
+        "const c = createCustomTrip(exec, q, {name:'Combo', travelerName:'Combo', "
+        "legs:[{origin:'PEK',destination:'SIN',airline:'SQ',transit_mode:'airside',recheck_baggage:true},"
+        "{origin:'SIN',destination:'LHR',airline:'SQ'}], "
+        "items:[{item_id:'med_tramadol',bag_type:'checked',qty:1,unit_value:14,drug_schedule:'schedule_3',substance_class:'unknown'}]}); "
+        "const rCombo=checkItineraryCompliance(exec,q,c.itineraryId,c.travelerId,{tripDate:'2026-06-01'}); "
+        "const u = createCustomTrip(exec,q,{name:'Missing class',travelerName:'Unknown',"
+        "legs:[{origin:'PEK',destination:'SIN',airline:'SQ',transit_mode:'airside',recheck_baggage:false,traveler_enters_country:false,medication_enters_country:false},"
+        "{origin:'SIN',destination:'LHR',airline:'SQ'}],items:[{item_id:'med_tramadol',bag_type:'carry_on',qty:1,unit_value:14,drug_schedule:'schedule_3'}]}); "
+        "const rUnknown=checkItineraryCompliance(exec,q,u.itineraryId,u.travelerId,{tripDate:'2026-12-09'}); "
+        "const p = createCustomTrip(exec,q,{name:'Prohibited',travelerName:'P',"
+        "legs:[{origin:'PEK',destination:'SIN',airline:'SQ',transit_mode:'airside',recheck_baggage:false,traveler_enters_country:false,medication_enters_country:false},"
+        "{origin:'SIN',destination:'LHR',airline:'SQ'}],items:[{item_id:'med_tramadol',bag_type:'carry_on',qty:1,unit_value:14,drug_schedule:'schedule_3',substance_class:' Prohibited '}]}); "
+        "const rProhibited=checkItineraryCompliance(exec,q,p.itineraryId,p.travelerId,{tripDate:'2026-12-10'}); "
+        "exec(\"MATCH (e:Evidence {id:'ev_sg_hsa_med_transit'}) SET e.last_checked_at = null\"); "
+        "const rNoSnapshot=checkItineraryCompliance(exec,q,t.itineraryId,t.travelerId,{tripDate:'2026-12-10'}); "
+        "console.log(JSON.stringify({ hist: rHist.decisions.filter(d=>d.airport==='SIN').map(d=>d.action), curr: rCurr.decisions.filter(d=>d.airport==='SIN'&&d.rule_id==='sg_med_transit_airside_carry').map(d=>d.action), combo:rCombo.decisions.filter(d=>d.airport==='SIN'&&d.checkpoint_type==='transit_security').map(d=>d.missing_facts?.missing_fields), matrix:rCombo.checkpoint_matrix, unknown:rUnknown.decisions.filter(d=>d.airport==='SIN'&&d.reg_category==='controlled_medication').map(d=>({action:d.action,fields:d.missing_facts?.missing_fields})), noSnapshot:rNoSnapshot.decisions.filter(d=>d.airport==='SIN'&&d.reg_category==='controlled_medication').map(d=>({action:d.action,fields:d.missing_facts?.missing_fields})), prohibited:rProhibited.decisions.filter(d=>d.airport==='SIN'&&d.reg_category==='controlled_medication').map(d=>({action:d.action,rule:d.rule_id})) }));"
     )
     proc = _sub.run(["node", "--input-type=module", "-e", wasm_cmd], check=True, capture_output=True, text=True)
     wasm_out = _json.loads(proc.stdout.strip().splitlines()[-1])
     assert ACTION_VERIFY_OFFICIAL_PORTAL in wasm_out["hist"]
     assert wasm_out["curr"] and all(a == ACTION_ALLOW for a in wasm_out["curr"])
+    assert any({"temporal_scope_unknown", "substance_class", "medication_enters_country"} <= set(fields or []) for fields in wasm_out["combo"])
+    assert wasm_out["matrix"]["decided"] >= 0
+    assert wasm_out["matrix"]["needs_verification"] <= wasm_out["matrix"]["applicable"]
+    assert wasm_out["unknown"] and all(d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL and "substance_class" in d["fields"] for d in wasm_out["unknown"])
+    assert wasm_out["noSnapshot"] and all(d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL and "snapshot_checked_at" in d["fields"] for d in wasm_out["noSnapshot"])
+    assert wasm_out["prohibited"] and all(d["action"] == ACTION_BAN and d["rule"] == "sg_med_prohibited_carry" for d in wasm_out["prohibited"])
+
+
+def test_combined_unknowns_are_preserved_without_double_count(seed_conn) -> None:
+    """Independent unknowns at one checkpoint must survive together and count only once."""
+    setup_trip_baggage(
+        seed_conn,
+        itinerary={"id": "itin_combo", "name": "PEK SIN LHR", "legs": [
+            {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "SQ",
+             "transit_to_next": {"mode": "airside", "recheck_baggage": True,
+                                 "traveler_enters_country": None, "medication_enters_country": None}},
+            {"leg_order": 2, "origin": "SIN", "destination": "LHR", "airline": "SQ"},
+        ]},
+        traveler={"id": "trav_combo", "name": "Tester", "residency_status": "non_uk_resident"},
+        bags=[{"id": "bag_combo", "bag_type": "checked"}],
+        items=[{"bag_id": "bag_combo", "item_id": "med_tramadol", "qty": 1,
+                "unit_value": 14, "drug_schedule": "schedule_3", "substance_class": "unknown"}],
+    )
+    rep = check_itinerary_compliance(seed_conn, "itin_combo", "trav_combo", trip_date="2026-06-01")
+    matches = [d for d in rep["decisions"] if d["airport"] == "SIN"
+               and d["checkpoint_type"] == "transit_security"]
+    assert matches
+    assert {"temporal_scope_unknown", "substance_class", "medication_enters_country"} <= set(
+        matches[0]["missing_facts"]["missing_fields"]
+    )
+    matrix = rep["checkpoint_matrix"]
+    assert matrix["decided"] >= 0
+    assert matrix["needs_verification"] <= matrix["applicable"]
+
+
+@pytest.mark.parametrize("substance_class", [None, "", "nonsense"])
+def test_singapore_missing_or_invalid_medication_class_is_not_allowed(seed_conn, substance_class) -> None:
+    """The HSA transit exemption cannot be assumed when prohibited status is unknown."""
+    setup_trip_baggage(
+        seed_conn,
+        itinerary={"id": "itin_sg_unknown_class", "name": "Transit", "legs": [
+            {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "SQ",
+             "transit_to_next": {"mode": "airside", "recheck_baggage": False,
+                                 "traveler_enters_country": False, "medication_enters_country": False}},
+            {"leg_order": 2, "origin": "SIN", "destination": "LHR", "airline": "SQ"},
+        ]},
+        traveler={"id": "trav_sg_unknown_class", "name": "Tester", "residency_status": "non_uk_resident"},
+        bags=[{"id": "bag_unknown_class", "bag_type": "carry_on"}],
+        items=[{"bag_id": "bag_unknown_class", "item_id": "med_tramadol", "qty": 1,
+                "unit_value": 14, "drug_schedule": "schedule_3", "substance_class": substance_class}],
+    )
+    report = check_itinerary_compliance(seed_conn, "itin_sg_unknown_class", "trav_sg_unknown_class", trip_date="2026-12-09")
+    singapore = [d for d in report["decisions"] if d["airport"] == "SIN" and d["reg_category"] == "controlled_medication"]
+    assert singapore
+    assert all(d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL for d in singapore)
+    assert all("substance_class" in d["missing_facts"]["missing_fields"] for d in singapore)
+
+
+def test_unknown_rule_dates_do_not_invent_snapshot_date(seed_conn) -> None:
+    seed_conn.execute("MATCH (e:Evidence {id:'ev_sg_hsa_med_transit'}) SET e.last_checked_at = null")
+    setup_trip_baggage(
+        seed_conn,
+        itinerary={"id": "itin_no_snapshot", "name": "Transit", "legs": [
+            {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "SQ",
+             "transit_to_next": {"mode": "airside", "recheck_baggage": False,
+                                 "traveler_enters_country": False, "medication_enters_country": False}},
+            {"leg_order": 2, "origin": "SIN", "destination": "LHR", "airline": "SQ"},
+        ]},
+        traveler={"id": "trav_no_snapshot", "name": "Tester", "residency_status": "non_uk_resident"},
+        bags=[{"id": "bag_no_snapshot", "bag_type": "carry_on"}],
+        items=[{"bag_id": "bag_no_snapshot", "item_id": "controlled_painkiller", "qty": 1,
+                "unit_value": 14, "drug_schedule": "schedule_2", "substance_class": "controlled_psychotropic"}],
+    )
+    report = check_itinerary_compliance(seed_conn, "itin_no_snapshot", "trav_no_snapshot", trip_date="2026-12-10")
+    singapore = [d for d in report["decisions"] if d["airport"] == "SIN" and d["reg_category"] == "controlled_medication"]
+    assert singapore and all(d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL for d in singapore)
+    assert all("snapshot_checked_at" in d["missing_facts"]["missing_fields"] for d in singapore)
+
+
+@pytest.mark.parametrize("substance_class", ["prohibited", " Prohibited ", "PROHIBITED"])
+def test_singapore_prohibited_class_normalizes_case_and_whitespace(seed_conn, substance_class) -> None:
+    """Equivalent explicit prohibited classifications must never match the transit exemption."""
+    setup_trip_baggage(
+        seed_conn,
+        itinerary={"id": "itin_prohibited", "name": "Transit", "legs": [
+            {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "SQ",
+             "transit_to_next": {"mode": "airside", "recheck_baggage": False,
+                                 "traveler_enters_country": False, "medication_enters_country": False}},
+            {"leg_order": 2, "origin": "SIN", "destination": "LHR", "airline": "SQ"},
+        ]},
+        traveler={"id": "trav_prohibited", "name": "Tester", "residency_status": "non_uk_resident"},
+        bags=[{"id": "bag_prohibited", "bag_type": "carry_on"}],
+        items=[{"bag_id": "bag_prohibited", "item_id": "med_tramadol", "qty": 1,
+                "unit_value": 14, "drug_schedule": "schedule_3", "substance_class": substance_class}],
+    )
+    report = check_itinerary_compliance(seed_conn, "itin_prohibited", "trav_prohibited", trip_date="2026-12-10")
+    singapore = [d for d in report["decisions"] if d["airport"] == "SIN" and d["reg_category"] == "controlled_medication"]
+    assert singapore and all(d["action"] == ACTION_BAN for d in singapore)
+    assert all(d["rule_id"] == "sg_med_prohibited_carry" for d in singapore)

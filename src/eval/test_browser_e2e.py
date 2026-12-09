@@ -68,6 +68,7 @@ def test_browser_wasm_hydration_and_interactive_flows(web_base_url: str) -> None
         try:
             context = browser.new_context(viewport={"width": 1280, "height": 800})
             page = context.new_page()
+            page.set_default_timeout(60000)
             console_errors: list[str] = []
             page_errors: list[str] = []
             page.on(
@@ -101,7 +102,7 @@ def test_browser_wasm_hydration_and_interactive_flows(web_base_url: str) -> None
             assert preview_note.is_visible(), "Solver preview note should be visible before Auto-Fix"
             preview_txt = preview_note.inner_text()
             assert "Solver Preview (rollback, no mutation):" in preview_txt
-            assert ("resolved" in preview_txt) or ("ban_resolved_with_residual_steps" in preview_txt)
+            assert "improved_with_verification_or_residual" in preview_txt
 
             recheck_btn = page.locator("#btn-toggle-recheck-1")
             assert recheck_btn.is_visible(), "Transit recheck_baggage toggle should be visible on PEK->SIN->LHR"
@@ -248,9 +249,40 @@ def test_browser_wasm_hydration_and_interactive_flows(web_base_url: str) -> None
             page.click("#btn-scenario-incompatible")
             page.wait_for_timeout(250)
             assert "INCOMPATIBLE_WITH" in page.inner_text("#split-pack-result")
+            assert "not an official prohibition" in page.inner_text("#split-pack-result")
             page.click("#btn-scenario-requires")
             page.wait_for_timeout(250)
             assert "REQUIRES" in page.inner_text("#split-pack-result")
+
+            # The judge-facing presets must actually select the newly created trip.
+            for button, expected, date in (
+                ("#btn-scenario-incident", "Incident-Inspired", "2026-05-15"),
+                ("#btn-scenario-hsa-transit", "SG HSA", "2026-12-09"),
+                ("#btn-scenario-sq-pb", "Power Bank Cap", "2026-04-15"),
+            ):
+                page.click(button)
+                assert page.locator("#split-pack-error").inner_text().strip() == ""
+                assert expected in page.locator("#select-itinerary option:checked").inner_text()
+                assert page.locator("#input-trip-date").input_value() == date
+                assert not page.locator("#scenario-notice-banner").is_hidden()
+                if button == "#btn-scenario-hsa-transit":
+                    entry = page.locator("#btn-toggle-medication-entry-1")
+                    assert "No" in entry.inner_text()
+                    entry.click()
+                    assert "Yes" in page.locator("#btn-toggle-medication-entry-1").inner_text()
+                    assert "PRE-APPR" in page.locator("#route-map-wrap").inner_text()
+                    page.locator("#btn-toggle-medication-entry-1").click()
+                    assert "No" in page.locator("#btn-toggle-medication-entry-1").inner_text()
+
+            page.click("#btn-scenario-lhr-liquid")
+            assert "Heathrow liquid screening" in page.locator("#select-itinerary option:checked").inner_text()
+            assert "No Flags in Modeled Checks" in page.locator("#hero-status-title").inner_text()
+            assert "T3" in page.locator("#scenario-notice-banner").inner_text()
+            page.click("#btn-toggle-lhr-terminal")
+            assert "Verify Official Portal" in page.locator("#hero-status-title").inner_text()
+            assert "T4" in page.locator("#scenario-notice-banner").inner_text()
+            page.click("#btn-toggle-lhr-terminal")
+            assert "No Flags in Modeled Checks" in page.locator("#hero-status-title").inner_text()
 
             # 4. Switch to Graph Explorer tab
             page.click("#nav-graph")

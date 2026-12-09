@@ -10,6 +10,7 @@ import {
   addItemToTravelerBag,
   applySplitPack,
   checkItineraryCompliance,
+  computeStateSnapshot,
   createCustomTrip,
   dropPackedUnit,
   getCatalogAndTopologyOptions,
@@ -232,6 +233,10 @@ let engineParityChecks = null;
 if (sharedQueries) {
   const execSeed = (q, p = null) => runOn(seedDb, q, p);
   execSeed.db = seedDb;
+  const liquidCandidates = execSeed("MATCH (r:RuleTier)-[:APPLIES_TO]->(:RegCategory {code:'liquid_aerosol_gel'}), (r)-[:BACKED_BY]->(e:Evidence) WHERE r.id <> 'lhr_t235_shampoo_carry_2l' RETURN r.verified AS verified, e.provenance_tier AS tier, e.effective_date AS effective_date, e.exact_quote AS exact_quote").rows;
+  if (liquidCandidates.length !== 61 || liquidCandidates.some((r) => r.verified !== false || r.tier !== "candidate_submission" || r.effective_date !== "Unknown" || r.exact_quote != null)) {
+    throw new Error("The browser seed exposes liquid rules as verified evidence.");
+  }
   const { itineraryId, travelerId } = hydrateDemoTrip(execSeed, sharedQueries);
 
   const before = checkItineraryCompliance(execSeed, sharedQueries, itineraryId, travelerId);
@@ -396,6 +401,10 @@ if (sharedQueries) {
   if (unverifiedRes.verified !== false || unverifiedRes.override_mode !== null) {
     throw new Error(`Unexpected unverified rule result: ${JSON.stringify(unverifiedRes)}`);
   }
+  const undatedEvidence = execSeed("MATCH (e:Evidence {id:$id}) RETURN e.effective_date AS d, e.learned_at AS learned_at", { id: unverifiedRes.evidence_id }).rows[0];
+  if (undatedEvidence?.d !== "Unknown" || !undatedEvidence.learned_at) {
+    throw new Error("An undated learned policy must not acquire the registration date as its effective date.");
+  }
 
   // Verified exception (verify=true) on SQ carry_on lithium_battery -> airline_approval
   const verifiedRes = registerRuleWithEvidence(execSeed, sharedQueries, {
@@ -403,6 +412,7 @@ if (sharedQueries) {
     evidence: {
       source_url: "https://www.singaporeair.com/baggage-restrictions",
       quote: "Carrier notice: spare lithium batteries require prior carrier approval.",
+      effective_date: "2026-01-01",
     },
     ruleSpec: {
       jurisdiction_code: "SQ",
@@ -454,8 +464,65 @@ if (sharedQueries) {
     qty: 1,
   });
   const customComp = checkItineraryCompliance(execSeed, sharedQueries, customTrip.itineraryId, customTrip.travelerId);
-  if (customComp.overall_action !== "ban") {
-    throw new Error(`Expected custom trip with >100ml carry-on liquid + unknown item to preserve ban over VERIFY_OFFICIAL_PORTAL, got ${customComp.overall_action}`);
+  const liquidChecks = customComp.decisions.filter((d) => d.reg_category === "liquid_aerosol_gel");
+  if (!liquidChecks.length || liquidChecks.some((d) => d.action !== "VERIFY_OFFICIAL_PORTAL" || d.rule_id || d.evidence_id || d.decisive_edges.length)) {
+    throw new Error(`Liquid rules must abstain without presenting unverified evidence as decisive: ${JSON.stringify(liquidChecks)}`);
+  }
+  if (customComp.overall_action !== "VERIFY_OFFICIAL_PORTAL") {
+    throw new Error(`Expected liquid and unknown-item verification, got ${customComp.overall_action}`);
+  }
+  addItemToTravelerBag(execSeed, sharedQueries, { bagId: customTrip.checkedBagId, itemId: "spare_drone_bat_77wh", qty: 1, unitValue: 77 });
+  const withBattery = checkItineraryCompliance(execSeed, sharedQueries, customTrip.itineraryId, customTrip.travelerId);
+  if (withBattery.overall_action !== "ban" || !withBattery.decisions.some((d) => d.reg_category === "liquid_aerosol_gel" && d.action === "VERIFY_OFFICIAL_PORTAL")) {
+    throw new Error("An independently evidenced battery ban must coexist with liquid verification.");
+  }
+  const powerBankTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "Power bank quantity review", travelerName: "PB review",
+    legs: [{ origin: "PEK", destination: "LHR", airline: "CA" }],
+    items: [{ item_id: "power_bank_20000", bag_type: "carry_on", qty: 3, unit_value: 74 }],
+  });
+  const powerBankReport = checkItineraryCompliance(execSeed, sharedQueries, powerBankTrip.itineraryId, powerBankTrip.travelerId, { tripDate: "2026-12-10" });
+  if (powerBankReport.overall_action !== "VERIFY_OFFICIAL_PORTAL" || !powerBankReport.decisions.some((d) => d.missing_facts?.missing_fields?.includes("power_bank_quantity_policy"))) {
+    throw new Error("Three power banks without a verified carrier-specific cap must require verification.");
+  }
+  const mixedTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "Mixed power banks", travelerName: "Mixed PB review",
+    legs: [{ origin: "PEK", destination: "SIN", airline: "SQ" }],
+    items: [{ item_id: "power_bank_20000", bag_type: "carry_on", qty: 2, unit_value: 74 }],
+  });
+  const secondBagId = `${mixedTrip.travelerId}_second_carry`;
+  execSeed("MATCH (t:Traveler {id:$tid}) CREATE (t)-[:OWNS]->(:TravelerBag {id:$bid, bag_type:'carry_on'})", { tid: mixedTrip.travelerId, bid: secondBagId });
+  addItemToTravelerBag(execSeed, sharedQueries, { bagId: secondBagId, itemId: "pb_30000mah_111wh", qty: 1, unitValue: 111 });
+  const mixedReport = checkItineraryCompliance(execSeed, sharedQueries, mixedTrip.itineraryId, mixedTrip.travelerId, { tripDate: "2026-04-15" });
+  if (!["VERIFY_OFFICIAL_PORTAL", "ban"].includes(mixedReport.overall_action)) {
+    throw new Error("Mixed-capacity power banks in separate carry-on bags must not silently pass.");
+  }
+  for (const [terminal, capacity, profile, expected] of [
+    ["T2", 2000, "ordinary_shampoo_nonhazardous", "allow"],
+    ["3", 120, "ordinary_shampoo_nonhazardous", "allow"],
+    ["5", 120, "ordinary_shampoo_nonhazardous", "allow"],
+    ["4", 120, "ordinary_shampoo_nonhazardous", "VERIFY_OFFICIAL_PORTAL"],
+    [null, 120, "ordinary_shampoo_nonhazardous", "VERIFY_OFFICIAL_PORTAL"],
+    ["3", 2001, "ordinary_shampoo_nonhazardous", "VERIFY_OFFICIAL_PORTAL"],
+    ["3", 119, "ordinary_shampoo_nonhazardous", "VERIFY_OFFICIAL_PORTAL"],
+    ["3", null, "ordinary_shampoo_nonhazardous", "VERIFY_OFFICIAL_PORTAL"],
+    ["3", 120, null, "VERIFY_OFFICIAL_PORTAL"],
+  ]) {
+    const t = createCustomTrip(execSeed, sharedQueries, {
+      itineraryName: "Heathrow scoped liquid", travelerName: "Test traveler",
+      legs: [{ origin: "LHR", destination: "JFK", airline: "BA", origin_terminal: terminal }],
+      items: [{ item_id: "shampoo_120ml", bag_type: "carry_on", qty: 1, unit_value: 120, liquid_profile: profile, liquid_container_type: "nonmetal_noninsulated", liquid_capacity_ml: capacity }],
+    });
+    const r = checkItineraryCompliance(execSeed, sharedQueries, t.itineraryId, t.travelerId, { tripDate: "2026-12-10" });
+    if (r.overall_action !== expected || (expected === "allow" && !r.decisions.some((d) => d.rule_id === "lhr_t235_shampoo_carry_2l" && d.evidence?.[0]?.source_url?.includes("heathrow.com")))) {
+      throw new Error(`Heathrow liquid scope mismatch: ${JSON.stringify({ terminal, capacity, profile, expected, actual: r.overall_action })}`);
+    }
+    if (terminal === "3" && capacity === 120 && profile) {
+      const beforeFacts = computeStateSnapshot(execSeed, t.itineraryId, t.travelerId);
+      execSeed("MATCH (fl:FlightLeg {id:$id}) SET fl.origin_terminal='4'", { id: `${t.itineraryId}_leg_1` });
+      const afterTerminal = computeStateSnapshot(execSeed, t.itineraryId, t.travelerId);
+      if (beforeFacts.state_digest === afterTerminal.state_digest) throw new Error("Terminal changes must invalidate solver previews.");
+    }
   }
   if (!Array.isArray(before.decisive_edges) || before.decisive_edges.length === 0) {
     throw new Error("Expected before.decisive_edges to be non-empty for ban outcome.");
@@ -524,6 +591,7 @@ if (sharedQueries) {
     evidence: {
       source_url: "https://forum.example.com/ba-battery-rumor",
       quote: "Rumor: BA bans 74Wh power banks in carry-on.",
+      effective_date: "2026-01-01",
     },
     ruleSpec: {
       jurisdiction_code: "BA",
@@ -636,8 +704,8 @@ if (sharedQueries) {
   const incFix = solveMinimalPackingFix(execSeed, sharedQueries, incTrip.itineraryId, incTrip.travelerId, {
     apply: true,
   });
-  if (!incFix.found || incFix.after_overall_action !== "allow" || incFix.steps.length !== 1) {
-    throw new Error(`Expected 1-step move fix when aerosol co-pack is not an unbacked official ban, got ${JSON.stringify(incFix)}`);
+  if (incFix.found || !incFix.applied || incFix.resolution_status !== "improved_with_verification_or_residual" || incFix.after_overall_action !== "VERIFY_OFFICIAL_PORTAL" || incFix.steps.length !== 1 || incFix.selected_option !== "keep_all_items") {
+    throw new Error(`Expected the battery move to preserve unresolved liquid verification without dropping the aerosol, got ${JSON.stringify(incFix)}`);
   }
   const incModes = new Set(incFix.steps.map((s) => s.mode));
   if (!incModes.has("move")) {
@@ -645,7 +713,7 @@ if (sharedQueries) {
   }
   const incAfter = checkItineraryCompliance(execSeed, sharedQueries, incTrip.itineraryId, incTrip.travelerId);
   if (
-    incAfter.overall_action !== "allow" ||
+    incAfter.overall_action !== "VERIFY_OFFICIAL_PORTAL" ||
     (incAfter.bag_constraint_violations || []).length !== 0 ||
     (incAfter.requires_violations || []).length !== 0
   ) {
@@ -974,8 +1042,8 @@ if (sharedQueries) {
     ],
   });
   const aerosolPbRep = checkItineraryCompliance(execSeed, sharedQueries, aerosolPbTrip.itineraryId, aerosolPbTrip.travelerId);
-  if (aerosolPbRep.overall_action !== "allow") {
-    throw new Error(`Expected 80ml aerosol + 74Wh power bank in WASM to be allow (not unbacked ban), got ${aerosolPbRep.overall_action}`);
+  if (aerosolPbRep.overall_action !== "VERIFY_OFFICIAL_PORTAL" || aerosolPbRep.bag_constraint_violations.length) {
+    throw new Error(`Expected liquid verification without an unbacked co-pack ban, got ${aerosolPbRep.overall_action}`);
   }
 
   engineParityChecks = {
@@ -1028,6 +1096,10 @@ const demoLearned = runOn(
   demoDb,
   "MATCH (r:RuleTier {source: 'agent_learned'}) RETURN count(r) AS cnt"
 ).rows[0].cnt;
+const demoLiquidCandidates = runOn(demoDb, "MATCH (r:RuleTier)-[:APPLIES_TO]->(:RegCategory {code:'liquid_aerosol_gel'}), (r)-[:BACKED_BY]->(e:Evidence) WHERE r.id <> 'lhr_t235_shampoo_carry_2l' RETURN r.verified AS verified, e.provenance_tier AS tier, e.effective_date AS effective_date").rows;
+if (demoLiquidCandidates.length !== 62 || demoLiquidCandidates.some((r) => r.verified !== false || r.tier !== "candidate_submission" || r.effective_date !== "Unknown")) {
+  throw new Error("The browser demo exposes a liquid candidate as a verified rule.");
+}
 if (demoItins.length < 1 || demoSplits < 1 || demoLearned < 2) {
   throw new Error(
     `Preloaded demo cartridge incomplete: itins=${demoItins.length}, splits=${demoSplits}, learned=${demoLearned}`

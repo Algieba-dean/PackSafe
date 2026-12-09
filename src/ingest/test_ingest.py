@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import tempfile
 import pytest
 from pathlib import Path
@@ -20,7 +21,36 @@ CATALOG_PATH = REPO_ROOT / "data" / "items_catalog.json"
 SEED_DB_PATH = REPO_ROOT / "store" / "packsafe.seed.rl"
 
 
+def test_liquid_candidates_are_unverified_in_both_stores() -> None:
+    for db_path in (SEED_DB_PATH, REPO_ROOT / "store" / "packsafe.rl"):
+        conn = relate.connect(str(db_path), read_only=True)
+        try:
+            rows = list(conn.execute(
+                "MATCH (r:RuleTier)-[:APPLIES_TO]->(:RegCategory {code:'liquid_aerosol_gel'}), "
+                "(r)-[:BACKED_BY]->(e:Evidence) "
+                "WHERE r.id <> 'lhr_t235_shampoo_carry_2l' "
+                "RETURN r.verified AS verified, e.provenance_tier AS tier, "
+                "e.effective_date AS effective_date, e.exact_quote AS exact_quote"
+            ))
+            assert len(rows) == (61 if db_path == SEED_DB_PATH else 62)
+            assert all(row["verified"] is False and row["tier"] == "candidate_submission" and
+                       row["effective_date"] == "Unknown" and row["exact_quote"] is None for row in rows)
+        finally:
+            conn.close()
+
+
 class TestRuleValidation:
+    def test_candidate_cannot_be_ingested_as_verified(self, tmp_path: Path) -> None:
+        rules_dir = tmp_path / "rules"
+        shutil.copytree(RULES_DIR, rules_dir)
+        source = rules_dir / "iata.json"
+        data = json.loads(source.read_text(encoding="utf-8"))
+        candidate = next(r for r in data["rules"] if r["reg_category"] == "liquid_aerosol_gel")
+        candidate["verified"] = True
+        source.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(ValueError, match="candidate evidence but is not explicitly unverified"):
+            validate_rules(rules_dir)
+
     def test_adjacent_half_open_intervals_do_not_overlap(self) -> None:
         a = {"min_val": 0.0, "max_val": 100.0, "is_catch_all": False}
         b = {"min_val": 100.0, "max_val": 160.0, "is_catch_all": False}
@@ -359,8 +389,8 @@ class TestIngestion:
                 assert len(learned) == 2
                 assert not learned[0]["verified"]
                 assert learned[0]["override_mode"] is None
-                assert learned[1]["verified"]
-                assert learned[1]["override_mode"] == "exception"
+                assert not learned[1]["verified"]
+                assert learned[1]["override_mode"] is None
             finally:
                 db.close()
 

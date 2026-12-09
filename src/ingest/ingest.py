@@ -204,6 +204,11 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 r.effective_from = $effective_from,
                 r.item_subtype = $item_subtype,
                 r.substance_class = $substance_class,
+                r.liquid_profile = $liquid_profile,
+                r.liquid_item_id = $liquid_item_id,
+                r.liquid_container_type = $liquid_container_type,
+                r.liquid_capacity_max_ml = $liquid_capacity_max_ml,
+                r.allowed_terminals = $allowed_terminals,
                 r.interpretation = $interpretation,
                 r.source_url = $source_url,
                 r.fetched_at = $fetched_at,
@@ -234,6 +239,11 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 "effective_from": effective_from,
                 "item_subtype": rule.get("item_subtype"),
                 "substance_class": rule.get("substance_class"),
+                "liquid_profile": rule.get("liquid_profile"),
+                "liquid_item_id": rule.get("liquid_item_id"),
+                "liquid_container_type": rule.get("liquid_container_type"),
+                "liquid_capacity_max_ml": rule.get("liquid_capacity_max_ml"),
+                "allowed_terminals": rule.get("allowed_terminals"),
                 "interpretation": rule.get("interpretation") or ev.get("interpretation"),
                 "source_url": source_url,
                 "fetched_at": fetched_at,
@@ -291,6 +301,10 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
         for i in range(n):
             for j in range(i + 1, n):
                 r1, r2 = group[i], group[j]
+                # Scoped liquid rules use container facts and terminal rather
+                # than the generic unit-value interval; overlap is unproven.
+                if r1.get("liquid_profile") or r2.get("liquid_profile"):
+                    continue
                 if r1["jurisdiction_code"] == r2["jurisdiction_code"]:
                     continue
                 if r1["action"] == r2["action"]:

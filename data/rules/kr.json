@@ -16,15 +16,18 @@
       "max_qty_per_person": null,
       "max_agg_val": 1000.0,
       "source": "KR",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Korea MOLIT: Carry-on liquids, aerosols, and gels <=100ml per container in a 1L transparent zip bag.",
       "evidence": {
         "id": "ev_kr_molit_lag_allow",
         "source_url": "https://www.airport.kr/ap_en/1496/subview.do",
         "quote": "Liquids, gels and aerosols in carry-on baggage must be in containers of 100ml or less inside one 1L transparent resealable bag.",
-        "effective_date": "2026-03-10",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Liquids, gels and aerosols in carry-on baggage must be in containers of 100ml or less inside one 1L transparent resealable bag.",
+        "verification_status": "pending_review"
       }
     },
     {
@@ -42,15 +45,18 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "KR",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Korea MOLIT: Liquid containers >100ml are prohibited in international carry-on baggage.",
       "evidence": {
         "id": "ev_kr_molit_lag_ban",
         "source_url": "https://www.airport.kr/ap_en/1496/subview.do",
         "quote": "Containers exceeding 100ml are prohibited in cabin baggage and must be placed in checked luggage.",
-        "effective_date": "2026-03-10",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Containers exceeding 100ml are prohibited in cabin baggage and must be placed in checked luggage.",
+        "verification_status": "pending_review"
       }
     },
     {

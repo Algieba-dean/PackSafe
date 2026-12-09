@@ -34,6 +34,35 @@ def _extract_json_payload(result: Any) -> dict[str, Any]:
     raise AssertionError(f"Unexpected call_tool result format: {type(result)} -> {result}")
 
 
+def test_mcp_prohibited_substance_whitespace_cannot_bypass_singapore_rule(tmp_path: Path) -> None:
+    import shutil
+
+    db_path = tmp_path / "mcp-sg.rl"
+    shutil.copyfile("store/packsafe.seed.rl", db_path)
+    server = create_server(db_path=db_path, hybrid=False)
+
+    async def run() -> dict[str, Any]:
+        return _extract_json_payload(await server.call_tool("check_itinerary_compliance", {
+            "itinerary_id": "mcp_sg_itin", "traveler_id": "mcp_sg_trav", "trip_date": "2026-12-10",
+            "trip_payload": {
+                "itinerary": {"id": "mcp_sg_itin", "name": "Transit", "legs": [
+                    {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "SQ",
+                     "transit_to_next": {"mode": "airside", "recheck_baggage": False,
+                                         "traveler_enters_country": False, "medication_enters_country": False}},
+                    {"leg_order": 2, "origin": "SIN", "destination": "LHR", "airline": "SQ"},
+                ]},
+                "traveler": {"id": "mcp_sg_trav", "name": "Tester", "residency_status": "non_uk_resident"},
+                "bags": [{"id": "mcp_sg_bag", "bag_type": "carry_on"}],
+                "items": [{"bag_id": "mcp_sg_bag", "item_id": "med_tramadol", "qty": 1,
+                           "unit_value": 14, "drug_schedule": "schedule_3", "substance_class": " Prohibited "}],
+            },
+        }))
+
+    report = asyncio.run(run())
+    singapore = [d for d in report["decisions"] if d["airport"] == "SIN" and d["reg_category"] == "controlled_medication"]
+    assert singapore and all(d["action"] == "ban" and d["rule_id"] == "sg_med_prohibited_carry" for d in singapore)
+
+
 class TestPackSafeMCPServer:
     def setup_method(self) -> None:
         self._tmpdir = tempfile.TemporaryDirectory()

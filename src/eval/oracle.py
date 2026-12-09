@@ -326,6 +326,11 @@ class PurePythonOracle:
                     continue
 
                 covered.add((exp["uid"], exp["comp_id"], exp["reg_category"]))
+                # The catalog lacks the airport policy and liquid exemption
+                # facts required for a binding decision, including aggregation.
+                if exp["reg_category"] == "liquid_aerosol_gel":
+                    actions.append("VERIFY_OFFICIAL_PORTAL")
+                    continue
                 winner = max(candidates, key=lambda r: ACTION_SEVERITY.get(str(r["action"]), 0))
                 actions.append(str(winner["action"]))
 

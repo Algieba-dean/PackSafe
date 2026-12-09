@@ -323,7 +323,7 @@ def evaluate_holdout(
             }
             if write_doc:
                 md = [
-                    "# PackSafe 8-Case Adversarial Holdout & Same-Evidence Comparison",
+                    "# PackSafe 8-Case Adversarial Regression Comparison",
                     "",
                     "Evaluates 4 adversarial categories (`recheck_baggage` toggle pairs, hub/carrier swaps + template stop, twin-device split isolation, and 2-step re-pack / unsolvable >160Wh) using a single scorer over `store/packsafe.seed.rl`.",
                     "",
@@ -375,10 +375,10 @@ def evaluate_holdout(
                     [
                         "",
                         "## Honest Failure & Boundary Disclosure",
-                        "- **Provenance Note**: `data/holdout_8.json` is an adversarial frozen holdout set with explicit official source URLs and verification date (`2026-12-09`); baseline arms without re-pack execution are marked `N/A` rather than `0/N`.",
+                        "- **Provenance Note**: These author-designed cases were used during development and are not an independent holdout. Baselines without re-pack execution are marked `N/A` rather than `0/N`.",
                         "- **Single-Hop Ablation**: Misses intermediate `Transit` checkpoints, `IN_BLOC`, and `SUB_UNIT_OF` component rules.",
                         "- **Strong Same-Evidence Baseline**: Reads all legs, components, and `primary_excerpt` tiers (`7/8` exact match), missing `ho_01` per-checkpoint airside vs. landside `recheck_baggage` isolation; marked `N/A` for re-pack & proper-stop execution.",
-                        "- **PackSafe Graph Engine**: Explicitly stops at `VERIFY_OFFICIAL_PORTAL` on `ho_04` (Sri Lanka customs lacks `primary_excerpt`) and `ho_08` (unknown `recheck_baggage`), executes `2/2` re-packs cleanly (`ho_05`, `ho_06`), and scores `1/1` on Proper Stop (`ho_07`: `200Wh > 160Wh` with `allow_drop=false` -> `no_reliable_plan`).",
+                        "- **PackSafe Graph Engine**: Results above are generated from the current engine. Inspect the machine-readable output for per-case reasons; a verification stop does not prove a real-world trip is safe.",
                     ]
                 )
                 Path("docs/holdout_report.md").write_text("\n".join(md) + "\n", encoding="utf-8")

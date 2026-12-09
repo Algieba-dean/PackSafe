@@ -16,15 +16,18 @@
       "max_qty_per_person": null,
       "max_agg_val": 1000.0,
       "source": "CH",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Switzerland FOCA: Carry-on liquids, aerosols, and gels <=100ml per container in a 1L resealable bag.",
       "evidence": {
         "id": "ev_ch_foca_lag_allow",
         "source_url": "https://www.bazl.admin.ch/bazl/en/home/passagiere/flugreise-vorbereiten/handgepaeck.html",
         "quote": "Liquids, aerosols and gels in hand luggage are limited to containers of 100ml or less inside one 1L transparent resealable bag.",
-        "effective_date": "2025-12-15",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Liquids, aerosols and gels in hand luggage are limited to containers of 100ml or less inside one 1L transparent resealable bag.",
+        "verification_status": "pending_review"
       }
     },
     {
@@ -42,15 +45,18 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "CH",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Switzerland FOCA: Liquid containers >100ml are prohibited in cabin baggage.",
       "evidence": {
         "id": "ev_ch_foca_lag_ban",
         "source_url": "https://www.bazl.admin.ch/bazl/en/home/passagiere/flugreise-vorbereiten/handgepaeck.html",
         "quote": "Liquid containers exceeding 100ml must be transported in checked baggage.",
-        "effective_date": "2025-12-15",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Liquid containers exceeding 100ml must be transported in checked baggage.",
+        "verification_status": "pending_review"
       }
     },
     {

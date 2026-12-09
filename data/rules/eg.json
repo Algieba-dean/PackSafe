@@ -16,15 +16,18 @@
       "max_qty_per_person": null,
       "max_agg_val": 1000.0,
       "source": "EG",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "ECAA Egypt: Carry-on liquids, aerosols, and gels must be <=100ml per container in a 1L resealable transparent bag.",
       "evidence": {
         "id": "ev_eg_ecaa_lag_allow",
         "source_url": "https://www.civilaviation.gov.eg/",
         "quote": "Liquids, aerosols and gels in carry-on baggage are restricted to 100ml containers inside a 1-litre transparent resealable bag.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Liquids, aerosols and gels in carry-on baggage are restricted to 100ml containers inside a 1-litre transparent resealable bag.",
+        "verification_status": "pending_review"
       }
     },
     {
@@ -42,15 +45,18 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "EG",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "ECAA Egypt: Liquid containers >100ml are prohibited in carry-on baggage.",
       "evidence": {
         "id": "ev_eg_ecaa_lag_ban",
         "source_url": "https://www.civilaviation.gov.eg/",
         "quote": "Containers exceeding 100ml are prohibited in cabin baggage at Egyptian airports.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Containers exceeding 100ml are prohibited in cabin baggage at Egyptian airports.",
+        "verification_status": "pending_review"
       }
     },
     {

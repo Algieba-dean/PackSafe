@@ -4,7 +4,7 @@ Demonstrates on a temporary copy of `store/packsafe.seed.rl`:
 1. Baseline itinerary evaluation (`PEK -> SIN (airside, recheck=false) -> LHR`)
 2. Toggling ONLY `recheck_baggage` (`false -> true`) and printing the exact checkpoint delta
 3. True bounded solver preview (`solve_minimal_packing_fix(..., apply=False)`) with rollback state verification
-4. Confirm & re-verify (`apply=True`) showing `ban -> pre_approval_required`, residual steps, and inventory invariants
+4. Confirm & re-verify (`apply=True`) showing `ban -> VERIFY_OFFICIAL_PORTAL`, residual steps, and inventory invariants
 5. Per-checkpoint missing-evidence scenario (`PEK -> SIN (landside) -> CMB`) preserving verified Leg 1 while flagging Leg 2
 """
 
@@ -88,6 +88,8 @@ def _base_payload(*, recheck_baggage: bool, transit_mode: str = "airside") -> di
                     "transit_to_next": {
                         "mode": transit_mode,
                         "recheck_baggage": recheck_baggage,
+                        "traveler_enters_country": transit_mode == "landside",
+                        "medication_enters_country": transit_mode == "landside",
                     },
                 },
                 {
@@ -127,10 +129,11 @@ def _base_payload(*, recheck_baggage: bool, transit_mode: str = "airside") -> di
             {
                 "packed_unit_id": "pu_judge_med",
                 "bag_id": "bag_judge_carry",
-                "item_id": "med_tramadol",
+                "item_id": "controlled_painkiller",
                 "qty": 1,
                 "unit_value": 14.0,
-                "drug_schedule": "schedule_3",
+                "drug_schedule": "schedule_2",
+                "substance_class": "controlled_psychotropic",
             },
             {
                 "packed_unit_id": "pu_judge_pb",
@@ -180,7 +183,7 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
             removed_decisions = [d for d in dec_s1 if sig(d) not in s2_set]
             assert any(d["airport"] == "SIN" and d["checkpoint_type"] == "transit_security" and d["placement"] == "checked" for d in added_decisions)
 
-            # Switch to landside + recheck=true for the 2-step Split-Pack + residual customs showcase
+            # Switch to landside + recheck=true for the battery move and residual checks.
             rep_pre_fix = check_itinerary_compliance(
                 conn,
                 "itin_judge_pek_sin_lhr",
@@ -189,7 +192,7 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
             )
             assert rep_pre_fix["overall_action"] == "ban"
 
-            # Step 3: Preview 2-step re-pack via true bounded solver (apply=False)
+            # Step 3: Preview the battery move via bounded solver (apply=False).
             snap_before_preview = _snapshot_bag_graph(conn, "trav_judge")
             preview_plan = solve_minimal_packing_fix(
                 conn,
@@ -201,10 +204,10 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
             )
             snap_after_preview = _snapshot_bag_graph(conn, "trav_judge")
             assert snap_before_preview == snap_after_preview, "Preview mutated graph state!"
-            assert len(preview_plan["steps"]) == 2
+            assert len(preview_plan["steps"]) == 1
             assert preview_plan["before_overall_action"] == "ban"
-            assert preview_plan["after_overall_action"] == "pre_approval_required"
-            assert preview_plan["resolution_status"] == "ban_resolved_with_residual_steps"
+            assert preview_plan["after_overall_action"] == "VERIFY_OFFICIAL_PORTAL"
+            assert preview_plan["resolution_status"] == "improved_with_verification_or_residual"
 
             # Step 3b: Stale plan detection — mutate bag after preview, verify apply refuses with diff, then restore
             preview_digest = preview_plan["plan_precondition"]["state_digest"]
@@ -255,8 +258,8 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
             )
             snap_after_apply = _snapshot_bag_graph(conn, "trav_judge")
             assert applied_plan["applied"] is True
-            assert rep_after_apply["overall_action"] == "pre_approval_required"
-            # Verify spare battery moved into carry_on once and shampoo moved into checked
+            assert rep_after_apply["overall_action"] == "VERIFY_OFFICIAL_PORTAL"
+            # Verify spare battery moved into carry-on; liquid verification remains.
             bat_holds = [h for h in snap_after_apply["holds"] if h["packed_unit_id"] == "pu_judge_spare_bat"]
             assert len(bat_holds) == 1 and bat_holds[0]["bag_type"] == "carry_on"
 
@@ -276,7 +279,7 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
                                 "origin": "PEK",
                                 "destination": "SIN",
                                 "airline": "SQ",
-                                "transit_to_next": {"mode": "landside", "recheck_baggage": True},
+                                "transit_to_next": {"mode": "landside", "recheck_baggage": True, "traveler_enters_country": True, "medication_enters_country": True},
                             },
                             {
                                 "leg_order": 2,
@@ -289,7 +292,7 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
                     },
                     "traveler": {"id": "trav_judge_missing", "name": "Missing Evidence Tester"},
                     "bags": [{"id": "bag_s5_co", "bag_type": "carry_on"}],
-                    "items": [{"bag_id": "bag_s5_co", "item_id": "med_tramadol", "qty": 1}],
+                    "items": [{"bag_id": "bag_s5_co", "item_id": "controlled_painkiller", "qty": 1, "substance_class": "controlled_psychotropic"}],
                 },
             )
             s5_decisions = _summarize_decisions(rep_s5)

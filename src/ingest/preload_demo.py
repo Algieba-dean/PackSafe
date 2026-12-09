@@ -107,6 +107,7 @@ def preload_demo(
                 "qty": 1,
                 "unit_value": 14.0,
                 "drug_schedule": "schedule_2",
+                "substance_class": "controlled_psychotropic",
             },
         ]
 
@@ -132,8 +133,8 @@ def preload_demo(
         advisory_rule = register_rule_with_evidence(
             conn,
             evidence={
-                "source_url": "https://community.example.com/threads/changi-battery-check",
-                "quote": "Travellers report Changi T3 transit screening frequently inspects spare power banks over 70Wh.",
+                "source_url": "https://example.invalid/synthetic-battery-candidate",
+                "quote": "Synthetic example only: a traveler asks about spare battery screening. This is not a reported event.",
             },
             verify=False,
             rule_spec={
@@ -147,17 +148,18 @@ def preload_demo(
                 "max_val": 100.0,
                 "is_catch_all": False,
                 "action": "allow",
-                "notes": "Unverified traveler forum advisory regarding Changi T3 battery inspection.",
+                "notes": "Synthetic unverified advisory for demonstration only; not a reported event.",
             },
         )
 
-        verified_exception = register_rule_with_evidence(
+        synthetic_candidate = register_rule_with_evidence(
             conn,
             evidence={
-                "source_url": "https://www.singaporeair.com/en_uk/us/travel-info/baggage/baggage-restrictions/",
-                "quote": "Medically necessary liquid medications between 200ml and 500ml may be carried in cabin baggage with prior airline approval and a physician letter.",
+                "source_url": "https://example.invalid/synthetic-liquid-candidate",
+                "quote": "Synthetic example only: a traveler asks about a medical liquid exception. This is not an airline policy.",
+                "effective_date": "Unknown",
             },
-            verify=True,
+            verify=False,
             rule_spec={
                 "id": "learned_exc_sq_medical_liquid",
                 "jurisdiction_code": "SQ",
@@ -169,7 +171,7 @@ def preload_demo(
                 "max_val": 500.0,
                 "is_catch_all": False,
                 "action": "airline_approval",
-                "notes": "Verified SQ exception: medically necessary liquids (200-500ml) allowed in carry-on with airline approval.",
+                "notes": "Synthetic unverified candidate for demonstration only; not an airline policy.",
             },
         )
     finally:
@@ -184,7 +186,7 @@ def preload_demo(
         "itinerary_id": itinerary["id"],
         "packed_units_created": len(setup_result["packed_units_created"]),
         "split_pack": split_result,
-        "learned_rules": [advisory_rule, verified_exception],
+        "learned_rules": [advisory_rule, synthetic_candidate],
     }
 
 

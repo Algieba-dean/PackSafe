@@ -42,15 +42,18 @@
       "max_qty_per_person": null,
       "max_agg_val": 1000.0,
       "source": "EU",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "EU Commission Regulation 2015/1998: Liquids, aerosols, and gels in carry-on must be <=100ml per container in a 1-liter transparent bag.",
       "evidence": {
         "id": "ev_eu_lags_limit",
         "source_url": "https://transport.ec.europa.eu/transport-modes/air/aviation-security/information-air-travellers_en",
         "quote": "Liquids, aerosols and gels must be in individual containers with a capacity no greater than 100ml placed in a transparent 1-litre bag.",
-        "effective_date": "2025-12-20",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Liquids, aerosols and gels must be in individual containers with a capacity no greater than 100ml placed in a transparent 1-litre bag.",
+        "verification_status": "pending_review"
       }
     },
     {
@@ -68,15 +71,18 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "EU",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "EU Commission Regulation 2015/1998: Liquid containers >100ml are prohibited in cabin baggage at EU airports.",
       "evidence": {
         "id": "ev_eu_lags_ban",
         "source_url": "https://transport.ec.europa.eu/transport-modes/air/aviation-security/information-air-travellers_en",
         "quote": "Containers larger than 100ml are not permitted in hand luggage through EU aviation security.",
-        "effective_date": "2025-12-20",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Containers larger than 100ml are not permitted in hand luggage through EU aviation security.",
+        "verification_status": "pending_review"
       }
     },
     {

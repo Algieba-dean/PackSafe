@@ -16,15 +16,18 @@
       "max_qty_per_person": null,
       "max_agg_val": 1000.0,
       "source": "NG",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "NCAA Nigeria: International carry-on liquids, aerosols, and gels must be <=100ml per container in a 1L resealable transparent bag.",
       "evidence": {
         "id": "ev_ng_ncaa_lag_allow",
         "source_url": "https://ncaa.gov.ng/",
         "quote": "Liquids, aerosols and gels in cabin baggage on international flights must not exceed 100ml per container within a 1-litre resealable bag.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Liquids, aerosols and gels in cabin baggage on international flights must not exceed 100ml per container within a 1-litre resealable bag.",
+        "verification_status": "pending_review"
       }
     },
     {
@@ -42,15 +45,18 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "NG",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "NCAA Nigeria: Liquid containers >100ml are prohibited in international carry-on baggage.",
       "evidence": {
         "id": "ev_ng_ncaa_lag_ban",
         "source_url": "https://ncaa.gov.ng/",
         "quote": "Containers exceeding 100ml are prohibited in carry-on baggage on international departures from Nigeria.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Containers exceeding 100ml are prohibited in carry-on baggage on international departures from Nigeria.",
+        "verification_status": "pending_review"
       }
     },
     {

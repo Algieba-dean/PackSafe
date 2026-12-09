@@ -16,15 +16,18 @@
       "max_qty_per_person": null,
       "max_agg_val": 1000.0,
       "source": "CA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "CATSA Canada: Liquids, aerosols, and gels in carry-on must be <=100ml per container in a 1L clear resealable bag.",
       "evidence": {
         "id": "ev_ca_catsa_lag_allow",
         "source_url": "https://www.catsa-acsta.gc.ca/en/liquids-non-solid-food-and-personal-items",
         "quote": "Containers of liquids, aerosols and gels in carry-on baggage must be 100 ml (3.4 oz) or less and fit in one 1 L clear resealable bag.",
-        "effective_date": "2026-01-10",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Containers of liquids, aerosols and gels in carry-on baggage must be 100 ml (3.4 oz) or less and fit in one 1 L clear resealable bag.",
+        "verification_status": "pending_review"
       }
     },
     {
@@ -42,15 +45,18 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "CA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "CATSA Canada: Liquids, aerosols, and gels >100ml are not permitted in carry-on baggage.",
       "evidence": {
         "id": "ev_ca_catsa_lag_ban",
         "source_url": "https://www.catsa-acsta.gc.ca/en/liquids-non-solid-food-and-personal-items",
         "quote": "Liquids, aerosols and gels over 100 ml must be placed in checked baggage.",
-        "effective_date": "2026-01-10",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Liquids, aerosols and gels over 100 ml must be placed in checked baggage.",
+        "verification_status": "pending_review"
       }
     },
     {

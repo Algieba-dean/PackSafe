@@ -480,7 +480,8 @@ def test_continental_customs_and_carrier_coverage(temp_conn) -> None:
                 {"id": f"bag_co_{idx}_{tag}", "bag_type": "carry_on"},
                 {"id": f"bag_ch_{idx}_{tag}", "bag_type": "checked"},
             ],
-            items=[{"item_id": item_id, "bag_id": f"bag_co_{idx}_{tag}", "qty": 1}],
+            items=[{"item_id": item_id, "bag_id": f"bag_co_{idx}_{tag}", "qty": 1,
+                    "substance_class": "controlled_psychotropic" if item_id == "controlled_painkiller" else None}],
         )
         rep = check_itinerary_compliance(temp_conn, itin_id, trav_id)
         assert rep["overall_action"] == expected_action, f"{tag}: got {rep['overall_action']}"

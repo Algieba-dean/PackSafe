@@ -16,15 +16,18 @@
       "max_qty_per_person": null,
       "max_agg_val": 1000.0,
       "source": "TH",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "CAAT Thailand: Carry-on liquids, aerosols, and gels <=100ml per container in a 1L resealable bag.",
       "evidence": {
         "id": "ev_th_caat_lag_allow",
         "source_url": "https://www.caat.or.th/en/archives/37024",
         "quote": "Liquids, aerosols and gels in carry-on baggage must not exceed 100ml per container within a 1L transparent resealable bag.",
-        "effective_date": "2026-04-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Liquids, aerosols and gels in carry-on baggage must not exceed 100ml per container within a 1L transparent resealable bag.",
+        "verification_status": "pending_review"
       }
     },
     {
@@ -42,15 +45,18 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "TH",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "CAAT Thailand: Liquid containers >100ml are prohibited in carry-on baggage.",
       "evidence": {
         "id": "ev_th_caat_lag_ban",
         "source_url": "https://www.caat.or.th/en/archives/37024",
         "quote": "Containers larger than 100ml are prohibited in cabin baggage and must be checked in.",
-        "effective_date": "2026-04-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Containers larger than 100ml are prohibited in cabin baggage and must be checked in.",
+        "verification_status": "pending_review"
       }
     },
     {

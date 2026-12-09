@@ -419,7 +419,8 @@ function pickDomainWinner(rows, includeUnverified = false) {
     return { winner: null, advisories, conflicts: topRows };
   }
 
-  return { winner: topRows[0], advisories, conflicts: [] };
+  // Prefer an explicitly matching subtype only after ruling out action conflicts.
+  return { winner: topRows.find((r) => r.item_subtype) || topRows[0], advisories, conflicts: [] };
 }
 
 function collectExposures(execCypher, queries, travelerId) {
@@ -447,6 +448,9 @@ function collectExposures(execCypher, queries, travelerId) {
       supply_start_date: row.supply_start_date ?? null,
       supply_end_date: row.supply_end_date ?? null,
       substance_class: row.substance_class ?? null,
+      liquid_profile: row.liquid_profile ?? null,
+      liquid_container_type: row.liquid_container_type ?? null,
+      liquid_capacity_ml: row.liquid_capacity_ml ?? null,
     });
   }
 
@@ -492,6 +496,7 @@ function buildTriggerCheckpoints(legs) {
         airport: origin,
         airline,
         flight_no: flightNo,
+        origin_terminal: leg.origin_terminal ?? null,
         placement,
         enforces_scopes: ["security_airside", "all"],
         checkpoint_type: "origin_security",
@@ -513,6 +518,7 @@ function buildTriggerCheckpoints(legs) {
         airport: dest,
         airline: nextAirline,
         flight_no: nextFlightNo,
+        origin_terminal: nextLeg.origin_terminal ?? null,
         placement: "carry_on",
         enforces_scopes: ["security_airside", "all"],
         checkpoint_type: "transit_security",
@@ -527,6 +533,7 @@ function buildTriggerCheckpoints(legs) {
           airport: dest,
           airline: nextAirline,
           flight_no: nextFlightNo,
+          origin_terminal: nextLeg.origin_terminal ?? null,
           placement: "checked",
           enforces_scopes: ["security_airside", "all"],
           checkpoint_type: "transit_security",
@@ -632,10 +639,10 @@ function buildTriggeredScopes(legs, bagTypes) {
 function isPowerBankExposure(exp) {
   const id = String(exp?.item_id || "");
   const nm = String(exp?.name || "").toLowerCase();
-  return id.startsWith("power_bank_") || id.startsWith("pb_") || nm.includes("power bank");
+  return !exp?.component_id && (id.toLowerCase().startsWith("power_bank_") || id.toLowerCase().startsWith("pb_") || nm.includes("power bank"));
 }
 
-function ruleMatches(row, enforcesScopes, val, batteryState = null, drugSchedule = null, exp = null) {
+function ruleMatches(row, enforcesScopes, val, batteryState = null, drugSchedule = null, exp = null, cp = null) {
   if (!enforcesScopes.includes(row.enforces_scope)) return false;
   const rState = row.battery_state ?? null;
   if (rState !== null && rState !== "any") {
@@ -657,9 +664,15 @@ function ruleMatches(row, enforcesScopes, val, batteryState = null, drugSchedule
   }
   const rSubClass = row.substance_class ?? null;
   if (rSubClass !== null) {
-    if (String(exp?.substance_class || "").toLowerCase() !== String(rSubClass).toLowerCase()) {
+    if (String(exp?.substance_class || "").trim().toLowerCase() !== String(rSubClass).trim().toLowerCase()) {
       return false;
     }
+  }
+  if (row.liquid_profile != null) {
+    if (exp?.liquid_profile !== row.liquid_profile || exp?.item_id !== row.liquid_item_id || exp?.liquid_container_type !== row.liquid_container_type ||
+        !Number.isFinite(Number(exp?.liquid_capacity_ml)) || exp?.liquid_capacity_ml == null || Number(exp.liquid_capacity_ml) <= 0 ||
+        Number(exp.liquid_capacity_ml) > Number(row.liquid_capacity_max_ml) || (exp.unit_value != null && Number(exp.unit_value) > Number(exp.liquid_capacity_ml)) || !Array.isArray(row.allowed_terminals) ||
+        !row.allowed_terminals.includes(String(cp?.origin_terminal ?? ""))) return false;
   }
   if (row.is_catch_all) return true;
   if (val === null || val === undefined) return false;
@@ -890,6 +903,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
   const portalsForTrip = buildOfficialPortals(itineraryAirports, itineraryAirlines);
 
   const exposures = collectExposures(execCypher, queries, travelerId);
+  const carryPowerBankCount = exposures.filter((exp) => exp.placement === "carry_on" && isPowerBankExposure(exp)).reduce((total, exp) => total + Number(exp.qty), 0);
   const unresolvedItems = runNamed(execCypher, queries, "get_unresolved_units", {
     traveler_id: travelerId,
   }).map((r) => {
@@ -1073,10 +1087,10 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       const geoKey = `${cp.airport}|${exp.reg_category}|${cpPlacement}`;
 
       const avRows = (avIndex.get(avKey) || []).filter((r) =>
-        ruleMatches(r, cpScopes, val, exp.battery_state, exp.drug_schedule, exp)
+        ruleMatches(r, cpScopes, val, exp.battery_state, exp.drug_schedule, exp, cp)
       );
       const geoRows = (geoIndex.get(geoKey) || []).filter((r) =>
-        ruleMatches(r, cpScopes, val, exp.battery_state, exp.drug_schedule, exp)
+        ruleMatches(r, cpScopes, val, exp.battery_state, exp.drug_schedule, exp, cp)
       );
 
       const { winner: avWin, advisories: avAdv, conflicts: avConflicts } = pickDomainWinner(avRows, includeUnverified);
@@ -1091,7 +1105,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
 
       if (cp.checkpoint_type === "transit_customs" && exp.reg_category === "controlled_medication" && cp.airport === "SIN") {
         const rawMedEnters = cp.medication_enters_country;
-        if (rawMedEnters === false && String(exp.substance_class || "").toLowerCase() !== "prohibited") {
+        if (rawMedEnters === false && String(exp.substance_class || "").trim().toLowerCase() !== "prohibited") {
           matrixCounts.not_applicable += 1;
           continue;
         }
@@ -1117,6 +1131,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         qty: exp.qty ?? null,
         tripDate,
       });
+      if (exp.reg_category === "liquid_aerosol_gel") Object.assign(trigFacts, { origin_terminal: cp.origin_terminal ?? null, liquid_profile: exp.liquid_profile ?? null, liquid_container_type: exp.liquid_container_type ?? null, liquid_capacity_ml: exp.liquid_capacity_ml ?? null });
 
       const conflicts = [...avConflicts, ...geoConflicts];
       const candidates = [avWin, geoWin].filter(Boolean);
@@ -1192,6 +1207,10 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         matrixCounts.needs_verification += 1;
         const missingFields = ["primary_excerpt_rule_tier"];
         const missingReasons = ["missing_primary_excerpt_rule"];
+        if (exp.reg_category === "liquid_aerosol_gel") {
+          missingFields.push("liquid_airport_policy_and_exemptions");
+          missingReasons.push("liquid_airport_policy_and_exemptions_unverified");
+        }
         if (exp.reg_category === "controlled_medication") {
           const ukCheck = checkUkControlledMedFacts(exp);
           for (const f of ukCheck.missingFields) {
@@ -1295,7 +1314,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
               last_checked_at: winner.last_checked_at ?? null,
               temporal_basis:
                 (!winner.effective_from || winner.effective_from === "Unknown") && (!winner.effective_date || winner.effective_date === "Unknown")
-                  ? `Current policy snapshot verified on ${winner.last_checked_at || "2026-12-09"}; statutory effective_from Unknown.`
+                  ? `Policy snapshot last checked on ${winner.last_checked_at || "unknown date"}; statutory effective_from unknown. Recheck before travel; future policies may change.`
                   : `Effective from ${winner.effective_from || winner.effective_date}`,
             },
           ]
@@ -1308,7 +1327,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
 
       const decIdx = decisions.length;
       let actionStr = String(winner.action);
-      const decisiveEdges =
+      let decisiveEdges =
         actionStr !== ACTION_ALLOW ? buildDecisiveEdges(cp, winner, winnerDomain) : [];
       const winScope = String(winner.enforces_scope);
       const isUkMed =
@@ -1345,110 +1364,66 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       let winOfficialPortals = null;
       const isSched1 = isUkMed && String(exp.drug_schedule || "").toLowerCase() === "schedule_1";
       const winEffRaw = String(winner.effective_from || winner.effective_date || "").trim();
-      const winCheckedAt = String(winner.last_checked_at || "2026-12-09").slice(0, 10);
+      const checkedRaw = String(winner.last_checked_at || "").trim().slice(0, 10);
+      const checkedAt = /^\d{4}-\d{2}-\d{2}$/.test(checkedRaw) ? checkedRaw : null;
+      const verificationFields = [];
+      const verificationReasons = [];
+      const requireVerification = (field, reason) => {
+        if (!verificationFields.includes(field)) verificationFields.push(field);
+        if (!verificationReasons.includes(reason)) verificationReasons.push(reason);
+      };
+      if (exp.reg_category === "liquid_aerosol_gel" && winner.rule_id !== "lhr_t235_shampoo_carry_2l") {
+        requireVerification("liquid_airport_policy_and_exemptions", "Confirm this airport's current liquid limits and applicable exemptions, and check the item's composition and baggage rules; the catalog does not yet model these facts.");
+      }
+      if (carryPowerBankCount > 2 && cpPlacement === "carry_on" && isPowerBankExposure(exp) && actionStr !== ACTION_BAN && (!tripDate || String(tripDate).slice(0, 10) >= "2026-03-27")) {
+        requireVerification("power_bank_quantity_policy", "More than two power banks are packed across carry-on bags. Confirm the operating airline's and relevant states' current limits; the 2026 ICAO addendum may apply.");
+      }
+      if (["", "Unknown", "None"].includes(winEffRaw)) {
+        if (!checkedAt) {
+          requireVerification("snapshot_checked_at", "The rule has no known effective date or verified snapshot date.");
+        } else if (tripDate && String(tripDate).slice(0, 10) < checkedAt) {
+          requireVerification("temporal_scope_unknown", `The policy snapshot checked on ${checkedAt} cannot establish applicability on ${String(tripDate).slice(0, 10)}.`);
+        }
+      }
+      if (isUkMed && cpPlacement === "carry_on" && !isSched1) {
+        for (const field of ukMissingFields) requireVerification(field, ukMissingReasons.join("; "));
+      }
       if (
-        tripDate &&
-        (winEffRaw === "" || winEffRaw === "Unknown") &&
-        String(tripDate).slice(0, 10) < winCheckedAt
-      ) {
-        if (actionStr !== ACTION_VERIFY_OFFICIAL_PORTAL) {
-          winRuleId = null;
-          winEvidenceId = null;
-          winEvidenceList = [];
-          winSummary = null;
-        }
-        actionStr = ACTION_VERIFY_OFFICIAL_PORTAL;
-        matrixCounts.decided -= 1;
-        matrixCounts.needs_verification += 1;
-        winMissingReasons = ["temporal_scope_unknown"];
-        winMissingFacts = {
-          missing_fields: ["temporal_scope_unknown"],
-          airports: [cp.airport],
-          airlines: [cp.airline],
-          reg_category: exp.reg_category,
-          placement: cpPlacement,
-          unit_value: exp.unit_value ?? null,
-          trip_date: String(tripDate).slice(0, 10),
-          snapshot_checked_at: winCheckedAt,
-          reason: `Rule effective_date is Unknown; current policy snapshot was verified on ${winCheckedAt} and cannot establish historical applicability for ${String(tripDate).slice(0, 10)}.`,
-        };
-        winOfficialPortals = portalsForTrip;
-        winNotes = `Temporal verification required: rule effective_date is Unknown (snapshot verified ${winCheckedAt}); cannot govern prior trip_date ${String(tripDate).slice(0, 10)}.`;
-      } else if (isUkMed && cpPlacement === "carry_on") {
-        if (isSched1) {
-          // Winner is already uk_med_carry_schedule_1 (ev_uk_controlled_drugs_schedule_1).
-        } else if (ukMissingFields.length > 0) {
-          if (actionStr !== ACTION_VERIFY_OFFICIAL_PORTAL) {
-            winRuleId = null;
-            winEvidenceId = null;
-            winEvidenceList = [];
-            winSummary = null;
-          }
-          actionStr = ACTION_VERIFY_OFFICIAL_PORTAL;
-          matrixCounts.decided -= 1;
-          matrixCounts.needs_verification += 1;
-          winMissingReasons = ukMissingReasons;
-          winMissingFacts = ukMissingFactsObj;
-          winOfficialPortals = portalsForTrip;
-          winNotes = `UK controlled drug verification required (${ukMissingReasons.join("; ")}).`;
-        }
-      } else if (
-        cp.airport === "SIN" &&
-        exp.reg_category === "controlled_medication" &&
-        String(exp.substance_class || "").toLowerCase() !== "prohibited" &&
+        cp.airport === "SIN" && exp.reg_category === "controlled_medication" &&
+        String(exp.substance_class || "").trim().toLowerCase() !== "prohibited" &&
         (cp.medication_enters_country === null || cp.medication_enters_country === undefined) &&
-        (
-          (cp.checkpoint_type === "transit_customs" && (cpPlacement === "checked" || cp.transit_mode === "airside")) ||
-          (cp.checkpoint_type === "transit_security" && cpPlacement === "checked" && cp.recheck_baggage === true)
-        )
+        (cp.checkpoint_type === "transit_customs" ||
+         (cp.checkpoint_type === "transit_security" && cpPlacement === "checked" && cp.recheck_baggage === true))
       ) {
-        if (actionStr !== ACTION_VERIFY_OFFICIAL_PORTAL) {
-          winRuleId = null;
-          winEvidenceId = null;
-          winEvidenceList = [];
-          winSummary = null;
-        }
+        requireVerification("medication_enters_country", "Confirm whether the medication enters Singapore; baggage recheck or traveler entry alone does not establish this.");
+      }
+      if (cp.airport === "SIN" && exp.reg_category === "controlled_medication" &&
+          !["controlled_psychotropic", "prohibited"].includes(String(exp.substance_class || "").trim().toLowerCase())) {
+        requireVerification("substance_class", "Confirm the active ingredient and its Singapore HSA classification.");
+      }
+      if (verificationFields.length) {
+        winRuleId = null;
+        winEvidenceId = null;
+        winEvidenceList = [];
+        winSummary = null;
+        decisiveEdges = [];
         actionStr = ACTION_VERIFY_OFFICIAL_PORTAL;
         matrixCounts.decided -= 1;
         matrixCounts.needs_verification += 1;
-        winMissingReasons = ["missing_medication_enters_country"];
+        winMissingReasons = verificationReasons;
         winMissingFacts = {
-          missing_fields: ["medication_enters_country"],
+          missing_fields: verificationFields,
           airports: [cp.airport],
           airlines: [cp.airline],
           reg_category: exp.reg_category,
           placement: cpPlacement,
           unit_value: exp.unit_value ?? null,
-          reason: "Confirm whether the controlled medication enters Singapore customs (medication_enters_country=true/false); baggage recheck or traveler entry alone does not prove medication entry.",
+          trip_date: tripDate ? String(tripDate).slice(0, 10) : null,
+          snapshot_checked_at: checkedAt,
+          reason: verificationReasons.join("; "),
         };
         winOfficialPortals = portalsForTrip;
-        winNotes = "Singapore HSA verification required: confirm whether medication enters Singapore customs (medication_enters_country).";
-      } else if (
-        cp.airport === "SIN" &&
-        exp.reg_category === "controlled_medication" &&
-        String(exp.substance_class || "").toLowerCase() === "unknown"
-      ) {
-        if (actionStr !== ACTION_VERIFY_OFFICIAL_PORTAL) {
-          winRuleId = null;
-          winEvidenceId = null;
-          winEvidenceList = [];
-          winSummary = null;
-        }
-        actionStr = ACTION_VERIFY_OFFICIAL_PORTAL;
-        matrixCounts.decided -= 1;
-        matrixCounts.needs_verification += 1;
-        winMissingReasons = ["unknown_substance_class"];
-        winMissingFacts = {
-          missing_fields: ["substance_class"],
-          airports: [cp.airport],
-          airlines: [cp.airline],
-          reg_category: exp.reg_category,
-          placement: cpPlacement,
-          unit_value: exp.unit_value ?? null,
-          reason: "Active ingredient / substance_class is unknown; confirm against Singapore HSA Controlled/Psychotropic/Prohibited list.",
-        };
-        winOfficialPortals = portalsForTrip;
-        winNotes = "Singapore HSA verification required: active ingredient (substance_class) is unknown.";
+        winNotes = `Verification required: ${verificationReasons.join("; ")}`;
       }
 
       decisions.push({
@@ -1668,6 +1643,8 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       }
 
       for (const domWin of candidates) {
+        // An unverified liquid limit cannot become a ban through aggregation.
+        if (exp.reg_category === "liquid_aerosol_gel") continue;
         const maxAggVal = domWin.max_agg_val;
         const maxQty = domWin.max_qty_per_person;
         if (
@@ -2190,7 +2167,8 @@ export function registerRuleWithEvidence(
 
   const evidenceId = newId("ev");
   const learnedAt = new Date().toISOString();
-  const effectiveDate = String(evidence.effective_date || learnedAt.slice(0, 10));
+  // Learning time is not the date when a policy entered into force.
+  const effectiveDate = String(evidence.effective_date || "Unknown");
   const overrideMode = verify ? OVERRIDE_MODE_EXCEPTION : null;
   let createdRuleId = null;
   let createdItemId = null;
@@ -2325,7 +2303,7 @@ export function hydrateDemoTrip(execCypher, queries) {
     { query: "drone", bag_id: "bag_demo_carry", qty: 1, unit_value: null, id: "trav_demo_pu_drone" },
     { query: "120ml liquid", bag_id: "bag_demo_carry", qty: 1, unit_value: 120.0, id: "trav_demo_pu_liquid" },
     { query: "power bank", bag_id: "bag_demo_carry", qty: 1, unit_value: 74.0, id: "trav_demo_pu_pbank" },
-    { query: "prescription painkiller", bag_id: "bag_demo_carry", qty: 1, unit_value: 14.0, drug_schedule: "schedule_2", id: "trav_demo_pu_meds" },
+    { query: "prescription painkiller", bag_id: "bag_demo_carry", qty: 1, unit_value: 14.0, drug_schedule: "schedule_2", substance_class: "controlled_psychotropic", id: "trav_demo_pu_meds" },
   ];
 
   for (const item of demoItems) {
@@ -2440,6 +2418,10 @@ export function createCustomTrip(
       destination: String(leg.destination),
       airline: String(leg.airline),
     });
+    if (leg.origin_terminal != null) {
+      const terminal = String(leg.origin_terminal).trim().toUpperCase().replace(/^T(?=\d)/, "");
+      execCypher("MATCH (fl:FlightLeg {id:$id}) SET fl.origin_terminal=$terminal", { id: legId, terminal });
+    }
 
     if (idx > 0) {
       const prevLeg = legs[idx - 1];
@@ -2493,6 +2475,9 @@ export function createCustomTrip(
         supply_end_date: item.supply_end_date ?? null,
         substance_class: item.substance_class ?? null,
       });
+      const capacity = item.liquid_capacity_ml == null ? null : Number(item.liquid_capacity_ml);
+      if (capacity !== null && (!Number.isFinite(capacity) || capacity <= 0 || typeof item.liquid_capacity_ml === "boolean")) throw new Error("liquid_capacity_ml must be a positive finite number");
+      execCypher("MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity", { id: puId, profile: item.liquid_profile ?? null, container: item.liquid_container_type ?? null, capacity });
     } else if (item.unresolved_query) {
       runNamed(execCypher, queries, "create_packed_unit_unresolved", {
         bag_id: targetBagId,
@@ -2595,7 +2580,7 @@ export function computeStateSnapshot(execCypher, itineraryId, travelerId) {
        OPTIONAL MATCH (fl)-[:ARRIVES]->(dest:Airport)
        OPTIONAL MATCH (fl)-[:OPERATED_BY]->(al:Airline)
        OPTIONAL MATCH (fl)-[:CONNECTS_VIA]->(tr:Transit)
-       RETURN fl.leg_order AS leg_order, fl.flight_no AS flight_no,
+       RETURN fl.leg_order AS leg_order, fl.flight_no AS flight_no, fl.origin_terminal AS origin_terminal,
               orig.code AS origin, dest.code AS destination, al.code AS airline,
               tr.mode AS transit_mode, tr.recheck_baggage AS recheck_baggage
        ORDER BY fl.leg_order`,
@@ -2606,7 +2591,7 @@ export function computeStateSnapshot(execCypher, itineraryId, travelerId) {
       `MATCH (t:Traveler {id: $tid})-[:OWNS]->(b:TravelerBag)-[:HOLDS]->(u:PackedUnit)-[:INSTANCE_OF]->(target)
        OPTIONAL MATCH (u)-[:SUB_UNIT_OF]->(parent:PackedUnit)
        RETURN b.id AS bag_id, b.bag_type AS bag_type, u.id AS packed_unit_id,
-              target.id AS target_id, u.qty AS qty, u.unit_value AS unit_value, parent.id AS parent_id
+              target.id AS target_id, u.qty AS qty, u.unit_value AS unit_value, u.liquid_profile AS liquid_profile, u.liquid_container_type AS liquid_container_type, u.liquid_capacity_ml AS liquid_capacity_ml, parent.id AS parent_id
        ORDER BY b.id, u.id`,
       { tid: travelerId }
     ).rows || [];
@@ -2723,7 +2708,7 @@ function buildPlanOptionDetails({
   ) {
     resolutionStatus = "ban_resolved_with_residual_steps";
     planSummary = "Ban cleared; residual airline or customs approval still required.";
-  } else if ((ACTION_SEVERITY[afterAction] ?? 99) < (ACTION_SEVERITY[beforeAction] ?? 99)) {
+  } else if ((OVERALL_ACTION_RANK[afterAction] ?? 99) < (OVERALL_ACTION_RANK[beforeAction] ?? 99)) {
     resolutionStatus = "improved_with_verification_or_residual";
     planSummary = "Risk reduced; verification or residual requirements remain.";
   } else {
@@ -3126,7 +3111,7 @@ export function solveMinimalPackingFix(
   let bestSteps = [];
   let bestAfter = before.overall_action;
   let bestReqViols = (before.requires_violations || []).length;
-  let bestSev = (ACTION_SEVERITY[bestAfter] ?? 99) + 10 * bestReqViols;
+  let bestSev = (OVERALL_ACTION_RANK[bestAfter] ?? 99) + 10 * bestReqViols;
   let bestRep = null;
   let tested = 0;
 
@@ -3140,7 +3125,7 @@ export function solveMinimalPackingFix(
       const rep = evalStepsNativeTx([cand]);
       const act = rep.overall_action;
       const reqViols = (rep.requires_violations || []).length;
-      const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+      const sev = (OVERALL_ACTION_RANK[act] ?? 99) + 10 * reqViols;
       if (act === ACTION_ALLOW && reqViols === 0) {
         bestSteps = [cand];
         bestAfter = act;
@@ -3174,7 +3159,7 @@ export function solveMinimalPackingFix(
           const rep = evalStepsNativeTx([a1, a2]);
           const act = rep.overall_action;
           const reqViols = (rep.requires_violations || []).length;
-          const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+          const sev = (OVERALL_ACTION_RANK[act] ?? 99) + 10 * reqViols;
           if (act === ACTION_ALLOW && reqViols === 0) {
             bestSteps = [a1, a2];
             bestAfter = act;
@@ -3226,7 +3211,7 @@ export function solveMinimalPackingFix(
         const rep = evalStepsNativeTx([d1]);
         const act = rep.overall_action;
         const reqViols = (rep.requires_violations || []).length;
-        const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+        const sev = (OVERALL_ACTION_RANK[act] ?? 99) + 10 * reqViols;
         if (act === ACTION_ALLOW && reqViols === 0) {
           dropSteps = [d1];
           dropRep = rep;
@@ -3251,7 +3236,7 @@ export function solveMinimalPackingFix(
             const rep = evalStepsNativeTx([a1, d2]);
             const act = rep.overall_action;
             const reqViols = (rep.requires_violations || []).length;
-            const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+            const sev = (OVERALL_ACTION_RANK[act] ?? 99) + 10 * reqViols;
             if (act === ACTION_ALLOW && reqViols === 0) {
               dropSteps = [a1, d2];
               dropRep = rep;
@@ -3318,8 +3303,7 @@ export function solveMinimalPackingFix(
     } else if (
       allowDrop &&
       optAllowDrop &&
-      ((ACTION_SEVERITY[dropAfter] ?? 99) < (ACTION_SEVERITY[bestAfter] ?? 99) ||
-        (keepAllSteps.length === 0 && dropSteps.length > 0))
+      keepAllSteps.length === 0 && dropSteps.length > 0
     ) {
       selectedOpt = optAllowDrop;
       bestSteps = dropSteps;
@@ -3413,7 +3397,7 @@ export function solveMinimalPackingFix(
     const { rep, undo } = tryStep(cand);
     const act = rep.overall_action;
     const reqViols = (rep.requires_violations || []).length;
-    const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+    const sev = (OVERALL_ACTION_RANK[act] ?? 99) + 10 * reqViols;
     if (act === ACTION_ALLOW && reqViols === 0) {
       bestSteps = [cand];
       bestAfter = act;
@@ -3455,7 +3439,7 @@ export function solveMinimalPackingFix(
         const s2 = tryStep(a2);
         const act = s2.rep.overall_action;
         const reqViols = (s2.rep.requires_violations || []).length;
-        const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+        const sev = (OVERALL_ACTION_RANK[act] ?? 99) + 10 * reqViols;
         if (act === ACTION_ALLOW && reqViols === 0) {
           bestSteps = [a1, a2];
           bestAfter = act;
@@ -3489,7 +3473,7 @@ export function solveMinimalPackingFix(
       const { rep, undo } = tryStep(d1);
       const act = rep.overall_action;
       const reqViols = (rep.requires_violations || []).length;
-      const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+      const sev = (OVERALL_ACTION_RANK[act] ?? 99) + 10 * reqViols;
       if (act === ACTION_ALLOW && reqViols === 0) {
         bestSteps = [d1];
         bestAfter = act;
@@ -3518,7 +3502,7 @@ export function solveMinimalPackingFix(
           const s2 = tryStep(d2);
           const act = s2.rep.overall_action;
           const reqViols = (s2.rep.requires_violations || []).length;
-          const sev = (ACTION_SEVERITY[act] ?? 99) + 10 * reqViols;
+          const sev = (OVERALL_ACTION_RANK[act] ?? 99) + 10 * reqViols;
           if (act === ACTION_ALLOW && reqViols === 0) {
             bestSteps = [a1, d2];
             bestAfter = act;
@@ -3585,7 +3569,7 @@ export function solveMinimalPackingFix(
               bestAfter === ACTION_AIRLINE_APPROVAL ||
               bestAfter === ACTION_PRE_APPROVAL_REQUIRED)
           ? "ban_resolved_with_residual_steps"
-          : (ACTION_SEVERITY[bestAfter] ?? 99) < (ACTION_SEVERITY[before.overall_action] ?? 99)
+          : (OVERALL_ACTION_RANK[bestAfter] ?? 99) < (OVERALL_ACTION_RANK[before.overall_action] ?? 99)
             ? "improved_with_verification_or_residual"
             : "no_reliable_plan";
 

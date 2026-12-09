@@ -72,7 +72,7 @@ class TestGraphConstraints:
 
         # Unbacked aerosol + power bank co-pack must NOT emit an official ban
         rep_unbacked = check_itinerary_compliance(self.conn, "itin_inc_1", "trav_inc_1")
-        assert rep_unbacked["overall_action"] == "allow"
+        assert rep_unbacked["overall_action"] == "VERIFY_OFFICIAL_PORTAL"
         assert rep_unbacked["bag_constraint_violations"] == []
 
         # Explicit user_preference INCOMPATIBLE_WITH -> packing_preference_conflict advisory (not ban)
@@ -83,7 +83,7 @@ class TestGraphConstraints:
         )
         self.conn.commit()
         rep_pref = check_itinerary_compliance(self.conn, "itin_inc_1", "trav_inc_1")
-        assert rep_pref["overall_action"] == "allow"
+        assert rep_pref["overall_action"] == "VERIFY_OFFICIAL_PORTAL"
         assert rep_pref["bag_constraint_violations"] == []
         assert any(a["action"] == "packing_preference_conflict" for a in rep_pref["bag_constraint_advisories"])
 
@@ -103,8 +103,8 @@ class TestGraphConstraints:
         fix = solve_minimal_packing_fix(
             self.conn, "itin_inc_1", "trav_inc_1", allow_drop=False, apply=True
         )
-        assert fix["found"]
-        assert fix["after_overall_action"] == "allow"
+        assert not fix["found"] and fix["applied"]
+        assert fix["after_overall_action"] == "VERIFY_OFFICIAL_PORTAL"
         assert fix["verified_via_rollback"]
         assert len(fix["steps"]) == 1
         assert fix["steps"][0]["mode"] == "move"
@@ -168,14 +168,14 @@ class TestGraphConstraints:
         fix = solve_minimal_packing_fix(
             self.conn, "itin_d2_1", "trav_d2_1", max_depth=2, allow_drop=False, apply=True
         )
-        assert fix["found"]
-        assert fix["after_overall_action"] == "allow"
+        assert not fix["found"] and fix["applied"]
+        assert fix["after_overall_action"] == "VERIFY_OFFICIAL_PORTAL"
         assert len(fix["steps"]) == 2
         modes = {s["mode"] for s in fix["steps"]}
         assert modes == {"move"}
 
         after_rep = check_itinerary_compliance(self.conn, "itin_d2_1", "trav_d2_1")
-        assert after_rep["overall_action"] == "allow"
+        assert after_rep["overall_action"] == "VERIFY_OFFICIAL_PORTAL"
         assert after_rep["bag_constraint_violations"] == []
         assert after_rep["requires_violations"] == []
 

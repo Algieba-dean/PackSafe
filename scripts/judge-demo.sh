@@ -44,7 +44,7 @@ if [ "$MODE" = "quick" ]; then
 fi
 
 echo ""
-echo "[2/4] 24-Case Real-World + 8-Case Same-Evidence Holdout Comparison..."
+echo "[2/4] 24-Case Mixed Regression + 8-Case Adversarial Comparison..."
 "$PY" -m src.eval.real_world_12 --db store/packsafe.seed.rl
 "$PY" -m src.eval.same_evidence_eval --db store/packsafe.seed.rl
 

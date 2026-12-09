@@ -16,15 +16,18 @@
       "max_qty_per_person": null,
       "max_agg_val": 1000.0,
       "source": "CL",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "DGAC Chile: International carry-on liquids, aerosols, and gels must be <=100ml per container in a 1L resealable transparent bag.",
       "evidence": {
         "id": "ev_cl_dgac_lag_allow",
         "source_url": "https://www.dgac.gob.cl/",
         "quote": "Liquids, aerosols and gels in carry-on baggage on international flights are limited to 100ml containers inside one 1-litre transparent bag.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Liquids, aerosols and gels in carry-on baggage on international flights are limited to 100ml containers inside one 1-litre transparent bag.",
+        "verification_status": "pending_review"
       }
     },
     {
@@ -42,15 +45,18 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "CL",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "DGAC Chile: Liquid containers >100ml are prohibited in international carry-on baggage.",
       "evidence": {
         "id": "ev_cl_dgac_lag_ban",
         "source_url": "https://www.dgac.gob.cl/",
         "quote": "Containers exceeding 100ml are not allowed in carry-on baggage on international flights.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Containers exceeding 100ml are not allowed in carry-on baggage on international flights.",
+        "verification_status": "pending_review"
       }
     },
     {

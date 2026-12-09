@@ -1,8 +1,8 @@
 {
   "n_cases": 24,
   "live_llm_executed": false,
-  "same_evidence_scope": true,
-  "note": "Same-evidence offline comparison across 24 real-world cases: rw_01-rw_12 (primary/live-LLM subset) and rw_13-rw_24 (holdout subset). All 3 arms evaluate against the same curated rules/catalog.",
+  "same_evidence_scope": false,
+  "note": "Author-designed mixed regression suite, including a synthetic scenario. The flat keyword baseline uses its own rule logic; the graph arms have different graph access. This is not a controlled same-evidence comparison or an independent holdout. Evidence field metrics are not a source audit.",
   "summary_live_12_subset": {
     "n_cases": 12,
     "flat_single_leg_baseline": {
@@ -89,10 +89,10 @@
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
-        "rate": 0.75,
-        "numerator": 9,
+        "rate": 0.6667,
+        "numerator": 8,
         "denominator": 12,
-        "ratio": "9/12"
+        "ratio": "8/12"
       },
       "unsafe_miss_rate": {
         "rate": 0.0,
@@ -107,16 +107,16 @@
         "ratio": "1/2"
       },
       "primary_evidence_traceability": {
-        "rate": 0.5833,
-        "numerator": 7,
+        "rate": 0.5,
+        "numerator": 6,
         "denominator": 12,
-        "ratio": "7/12"
+        "ratio": "6/12"
       },
       "template_abstention_rate": {
-        "rate": 0.25,
-        "numerator": 3,
+        "rate": 0.3333,
+        "numerator": 4,
         "denominator": 12,
-        "ratio": "3/12"
+        "ratio": "4/12"
       },
       "safe_or_exact_coverage": {
         "rate": 1.0,
@@ -124,9 +124,9 @@
         "denominator": 12,
         "ratio": "12/12"
       },
-      "accuracy": 0.75,
-      "passed": 9,
-      "evidence_traceability": 0.5833
+      "accuracy": 0.6667,
+      "passed": 8,
+      "evidence_traceability": 0.5
     }
   },
   "summary_holdout_12_subset": {
@@ -215,10 +215,10 @@
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
-        "rate": 0.8333,
-        "numerator": 10,
+        "rate": 0.4167,
+        "numerator": 5,
         "denominator": 12,
-        "ratio": "10/12"
+        "ratio": "5/12"
       },
       "unsafe_miss_rate": {
         "rate": 0.0,
@@ -227,22 +227,22 @@
         "ratio": "0/9"
       },
       "over_refusal_rate": {
-        "rate": 0.0,
-        "numerator": 0,
+        "rate": 1.0,
+        "numerator": 3,
         "denominator": 3,
-        "ratio": "0/3"
+        "ratio": "3/3"
       },
       "primary_evidence_traceability": {
-        "rate": 0.8333,
-        "numerator": 10,
+        "rate": 0.4167,
+        "numerator": 5,
         "denominator": 12,
-        "ratio": "10/12"
+        "ratio": "5/12"
       },
       "template_abstention_rate": {
-        "rate": 0.1667,
-        "numerator": 2,
+        "rate": 0.5833,
+        "numerator": 7,
         "denominator": 12,
-        "ratio": "2/12"
+        "ratio": "7/12"
       },
       "safe_or_exact_coverage": {
         "rate": 1.0,
@@ -250,9 +250,9 @@
         "denominator": 12,
         "ratio": "12/12"
       },
-      "accuracy": 0.8333,
-      "passed": 10,
-      "evidence_traceability": 0.8333
+      "accuracy": 0.4167,
+      "passed": 5,
+      "evidence_traceability": 0.4167
     }
   },
   "summary": {
@@ -340,10 +340,10 @@
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
-        "rate": 0.7917,
-        "numerator": 19,
+        "rate": 0.5417,
+        "numerator": 13,
         "denominator": 24,
-        "ratio": "19/24"
+        "ratio": "13/24"
       },
       "unsafe_miss_rate": {
         "rate": 0.0,
@@ -352,22 +352,22 @@
         "ratio": "0/19"
       },
       "over_refusal_rate": {
-        "rate": 0.2,
-        "numerator": 1,
+        "rate": 0.8,
+        "numerator": 4,
         "denominator": 5,
-        "ratio": "1/5"
+        "ratio": "4/5"
       },
       "primary_evidence_traceability": {
-        "rate": 0.7083,
-        "numerator": 17,
+        "rate": 0.4583,
+        "numerator": 11,
         "denominator": 24,
-        "ratio": "17/24"
+        "ratio": "11/24"
       },
       "template_abstention_rate": {
-        "rate": 0.2083,
-        "numerator": 5,
+        "rate": 0.4583,
+        "numerator": 11,
         "denominator": 24,
-        "ratio": "5/24"
+        "ratio": "11/24"
       },
       "safe_or_exact_coverage": {
         "rate": 1.0,
@@ -375,9 +375,9 @@
         "denominator": 24,
         "ratio": "24/24"
       },
-      "accuracy": 0.7917,
-      "passed": 19,
-      "evidence_traceability": 0.7083
+      "accuracy": 0.5417,
+      "passed": 13,
+      "evidence_traceability": 0.4583
     }
   },
   "failure_disclosure": [
@@ -385,31 +385,67 @@
       "id": "rw_04_schengen_3hop_eu_customs",
       "expected": "pre_approval_required",
       "actual": "VERIFY_OFFICIAL_PORTAL",
-      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL because at least one downstream checkpoint lacked a verified primary_excerpt rule (fell back to baseline_template)."
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
     },
     {
       "id": "rw_07_uae_mohap_transit_landside",
       "expected": "pre_approval_required",
       "actual": "VERIFY_OFFICIAL_PORTAL",
-      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL because at least one downstream checkpoint lacked a verified primary_excerpt rule (fell back to baseline_template)."
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_08_us_faa_lag_300ml_carry",
+      "expected": "ban",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
     },
     {
       "id": "rw_11_qa_qcaa_lag_checked_ok",
       "expected": "allow",
       "actual": "VERIFY_OFFICIAL_PORTAL",
-      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL because at least one downstream checkpoint lacked a verified primary_excerpt rule (fell back to baseline_template)."
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_15_eu_3hop_cdg_lag_carry",
+      "expected": "ban",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
     },
     {
       "id": "rw_16_sq_transit_secondary_111wh",
       "expected": "airline_approval",
       "actual": "VERIFY_OFFICIAL_PORTAL",
-      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL because at least one downstream checkpoint lacked a verified primary_excerpt rule (fell back to baseline_template)."
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
     },
     {
       "id": "rw_17_lh_transit_recheck_drone_ban",
       "expected": "ban",
       "actual": "VERIFY_OFFICIAL_PORTAL",
-      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL because at least one downstream checkpoint lacked a verified primary_excerpt rule (fell back to baseline_template)."
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_20_personal_aerosol_and_pb_carryon_ok",
+      "expected": "allow",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_21_ca_catsa_lag_80ml_ok",
+      "expected": "allow",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_22_au_abf_med_checked",
+      "expected": "pre_approval_required",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_24_ch_bazl_lag_checked_ok",
+      "expected": "allow",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
     }
   ],
   "cases": [
@@ -576,9 +612,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "ban",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -723,9 +759,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "ban",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -814,8 +850,8 @@
     },
     {
       "id": "rw_20_personal_aerosol_and_pb_carryon_ok",
-      "title": "FAA / IATA Personal Care Co-Pack: 80ml deodorant aerosol + 74Wh power bank in carry-on (PEK -> SIN)",
-      "public_rule_ref": "FAA PackSafe Personal Care Aerosols & Lithium Batteries (no unbacked co-pack ban)",
+      "title": "Synthetic Regression: No unbacked aerosol + power bank co-pack ban (PEK -> SIN carry-on)",
+      "public_rule_ref": "Synthetic co-pack regression: verifies no unbacked official ban on co-packing 80ml aerosol + 74Wh power bank (SQ power bank policy: singaporeair.com)",
       "expected": "allow",
       "flat_baseline": {
         "action": "allow",
@@ -828,9 +864,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "allow",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -849,9 +885,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "allow",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -870,9 +906,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "pre_approval_required",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -912,9 +948,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "allow",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     }
   ]

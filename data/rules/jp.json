@@ -42,15 +42,18 @@
       "max_qty_per_person": null,
       "max_agg_val": 1000.0,
       "source": "JP",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Japan MLIT: Liquids, aerosols, and gels in international carry-on must be <=100ml per container in a 1-liter resealable bag.",
       "evidence": {
         "id": "ev_jp_mlit_lags_limit",
         "source_url": "https://www.mlit.go.jp/koku/15_bf_000333.html",
         "quote": "Liquids on international flights must be in containers of 100ml or less placed inside a single transparent resealable bag up to 1 liter.",
-        "effective_date": "2026-01-20",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Liquids on international flights must be in containers of 100ml or less placed inside a single transparent resealable bag up to 1 liter.",
+        "verification_status": "pending_review"
       }
     },
     {
@@ -68,15 +71,18 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "JP",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Japan MLIT: Liquid containers >100ml are prohibited in international carry-on baggage.",
       "evidence": {
         "id": "ev_jp_mlit_lags_ban",
         "source_url": "https://www.mlit.go.jp/koku/15_bf_000333.html",
         "quote": "Containers exceeding 100ml are not permitted in carry-on baggage on international flights departing Japan.",
-        "effective_date": "2026-01-20",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "exact_quote": null,
+        "policy_summary": "Containers exceeding 100ml are not permitted in carry-on baggage on international flights departing Japan.",
+        "verification_status": "pending_review"
       }
     },
     {

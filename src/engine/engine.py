@@ -353,6 +353,11 @@ def setup_trip_baggage(
                     f"Failed to create FlightLeg {leg_order}: unknown airport or airline "
                     f"({leg['origin']} -> {leg['destination']} on {leg['airline']})."
                 )
+            if leg.get("origin_terminal") is not None:
+                terminal = str(leg["origin_terminal"]).strip().upper()
+                if terminal.startswith("T") and terminal[1:].isdigit():
+                    terminal = terminal[1:]
+                conn.execute("MATCH (fl:FlightLeg {id:$id}) SET fl.origin_terminal = $terminal", {"id": leg_id, "terminal": terminal})
             leg_ids.append(leg_id)
 
         for idx, leg in enumerate(legs[:-1]):
@@ -417,6 +422,16 @@ def setup_trip_baggage(
                     raise ValueError(f"Item unit_value must be a finite non-negative number; got {unit_value!r}.")
                 unit_value = uval_f
             item_id = item.get("item_id")
+            liquid_capacity = item.get("liquid_capacity_ml")
+            if liquid_capacity is not None:
+                if isinstance(liquid_capacity, bool):
+                    raise ValueError("liquid_capacity_ml must be a positive finite number")
+                try:
+                    liquid_capacity = float(liquid_capacity)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError("liquid_capacity_ml must be a positive finite number") from exc
+                if not math.isfinite(liquid_capacity) or liquid_capacity <= 0:
+                    raise ValueError("liquid_capacity_ml must be a positive finite number")
             unresolved_query = item.get("unresolved_query")
             explicit_unit_id = item.get("packed_unit_id")
 
@@ -476,6 +491,7 @@ def setup_trip_baggage(
                         raise ValueError(
                             f"Failed to pack item '{item_id_str}' into bag '{bag_id}'."
                         )
+                    conn.execute("MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity", {"id": pu_id, "profile": item.get("liquid_profile"), "container": item.get("liquid_container_type"), "capacity": liquid_capacity})
                     packed_units_created.append(
                         {"packed_unit_id": pu_id, "bag_id": bag_id, "item_id": item_id, "qty": 1}
                     )
@@ -502,6 +518,7 @@ def setup_trip_baggage(
                     raise ValueError(
                         f"Failed to pack item '{item_id_str}' into bag '{bag_id}'."
                     )
+                conn.execute("MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity", {"id": pu_id, "profile": item.get("liquid_profile"), "container": item.get("liquid_container_type"), "capacity": liquid_capacity})
                 packed_units_created.append(
                     {"packed_unit_id": pu_id, "bag_id": bag_id, "item_id": item_id, "qty": qty}
                 )
@@ -614,7 +631,9 @@ def _pick_domain_winner(
     if len(distinct_actions) > 1:
         return None, advisories, top_rows
 
-    return top_rows[0], advisories, []
+    # When equally ranked rules agree on the action, prefer an explicitly
+    # matching subtype over a generic rule. Conflicting actions still abstain.
+    return max(top_rows, key=lambda row: bool(row.get("item_subtype"))), advisories, []
 
 
 def _add_three_calendar_months(start: date) -> date:
@@ -755,6 +774,9 @@ def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[s
                 "supply_start_date": row.get("supply_start_date"),
                 "supply_end_date": row.get("supply_end_date"),
                 "substance_class": row.get("substance_class"),
+                "liquid_profile": row.get("liquid_profile"),
+                "liquid_container_type": row.get("liquid_container_type"),
+                "liquid_capacity_ml": row.get("liquid_capacity_ml"),
             }
         )
 
@@ -785,6 +807,11 @@ def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[s
     return exposures
 
 
+def _is_power_bank_exposure(exp: dict[str, Any]) -> bool:
+    item_id = str(exp.get("item_id") or "").lower()
+    return exp.get("component_id") is None and (item_id.startswith(("power_bank_", "pb_")) or "power bank" in str(exp.get("name") or "").lower())
+
+
 def _build_trigger_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Build the 3 leg types x 2 bag types ENFORCES.scope trigger checkpoints."""
     checkpoints: list[dict[str, Any]] = []
@@ -803,6 +830,7 @@ def _build_trigger_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any
                     "airport": origin,
                     "airline": airline,
                     "flight_no": flight_no,
+                    "origin_terminal": leg.get("origin_terminal"),
                     "placement": placement,
                     "enforces_scopes": ["security_airside", "all"],
                     "checkpoint_type": "origin_security",
@@ -826,6 +854,7 @@ def _build_trigger_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any
                     "airport": dest,
                     "airline": next_airline,
                     "flight_no": next_flight_no,
+                    "origin_terminal": next_leg.get("origin_terminal"),
                     "placement": "carry_on",
                     "enforces_scopes": ["security_airside", "all"],
                     "checkpoint_type": "transit_security",
@@ -842,6 +871,7 @@ def _build_trigger_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any
                         "airport": dest,
                         "airline": next_airline,
                         "flight_no": next_flight_no,
+                        "origin_terminal": next_leg.get("origin_terminal"),
                         "placement": "checked",
                         "enforces_scopes": ["security_airside", "all"],
                         "checkpoint_type": "transit_security",
@@ -1211,6 +1241,10 @@ def check_itinerary_compliance(
     )
     bag_types = [str(r["bag_type"]) for r in bag_type_rows]
     exposures = _collect_exposures(conn, traveler_id)
+    carry_power_bank_count = sum(
+        int(exp["qty"]) for exp in exposures
+        if exp["placement"] == "carry_on" and _is_power_bank_exposure(exp)
+    )
     unresolved_rows = run_query(
         conn, "get_unresolved_units", {"traveler_id": traveler_id}
     )
@@ -1444,7 +1478,7 @@ def check_itinerary_compliance(
 
             if cp.get("checkpoint_type") == "transit_customs" and exp["reg_category"] == "controlled_medication" and cp["airport"] == "SIN":
                 raw_med_enters = cp.get("medication_enters_country")
-                if raw_med_enters is False and str(exp.get("substance_class") or "").lower() != "prohibited":
+                if raw_med_enters is False and str(exp.get("substance_class") or "").strip().lower() != "prohibited":
                     matrix_counts["not_applicable"] += 1
                     continue
 
@@ -1476,6 +1510,8 @@ def check_itinerary_compliance(
                 qty=exp.get("qty"),
                 trip_date=trip_date,
             )
+            if exp["reg_category"] == "liquid_aerosol_gel":
+                trig_facts.update({"origin_terminal": cp.get("origin_terminal"), "liquid_profile": exp.get("liquid_profile"), "liquid_container_type": exp.get("liquid_container_type"), "liquid_capacity_ml": exp.get("liquid_capacity_ml")})
 
             conflicts = av_conflict + geo_conflict
             candidates = [w for w in (av_win, geo_win) if w is not None]
@@ -1561,6 +1597,9 @@ def check_itinerary_compliance(
                 matrix_counts["needs_verification"] += 1
                 missing_fields = ["primary_excerpt_rule_tier"]
                 missing_reasons = ["missing_primary_excerpt_rule"]
+                if exp["reg_category"] == "liquid_aerosol_gel":
+                    missing_fields.append("liquid_airport_policy_and_exemptions")
+                    missing_reasons.append("liquid_airport_policy_and_exemptions_unverified")
                 if exp["reg_category"] == "controlled_medication":
                     uk_mf, uk_mr = _check_uk_controlled_med_facts(exp)
                     for f in uk_mf:
@@ -1674,7 +1713,7 @@ def check_itinerary_compliance(
                         "review_method": winner.get("review_method"),
                         "last_checked_at": winner.get("last_checked_at"),
                         "temporal_basis": (
-                            f"Current policy snapshot verified on {winner.get('last_checked_at') or '2026-12-09'}; statutory effective_from Unknown."
+                            f"Policy snapshot last checked on {winner.get('last_checked_at') or 'unknown date'}; statutory effective_from unknown. Recheck before travel; future policies may change."
                             if str(winner.get("effective_from") or winner.get("effective_date") or "Unknown") in ("", "Unknown", "None")
                             else f"Effective from {winner.get('effective_from') or winner.get('effective_date')}"
                         ),
@@ -1738,119 +1777,82 @@ def check_itinerary_compliance(
 
             is_sched1 = is_uk_med and str(exp.get("drug_schedule") or "").lower() == "schedule_1"
             win_eff_raw = str(winner.get("effective_from") or winner.get("effective_date") or "").strip()
-            win_checked_at = str(winner.get("last_checked_at") or "2026-12-09")[:10]
+            checked_raw = str(winner.get("last_checked_at") or "").strip()[:10]
+            checked_at = checked_raw if re.fullmatch(r"\d{4}-\d{2}-\d{2}", checked_raw) else None
+            verification_fields: list[str] = []
+            verification_reasons: list[str] = []
+
+            def require_verification(field: str, reason: str) -> None:
+                if field not in verification_fields:
+                    verification_fields.append(field)
+                if reason not in verification_reasons:
+                    verification_reasons.append(reason)
+
+            if exp["reg_category"] == "liquid_aerosol_gel" and winner.get("rule_id") != "lhr_t235_shampoo_carry_2l":
+                require_verification(
+                    "liquid_airport_policy_and_exemptions",
+                    "Confirm this airport's current liquid limits and applicable exemptions, and check the item's composition and baggage rules; the catalog does not yet model these facts.",
+                )
             if (
-                trip_date is not None
-                and win_eff_raw in ("", "Unknown", "None")
-                and str(trip_date)[:10] < win_checked_at
+                carry_power_bank_count > 2
+                and cp_placement == "carry_on"
+                and _is_power_bank_exposure(exp)
+                and action_str != ACTION_BAN
+                and (trip_date is None or str(trip_date)[:10] >= "2026-03-27")
             ):
-                if action_str != ACTION_VERIFY_OFFICIAL_PORTAL:
-                    win_rule_id = None
-                    win_evidence_id = None
-                    evidence_list = []
-                    winner_summary = None
-                action_str = ACTION_VERIFY_OFFICIAL_PORTAL
-                matrix_counts["decided"] -= 1
-                matrix_counts["needs_verification"] += 1
-                win_missing_reasons = ["temporal_scope_unknown"]
-                win_missing_facts = {
-                    "missing_fields": ["temporal_scope_unknown"],
-                    "airports": [cp["airport"]],
-                    "airlines": [cp["airline"]],
-                    "reg_category": exp["reg_category"],
-                    "placement": cp_placement,
-                    "unit_value": exp["unit_value"],
-                    "trip_date": str(trip_date)[:10],
-                    "snapshot_checked_at": win_checked_at,
-                    "reason": f"Rule effective_date is Unknown; current policy snapshot was verified on {win_checked_at} and cannot establish historical applicability for {str(trip_date)[:10]}.",
-                }
-                win_official_portals = portals_for_trip
-                win_notes = f"Temporal verification required: rule effective_date is Unknown (snapshot verified {win_checked_at}); cannot govern prior trip_date {str(trip_date)[:10]}."
-            elif is_uk_med and cp_placement == "carry_on":
-                if is_sched1:
-                    # Winner is already uk_med_carry_schedule_1 (ev_uk_controlled_drugs_schedule_1).
-                    # Preserve any coexisting missing/invalid facts as a separate fact_verification obligation.
-                    pass
-                elif uk_missing_fields:
-                    if action_str != ACTION_VERIFY_OFFICIAL_PORTAL:
-                        win_rule_id = None
-                        win_evidence_id = None
-                        evidence_list = []
-                        winner_summary = None
-                    action_str = ACTION_VERIFY_OFFICIAL_PORTAL
-                    matrix_counts["decided"] -= 1
-                    matrix_counts["needs_verification"] += 1
-                    win_missing_reasons = uk_missing_reasons
-                    win_missing_facts = uk_missing_facts_obj
-                    win_official_portals = portals_for_trip
-                    win_notes = f"UK controlled drug verification required ({'; '.join(uk_missing_reasons)})."
+                require_verification(
+                    "power_bank_quantity_policy",
+                    "More than two power banks are packed across carry-on bags. Confirm the operating airline's and relevant states' current limits; the 2026 ICAO addendum may apply.",
+                )
+            if win_eff_raw in ("", "Unknown", "None"):
+                if not checked_at:
+                    require_verification("snapshot_checked_at", "The rule has no known effective date or verified snapshot date.")
+                elif trip_date is not None and str(trip_date)[:10] < checked_at:
+                    require_verification("temporal_scope_unknown", f"The policy snapshot checked on {checked_at} cannot establish applicability on {str(trip_date)[:10]}.")
+            if is_uk_med and cp_placement == "carry_on" and not is_sched1:
+                for field in uk_missing_fields:
+                    require_verification(field, "; ".join(uk_missing_reasons))
             if (
-                trip_date is not None
-                and str(trip_date)[:10] < "2026-01-01"
-                and win_eff_raw in ("", "Unknown", "None")
-            ):
-                pass
-            elif (
                 cp["airport"] == "SIN"
                 and exp["reg_category"] == "controlled_medication"
-                and str(exp.get("substance_class") or "").lower() != "prohibited"
+                and str(exp.get("substance_class") or "").strip().lower() != "prohibited"
                 and cp.get("medication_enters_country") is None
                 and (
-                    (cp.get("checkpoint_type") == "transit_customs" and (cp_placement == "checked" or cp.get("transit_mode") == "airside"))
+                    cp.get("checkpoint_type") == "transit_customs"
                     or (cp.get("checkpoint_type") == "transit_security" and cp_placement == "checked" and cp.get("recheck_baggage") is True)
                 )
             ):
-                if action_str != ACTION_VERIFY_OFFICIAL_PORTAL:
-                    win_rule_id = None
-                    win_evidence_id = None
-                    evidence_list = []
-                    winner_summary = None
-                action_str = ACTION_VERIFY_OFFICIAL_PORTAL
-                matrix_counts["decided"] -= 1
-                matrix_counts["needs_verification"] += 1
-                win_missing_reasons = ["missing_medication_enters_country"]
-                win_missing_facts = {
-                    "missing_fields": ["medication_enters_country"],
-                    "airports": [cp["airport"]],
-                    "airlines": [cp["airline"]],
-                    "reg_category": exp["reg_category"],
-                    "placement": cp_placement,
-                    "unit_value": exp["unit_value"],
-                    "reason": "Confirm whether the controlled medication enters Singapore customs (medication_enters_country=true/false); baggage recheck or traveler entry alone does not prove medication entry.",
-                }
-                win_official_portals = portals_for_trip
-                win_notes = "Singapore HSA verification required: confirm whether medication enters Singapore customs (medication_enters_country)."
+                require_verification("medication_enters_country", "Confirm whether the medication enters Singapore; baggage recheck or traveler entry alone does not establish this.")
             if (
-                trip_date is not None
-                and str(trip_date)[:10] < "2026-01-01"
-                and win_eff_raw in ("", "Unknown", "None")
-            ):
-                pass
-            elif (
                 cp["airport"] == "SIN"
                 and exp["reg_category"] == "controlled_medication"
-                and str(exp.get("substance_class") or "").lower() == "unknown"
+                and str(exp.get("substance_class") or "").strip().lower() not in {"controlled_psychotropic", "prohibited"}
             ):
-                if action_str != ACTION_VERIFY_OFFICIAL_PORTAL:
-                    win_rule_id = None
-                    win_evidence_id = None
-                    evidence_list = []
-                    winner_summary = None
+                require_verification("substance_class", "Confirm the active ingredient and its Singapore HSA classification.")
+
+            if verification_fields:
+                win_rule_id = None
+                win_evidence_id = None
+                evidence_list = []
+                winner_summary = None
+                decisive_edges = []
                 action_str = ACTION_VERIFY_OFFICIAL_PORTAL
                 matrix_counts["decided"] -= 1
                 matrix_counts["needs_verification"] += 1
-                win_missing_reasons = ["unknown_substance_class"]
+                win_missing_reasons = verification_reasons
                 win_missing_facts = {
-                    "missing_fields": ["substance_class"],
+                    "missing_fields": verification_fields,
                     "airports": [cp["airport"]],
                     "airlines": [cp["airline"]],
                     "reg_category": exp["reg_category"],
                     "placement": cp_placement,
                     "unit_value": exp["unit_value"],
-                    "reason": "Active ingredient / substance_class is unknown; confirm against Singapore HSA Controlled/Psychotropic/Prohibited list.",
+                    "trip_date": str(trip_date)[:10] if trip_date is not None else None,
+                    "snapshot_checked_at": checked_at,
+                    "reason": "; ".join(verification_reasons),
                 }
                 win_official_portals = portals_for_trip
-                win_notes = "Singapore HSA verification required: active ingredient (substance_class) is unknown."
+                win_notes = "Verification required: " + "; ".join(verification_reasons)
 
             decisions.append(
                 {
@@ -2077,6 +2079,10 @@ def check_itinerary_compliance(
 
             # Register into aggregation buckets if max_agg_val or max_qty_per_person is set
             for dom_win in candidates:
+                # The liquid limits themselves are not yet verified for this
+                # checkpoint, so aggregation cannot turn them into a ban.
+                if exp["reg_category"] == "liquid_aerosol_gel":
+                    continue
                 max_agg_val = dom_win.get("max_agg_val")
                 max_qty = dom_win.get("max_qty_per_person")
                 if max_agg_val is None and max_qty is None:
@@ -2481,8 +2487,8 @@ def apply_split_pack(
             "before_overall_action": before_rep["overall_action"],
             "after_overall_action": after_rep["overall_action"],
             "improved": (
-                ACTION_SEVERITY.get(after_rep["overall_action"], 0)
-                < ACTION_SEVERITY.get(before_rep["overall_action"], 0)
+                _OVERALL_ACTION_RANK.get(after_rep["overall_action"], 0)
+                < _OVERALL_ACTION_RANK.get(before_rep["overall_action"], 0)
             ),
             "before_decisions_count": len(before_rep["decisions"]),
             "after_decisions_count": len(after_rep["decisions"]),
@@ -2665,7 +2671,8 @@ def register_rule_with_evidence(
     effective_batch_id = batch_id or _new_id("batch")
     now_utc = datetime.now(timezone.utc)
     learned_at = now_utc.isoformat()
-    effective_date = str(evidence.get("effective_date") or now_utc.strftime("%Y-%m-%d"))
+    # Learning time is not the date when a policy entered into force.
+    effective_date = str(evidence.get("effective_date") or "Unknown")
     override_mode = OVERRIDE_MODE_EXCEPTION if effective_verify else OVERRIDE_MODE_BASELINE
     if not allow_verified_promotion:
         provenance_tier = "candidate_submission"
@@ -2829,7 +2836,7 @@ def _compute_state_snapshot(
             "OPTIONAL MATCH (fl)-[:ARRIVES]->(dest:Airport) "
             "OPTIONAL MATCH (fl)-[:OPERATED_BY]->(al:Airline) "
             "OPTIONAL MATCH (fl)-[:CONNECTS_VIA]->(tr:Transit) "
-            "RETURN fl.leg_order AS leg_order, fl.flight_no AS flight_no, "
+            "RETURN fl.leg_order AS leg_order, fl.flight_no AS flight_no, fl.origin_terminal AS origin_terminal, "
             "orig.code AS origin, dest.code AS destination, al.code AS airline, "
             "tr.mode AS transit_mode, tr.recheck_baggage AS recheck_baggage "
             "ORDER BY fl.leg_order",
@@ -2841,7 +2848,7 @@ def _compute_state_snapshot(
             "MATCH (t:Traveler {id: $tid})-[:OWNS]->(b:TravelerBag)-[:HOLDS]->(u:PackedUnit)-[:INSTANCE_OF]->(target) "
             "OPTIONAL MATCH (u)-[:SUB_UNIT_OF]->(parent:PackedUnit) "
             "RETURN b.id AS bag_id, b.bag_type AS bag_type, u.id AS packed_unit_id, "
-            "target.id AS target_id, u.qty AS qty, u.unit_value AS unit_value, parent.id AS parent_id "
+            "target.id AS target_id, u.qty AS qty, u.unit_value AS unit_value, u.liquid_profile AS liquid_profile, u.liquid_container_type AS liquid_container_type, u.liquid_capacity_ml AS liquid_capacity_ml, parent.id AS parent_id "
             "ORDER BY b.id, u.id",
             {"tid": traveler_id},
         )
@@ -2948,7 +2955,7 @@ def _build_plan_option_details(
     elif before_action == ACTION_BAN and after_action in (ACTION_DOCUMENTATION_REQUIRED, ACTION_AIRLINE_APPROVAL, ACTION_PRE_APPROVAL_REQUIRED):
         resolution_status = "ban_resolved_with_residual_steps"
         plan_summary = "Ban cleared; residual airline or customs approval still required."
-    elif ACTION_SEVERITY.get(after_action, 99) < ACTION_SEVERITY.get(before_action, 99) or after_bans < before_bans:
+    elif _OVERALL_ACTION_RANK.get(after_action, 99) < _OVERALL_ACTION_RANK.get(before_action, 99) or after_bans < before_bans:
         resolution_status = "improved_with_verification_or_residual"
         plan_summary = "Risk reduced; verification or residual requirements remain."
     else:
@@ -3356,13 +3363,13 @@ def solve_minimal_packing_fix(
             }
         )
 
-    if (best_after_action != ACTION_ALLOW or best_severity > ACTION_SEVERITY[ACTION_ALLOW]) and all_drop_candidates:
+    if (best_after_action != ACTION_ALLOW or best_severity > _OVERALL_ACTION_RANK[ACTION_ALLOW]) and all_drop_candidates:
         found_drop = False
         for d1 in all_drop_candidates:
             rep = _test_sequence([d1])
             act = rep["overall_action"]
             req_viols = len(rep.get("requires_violations", []))
-            sev = ACTION_SEVERITY.get(act, 99) + (10 * req_viols)
+            sev = _OVERALL_ACTION_RANK.get(act, 99) + (10 * req_viols)
             if act == ACTION_ALLOW and req_viols == 0:
                 drop_plan_steps = [d1]
                 drop_plan_rep = rep
@@ -3384,7 +3391,7 @@ def solve_minimal_packing_fix(
                     rep = _test_sequence([a1, d2])
                     act = rep["overall_action"]
                     req_viols = len(rep.get("requires_violations", []))
-                    sev = ACTION_SEVERITY.get(act, 99) + (10 * req_viols)
+                    sev = _OVERALL_ACTION_RANK.get(act, 99) + (10 * req_viols)
                     if act == ACTION_ALLOW and req_viols == 0:
                         drop_plan_steps = [a1, d2]
                         drop_plan_rep = rep
@@ -3446,10 +3453,7 @@ def solve_minimal_packing_fix(
         best_plan = drop_plan_steps
         best_rep = drop_plan_rep
         best_after_action = drop_after_action
-    elif allow_drop and opt_allow_drop is not None and (
-        ACTION_SEVERITY.get(drop_after_action, 99) < ACTION_SEVERITY.get(best_after_action, 99)
-        or (not clean_keep_steps and drop_plan_steps)
-    ):
+    elif allow_drop and opt_allow_drop is not None and not clean_keep_steps and drop_plan_steps:
         selected_opt = opt_allow_drop
         best_plan = drop_plan_steps
         best_rep = drop_plan_rep

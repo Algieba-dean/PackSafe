@@ -216,14 +216,6 @@ def cmd_verify(args: argparse.Namespace) -> int:
         expected_tokens.append(f"{rw_pg['passed']}/{rw['n_cases']}")
         expected_tokens.append(f"{rw_12['passed']}/{rw['summary_live_12_subset']['n_cases']}")
 
-    bench_rep_path = Path("docs/benchmark_report.json")
-    if bench_rep_path.exists():
-        br = json.loads(bench_rep_path.read_text(encoding="utf-8"))
-        arm3 = br["arms"]["arm3_packsafe_mcp"]
-        ci = arm3["wilson_95_ci"]
-        expected_tokens.append(f"{arm3['passed']}/{br['n_scenarios']}")
-        expected_tokens.append(f"[{ci[0]}, {ci[1]}]")
-
     missing_readme_tokens = [t for t in expected_tokens if t not in readme]
     stale_readme_tokens = [
         t
