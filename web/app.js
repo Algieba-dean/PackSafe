@@ -527,9 +527,47 @@ function setMainPane(pane) {
   }
 }
 
+function setBootLoaderProgress(pct, statusText) {
+  const loader = document.getElementById("boot-loader");
+  const fill = document.getElementById("boot-loader-fill");
+  const pctEl = document.getElementById("boot-loader-pct");
+  const statusEl = document.getElementById("boot-loader-status");
+  if (!loader) return;
+  loader.classList.remove("is-done");
+  if (fill) fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+  if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
+  if (statusEl && statusText) statusEl.textContent = statusText;
+}
+
+function hideBootLoader() {
+  const loader = document.getElementById("boot-loader");
+  if (!loader) return;
+  loader.classList.add("is-done");
+}
+
+async function cachedFetchText(url) {
+  try {
+    if (typeof caches !== "undefined") {
+      const cache = await caches.open("packsafe-seed-v1");
+      const hit = await cache.match(url);
+      if (hit) return await hit.text();
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await cache.put(url, res.clone());
+      return await res.text();
+    }
+  } catch (_) {
+    // Fall through to standard fetch when CacheStorage is unavailable
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch ${url} (HTTP ${res.status}).`);
+  return await res.text();
+}
+
 async function initStore() {
   const t0 = performance.now();
   setBannerState("loading", "Loading Relate WASM...");
+  setBootLoaderProgress(14, "Downloading Relate WASM 1.6.0 & graph seed…");
   dom.btnRunQuery.disabled = true;
   dom.btnResetWasm.disabled = true;
   dom.btnExportJson.disabled = true;
@@ -559,10 +597,9 @@ async function initStore() {
   }
 
   try {
-    const [rlHeadRes, cypherRes, queriesRes] = await Promise.all([
-      fetch(DEFAULT_DB_PATH, { method: "HEAD" }),
-      fetch(DEFAULT_SEED_CYPHER_PATH),
-      fetch(SHARED_QUERIES_PATH),
+    const [seedScript, queriesText] = await Promise.all([
+      cachedFetchText(DEFAULT_SEED_CYPHER_PATH),
+      cachedFetchText(SHARED_QUERIES_PATH),
       wasmInitialized
         ? Promise.resolve()
         : initWasm().then(() => {
@@ -570,22 +607,10 @@ async function initStore() {
           }),
     ]);
 
-    if (!rlHeadRes.ok) {
-      throw new Error(`Failed to reach ${DEFAULT_DB_PATH} (HTTP ${rlHeadRes.status}). Serve from repo root.`);
-    }
-    if (!cypherRes.ok) {
-      throw new Error(`Failed to fetch ${DEFAULT_SEED_CYPHER_PATH} (HTTP ${cypherRes.status}).`);
-    }
-    if (!queriesRes.ok) {
-      throw new Error(`Failed to fetch ${SHARED_QUERIES_PATH} (HTTP ${queriesRes.status}).`);
-    }
+    setBootLoaderProgress(45, "Hydrating 6,049 nodes & 6,955 edges in Relate WASM…");
+    await new Promise((r) => setTimeout(r, 0));
 
-    const rlByteLength = Number(rlHeadRes.headers.get("content-length") || 0);
-    const [seedScript, queriesJson] = await Promise.all([
-      cypherRes.text(),
-      queriesRes.json(),
-    ]);
-    sharedQueries = queriesJson;
+    sharedQueries = JSON.parse(queriesText);
     dom.globalStatusPill.textContent = `queries.json (${Object.keys(sharedQueries).length} queries)`;
 
     if (db) {
@@ -593,22 +618,35 @@ async function initStore() {
     }
     db = new RelateDb(false);
     executeCypher.db = db;
-    const envelopes = db.executeScript(seedScript, null);
-    for (const raw of envelopes) {
-      const env = JSON.parse(raw);
-      if (env.error) {
-        throw new Error(`Seed hydration error: ${env.error}`);
+
+    const lines = seedScript.split(";\n");
+    const chunkSize = 2200;
+    for (let i = 0; i < lines.length; i += chunkSize) {
+      const chunk = lines.slice(i, i + chunkSize).join(";\n");
+      if (chunk.trim()) {
+        const envelopes = db.executeScript(chunk, null);
+        for (const raw of envelopes) {
+          const env = JSON.parse(raw);
+          if (env.error) {
+            throw new Error(`Seed hydration error: ${env.error}`);
+          }
+        }
       }
+      const pct = 45 + Math.round(((i + chunkSize) / Math.max(1, lines.length)) * 45);
+      setBootLoaderProgress(Math.min(92, pct), "Hydrating 6,049 nodes & 6,955 edges in Relate WASM…");
+      await new Promise((r) => setTimeout(r, 0));
     }
 
+    setBootLoaderProgress(96, "Evaluating PEK → SIN → LHR compliance…");
     const elapsedMs = Math.round(performance.now() - t0);
     dom.loadTiming.textContent = `${elapsedMs} ms`;
-    const sizeLabel = rlByteLength > 0 ? `${formatBytes(rlByteLength)} · ` : "";
-    setBannerState("ready", `${sizeLabel}Ready (${elapsedMs} ms)`);
+    setBannerState("ready", `${formatBytes(seedScript.length)} seed · Ready (${elapsedMs} ms)`);
 
     refreshGraphStats();
     populateCatalogAndTopology();
     refreshComplianceAndInventory();
+    setBootLoaderProgress(100, "Ready!");
+    hideBootLoader();
 
     dom.btnRunQuery.disabled = false;
     dom.btnResetWasm.disabled = false;
@@ -628,6 +666,7 @@ async function initStore() {
     runCurrentQuery();
     applyUrlDeepLinks();
   } catch (err) {
+    hideBootLoader();
     setBannerState("error", "Load failed");
     const msg = err instanceof Error ? err.message : String(err);
     setAlert(dom.errorBox, msg);

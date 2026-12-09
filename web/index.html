@@ -23,6 +23,25 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <div id="boot-loader" class="boot-loader" role="status" aria-live="polite" aria-label="Loading PackSafe Relate WASM">
+    <div class="boot-loader__card">
+      <div class="boot-loader__head">
+        <span class="boot-loader__tag">BOARDING PASS // WASM 1.6.0</span>
+        <span id="boot-loader-pct" class="boot-loader__pct">10%</span>
+      </div>
+      <svg class="boot-loader__arc" viewBox="0 0 260 46" aria-hidden="true">
+        <path d="M 16 36 Q 130 2 244 36" class="boot-loader__path" />
+        <circle cx="16" cy="36" r="4" class="boot-loader__dot" />
+        <circle cx="244" cy="36" r="4" class="boot-loader__dot boot-loader__dot--dest" />
+        <path d="M 10 0 L 2 -2.2 L -3 -8.5 L -5.5 -8.5 L -2.5 -2 L -8 -1.4 L -10 -4.2 L -11.5 -4.2 L -10 0 L -11.5 4.2 L -10 4.2 L -8 1.4 L -2.5 2 L -5.5 8.5 L -3 8.5 L 2 2.2 Z" class="boot-loader__plane" />
+      </svg>
+      <div class="boot-loader__title">PackSafe</div>
+      <div id="boot-loader-status" class="boot-loader__status">Downloading Relate WASM 1.6.0 &amp; graph seed…</div>
+      <div class="boot-loader__bar" aria-hidden="true">
+        <div id="boot-loader-fill" class="boot-loader__fill" style="width: 12%"></div>
+      </div>
+    </div>
+  </div>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <!-- Clean Boarding Pass & Customs Manifest Header -->
