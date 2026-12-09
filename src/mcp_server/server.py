@@ -80,7 +80,13 @@ def create_server(
         bags: list[dict[str, Any]],
         items: list[dict[str, Any]],
     ) -> dict[str, Any]:
-        """Idempotently create Itinerary, FlightLeg, Transit, TravelerBag, and PackedUnit nodes."""
+        """Create a trip and baggage.
+
+        Put transit facts on the preceding leg as
+        transit_to_next={mode, recheck_baggage}, or in itinerary.transits as
+        {from_leg_order, to_leg_order, mode, recheck_baggage}. Conflicting
+        facts are rejected; null means unknown.
+        """
         conn = open_store(resolved_db)
         try:
             return dict(

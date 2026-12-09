@@ -94,13 +94,19 @@ def evaluate_real_world(
                 raw_ok = raw_act == expected
 
                 # Arm 3: PackSafe + Relate Graph Engine
-                setup_trip_baggage(
+                setup = setup_trip_baggage(
                     conn,
                     itinerary=case["itinerary"],
                     traveler=case["traveler"],
                     bags=case["bags"],
                     items=case["items"],
                 )
+                expected_transits = len(case["itinerary"].get("transits", []))
+                if setup["transits_created"] != expected_transits:
+                    raise ValueError(
+                        f"{case['id']}: expected {expected_transits} transits; "
+                        f"created {setup['transits_created']}."
+                    )
                 ps_rep = check_itinerary_compliance(
                     conn, case["itinerary"]["id"], case["traveler"]["id"]
                 )

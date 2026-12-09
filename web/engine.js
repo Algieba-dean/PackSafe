@@ -2369,10 +2369,50 @@ export function getCatalogAndTopologyOptions(execCypher) {
 export function createCustomTrip(
   execCypher,
   queries,
-  { itineraryName, travelerName = "Custom Traveler", legs, items = [], residency_status = null, prescription_origin = null }
+  { itineraryName, travelerName = "Custom Traveler", legs, transits = [], items = [], residency_status = null, prescription_origin = null }
 ) {
   if (!Array.isArray(legs) || legs.length === 0) {
     throw new Error("At least one flight leg is required.");
+  }
+  const transitFields = ["mode", "recheck_baggage", "traveler_enters_country", "medication_enters_country"];
+  const transitByLeg = new Map();
+  function mergeTransit(order, facts) {
+    if (order < 1 || order >= legs.length || !facts || typeof facts !== "object" || Array.isArray(facts)) {
+      throw new Error(`Transit must connect adjacent legs; invalid from_leg_order ${order}.`);
+    }
+    const existing = transitByLeg.get(order) || {};
+    for (const [key, value] of Object.entries(facts)) {
+      if (!transitFields.includes(key)) throw new Error(`Unknown transit field ${key} for leg ${order}.`);
+      if (key === "mode" && value != null && !["airside", "landside", "unknown"].includes(value)) {
+        throw new Error(`Invalid transit mode for leg ${order}: ${value}.`);
+      }
+      if (key !== "mode" && value != null && typeof value !== "boolean") {
+        throw new Error(`Transit ${key} for leg ${order} must be true, false, or null.`);
+      }
+      if (Object.hasOwn(existing, key) && existing[key] !== value) {
+        throw new Error(`Conflicting transit facts for leg ${order}: ${key}.`);
+      }
+      existing[key] = value;
+    }
+    transitByLeg.set(order, existing);
+  }
+  legs.forEach((leg, index) => {
+    if (leg.transit_to_next != null) mergeTransit(index + 1, leg.transit_to_next);
+    const legacy = {};
+    if (Object.hasOwn(leg, "transit_mode")) legacy.mode = leg.transit_mode;
+    for (const field of transitFields.slice(1)) {
+      if (Object.hasOwn(leg, field)) legacy[field] = leg[field];
+    }
+    if (Object.keys(legacy).length && index < legs.length - 1) mergeTransit(index + 1, legacy);
+  });
+  const seenTransitOrders = new Set();
+  for (const transit of transits) {
+    const { from_leg_order: from, to_leg_order: to, ...facts } = transit;
+    if (!Number.isInteger(from) || to !== from + 1 || seenTransitOrders.has(from)) {
+      throw new Error(`Transit for leg ${from} must connect to the next leg and must not be duplicated.`);
+    }
+    seenTransitOrders.add(from);
+    mergeTransit(from, facts);
   }
   for (let idx = 0; idx < legs.length - 1; idx++) {
     const destAp = String(legs[idx].destination || "").trim().toUpperCase();
@@ -2429,15 +2469,10 @@ export function createCustomTrip(
     }
 
     if (idx > 0) {
-      const prevLeg = legs[idx - 1];
-      const rawRecheck = prevLeg.recheck_baggage;
+      const transit = transitByLeg.get(idx) || {};
+      const rawRecheck = transit.recheck_baggage;
       const recheckUnknown = rawRecheck === null || rawRecheck === undefined;
-      const tMode =
-        prevLeg.transit_mode === "landside"
-          ? "landside"
-          : prevLeg.transit_mode === "unknown"
-            ? "unknown"
-            : "airside";
+      const tMode = transit.mode || "unknown";
       runNamed(execCypher, queries, "create_transit", {
         from_leg_id: `${itineraryId}_leg_${idx}`,
         to_leg_id: legId,
@@ -2445,8 +2480,8 @@ export function createCustomTrip(
         mode: tMode,
         recheck_baggage: recheckUnknown ? false : Boolean(rawRecheck),
         recheck_unknown: recheckUnknown,
-        traveler_enters_country: prevLeg.traveler_enters_country ?? null,
-        medication_enters_country: prevLeg.medication_enters_country ?? null,
+        traveler_enters_country: transit.traveler_enters_country ?? null,
+        medication_enters_country: transit.medication_enters_country ?? null,
       });
     }
   }

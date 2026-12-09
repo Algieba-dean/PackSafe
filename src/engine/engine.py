@@ -37,6 +37,7 @@ from src.engine.contracts import (
     RegisterRuleWithEvidenceOutput,
     ResolveItemsOutput,
     SetupTripBaggageOutput,
+    normalize_itinerary,
     validate_agg_scope,
     validate_enforces_scope,
     validate_evidence,
@@ -288,6 +289,7 @@ def setup_trip_baggage(
     items: list[dict[str, Any]],
 ) -> SetupTripBaggageOutput:
     """Idempotently set up itinerary legs, transits, traveler bags, and packed units."""
+    itinerary = normalize_itinerary(itinerary)
     itinerary_id = str(itinerary["id"])
     itinerary_name = str(itinerary.get("name", itinerary_id))
     traveler_id = str(traveler["id"])
@@ -314,23 +316,7 @@ def setup_trip_baggage(
             },
         )
 
-        legs = sorted(itinerary.get("legs", []), key=lambda l: int(l["leg_order"]))
-        if not legs:
-            raise ValueError("Itinerary must contain at least one FlightLeg.")
-        expected_orders = list(range(1, len(legs) + 1))
-        actual_orders = [int(l["leg_order"]) for l in legs]
-        if actual_orders != expected_orders:
-            raise ValueError(
-                f"FlightLeg leg_order must be sequential 1..{len(legs)} without gaps/duplicates; got {actual_orders}."
-            )
-        for idx in range(len(legs) - 1):
-            dest_ap = str(legs[idx]["destination"]).strip().upper()
-            next_orig_ap = str(legs[idx + 1]["origin"]).strip().upper()
-            if dest_ap != next_orig_ap:
-                raise ValueError(
-                    f"Discontinuous itinerary: leg {idx + 1} arrives at {dest_ap}, "
-                    f"but leg {idx + 2} departs from {next_orig_ap}."
-                )
+        legs = itinerary["legs"]
         leg_ids: list[str] = []
         for leg in legs:
             leg_order = int(leg["leg_order"])
@@ -360,6 +346,7 @@ def setup_trip_baggage(
                 conn.execute("MATCH (fl:FlightLeg {id:$id}) SET fl.origin_terminal = $terminal", {"id": leg_id, "terminal": terminal})
             leg_ids.append(leg_id)
 
+        transits_created = 0
         for idx, leg in enumerate(legs[:-1]):
             transit = leg.get("transit_to_next")
             if transit is None and ("transit_mode" in leg or "recheck_baggage" in leg):
@@ -386,6 +373,7 @@ def setup_trip_baggage(
                         "medication_enters_country": transit.get("medication_enters_country"),
                     },
                 )
+                transits_created += 1
 
         for bag in bags:
             bag_type = str(bag["bag_type"])
@@ -538,6 +526,8 @@ def setup_trip_baggage(
         "status": "ok",
         "itinerary_id": itinerary_id,
         "traveler_id": traveler_id,
+        "legs_created": len(legs),
+        "transits_created": transits_created,
         "bags_created": len(bags),
         "packed_units_created": packed_units_created,
     }

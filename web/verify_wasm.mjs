@@ -449,6 +449,31 @@ if (sharedQueries) {
   if (opts.airports.length < 22 || opts.airlines.length < 18 || opts.items.length < 100) {
     throw new Error(`Unexpected catalog/topology counts: ${JSON.stringify({ airports: opts.airports.length, airlines: opts.airlines.length, items: opts.items.length })}`);
   }
+  const transitLegs = [
+    { origin: "PEK", destination: "SIN", airline: "SQ" },
+    { origin: "SIN", destination: "LHR", airline: "SQ" },
+  ];
+  const topLevelTrip = createCustomTrip(execSeed, sharedQueries, {
+    legs: transitLegs,
+    transits: [{ from_leg_order: 1, to_leg_order: 2, mode: "airside", recheck_baggage: true }],
+  });
+  const topLevelTransit = execSeed(
+    "MATCH (:Itinerary {id:$id})-[:HAS_LEG]->(:FlightLeg)-[:CONNECTS_VIA]->(t:Transit) RETURN t.mode AS mode, t.recheck_baggage AS recheck",
+    { id: topLevelTrip.itineraryId }
+  ).rows;
+  if (topLevelTransit.length !== 1 || topLevelTransit[0].mode !== "airside" || topLevelTransit[0].recheck !== true) {
+    throw new Error(`Itinerary-level transit was not preserved: ${JSON.stringify(topLevelTransit)}`);
+  }
+  let conflictingTransitRejected = false;
+  try {
+    createCustomTrip(execSeed, sharedQueries, {
+      legs: [{ ...transitLegs[0], transit_to_next: { mode: "airside" } }, transitLegs[1]],
+      transits: [{ from_leg_order: 1, to_leg_order: 2, mode: "landside" }],
+    });
+  } catch (error) {
+    conflictingTransitRejected = error.message.includes("Conflicting transit facts");
+  }
+  if (!conflictingTransitRejected) throw new Error("Conflicting transit facts must be rejected.");
   const customTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "EU Custom Test",
     travelerName: "Custom EU Traveler",

@@ -134,10 +134,20 @@ class FlightLegInput(TypedDict, total=False):
     transit_to_next: dict[str, Any] | None  # {mode: "airside"|"landside", recheck_baggage: bool}
 
 
+class TransitInput(TypedDict, total=False):
+    from_leg_order: int
+    to_leg_order: int
+    mode: str | None
+    recheck_baggage: bool | None
+    traveler_enters_country: bool | None
+    medication_enters_country: bool | None
+
+
 class ItineraryInput(TypedDict):
     id: str
     name: str
     legs: list[FlightLegInput]
+    transits: list[TransitInput]
 
 
 class TravelerInput(TypedDict):
@@ -166,8 +176,78 @@ class SetupTripBaggageOutput(TypedDict):
     status: Literal["ok"]
     itinerary_id: str
     traveler_id: str
+    legs_created: int
+    transits_created: int
     bags_created: int
     packed_units_created: list[dict[str, Any]]
+
+
+def normalize_itinerary(itinerary: dict[str, Any]) -> dict[str, Any]:
+    """Normalize supported transit representations without modifying caller input."""
+    legs = [dict(leg) for leg in itinerary.get("legs", [])]
+    if not legs:
+        raise ValueError("Itinerary must contain at least one FlightLeg.")
+    legs.sort(key=lambda leg: int(leg["leg_order"]))
+    orders = [int(leg["leg_order"]) for leg in legs]
+    if orders != list(range(1, len(legs) + 1)):
+        raise ValueError(f"FlightLeg leg_order must be sequential 1..{len(legs)} without gaps/duplicates; got {orders}.")
+    for index in range(len(legs) - 1):
+        destination = str(legs[index]["destination"]).strip().upper()
+        origin = str(legs[index + 1]["origin"]).strip().upper()
+        if destination != origin:
+            raise ValueError(
+                f"Discontinuous itinerary: leg {index + 1} arrives at {destination}, "
+                f"but leg {index + 2} departs from {origin}."
+            )
+
+    fields = {"mode", "recheck_baggage", "traveler_enters_country", "medication_enters_country"}
+    transits: dict[int, dict[str, Any]] = {}
+
+    def add_transit(order: int, facts: dict[str, Any]) -> None:
+        if not 1 <= order < len(legs):
+            raise ValueError(f"Transit must connect adjacent legs; invalid from_leg_order {order}.")
+        unknown = set(facts) - fields
+        if unknown:
+            raise ValueError(f"Unknown transit fields for leg {order}: {', '.join(sorted(unknown))}.")
+        if facts.get("mode") not in (None, "unknown", *TRANSIT_MODE_VALUES):
+            raise ValueError(f"Invalid transit mode for leg {order}: {facts['mode']!r}.")
+        for field in fields - {"mode"}:
+            if facts.get(field) is not None and not isinstance(facts[field], bool):
+                raise ValueError(f"Transit {field} for leg {order} must be true, false, or null.")
+        existing = transits.setdefault(order, {})
+        for key, value in facts.items():
+            if key in existing and existing[key] != value:
+                raise ValueError(f"Conflicting transit facts for leg {order}: {key}.")
+            existing[key] = value
+
+    for leg in legs:
+        order = int(leg["leg_order"])
+        transit = leg.get("transit_to_next")
+        if transit is not None:
+            if not isinstance(transit, dict):
+                raise ValueError(f"transit_to_next for leg {order} must be an object.")
+            add_transit(order, transit)
+        legacy = {}
+        if "transit_mode" in leg:
+            legacy["mode"] = leg["transit_mode"]
+        if "recheck_baggage" in leg:
+            legacy["recheck_baggage"] = leg["recheck_baggage"]
+        if legacy:
+            add_transit(order, legacy)
+
+    seen_orders: set[int] = set()
+    for transit in itinerary.get("transits", []):
+        if not isinstance(transit, dict) or "from_leg_order" not in transit or "to_leg_order" not in transit:
+            raise ValueError("Each itinerary transit needs from_leg_order and to_leg_order.")
+        order = int(transit["from_leg_order"])
+        if int(transit["to_leg_order"]) != order + 1 or order in seen_orders:
+            raise ValueError(f"Transit for leg {order} must connect to the next leg and must not be duplicated.")
+        seen_orders.add(order)
+        add_transit(order, {key: value for key, value in transit.items() if key not in {"from_leg_order", "to_leg_order"}})
+
+    for order, facts in transits.items():
+        legs[order - 1]["transit_to_next"] = facts
+    return {**itinerary, "legs": legs}
 
 
 class ComplianceDecision(TypedDict, total=False):

@@ -20,6 +20,16 @@ else
   PY="python"
 fi
 
+if ! "$PY" -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+  echo "ERROR: PackSafe requires Python 3.11 or newer; found $("$PY" --version 2>&1)." >&2
+  exit 1
+fi
+if ! "$PY" -c 'from importlib.metadata import version; import sys; sys.exit(version("relate-db") != "1.6.0")' 2>/dev/null; then
+  echo "ERROR: PackSafe requires relate-db==1.6.0 in $PY." >&2
+  echo "Create or update the environment: python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt" >&2
+  exit 1
+fi
+
 echo "============================================================"
 echo " PackSafe — Judge Verification & Demo (mode=$MODE)"
 echo " Python: $("$PY" --version 2>&1)"

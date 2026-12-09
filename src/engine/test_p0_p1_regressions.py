@@ -65,6 +65,62 @@ def seed_conn(tmp_path: Path):
         conn.close()
 
 
+def test_itinerary_level_transit_is_persisted_and_used(seed_conn) -> None:
+    itinerary = {
+        "id": "itin_top_level_transit",
+        "legs": [
+            {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "SQ"},
+            {"leg_order": 2, "origin": "SIN", "destination": "LHR", "airline": "SQ"},
+        ],
+        "transits": [{"from_leg_order": 1, "to_leg_order": 2, "mode": "airside", "recheck_baggage": True}],
+    }
+    result = setup_trip_baggage(
+        seed_conn, itinerary, {"id": "trav_top_level_transit"},
+        [{"id": "bag_top_level_transit", "bag_type": "checked"}],
+        [{"bag_id": "bag_top_level_transit", "item_id": "spare_drone_bat_77wh", "qty": 1}],
+    )
+    assert result["legs_created"] == 2 and result["transits_created"] == 1
+    rows = list(seed_conn.execute(
+        "MATCH (:Itinerary {id:$id})-[:HAS_LEG]->(:FlightLeg)-[:CONNECTS_VIA]->(t:Transit) "
+        "RETURN t.mode AS mode, t.recheck_baggage AS recheck",
+        {"id": itinerary["id"]},
+    ))
+    assert rows == [{"mode": "airside", "recheck": True}]
+    report = check_itinerary_compliance(seed_conn, itinerary["id"], "trav_top_level_transit")
+    assert any(d["airport"] == "SIN" and d["checkpoint_type"] == "transit_security"
+               and d["placement"] == "checked" for d in report["decisions"])
+    assert not any(d["checkpoint_type"] == "transit_fact_missing" for d in report["decisions"])
+    assert "transit_to_next" not in itinerary["legs"][0]
+
+
+def test_conflicting_or_invalid_transit_does_not_replace_existing_trip(seed_conn) -> None:
+    itinerary = {
+        "id": "itin_transit_conflict",
+        "legs": [
+            {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "SQ",
+             "transit_to_next": {"mode": "airside", "recheck_baggage": False}},
+            {"leg_order": 2, "origin": "SIN", "destination": "LHR", "airline": "SQ"},
+        ],
+    }
+    traveler = {"id": "trav_transit_conflict"}
+    setup_trip_baggage(seed_conn, itinerary, traveler, [], [])
+    with pytest.raises(ValueError, match="Conflicting transit facts"):
+        setup_trip_baggage(seed_conn, {
+            **itinerary,
+            "transits": [{"from_leg_order": 1, "to_leg_order": 2, "mode": "landside"}],
+        }, traveler, [], [])
+    with pytest.raises(ValueError, match="recheck_baggage.*true, false, or null"):
+        setup_trip_baggage(seed_conn, {
+            **itinerary, "transits": [{"from_leg_order": 1, "to_leg_order": 2,
+                                       "recheck_baggage": "false"}],
+        }, traveler, [], [])
+    rows = list(seed_conn.execute(
+        "MATCH (:Itinerary {id:$id})-[:HAS_LEG]->(:FlightLeg)-[:CONNECTS_VIA]->(t:Transit) "
+        "RETURN t.mode AS mode, t.recheck_baggage AS recheck", {"id": itinerary["id"]},
+    ))
+    assert rows == [{"mode": "airside", "recheck": False}]
+
+
 def test_template_only_route_requires_verification_and_primary_wins(seed_conn) -> None:
     """Routes with only baseline_template customs rules must return VERIFY_OFFICIAL_PORTAL."""
     # PEK -> CMB (Sri Lanka LK has only baseline_template customs rules in global_customs.json)
