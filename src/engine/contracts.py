@@ -187,6 +187,17 @@ def normalize_itinerary(itinerary: dict[str, Any]) -> dict[str, Any]:
     legs = [dict(leg) for leg in itinerary.get("legs", [])]
     if not legs:
         raise ValueError("Itinerary must contain at least one FlightLeg.")
+    leg_fields = {
+        "leg_order", "flight_no", "origin", "destination", "airline", "origin_terminal",
+        "transit_to_next", "transit_mode", "recheck_baggage",
+        "traveler_enters_country", "medication_enters_country",
+    }
+    for index, leg in enumerate(legs, 1):
+        unknown = set(leg) - leg_fields
+        if unknown:
+            key = sorted(unknown)[0]
+            hint = "; did you mean 'transit_to_next'?" if key == "transit" else "."
+            raise ValueError(f"Unknown key {key!r} in leg {index}{hint}")
     legs.sort(key=lambda leg: int(leg["leg_order"]))
     orders = [int(leg["leg_order"]) for leg in legs]
     if orders != list(range(1, len(legs) + 1)):
@@ -232,6 +243,9 @@ def normalize_itinerary(itinerary: dict[str, Any]) -> dict[str, Any]:
             legacy["mode"] = leg["transit_mode"]
         if "recheck_baggage" in leg:
             legacy["recheck_baggage"] = leg["recheck_baggage"]
+        for key in ("traveler_enters_country", "medication_enters_country"):
+            if key in leg:
+                legacy[key] = leg[key]
         if legacy:
             add_transit(order, legacy)
 

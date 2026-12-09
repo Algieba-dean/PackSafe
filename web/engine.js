@@ -2427,6 +2427,17 @@ export function createCustomTrip(
     transitByLeg.set(order, existing);
   }
   legs.forEach((leg, index) => {
+    const legFields = new Set([
+      "leg_order", "flight_no", "origin", "destination", "airline", "origin_terminal",
+      "transit_to_next", "transit_mode", "recheck_baggage",
+      "traveler_enters_country", "medication_enters_country",
+    ]);
+    for (const key of Object.keys(leg)) {
+      if (!legFields.has(key)) {
+        const hint = key === "transit" ? "; did you mean 'transit_to_next'?" : ".";
+        throw new Error(`Unknown key '${key}' in leg ${index + 1}${hint}`);
+      }
+    }
     if (leg.transit_to_next != null) mergeTransit(index + 1, leg.transit_to_next);
     const legacy = {};
     if (Object.hasOwn(leg, "transit_mode")) legacy.mode = leg.transit_mode;

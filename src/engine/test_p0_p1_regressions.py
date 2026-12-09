@@ -121,6 +121,37 @@ def test_conflicting_or_invalid_transit_does_not_replace_existing_trip(seed_conn
     assert rows == [{"mode": "airside", "recheck": False}]
 
 
+def test_flat_transit_entry_facts_are_preserved_and_unknown_fields_rejected(seed_conn) -> None:
+    itinerary = {
+        "id": "itin_flat_transit",
+        "legs": [
+            {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "SQ",
+             "transit_mode": "airside", "recheck_baggage": False,
+             "traveler_enters_country": False, "medication_enters_country": False},
+            {"leg_order": 2, "origin": "SIN", "destination": "LHR", "airline": "SQ"},
+        ],
+    }
+    setup_trip_baggage(seed_conn, itinerary, {"id": "trav_flat_transit"}, [], [])
+    rows = list(seed_conn.execute(
+        "MATCH (:Itinerary {id:$id})-[:HAS_LEG]->(:FlightLeg)-[:CONNECTS_VIA]->(t:Transit) "
+        "RETURN t.traveler_enters_country AS traveler, t.medication_enters_country AS medication",
+        {"id": itinerary["id"]},
+    ))
+    assert rows == [{"traveler": False, "medication": False}]
+    with pytest.raises(ValueError, match="Unknown key 'transit'.*transit_to_next"):
+        setup_trip_baggage(seed_conn, {
+            **itinerary, "legs": [{**itinerary["legs"][0], "transit": {}}, itinerary["legs"][1]],
+        }, {"id": "trav_flat_transit"}, [], [])
+    import subprocess
+    result = subprocess.run([
+        "node", "--input-type=module", "-e",
+        "import {createCustomTrip} from './web/engine.js'; "
+        "try { createCustomTrip(()=>{}, {}, {legs:[{origin:'PEK',destination:'SIN',airline:'SQ',transit:{}}]}); "
+        "process.exit(1); } catch(e) { if (!e.message.includes(\"did you mean 'transit_to_next'\")) throw e; }",
+    ], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
 def test_missing_rule_requires_verification_and_primary_wins(seed_conn) -> None:
     """An uncovered customs checkpoint must require verification."""
     # PEK -> CMB has no captured Sri Lankan customs rule.
