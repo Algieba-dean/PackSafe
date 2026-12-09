@@ -263,7 +263,7 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
             bat_holds = [h for h in snap_after_apply["holds"] if h["packed_unit_id"] == "pu_judge_spare_bat"]
             assert len(bat_holds) == 1 and bat_holds[0]["bag_type"] == "carry_on"
 
-            # Step 5: Per-checkpoint missing-evidence scenario (Leg 1 SIN primary_excerpt vs Leg 2 CMB baseline_template)
+            # Step 5: Per-checkpoint missing-evidence scenario (SIN rule vs uncovered CMB).
             rep_s5 = check_itinerary_compliance(
                 conn,
                 "itin_judge_missing_ev",

@@ -106,6 +106,17 @@ def test_exact_quote_audit_reports_missing_without_claiming_source_verification(
     assert proc.returncode == 1
 
 
+def test_seed_has_no_generated_rule_templates() -> None:
+    rules = load_all_rules(RULES_DIR)
+    assert not any((rule.get("evidence") or {}).get("provenance_tier") == "baseline_template" for rule in rules)
+    res = audit_rules(SEED_DB, reference_date="2026-12-10")
+    assert res["provenance_tier_counts"].get("baseline_template", 0) == 0
+    from src.engine.engine import _is_authoritative_rule_row
+    assert not _is_authoritative_rule_row({
+        "verified": True, "evidence_id": "synthetic", "provenance_tier": "baseline_template",
+    })
+
+
 def test_snapshot_comparison_requires_a_real_quote_and_visible_text() -> None:
     from src.ingest.verify_evidence import compare_snapshot
 

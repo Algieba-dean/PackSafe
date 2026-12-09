@@ -121,9 +121,9 @@ def test_conflicting_or_invalid_transit_does_not_replace_existing_trip(seed_conn
     assert rows == [{"mode": "airside", "recheck": False}]
 
 
-def test_template_only_route_requires_verification_and_primary_wins(seed_conn) -> None:
-    """Routes with only baseline_template customs rules must return VERIFY_OFFICIAL_PORTAL."""
-    # PEK -> CMB (Sri Lanka LK has only baseline_template customs rules in global_customs.json)
+def test_missing_rule_requires_verification_and_primary_wins(seed_conn) -> None:
+    """An uncovered customs checkpoint must require verification."""
+    # PEK -> CMB has no captured Sri Lankan customs rule.
     rep = check_itinerary_compliance(
         seed_conn,
         "itin_tpl_cmb",
@@ -155,12 +155,13 @@ def test_template_only_route_requires_verification_and_primary_wins(seed_conn) -
         d["airport"] == "CMB" and d["checkpoint_type"] == "destination_customs"
         for d in vop_decisions
     )
-    # Template lead should still be surfaced as an advisory hint, not a formal ruling
+    # No synthetic template may be presented as a source or formal ruling.
     cmb_dec = next(d for d in vop_decisions if d["airport"] == "CMB")
-    assert any(
+    assert not any(
         (a.get("evidence") or {}).get("provenance_tier") == "baseline_template"
         for a in cmb_dec.get("advisories", [])
     )
+    assert cmb_dec["evidence"] == [] and cmb_dec["rule_id"] is None
 
     # Control: PEK -> SIN (SG has primary_excerpt controlled_medication rule) -> pre_approval_required
     rep_sg = check_itinerary_compliance(
@@ -192,7 +193,7 @@ def test_template_only_route_requires_verification_and_primary_wins(seed_conn) -
 
 
 def test_per_checkpoint_first_leg_covered_second_leg_template_still_flags_second(seed_conn) -> None:
-    """Variant 1: Leg 1 landside SIN has primary_excerpt, Leg 2 CMB has only baseline_template."""
+    """Variant 1: Leg 1 landside SIN has a captured rule, while CMB has none."""
     rep = check_itinerary_compliance(
         seed_conn,
         "itin_sin_cmb",

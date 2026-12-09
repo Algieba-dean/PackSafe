@@ -172,6 +172,10 @@ def get_country_authority(code: str, name: str) -> tuple[str, str]:
 
 
 def main() -> None:
+    raise SystemExit(
+        "Retired: generated country and airline templates are not evidence. "
+        "Add individually reviewed rules instead."
+    )
     topo = json.loads(TOPOLOGY_PATH.read_text(encoding="utf-8"))
     # Exclude global_customs.json so re-running this script is idempotent
     base_rules: list[dict[str, Any]] = []
