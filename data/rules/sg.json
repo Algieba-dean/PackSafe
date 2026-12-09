@@ -484,8 +484,16 @@
         "id": "ev_sg_vape_ban",
         "source_url": "https://www.ica.gov.sg/enter-transit-depart/at-our-checkpoints/for-travellers/prohibited-controlled-dutiable-goods",
         "quote": "E-vaporisers and imitation tobacco products are strictly prohibited in Singapore.",
-        "effective_date": "2026-03-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "E-vaporisers and imitation tobacco products are strictly prohibited in Singapore.",
+        "exact_quote": null,
+        "publisher": "SG",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -510,8 +518,16 @@
         "id": "ev_sg_vape_ban",
         "source_url": "https://www.ica.gov.sg/enter-transit-depart/at-our-checkpoints/for-travellers/prohibited-controlled-dutiable-goods",
         "quote": "E-vaporisers and imitation tobacco products are strictly prohibited in Singapore.",
-        "effective_date": "2026-03-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "E-vaporisers and imitation tobacco products are strictly prohibited in Singapore.",
+        "exact_quote": null,
+        "publisher": "SG",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

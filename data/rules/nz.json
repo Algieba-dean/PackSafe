@@ -81,8 +81,16 @@
         "id": "ev_nz_customs_med",
         "source_url": "https://www.customs.govt.nz/personal/travel-to-and-from-nz/medicines/",
         "quote": "If you are carrying prescription or controlled medicines into New Zealand, you must declare them and carry a copy of your prescription or a letter from your doctor.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "If you are carrying prescription or controlled medicines into New Zealand, you must declare them and carry a copy of your prescription or a letter from your doctor.",
+        "exact_quote": null,
+        "publisher": "NZ",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -107,8 +115,16 @@
         "id": "ev_nz_customs_med",
         "source_url": "https://www.customs.govt.nz/personal/travel-to-and-from-nz/medicines/",
         "quote": "If you are carrying prescription or controlled medicines into New Zealand, you must declare them and carry a copy of your prescription or a letter from your doctor.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "If you are carrying prescription or controlled medicines into New Zealand, you must declare them and carry a copy of your prescription or a letter from your doctor.",
+        "exact_quote": null,
+        "publisher": "NZ",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

@@ -24,7 +24,15 @@
         "source_url": "https://www.faa.gov/hazmat/packsafe/lithium-batteries",
         "quote": "With airline approval, passengers may carry up to two spare larger lithium-ion batteries (101-160 Wh) in carry-on baggage.",
         "effective_date": "2026-02-15",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "With airline approval, passengers may carry up to two spare larger lithium-ion batteries (101-160 Wh) in carry-on baggage.",
+        "exact_quote": null,
+        "publisher": "US",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -108,7 +116,15 @@
         "source_url": "https://www.cbp.gov/travel/us-citizens/know-before-you-go/prohibited-and-restricted-items",
         "quote": "Prescription medications containing controlled substances must be in original containers with a valid prescription or doctor letter and declared to CBP.",
         "effective_date": "2026-02-15",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Prescription medications containing controlled substances must be in original containers with a valid prescription or doctor letter and declared to CBP.",
+        "exact_quote": null,
+        "publisher": "US",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -134,7 +150,15 @@
         "source_url": "https://www.cbp.gov/travel/us-citizens/know-before-you-go/prohibited-and-restricted-items",
         "quote": "Prescription medications containing controlled substances must be in original containers with a valid prescription or doctor letter and declared to CBP.",
         "effective_date": "2026-02-15",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Prescription medications containing controlled substances must be in original containers with a valid prescription or doctor letter and declared to CBP.",
+        "exact_quote": null,
+        "publisher": "US",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

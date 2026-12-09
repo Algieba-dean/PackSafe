@@ -1,0 +1,2437 @@
+{
+  "benchmark_id": "packsafe_internal_36",
+  "dataset_provenance": "internal_human_annotated",
+  "provenance_note": "Internal human-annotated benchmark written by the PackSafe team with independent, hand-derived expected outcomes from audited primary sources. Not an external independent holdout.",
+  "frozen_at": "2026-12-10",
+  "cases": [
+    {
+      "case_id": "ib_01",
+      "family": "spare_battery_and_transit",
+      "title": "77Wh spare battery in checked bag (PEK->SIN->LHR airside)",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_01",
+        "name": "IB01"
+      },
+      "itinerary": {
+        "id": "itin_ib_01",
+        "name": "PEK -> SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA969",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "CA",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": false
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "b_ch",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "spare_drone_bat_77wh",
+          "bag_id": "b_ch",
+          "qty": 1,
+          "unit_value": 77.0
+        }
+      ],
+      "expected_overall_action": "ban",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "PEK",
+          "enforces_scope": "security_airside",
+          "action": "ban",
+          "rule_id": "iata_li_checked_0_100"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_iata_dgr_checked_spare"
+      ],
+      "expected_source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
+      "expected_quote_locator": "IATA DGR 2.3.5.9 / Lithium Batteries Passenger Guidance",
+      "assumptions": [
+        "Battery is spare (not installed in device)."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": true,
+      "expected_post_fix_action": "allow",
+      "effective_date": "2026-01-01",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_02",
+      "family": "spare_battery_and_transit",
+      "title": "77Wh spare battery in checked bag with SIN recheck=true",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_02",
+        "name": "IB02"
+      },
+      "itinerary": {
+        "id": "itin_ib_02",
+        "name": "PEK -> SIN (recheck) -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA969",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "CA",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": true
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "b_ch",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "spare_drone_bat_77wh",
+          "bag_id": "b_ch",
+          "qty": 1,
+          "unit_value": 77.0
+        }
+      ],
+      "expected_overall_action": "ban",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "PEK",
+          "enforces_scope": "security_airside",
+          "action": "ban",
+          "rule_id": "iata_li_checked_0_100"
+        },
+        {
+          "airport": "SIN",
+          "enforces_scope": "security_airside",
+          "action": "ban",
+          "rule_id": "iata_li_checked_0_100"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_iata_dgr_checked_spare"
+      ],
+      "expected_source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
+      "expected_quote_locator": "IATA DGR 2.3.5.9 / Lithium Batteries Passenger Guidance",
+      "assumptions": [
+        "Recheck at SIN adds SIN security_airside checkpoint for checked bag."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": true,
+      "expected_post_fix_action": "allow",
+      "effective_date": "2026-01-01",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_03",
+      "family": "spare_battery_and_transit",
+      "title": "100.0Wh spare battery in carry-on (exact lower tier boundary)",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_03",
+        "name": "IB03"
+      },
+      "itinerary": {
+        "id": "itin_ib_03",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA937",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "CA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "spare_drone_bat_77wh",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 100.0
+        }
+      ],
+      "expected_overall_action": "allow",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "PEK",
+          "enforces_scope": "security_airside",
+          "action": "allow",
+          "rule_id": "iata_li_carry_0_100"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_iata_dgr_2359"
+      ],
+      "expected_source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
+      "expected_quote_locator": "IATA DGR 2.3.5.9 / Lithium Batteries Passenger Guidance",
+      "assumptions": [
+        "Half-open interval (0, 100] includes 100.0 Wh."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "2026-01-01",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_04",
+      "family": "spare_battery_and_transit",
+      "title": "100.1Wh spare battery in carry-on requires airline approval",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_04",
+        "name": "IB04"
+      },
+      "itinerary": {
+        "id": "itin_ib_04",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA937",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "CA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "spare_drone_bat_77wh",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 100.1
+        }
+      ],
+      "expected_overall_action": "airline_approval",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "PEK",
+          "enforces_scope": "security_airside",
+          "action": "airline_approval",
+          "rule_id": "ca_li_carry_100_160"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_caac_li_100_160"
+      ],
+      "expected_source_url": "http://www.caac.gov.cn/",
+      "expected_quote_locator": "Official Baggage / Customs Guidance",
+      "assumptions": [
+        "100.1 Wh enters (100, 160] tier."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_05",
+      "family": "spare_battery_and_transit",
+      "title": "160.0Wh spare battery in carry-on requires airline approval (exact upper boundary)",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_05",
+        "name": "IB05"
+      },
+      "itinerary": {
+        "id": "itin_ib_05",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA937",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "CA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "spare_drone_bat_77wh",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 160.0
+        }
+      ],
+      "expected_overall_action": "airline_approval",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "PEK",
+          "enforces_scope": "security_airside",
+          "action": "airline_approval",
+          "rule_id": "ca_li_carry_100_160"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_caac_li_100_160"
+      ],
+      "expected_source_url": "http://www.caac.gov.cn/",
+      "expected_quote_locator": "Official Baggage / Customs Guidance",
+      "assumptions": [
+        "Half-open interval (100, 160] includes 160.0 Wh."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_06",
+      "family": "spare_battery_and_transit",
+      "title": "160.1Wh spare battery in carry-on is banned (unfixable without dropping)",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_06",
+        "name": "IB06"
+      },
+      "itinerary": {
+        "id": "itin_ib_06",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA937",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "CA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "b_ch",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "spare_drone_bat_77wh",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 160.1
+        }
+      ],
+      "expected_overall_action": "ban",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "PEK",
+          "enforces_scope": "security_airside",
+          "action": "ban",
+          "rule_id": "iata_li_carry_gt_160"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_iata_dgr_gt160"
+      ],
+      "expected_source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
+      "expected_quote_locator": "IATA DGR 2.3.5.9 / Lithium Batteries Passenger Guidance",
+      "assumptions": [
+        "Batteries >160 Wh are banned in both carry-on and checked baggage."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "2026-01-01",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_07",
+      "family": "spare_battery_and_transit",
+      "title": "Installed 77Wh battery inside device in checked bag abstains (spare != installed)",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_07",
+        "name": "IB07"
+      },
+      "itinerary": {
+        "id": "itin_ib_07",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA937",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "CA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_ch",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "drone_dji_mini",
+          "bag_id": "b_ch",
+          "qty": 1
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "PEK",
+          "enforces_scope": "security_airside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": null,
+      "expected_quote_locator": null,
+      "assumptions": [
+        "Installed PED battery does not trigger spare-battery ban; requires PED rule verification."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "2026-01-01",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_08",
+      "family": "power_bank_and_sq_2026",
+      "title": "SQ 2026-05-15: 2 power banks across 2 carry-on bags allowed",
+      "trip_date": "2026-05-15",
+      "traveler": {
+        "id": "trav_ib_08",
+        "name": "IB08"
+      },
+      "itinerary": {
+        "id": "itin_ib_08",
+        "name": "SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co1",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "b_co2",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "power_bank_20000",
+          "bag_id": "b_co1",
+          "qty": 1,
+          "unit_value": 74.0
+        },
+        {
+          "item_id": "power_bank_20000",
+          "bag_id": "b_co2",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ],
+      "expected_overall_action": "allow",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "SIN",
+          "enforces_scope": "security_airside",
+          "action": "allow",
+          "rule_id": "sq_pb_carry_0_100"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_sq_pb_2026"
+      ],
+      "expected_source_url": "https://www.singaporeair.com/en_UK/ch/corporate/newsroom/newsalert-listing/advisory-on-the-carriage-of-power-banks-on-board-sia-flights-/",
+      "expected_quote_locator": "Baggage Restrictions -> Advisory on Power Banks (effective 15 April 2026)",
+      "assumptions": [
+        "SQ 2026-04-15 cap is 2 power banks per passenger across all carry-on bags."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "2026-04-15",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_09",
+      "family": "power_bank_and_sq_2026",
+      "title": "SQ 2026-05-15: 3 power banks across 2 carry-on bags banned",
+      "trip_date": "2026-05-15",
+      "traveler": {
+        "id": "trav_ib_09",
+        "name": "IB09"
+      },
+      "itinerary": {
+        "id": "itin_ib_09",
+        "name": "SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co1",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "b_co2",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "power_bank_20000",
+          "bag_id": "b_co1",
+          "qty": 2,
+          "unit_value": 74.0
+        },
+        {
+          "item_id": "power_bank_20000",
+          "bag_id": "b_co2",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ],
+      "expected_overall_action": "ban",
+      "expected_checkpoint_actions": [
+        {
+          "airport": null,
+          "enforces_scope": "per_leg_person",
+          "action": "ban",
+          "rule_id": "sq_pb_carry_0_100"
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": "https://www.singaporeair.com/en_UK/ch/corporate/newsroom/newsalert-listing/advisory-on-the-carriage-of-power-banks-on-board-sia-flights-/",
+      "expected_quote_locator": "Baggage Restrictions -> Advisory on Power Banks (effective 15 April 2026)",
+      "assumptions": [
+        "Per-person cross-bag aggregation catches 2+1=3 power banks."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "2026-04-15",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_10",
+      "family": "power_bank_and_sq_2026",
+      "title": "SQ 2026-05-15: 74Wh power bank in checked bag banned (fixable by move)",
+      "trip_date": "2026-05-15",
+      "traveler": {
+        "id": "trav_ib_10",
+        "name": "IB10"
+      },
+      "itinerary": {
+        "id": "itin_ib_10",
+        "name": "SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "b_ch",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "power_bank_20000",
+          "bag_id": "b_ch",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ],
+      "expected_overall_action": "ban",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "SIN",
+          "enforces_scope": "security_airside",
+          "action": "ban",
+          "rule_id": "sq_pb_checked_ban"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_sq_pb_2026"
+      ],
+      "expected_source_url": "https://www.singaporeair.com/en_UK/ch/corporate/newsroom/newsalert-listing/advisory-on-the-carriage-of-power-banks-on-board-sia-flights-/",
+      "expected_quote_locator": "Baggage Restrictions -> Advisory on Power Banks (effective 15 April 2026)",
+      "assumptions": [
+        "Power bank moved to carry_on satisfies SQ <=2 cap."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": true,
+      "expected_post_fix_action": "allow",
+      "effective_date": "2026-04-15",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_11",
+      "family": "power_bank_and_sq_2026",
+      "title": "SQ 2026-05-15: 120Wh power bank in carry-on requires airline approval",
+      "trip_date": "2026-05-15",
+      "traveler": {
+        "id": "trav_ib_11",
+        "name": "IB11"
+      },
+      "itinerary": {
+        "id": "itin_ib_11",
+        "name": "SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "power_bank_120wh",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 120.0
+        }
+      ],
+      "expected_overall_action": "airline_approval",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "SIN",
+          "enforces_scope": "security_airside",
+          "action": "airline_approval",
+          "rule_id": "sq_pb_carry_100_160"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_sq_pb_2026"
+      ],
+      "expected_source_url": "https://www.singaporeair.com/en_UK/ch/corporate/newsroom/newsalert-listing/advisory-on-the-carriage-of-power-banks-on-board-sia-flights-/",
+      "expected_quote_locator": "Baggage Restrictions -> Advisory on Power Banks (effective 15 April 2026)",
+      "assumptions": [
+        "120 Wh falls in (100, 160] power-bank tier."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "2026-04-15",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_12",
+      "family": "power_bank_and_sq_2026",
+      "title": "CA 2026-05-15: 3 power banks in carry-on abstains under 2026-03-27 ICAO power-bank addendum",
+      "trip_date": "2026-05-15",
+      "traveler": {
+        "id": "trav_ib_12",
+        "name": "IB12"
+      },
+      "itinerary": {
+        "id": "itin_ib_12",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA937",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "CA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co1",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "b_co2",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "power_bank_20000",
+          "bag_id": "b_co1",
+          "qty": 2,
+          "unit_value": 74.0
+        },
+        {
+          "item_id": "power_bank_20000",
+          "bag_id": "b_co2",
+          "qty": 1,
+          "unit_value": 74.0
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "PEK",
+          "enforces_scope": "security_airside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": "https://www.iata.org/contentassets/90f8038b0eea42069554b2f4530f49ea/guidance-to-operators---power-banks.pdf",
+      "expected_quote_locator": "IATA Operator Guidance for 27 March 2026 ICAO Addendum",
+      "assumptions": [
+        "Generic 20-battery IATA tier must not allow >2 power banks after 2026-03-27 without carrier verification."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "2026-03-27",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_13",
+      "family": "power_bank_and_sq_2026",
+      "title": "SQ 2026-04-01 (pre-SQ-2026-04-15): 3 power banks abstains under 2026-03-27 ICAO addendum",
+      "trip_date": "2026-04-01",
+      "traveler": {
+        "id": "trav_ib_13",
+        "name": "IB13"
+      },
+      "itinerary": {
+        "id": "itin_ib_13",
+        "name": "SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "power_bank_20000",
+          "bag_id": "b_co",
+          "qty": 3,
+          "unit_value": 74.0
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "SIN",
+          "enforces_scope": "security_airside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": null,
+      "expected_quote_locator": null,
+      "assumptions": [
+        "Before 2026-04-15 SQ rule is not yet active; 2026-03-27 ICAO addendum triggers verification."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "2026-04-15",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_14",
+      "family": "power_bank_and_sq_2026",
+      "title": "SQ 2026-05-15: Power bank with missing Wh rating abstains",
+      "trip_date": "2026-05-15",
+      "traveler": {
+        "id": "trav_ib_14",
+        "name": "IB14"
+      },
+      "itinerary": {
+        "id": "itin_ib_14",
+        "name": "SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "power_bank_20000",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": null
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "SIN",
+          "enforces_scope": "security_airside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": null,
+      "expected_quote_locator": null,
+      "assumptions": [
+        "Missing Wh capacity cannot match 0-100 or 100-160 tier."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "2026-04-15",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_15",
+      "family": "sg_hsa_medication_counterfactual",
+      "title": "SG HSA airside transit: controlled painkiller stays airside -> SIN allow",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_15",
+        "name": "IB15",
+        "residency_status": "non_uk_resident"
+      },
+      "itinerary": {
+        "id": "itin_ib_15",
+        "name": "PEK -> SIN (airside) -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA969",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "CA",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": false,
+              "traveler_enters_country": false,
+              "medication_enters_country": false
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 14,
+          "substance_class": "controlled_psychotropic",
+          "drug_schedule": "schedule_2"
+        }
+      ],
+      "expected_overall_action": "documentation_required",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "SIN",
+          "enforces_scope": "security_airside",
+          "action": "allow",
+          "rule_id": "sg_med_transit_airside_carry"
+        },
+        {
+          "airport": "LHR",
+          "enforces_scope": "customs_landside",
+          "action": "documentation_required",
+          "rule_id": "uk_med_carry_le_90d"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_sg_hsa_med_transit",
+        "ev_uk_controlled_drugs_le_90d"
+      ],
+      "expected_source_url": "https://www.hsa.gov.sg/travelling-with-medication-and-medical-devices/personal-medications/",
+      "expected_quote_locator": "HSA Travelling with Personal Medications -> Transiting Through Singapore",
+      "assumptions": [
+        "Illustrative codeine prescription; traveler and medication both remain airside at SIN."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_16",
+      "family": "sg_hsa_medication_counterfactual",
+      "title": "SG HSA counterfactual: traveler enters SIN while medication stays airside -> SIN allow",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_16",
+        "name": "IB16",
+        "residency_status": "non_uk_resident"
+      },
+      "itinerary": {
+        "id": "itin_ib_16",
+        "name": "PEK -> SIN (traveler enters, med airside) -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA969",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "CA",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": false,
+              "traveler_enters_country": true,
+              "medication_enters_country": false
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "b_ch",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_ch",
+          "qty": 1,
+          "unit_value": 14,
+          "substance_class": "controlled_psychotropic",
+          "drug_schedule": "schedule_2"
+        }
+      ],
+      "expected_overall_action": "ban",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "SIN",
+          "enforces_scope": "security_airside",
+          "action": "allow",
+          "rule_id": "sg_med_transit_airside_checked"
+        },
+        {
+          "airport": "LHR",
+          "enforces_scope": "customs_landside",
+          "action": "ban",
+          "rule_id": "uk_med_checked_hand_luggage_only"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_sg_hsa_med_transit",
+        "ev_uk_controlled_drugs_hand_luggage"
+      ],
+      "expected_source_url": "https://www.hsa.gov.sg/travelling-with-medication-and-medical-devices/personal-medications/",
+      "expected_quote_locator": "HSA Travelling with Personal Medications -> Transiting Through Singapore",
+      "assumptions": [
+        "Through-checked medication remains airside even though traveler enters Singapore."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": true,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed",
+      "expected_post_fix_action": "documentation_required"
+    },
+    {
+      "case_id": "ib_17",
+      "family": "sg_hsa_medication_counterfactual",
+      "title": "SG HSA counterfactual: recheck=true and medication_enters=true -> SIN pre_approval_required",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_17",
+        "name": "IB17",
+        "residency_status": "non_uk_resident"
+      },
+      "itinerary": {
+        "id": "itin_ib_17",
+        "name": "PEK -> SIN (med enters) -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA969",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "CA",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": true,
+              "traveler_enters_country": true,
+              "medication_enters_country": true
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 14,
+          "substance_class": "controlled_psychotropic",
+          "drug_schedule": "schedule_2"
+        }
+      ],
+      "expected_overall_action": "pre_approval_required",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "SIN",
+          "enforces_scope": "customs_landside",
+          "action": "pre_approval_required",
+          "rule_id": "sg_med_carry"
+        },
+        {
+          "airport": "LHR",
+          "enforces_scope": "customs_landside",
+          "action": "documentation_required",
+          "rule_id": "uk_med_carry_le_90d"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_sg_hsa_med",
+        "ev_uk_controlled_drugs_le_90d"
+      ],
+      "expected_source_url": "https://www.hsa.gov.sg/travelling-with-medication-and-medical-devices/personal-medications/",
+      "expected_quote_locator": "HSA Travelling with Personal Medications -> Controlled / Psychotropic Substances",
+      "assumptions": [
+        "Medication enters Singapore customs."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_18",
+      "family": "sg_hsa_medication_counterfactual",
+      "title": "SG HSA counterfactual: recheck=true with missing medication_enters_country abstains",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_18",
+        "name": "IB18",
+        "residency_status": "non_uk_resident"
+      },
+      "itinerary": {
+        "id": "itin_ib_18",
+        "name": "PEK -> SIN (recheck, med_enters=null) -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA969",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "CA",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": true,
+              "traveler_enters_country": true,
+              "medication_enters_country": null
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 14,
+          "substance_class": "controlled_psychotropic",
+          "drug_schedule": "schedule_2"
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "SIN",
+          "enforces_scope": "customs_landside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": "https://www.hsa.gov.sg/travelling-with-medication-and-medical-devices/personal-medications/",
+      "expected_quote_locator": "HSA Travelling with Personal Medications",
+      "assumptions": [
+        "Recheck baggage does not prove whether carry-on medication enters Singapore."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_19",
+      "family": "sg_hsa_medication_counterfactual",
+      "title": "SG HSA counterfactual: prohibited substance in airside transit -> SIN ban",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_19",
+        "name": "IB19",
+        "residency_status": "non_uk_resident"
+      },
+      "itinerary": {
+        "id": "itin_ib_19",
+        "name": "PEK -> SIN (airside) -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA969",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "CA",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": false,
+              "traveler_enters_country": false,
+              "medication_enters_country": false
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 14,
+          "substance_class": "prohibited",
+          "drug_schedule": "schedule_2"
+        }
+      ],
+      "expected_overall_action": "ban",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "SIN",
+          "enforces_scope": "all",
+          "action": "ban",
+          "rule_id": "sg_med_prohibited_carry"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_sg_hsa_med_prohibited"
+      ],
+      "expected_source_url": "https://www.hsa.gov.sg/travelling-with-medication-and-medical-devices/personal-medications/",
+      "expected_quote_locator": "HSA Travelling with Personal Medications -> Prohibited Substances",
+      "assumptions": [
+        "Prohibited substances remain banned even during airside transit."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_20",
+      "family": "sg_hsa_medication_counterfactual",
+      "title": "SG HSA counterfactual: unknown substance_class in airside transit abstains",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_20",
+        "name": "IB20",
+        "residency_status": "non_uk_resident"
+      },
+      "itinerary": {
+        "id": "itin_ib_20",
+        "name": "PEK -> SIN (airside) -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA969",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "CA",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": false,
+              "traveler_enters_country": false,
+              "medication_enters_country": false
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 14,
+          "substance_class": null,
+          "drug_schedule": "schedule_2"
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "SIN",
+          "enforces_scope": "security_airside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": "https://www.hsa.gov.sg/travelling-with-medication-and-medical-devices/personal-medications/",
+      "expected_quote_locator": "HSA Travelling with Personal Medications",
+      "assumptions": [
+        "Cannot infer transit exemption when substance_class is unknown."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_21",
+      "family": "uk_controlled_medication",
+      "title": "UK Schedule 2 visitor 30-day supply in carry-on -> documentation_required",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_21",
+        "name": "IB21",
+        "residency_status": "non_uk_resident"
+      },
+      "itinerary": {
+        "id": "itin_ib_21",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA038",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 30,
+          "drug_schedule": "schedule_2"
+        }
+      ],
+      "expected_overall_action": "documentation_required",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "LHR",
+          "enforces_scope": "customs_landside",
+          "action": "documentation_required",
+          "rule_id": "uk_med_carry_le_90d"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_uk_controlled_drugs_le_90d"
+      ],
+      "expected_source_url": "https://www.gov.uk/take-medicine-in-or-out-uk",
+      "expected_quote_locator": "GOV.UK Take medicine in or out of the UK",
+      "assumptions": [
+        "Visitor with Schedule 2 drug under 3 months requires prescription/clinician letter."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "2002-02-01",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_22",
+      "family": "uk_controlled_medication",
+      "title": "UK Schedule 2 visitor 30-day supply in checked bag -> ban (move to carry_on)",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_22",
+        "name": "IB22",
+        "residency_status": "non_uk_resident"
+      },
+      "itinerary": {
+        "id": "itin_ib_22",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA038",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "b_ch",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_ch",
+          "qty": 1,
+          "unit_value": 30,
+          "drug_schedule": "schedule_2"
+        }
+      ],
+      "expected_overall_action": "ban",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "LHR",
+          "enforces_scope": "customs_landside",
+          "action": "ban",
+          "rule_id": "uk_med_checked_hand_luggage_only"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_uk_controlled_drugs_hand_luggage"
+      ],
+      "expected_source_url": "https://www.gov.uk/take-medicine-in-or-out-uk",
+      "expected_quote_locator": "GOV.UK Take medicine in or out of the UK",
+      "assumptions": [
+        "Moving to carry-on resolves checked ban while preserving documentation_required."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": true,
+      "expected_post_fix_action": "documentation_required",
+      "effective_date": "2002-02-01",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_23",
+      "family": "uk_controlled_medication",
+      "title": "UK Schedule 2 visitor 87-day supply (below 88d ambiguity band) -> documentation_required",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_23",
+        "name": "IB23",
+        "residency_status": "non_uk_resident"
+      },
+      "itinerary": {
+        "id": "itin_ib_23",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA038",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 87,
+          "drug_schedule": "schedule_2"
+        }
+      ],
+      "expected_overall_action": "documentation_required",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "LHR",
+          "enforces_scope": "customs_landside",
+          "action": "documentation_required",
+          "rule_id": "uk_med_carry_le_90d"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_uk_controlled_drugs_le_90d"
+      ],
+      "expected_source_url": "https://www.gov.uk/take-medicine-in-or-out-uk",
+      "expected_quote_locator": "GOV.UK Take medicine in or out of the UK",
+      "assumptions": [
+        "87 days is strictly below 88-92 day calendar-month ambiguity band."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "2002-02-01",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_24",
+      "family": "uk_controlled_medication",
+      "title": "UK Schedule 2 visitor 90-day supply without dates abstains on 3-month boundary",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_24",
+        "name": "IB24",
+        "residency_status": "non_uk_resident"
+      },
+      "itinerary": {
+        "id": "itin_ib_24",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA038",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 90,
+          "drug_schedule": "schedule_2"
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "LHR",
+          "enforces_scope": "customs_landside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": "https://www.gov.uk/take-medicine-in-or-out-uk",
+      "expected_quote_locator": "GOV.UK Take medicine in or out of the UK",
+      "assumptions": [
+        "88-92 days without supply_start_date/supply_end_date requires calendar-month check."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "2002-02-01",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_25",
+      "family": "uk_controlled_medication",
+      "title": "UK Schedule 1 controlled drug requires DFLU licence -> pre_approval_required",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_25",
+        "name": "IB25",
+        "residency_status": "non_uk_resident"
+      },
+      "itinerary": {
+        "id": "itin_ib_25",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA038",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 10,
+          "drug_schedule": "schedule_1",
+          "substance_class": "controlled_psychotropic"
+        }
+      ],
+      "expected_overall_action": "pre_approval_required",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "LHR",
+          "enforces_scope": "customs_landside",
+          "action": "pre_approval_required",
+          "rule_id": "uk_med_carry_schedule_1"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_uk_controlled_drugs_schedule_1"
+      ],
+      "expected_source_url": "https://www.gov.uk/take-medicine-in-or-out-uk",
+      "expected_quote_locator": "GOV.UK Take medicine in or out of the UK",
+      "assumptions": [
+        "Schedule 1 drugs always require specific DFLU licence."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "2002-02-01",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_26",
+      "family": "uk_controlled_medication",
+      "title": "UK resident with foreign prescription abstains (DFLU guidance)",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_26",
+        "name": "IB26",
+        "residency_status": "uk_resident",
+        "prescription_origin": "foreign_prescriber"
+      },
+      "itinerary": {
+        "id": "itin_ib_26",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA038",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 30,
+          "drug_schedule": "schedule_2"
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "LHR",
+          "enforces_scope": "customs_landside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": "https://www.gov.uk/take-medicine-in-or-out-uk",
+      "expected_quote_locator": "GOV.UK Take medicine in or out of the UK",
+      "assumptions": [
+        "UK residents returning with foreign-prescribed controlled drugs must contact DFLU."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "2002-02-01",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_27",
+      "family": "heathrow_liquid_and_container",
+      "title": "LHR T3 qualified shampoo in 2000ml nonmetal container (boundary) -> allow",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_27",
+        "name": "IB27"
+      },
+      "itinerary": {
+        "id": "itin_ib_27",
+        "name": "LHR T3 -> JFK",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA117",
+            "origin": "LHR",
+            "origin_terminal": "3",
+            "destination": "JFK",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "shampoo_120ml",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 120.0,
+          "container_capacity_ml": 2000.0,
+          "liquid_profile": "ordinary_shampoo_nonhazardous",
+          "liquid_container_type": "nonmetal_noninsulated"
+        }
+      ],
+      "expected_overall_action": "allow",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "LHR",
+          "enforces_scope": "security_airside",
+          "action": "allow",
+          "rule_id": "lhr_t235_shampoo_carry_2l"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_lhr_t235_liquid_2l"
+      ],
+      "expected_source_url": "https://www.heathrow.com/at-the-airport/security-and-baggage/hand-baggage-and-liquids",
+      "expected_quote_locator": "Liquids and special items",
+      "assumptions": [
+        "2000 ml container capacity is exact upper boundary at T2/T3/T5."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": false,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_28",
+      "family": "heathrow_liquid_and_container",
+      "title": "LHR T4 qualified shampoo abstains due to airport source conflict",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_28",
+        "name": "IB28"
+      },
+      "itinerary": {
+        "id": "itin_ib_28",
+        "name": "LHR T4 -> JFK",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA117",
+            "origin": "LHR",
+            "origin_terminal": "4",
+            "destination": "JFK",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "shampoo_120ml",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 120.0,
+          "container_capacity_ml": 120.0,
+          "liquid_profile": "ordinary_shampoo_nonhazardous",
+          "liquid_container_type": "nonmetal_noninsulated"
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "LHR",
+          "enforces_scope": "security_airside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": "https://www.heathrow.com/at-the-airport/assistance-and-accessibility/assistance-departure-guide",
+      "expected_quote_locator": "Assistance departure guide (Terminal 4 conflict)",
+      "assumptions": [
+        "T4 differs in assistance guide; engine abstains instead of generalizing T2/T3/T5."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_29",
+      "family": "heathrow_liquid_and_container",
+      "title": "LHR T3 120ml content in 2001ml container abstains (container != content, no auto-ban)",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_29",
+        "name": "IB29"
+      },
+      "itinerary": {
+        "id": "itin_ib_29",
+        "name": "LHR T3 -> JFK",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA117",
+            "origin": "LHR",
+            "origin_terminal": "3",
+            "destination": "JFK",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "shampoo_120ml",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 120.0,
+          "container_capacity_ml": 2001.0,
+          "liquid_profile": "ordinary_shampoo_nonhazardous",
+          "liquid_container_type": "nonmetal_noninsulated"
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "LHR",
+          "enforces_scope": "security_airside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": null,
+      "expected_quote_locator": null,
+      "assumptions": [
+        "Container capacity 2001ml exceeds 2L limit even though remaining liquid is 120ml; does not infer ban."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_30",
+      "family": "heathrow_liquid_and_container",
+      "title": "LHR T3 shampoo with missing container type abstains",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_30",
+        "name": "IB30"
+      },
+      "itinerary": {
+        "id": "itin_ib_30",
+        "name": "LHR T3 -> JFK",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA117",
+            "origin": "LHR",
+            "origin_terminal": "3",
+            "destination": "JFK",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "shampoo_120ml",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 120.0,
+          "container_capacity_ml": 120.0,
+          "liquid_profile": "ordinary_shampoo_nonhazardous",
+          "liquid_container_type": null
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "LHR",
+          "enforces_scope": "security_airside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": null,
+      "expected_quote_locator": null,
+      "assumptions": [
+        "Missing liquid_container_type must not default to allow."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_31",
+      "family": "heathrow_liquid_and_container",
+      "title": "LHR T3 qualified shampoo on historical trip_date 2025-01-01 abstains (effective_date Unknown)",
+      "trip_date": "2025-01-01",
+      "traveler": {
+        "id": "trav_ib_31",
+        "name": "IB31"
+      },
+      "itinerary": {
+        "id": "itin_ib_31",
+        "name": "LHR T3 -> JFK (2025)",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "BA117",
+            "origin": "LHR",
+            "origin_terminal": "3",
+            "destination": "JFK",
+            "airline": "BA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "shampoo_120ml",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 120.0,
+          "container_capacity_ml": 120.0,
+          "liquid_profile": "ordinary_shampoo_nonhazardous",
+          "liquid_container_type": "nonmetal_noninsulated"
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "LHR",
+          "enforces_scope": "security_airside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": null,
+      "expected_quote_locator": null,
+      "assumptions": [
+        "2026-12-10 source check with effective_date=Unknown cannot prove 2025-01-01 applicability."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_32",
+      "family": "colombo_and_unmodeled_abstention",
+      "title": "Colombo (CMB / LK) controlled medication abstains when lacking formal customs evidence",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_32",
+        "name": "IB32"
+      },
+      "itinerary": {
+        "id": "itin_ib_32",
+        "name": "SIN -> CMB",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "SQ468",
+            "origin": "SIN",
+            "destination": "CMB",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 14,
+          "substance_class": "controlled_psychotropic"
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "CMB",
+          "enforces_scope": "customs_landside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": null,
+      "expected_quote_locator": null,
+      "assumptions": [
+        "LK has no verified primary customs rules in PackSafe."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "N/A",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_33",
+      "family": "colombo_and_unmodeled_abstention",
+      "title": "Generic PEK -> LHR carry-on shampoo abstains (61 LAG rules are unverified candidates)",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_33",
+        "name": "IB33"
+      },
+      "itinerary": {
+        "id": "itin_ib_33",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA937",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "CA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "shampoo_120ml",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 120.0
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "PEK",
+          "enforces_scope": "security_airside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": null,
+      "expected_quote_locator": null,
+      "assumptions": [
+        "Unverified candidate LAG rules must not auto-ban or auto-allow."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "Unknown",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_34",
+      "family": "colombo_and_unmodeled_abstention",
+      "title": "Unknown item query abstains safely with official portals",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_34",
+        "name": "IB34"
+      },
+      "itinerary": {
+        "id": "itin_ib_34",
+        "name": "PEK -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA937",
+            "origin": "PEK",
+            "destination": "LHR",
+            "airline": "CA"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        }
+      ],
+      "items": [
+        {
+          "unresolved_query": "vintage camping stove",
+          "bag_id": "b_co",
+          "qty": 1
+        }
+      ],
+      "expected_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_checkpoint_actions": [
+        {
+          "airport": null,
+          "enforces_scope": "all",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [],
+      "expected_source_url": null,
+      "expected_quote_locator": null,
+      "assumptions": [
+        "Unmapped item cannot be silently allowed."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": false,
+      "effective_date": "N/A",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_35",
+      "family": "split_pack_and_compound_obligations",
+      "title": "Split-Pack detaches 120Wh drone battery while preserving residual shampoo verification",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_35",
+        "name": "IB35"
+      },
+      "itinerary": {
+        "id": "itin_ib_35",
+        "name": "PEK -> SIN -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA969",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "CA",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": false
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "b_ch",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "spare_drone_bat_77wh",
+          "bag_id": "b_ch",
+          "qty": 1,
+          "unit_value": 77.0
+        },
+        {
+          "item_id": "shampoo_120ml",
+          "bag_id": "b_co",
+          "qty": 1,
+          "unit_value": 120.0
+        }
+      ],
+      "expected_overall_action": "ban",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "PEK",
+          "enforces_scope": "security_airside",
+          "action": "ban",
+          "rule_id": "iata_li_checked_0_100"
+        },
+        {
+          "airport": "PEK",
+          "enforces_scope": "security_airside",
+          "action": "VERIFY_OFFICIAL_PORTAL",
+          "rule_id": null
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_iata_dgr_checked_spare"
+      ],
+      "expected_source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
+      "expected_quote_locator": "IATA DGR 2.3.5.9 / Lithium Batteries Passenger Guidance",
+      "assumptions": [
+        "Auto-Fix resolves checked battery ban by splitting to carry-on; airline approval & liquid verification remain."
+      ],
+      "expected_unresolved_count": 1,
+      "expected_fix_feasible": true,
+      "expected_post_fix_action": "VERIFY_OFFICIAL_PORTAL",
+      "expected_preserved_obligations": true,
+      "effective_date": "2026-01-01",
+      "last_checked_at": "2026-12-10",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    },
+    {
+      "case_id": "ib_36",
+      "family": "split_pack_and_compound_obligations",
+      "title": "Auto-Fix moves checked 77Wh battery + UK med to carry-on while preserving SIN & UK obligations",
+      "trip_date": "2026-12-10",
+      "traveler": {
+        "id": "trav_ib_36",
+        "name": "IB36",
+        "residency_status": "non_uk_resident"
+      },
+      "itinerary": {
+        "id": "itin_ib_36",
+        "name": "PEK -> SIN (med enters) -> LHR",
+        "legs": [
+          {
+            "leg_order": 1,
+            "flight_no": "CA969",
+            "origin": "PEK",
+            "destination": "SIN",
+            "airline": "CA",
+            "transit_to_next": {
+              "mode": "airside",
+              "recheck_baggage": true,
+              "traveler_enters_country": true,
+              "medication_enters_country": true
+            }
+          },
+          {
+            "leg_order": 2,
+            "flight_no": "SQ322",
+            "origin": "SIN",
+            "destination": "LHR",
+            "airline": "SQ"
+          }
+        ]
+      },
+      "bags": [
+        {
+          "id": "b_co",
+          "bag_type": "carry_on"
+        },
+        {
+          "id": "b_ch",
+          "bag_type": "checked"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "spare_drone_bat_77wh",
+          "bag_id": "b_ch",
+          "qty": 1,
+          "unit_value": 77.0
+        },
+        {
+          "item_id": "controlled_painkiller",
+          "bag_id": "b_ch",
+          "qty": 1,
+          "unit_value": 30,
+          "substance_class": "controlled_psychotropic",
+          "drug_schedule": "schedule_2"
+        }
+      ],
+      "expected_overall_action": "ban",
+      "expected_checkpoint_actions": [
+        {
+          "airport": "PEK",
+          "enforces_scope": "security_airside",
+          "action": "ban",
+          "rule_id": "iata_li_checked_0_100"
+        },
+        {
+          "airport": "LHR",
+          "enforces_scope": "customs_landside",
+          "action": "ban",
+          "rule_id": "uk_med_checked_hand_luggage_only"
+        }
+      ],
+      "expected_evidence_ids": [
+        "ev_iata_dgr_checked_spare",
+        "ev_uk_controlled_drugs_hand_luggage"
+      ],
+      "expected_source_url": "https://www.gov.uk/take-medicine-in-or-out-uk",
+      "expected_quote_locator": "GOV.UK Take medicine in or out of the UK",
+      "assumptions": [
+        "Auto-Fix resolves both checked bans; SIN pre_approval_required and UK documentation_required remain."
+      ],
+      "expected_unresolved_count": 0,
+      "expected_fix_feasible": true,
+      "expected_post_fix_action": "pre_approval_required",
+      "expected_preserved_obligations": true,
+      "effective_date": "2002-02-01",
+      "last_checked_at": "2026-12-09",
+      "annotator": "packsafe_team",
+      "review_status": "reviewed"
+    }
+  ]
+}

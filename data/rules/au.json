@@ -82,7 +82,15 @@
         "source_url": "https://www.abf.gov.au/entering-and-leaving-australia/can-you-bring-it-in/categories/medicines-and-substances",
         "quote": "Travellers bringing prescription or controlled medicines into Australia must carry a prescription or letter from their doctor and declare them.",
         "effective_date": "2026-02-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers bringing prescription or controlled medicines into Australia must carry a prescription or letter from their doctor and declare them.",
+        "exact_quote": null,
+        "publisher": "AU",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -108,7 +116,15 @@
         "source_url": "https://www.abf.gov.au/entering-and-leaving-australia/can-you-bring-it-in/categories/medicines-and-substances",
         "quote": "Travellers bringing prescription or controlled medicines into Australia must carry a prescription or letter from their doctor and declare them.",
         "effective_date": "2026-02-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers bringing prescription or controlled medicines into Australia must carry a prescription or letter from their doctor and declare them.",
+        "exact_quote": null,
+        "publisher": "AU",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -134,7 +150,15 @@
         "source_url": "https://www.qantas.com/au/en/travel-info/baggage/dangerous-goods/batteries.html",
         "quote": "Lithium-ion batteries between 101Wh and 160Wh require Qantas approval and are limited to two spare batteries in carry-on baggage.",
         "effective_date": "2026-02-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Lithium-ion batteries between 101Wh and 160Wh require Qantas approval and are limited to two spare batteries in carry-on baggage.",
+        "exact_quote": null,
+        "publisher": "AU",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

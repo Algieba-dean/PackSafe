@@ -81,8 +81,16 @@
         "id": "ev_hk_customs_ecig",
         "source_url": "https://www.customs.gov.hk/en/service-enforcement-information/trade-facilitation/prohibited-articles/alternative-smoking-products/index.html",
         "quote": "No person may import an alternative smoking product, including electronic cigarettes, into Hong Kong, including in arriving passenger baggage.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "No person may import an alternative smoking product, including electronic cigarettes, into Hong Kong, including in arriving passenger baggage.",
+        "exact_quote": null,
+        "publisher": "HK",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -107,8 +115,16 @@
         "id": "ev_hk_customs_ecig",
         "source_url": "https://www.customs.gov.hk/en/service-enforcement-information/trade-facilitation/prohibited-articles/alternative-smoking-products/index.html",
         "quote": "No person may import an alternative smoking product, including electronic cigarettes, into Hong Kong, including in arriving passenger baggage.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "No person may import an alternative smoking product, including electronic cigarettes, into Hong Kong, including in arriving passenger baggage.",
+        "exact_quote": null,
+        "publisher": "HK",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -133,8 +149,16 @@
         "id": "ev_hk_dh_med",
         "source_url": "https://www.drugoffice.gov.hk/eps/do/en/consumer/news_informations/relicensing_of_controlled_drugs.html",
         "quote": "Controlled pharmaceutical products and dangerous drugs brought into Hong Kong require an import licence or valid personal-use medical documentation.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Controlled pharmaceutical products and dangerous drugs brought into Hong Kong require an import licence or valid personal-use medical documentation.",
+        "exact_quote": null,
+        "publisher": "HK",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -159,8 +183,16 @@
         "id": "ev_hk_dh_med",
         "source_url": "https://www.drugoffice.gov.hk/eps/do/en/consumer/news_informations/relicensing_of_controlled_drugs.html",
         "quote": "Controlled pharmaceutical products and dangerous drugs brought into Hong Kong require an import licence or valid personal-use medical documentation.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Controlled pharmaceutical products and dangerous drugs brought into Hong Kong require an import licence or valid personal-use medical documentation.",
+        "exact_quote": null,
+        "publisher": "HK",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

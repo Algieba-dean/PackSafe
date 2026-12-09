@@ -24,7 +24,15 @@
         "source_url": "https://www.jal.co.jp/jp/en/inter/baggage/limit/",
         "quote": "Spare lithium-ion batteries exceeding 100Wh up to 160Wh are limited to 2 pieces in carry-on baggage with prior airline approval.",
         "effective_date": "2026-01-20",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Spare lithium-ion batteries exceeding 100Wh up to 160Wh are limited to 2 pieces in carry-on baggage with prior airline approval.",
+        "exact_quote": null,
+        "publisher": "JP",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -108,7 +116,15 @@
         "source_url": "https://www.mhlw.go.jp/english/policy/health-medical/pharmaceuticals/01.html",
         "quote": "Bringing controlled or prescription medications into Japan requires prior approval via a Yunyu Kakunin-sho (formerly Yakkan Shoumei) certificate.",
         "effective_date": "2026-01-20",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Bringing controlled or prescription medications into Japan requires prior approval via a Yunyu Kakunin-sho (formerly Yakkan Shoumei) certificate.",
+        "exact_quote": null,
+        "publisher": "JP",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -134,7 +150,15 @@
         "source_url": "https://www.mhlw.go.jp/english/policy/health-medical/pharmaceuticals/01.html",
         "quote": "Bringing controlled or prescription medications into Japan requires prior approval via a Yunyu Kakunin-sho (formerly Yakkan Shoumei) certificate.",
         "effective_date": "2026-01-20",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Bringing controlled or prescription medications into Japan requires prior approval via a Yunyu Kakunin-sho (formerly Yakkan Shoumei) certificate.",
+        "exact_quote": null,
+        "publisher": "JP",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

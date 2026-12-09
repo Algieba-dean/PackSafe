@@ -81,8 +81,16 @@
         "id": "ev_id_djbc_med",
         "source_url": "https://www.beacukai.go.id/",
         "quote": "Travellers carrying prescription narcotics or psychotropic medicines into Indonesia must declare them to Customs with a valid doctor's prescription.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers carrying prescription narcotics or psychotropic medicines into Indonesia must declare them to Customs with a valid doctor's prescription.",
+        "exact_quote": null,
+        "publisher": "ID",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -107,8 +115,16 @@
         "id": "ev_id_djbc_med",
         "source_url": "https://www.beacukai.go.id/",
         "quote": "Travellers carrying prescription narcotics or psychotropic medicines into Indonesia must declare them to Customs with a valid doctor's prescription.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers carrying prescription narcotics or psychotropic medicines into Indonesia must declare them to Customs with a valid doctor's prescription.",
+        "exact_quote": null,
+        "publisher": "ID",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

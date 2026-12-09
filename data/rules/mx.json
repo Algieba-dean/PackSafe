@@ -81,8 +81,16 @@
         "id": "ev_mx_anam_ecig",
         "source_url": "https://anam.gob.mx/",
         "quote": "The import of electronic cigarettes and vaping devices into Mexico is strictly prohibited by federal decree and subject to customs seizure.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "The import of electronic cigarettes and vaping devices into Mexico is strictly prohibited by federal decree and subject to customs seizure.",
+        "exact_quote": null,
+        "publisher": "MX",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -107,8 +115,16 @@
         "id": "ev_mx_anam_ecig",
         "source_url": "https://anam.gob.mx/",
         "quote": "The import of electronic cigarettes and vaping devices into Mexico is strictly prohibited by federal decree and subject to customs seizure.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "The import of electronic cigarettes and vaping devices into Mexico is strictly prohibited by federal decree and subject to customs seizure.",
+        "exact_quote": null,
+        "publisher": "MX",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -133,8 +149,16 @@
         "id": "ev_mx_cofepris_med",
         "source_url": "https://www.gob.mx/cofepris",
         "quote": "Travellers bringing psychotropic or controlled medications into Mexico must carry a valid medical prescription and declare them at customs.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers bringing psychotropic or controlled medications into Mexico must carry a valid medical prescription and declare them at customs.",
+        "exact_quote": null,
+        "publisher": "MX",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -159,8 +183,16 @@
         "id": "ev_mx_cofepris_med",
         "source_url": "https://www.gob.mx/cofepris",
         "quote": "Travellers bringing psychotropic or controlled medications into Mexico must carry a valid medical prescription and declare them at customs.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers bringing psychotropic or controlled medications into Mexico must carry a valid medical prescription and declare them at customs.",
+        "exact_quote": null,
+        "publisher": "MX",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

@@ -82,7 +82,15 @@
         "source_url": "https://www.canada.ca/en/health-canada/services/drugs-health-products/compliance-enforcement/importation-exportation/bringing-health-products-canada-personal-use.html",
         "quote": "Controlled substances and prescription drugs imported for personal use must be in original hospital or pharmacy-dispensed packaging with prescription documentation.",
         "effective_date": "2026-01-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Controlled substances and prescription drugs imported for personal use must be in original hospital or pharmacy-dispensed packaging with prescription documentation.",
+        "exact_quote": null,
+        "publisher": "CA",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -108,7 +116,15 @@
         "source_url": "https://www.canada.ca/en/health-canada/services/drugs-health-products/compliance-enforcement/importation-exportation/bringing-health-products-canada-personal-use.html",
         "quote": "Controlled substances and prescription drugs imported for personal use must be in original hospital or pharmacy-dispensed packaging with prescription documentation.",
         "effective_date": "2026-01-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Controlled substances and prescription drugs imported for personal use must be in original hospital or pharmacy-dispensed packaging with prescription documentation.",
+        "exact_quote": null,
+        "publisher": "CA",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -134,7 +150,15 @@
         "source_url": "https://www.aircanada.com/ca/en/aco/home/plan/baggage/restricted-and-prohibited-items.html",
         "quote": "Lithium-ion batteries between 100Wh and 160Wh require Air Canada approval and are limited to two spare batteries in carry-on.",
         "effective_date": "2026-01-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Lithium-ion batteries between 100Wh and 160Wh require Air Canada approval and are limited to two spare batteries in carry-on.",
+        "exact_quote": null,
+        "publisher": "CA",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

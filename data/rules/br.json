@@ -81,8 +81,16 @@
         "id": "ev_br_anvisa_ecig",
         "source_url": "https://www.gov.br/anvisa/pt-br/assuntos/tabaco/cigarro-eletronico",
         "quote": "ANVISA Resolution RDC 855/2024 prohibits the importation of any electronic smoking device into Brazil, including for personal use in traveller baggage.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "ANVISA Resolution RDC 855/2024 prohibits the importation of any electronic smoking device into Brazil, including for personal use in traveller baggage.",
+        "exact_quote": null,
+        "publisher": "BR",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -107,8 +115,16 @@
         "id": "ev_br_anvisa_ecig",
         "source_url": "https://www.gov.br/anvisa/pt-br/assuntos/tabaco/cigarro-eletronico",
         "quote": "ANVISA Resolution RDC 855/2024 prohibits the importation of any electronic smoking device into Brazil, including for personal use in traveller baggage.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "ANVISA Resolution RDC 855/2024 prohibits the importation of any electronic smoking device into Brazil, including for personal use in traveller baggage.",
+        "exact_quote": null,
+        "publisher": "BR",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -133,8 +149,16 @@
         "id": "ev_br_customs_med",
         "source_url": "https://www.gov.br/receitafederal/en/subjects/customs/travellers",
         "quote": "Travellers bringing controlled medications into Brazil must present a valid medical prescription and declare restricted pharmaceuticals to customs.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers bringing controlled medications into Brazil must present a valid medical prescription and declare restricted pharmaceuticals to customs.",
+        "exact_quote": null,
+        "publisher": "BR",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -159,8 +183,16 @@
         "id": "ev_br_customs_med",
         "source_url": "https://www.gov.br/receitafederal/en/subjects/customs/travellers",
         "quote": "Travellers bringing controlled medications into Brazil must present a valid medical prescription and declare restricted pharmaceuticals to customs.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers bringing controlled medications into Brazil must present a valid medical prescription and declare restricted pharmaceuticals to customs.",
+        "exact_quote": null,
+        "publisher": "BR",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

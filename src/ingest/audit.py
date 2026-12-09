@@ -93,7 +93,7 @@ def audit_rules(
     max_age_days: int = 365,
     reference_date: str | None = None,
 ) -> dict[str, Any]:
-    """Audit RuleTier coverage, missing Evidence, unverified rules, and stale effective_date."""
+    """Audit RuleTier coverage, evidence provenance, verification status, and check/effective dates separately."""
     ref_day = date.fromisoformat(reference_date) if reference_date else date.today()
     conn = relate.connect(str(db_path), read_only=True)
     try:
@@ -101,14 +101,17 @@ def audit_rules(
             conn.execute(
                 "MATCH (j:Jurisdiction)-[:ENFORCES]->(r:RuleTier)-[:APPLIES_TO]->(rc:RegCategory) "
                 "WHERE NOT (r)-[:BACKED_BY]->(:Evidence) "
-                "RETURN r.id AS rule_id, j.code AS jurisdiction, rc.code AS category"
+                "RETURN r.id AS rule_id, r.verified AS rule_verified, j.code AS jurisdiction, rc.code AS category"
             )
         )
         unverified_rules = list(
             conn.execute(
                 "MATCH (j:Jurisdiction)-[:ENFORCES]->(r:RuleTier)-[:APPLIES_TO]->(rc:RegCategory) "
                 "WHERE r.verified = false "
-                "RETURN r.id AS rule_id, j.code AS jurisdiction, rc.code AS category, r.source AS source"
+                "OPTIONAL MATCH (r)-[:BACKED_BY]->(ev:Evidence) "
+                "RETURN r.id AS rule_id, j.code AS jurisdiction, rc.code AS category, r.source AS source, "
+                "ev.id AS evidence_id, ev.provenance_tier AS provenance_tier, "
+                "ev.effective_date AS effective_date, ev.last_checked_at AS last_checked_at"
             )
         )
         all_ev_rows = list(
@@ -116,29 +119,41 @@ def audit_rules(
                 "MATCH (j:Jurisdiction)-[:ENFORCES]->(r:RuleTier)-[:BACKED_BY]->(ev:Evidence) "
                 "RETURN r.id AS rule_id, r.verified AS rule_verified, j.code AS jurisdiction, ev.id AS evidence_id, "
                 "ev.effective_date AS effective_date, ev.last_checked_at AS last_checked_at, "
-                "ev.source_url AS source_url, ev.quote AS quote, ev.provenance_tier AS provenance_tier"
+                "ev.source_url AS source_url, ev.quote AS quote, ev.provenance_tier AS provenance_tier, "
+                "ev.publisher AS publisher, ev.quote_locator AS quote_locator, "
+                "ev.exact_quote AS exact_quote, ev.policy_summary AS policy_summary"
             )
         )
         provenance_tier_counts: dict[str, int] = {}
         for row in all_ev_rows:
             tier = str(row.get("provenance_tier") or "missing")
             provenance_tier_counts[tier] = provenance_tier_counts.get(tier, 0) + 1
-        invalid_evidence = [
-            dict(row)
-            for row in all_ev_rows
-            if not (
+
+        def _is_valid_evidence_row(row: dict[str, Any]) -> bool:
+            has_core = bool(
                 row.get("source_url")
                 and str(row["source_url"]).strip()
                 and row.get("quote")
                 and str(row["quote"]).strip()
                 and row.get("effective_date")
                 and str(row["effective_date"]).strip()
-                and (
-                    row.get("provenance_tier") in {"primary_excerpt", "baseline_template"}
-                    or (row.get("provenance_tier") == "candidate_submission" and row.get("rule_verified") is False)
-                )
             )
+            if not has_core:
+                return False
+            tier = row.get("provenance_tier")
+            verified = row.get("rule_verified")
+            if verified is True:
+                return tier in {"primary_excerpt", "baseline_template", "verified_exception"}
+            return tier in {"primary_excerpt", "baseline_template", "verified_exception", "candidate_submission"}
+
+        invalid_evidence = [dict(row) for row in all_ev_rows if not _is_valid_evidence_row(row)]
+        formal_invalid_evidence = [row for row in invalid_evidence if row.get("rule_verified") is True]
+        candidate_marked_verified = [
+            dict(row)
+            for row in all_ev_rows
+            if row.get("provenance_tier") == "candidate_submission" and row.get("rule_verified") is True
         ]
+
         # Countries that have no direct rules AND no bloc rules (only covered by IATA airside)
         countries_without_customs = list(
             conn.execute(
@@ -161,48 +176,108 @@ def audit_rules(
     finally:
         conn.close()
 
-    stale_rules: list[dict[str, Any]] = []
+    formal_missing_evidence = [dict(r) for r in missing_evidence if r.get("rule_verified") is True]
+    candidate_missing_evidence = [dict(r) for r in missing_evidence if r.get("rule_verified") is not True]
+
+    formal_missing_last_checked_at: list[dict[str, Any]] = []
+    formal_stale_checked_at: list[dict[str, Any]] = []
+    candidate_missing_last_checked_at_count = 0
+    candidate_stale_checked_at_count = 0
+    unknown_effective_date_rules: list[dict[str, Any]] = []
+    unknown_effective_date_formal_count = 0
+    unknown_effective_date_candidate_count = 0
     stale_effective_dates: list[dict[str, Any]] = []
-    missing_last_checked_at_count = 0
-    for row in all_ev_rows:
+
+    for row_raw in all_ev_rows:
+        row = dict(row_raw)
+        is_formal = row.get("rule_verified") is True
         eff = row.get("effective_date")
         checked = row.get("last_checked_at")
-        if not checked:
-            missing_last_checked_at_count += 1
-        freshness_date = checked or eff
-        if not freshness_date:
-            stale_rules.append({**row, "reason": "missing_last_checked_at_and_effective_date"})
+
+        # 1. Track effective_date separately from last_checked_at (never conflate them)
+        eff_str = str(eff).strip() if eff is not None else ""
+        if not eff_str or eff_str == "Unknown":
+            unknown_effective_date_rules.append({
+                "rule_id": row.get("rule_id"),
+                "rule_verified": row.get("rule_verified"),
+                "jurisdiction": row.get("jurisdiction"),
+                "evidence_id": row.get("evidence_id"),
+                "provenance_tier": row.get("provenance_tier"),
+                "effective_date": eff,
+                "last_checked_at": checked,
+            })
+            if is_formal:
+                unknown_effective_date_formal_count += 1
+            else:
+                unknown_effective_date_candidate_count += 1
         else:
             try:
-                chk_day = date.fromisoformat(str(freshness_date)[:10])
-                age = (ref_day - chk_day).days
-                if age > max_age_days:
-                    stale_rules.append({**row, "age_days": age, "reason": f"checked_older_than_{max_age_days}_days"})
-            except ValueError:
-                stale_rules.append({**row, "reason": "invalid_freshness_date"})
-
-        if eff:
-            try:
-                eff_day = date.fromisoformat(str(eff)[:10])
+                eff_day = date.fromisoformat(eff_str[:10])
                 eff_age = (ref_day - eff_day).days
                 if eff_age > max_age_days:
                     stale_effective_dates.append({**row, "age_days": eff_age})
             except ValueError:
                 pass
 
+        # 2. Track last_checked_at freshness separately (never substitute effective_date)
+        chk_str = str(checked).strip() if checked is not None else ""
+        if not chk_str:
+            if is_formal:
+                formal_missing_last_checked_at.append({**row, "reason": "missing_last_checked_at"})
+            else:
+                candidate_missing_last_checked_at_count += 1
+        else:
+            try:
+                chk_day = date.fromisoformat(chk_str[:10])
+                age = (ref_day - chk_day).days
+                if age > max_age_days:
+                    if is_formal:
+                        formal_stale_checked_at.append({**row, "age_days": age, "reason": f"checked_older_than_{max_age_days}_days"})
+                    else:
+                        candidate_stale_checked_at_count += 1
+            except ValueError:
+                if is_formal:
+                    formal_missing_last_checked_at.append({**row, "reason": "invalid_last_checked_at"})
+                else:
+                    candidate_missing_last_checked_at_count += 1
+
+    formal_stale_rules = formal_missing_last_checked_at + formal_stale_checked_at
+    candidate_pending_review = [dict(r) for r in unverified_rules]
+
     return {
         "db_path": str(db_path),
         "reference_date": ref_day.isoformat(),
+        "max_age_days": max_age_days,
         "missing_evidence_count": len(missing_evidence),
         "missing_evidence": [dict(r) for r in missing_evidence],
+        "formal_missing_evidence_count": len(formal_missing_evidence),
+        "formal_missing_evidence": formal_missing_evidence,
+        "candidate_missing_evidence_count": len(candidate_missing_evidence),
+        "candidate_missing_evidence": candidate_missing_evidence,
         "invalid_evidence_count": len(invalid_evidence),
         "invalid_evidence": invalid_evidence,
+        "formal_invalid_evidence_count": len(formal_invalid_evidence),
+        "formal_invalid_evidence": formal_invalid_evidence,
+        "candidate_marked_verified_count": len(candidate_marked_verified),
+        "candidate_marked_verified": candidate_marked_verified,
         "provenance_tier_counts": provenance_tier_counts,
+        "candidate_pending_review_count": len(candidate_pending_review),
+        "candidate_pending_review": candidate_pending_review[:50],
         "unverified_count": len(unverified_rules),
-        "unverified_rules": [dict(r) for r in unverified_rules],
-        "missing_last_checked_at_count": missing_last_checked_at_count,
-        "stale_count": len(stale_rules),
-        "stale_rules": stale_rules[:50],
+        "unverified_rules": [dict(r) for r in unverified_rules[:50]],
+        "formal_missing_last_checked_at_count": len(formal_missing_last_checked_at),
+        "formal_missing_last_checked_at": formal_missing_last_checked_at[:50],
+        "formal_stale_checked_at_count": len(formal_stale_checked_at),
+        "formal_stale_checked_at": formal_stale_checked_at[:50],
+        "candidate_missing_last_checked_at_count": candidate_missing_last_checked_at_count,
+        "candidate_stale_checked_at_count": candidate_stale_checked_at_count,
+        "missing_last_checked_at_count": len(formal_missing_last_checked_at) + candidate_missing_last_checked_at_count,
+        "stale_count": len(formal_stale_rules),
+        "stale_rules": formal_stale_rules[:50],
+        "unknown_effective_date_count": len(unknown_effective_date_rules),
+        "unknown_effective_date_formal_count": unknown_effective_date_formal_count,
+        "unknown_effective_date_candidate_count": unknown_effective_date_candidate_count,
+        "unknown_effective_date_rules": unknown_effective_date_rules[:50],
         "stale_effective_date_count": len(stale_effective_dates),
         "countries_without_customs_count": len(countries_without_customs),
         "countries_without_customs_sample": [dict(r) for r in countries_without_customs[:20]],

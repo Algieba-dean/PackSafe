@@ -1781,9 +1781,9 @@ function createRubberStampSvg(action) {
         <circle cx="44" cy="44" r="33" fill="none" stroke="currentColor" stroke-width="1.2" />
         <line x1="12" y1="33" x2="76" y2="33" stroke="currentColor" stroke-width="1.5" />
         <line x1="12" y1="55" x2="76" y2="55" stroke="currentColor" stroke-width="1.5" />
-        <text x="44" y="25" text-anchor="middle" font-size="8" font-weight="700" letter-spacing="1.2" fill="currentColor">CUSTOMS</text>
-        <text x="44" y="48.5" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="currentColor">CLEARED</text>
-        <text x="44" y="68" text-anchor="middle" font-size="7.5" font-weight="700" letter-spacing="1" fill="currentColor">OK TO FLY</text>
+        <text x="44" y="25" text-anchor="middle" font-size="7.5" font-weight="700" letter-spacing="1.1" fill="currentColor">MODELED</text>
+        <text x="44" y="48.5" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="1.0" fill="currentColor">NO FLAGS</text>
+        <text x="44" y="68" text-anchor="middle" font-size="7.0" font-weight="700" letter-spacing="0.8" fill="currentColor">CHECK SOURCES</text>
       </svg>
     `;
   }
@@ -1937,6 +1937,12 @@ function getWorstActionForUnit(unitId) {
 }
 
 function clearAutofixDiffBanner() {
+  lastPlanPreview = null;
+  const previewNote = document.getElementById("autofix-preview-note");
+  if (previewNote) {
+    previewNote.hidden = true;
+    previewNote.innerHTML = "";
+  }
   const diffBanner = document.getElementById("autofix-diff-banner");
   if (diffBanner) {
     diffBanner.hidden = true;
@@ -2932,10 +2938,16 @@ function exportPrintableChecklist() {
         leg_order: l.leg_order,
         flight_no: l.flight_no,
         origin: l.origin,
+        origin_terminal: l.origin_terminal ?? null,
         destination: l.destination,
         airline: l.airline,
         transit_to_next: l.transit_mode
-          ? { mode: l.transit_mode, recheck_baggage: l.recheck_baggage }
+          ? {
+              mode: l.transit_mode,
+              recheck_baggage: l.recheck_baggage,
+              traveler_enters_country: l.traveler_enters_country ?? null,
+              medication_enters_country: l.medication_enters_country ?? null,
+            }
           : null,
       })),
     },
@@ -2946,13 +2958,18 @@ function exportPrintableChecklist() {
       item_id: u.target_id,
       qty: u.qty,
       unit_value: u.unit_value ?? null,
+      liquid_capacity_ml: u.liquid_capacity_ml ?? null,
+      liquid_profile: u.liquid_profile ?? null,
+      liquid_container_type: u.liquid_container_type ?? null,
+      substance_class: u.substance_class ?? null,
+      drug_schedule: u.drug_schedule ?? null,
     })),
     evidence_ids: evidenceIds,
     trip_date: tripDate,
   };
   const risksHtml =
     (risks.length === 0
-      ? `<p class="ok">All packed items cleared across all flight legs and customs checkpoints.</p>`
+      ? `<p class="ok">No issues found in modeled checks. Verify unmodeled items, airlines, and customs rules separately.</p>`
       : `<ul>${risks
           .map((r) => {
             const evUrl = r.evidence?.[0]?.source_url || "";
@@ -3261,9 +3278,23 @@ function renderCustomLegsList() {
     arrowEl.setAttribute("aria-hidden", "true");
     arrowEl.textContent = "→";
 
+    const terminalInput = document.createElement("input");
+    terminalInput.className = "text-input custom-leg-terminal";
+    terminalInput.type = "text";
+    terminalInput.maxLength = 6;
+    terminalInput.style.width = "62px";
+    terminalInput.value = leg.origin_terminal || "";
+    terminalInput.placeholder = "e.g. 3";
+    terminalInput.setAttribute("aria-label", `Leg ${idx + 1} origin terminal`);
+    terminalInput.addEventListener("input", () => {
+      const val = terminalInput.value.trim().toUpperCase().replace(/^T(?=\d)/, "");
+      leg.origin_terminal = val || null;
+    });
+
     row.append(
       badge,
       wrapField("Origin", origSel),
+      wrapField("Term", terminalInput),
       arrowEl,
       wrapField("Destination", destSel),
       wrapField("Airline", alSel),
@@ -3298,7 +3329,22 @@ function renderCustomLegsList() {
       recheckTxt.textContent = "Recheck bag";
       recheckLbl.append(recheckCb, recheckTxt);
 
-      row.append(wrapField("Transit", transitSel), recheckLbl);
+      const medEntersSel = document.createElement("select");
+      medEntersSel.className = "select-input";
+      medEntersSel.setAttribute("aria-label", `Medication enters country after leg ${idx + 1}`);
+      for (const [val, txt] of [["", "Auto"], ["true", "Yes"], ["false", "No"]]) {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = txt;
+        const cur = leg.medication_enters_country === true ? "true" : leg.medication_enters_country === false ? "false" : "";
+        if (cur === val) opt.selected = true;
+        medEntersSel.appendChild(opt);
+      }
+      medEntersSel.addEventListener("change", () => {
+        leg.medication_enters_country = medEntersSel.value === "" ? null : medEntersSel.value === "true";
+      });
+
+      row.append(wrapField("Transit", transitSel), recheckLbl, wrapField("Med enters", medEntersSel));
     }
 
     if (customLegs.length > 1) {
@@ -3395,16 +3441,31 @@ function handleAddItemSubmit(event) {
     : "bag";
   const beforeAction = lastCompliance?.overall_action || null;
   try {
+    const capEl = document.getElementById("add-item-capacity-ml");
+    const profEl = document.getElementById("add-item-liquid-profile");
+    const contEl = document.getElementById("add-item-liquid-container");
+    const subEl = document.getElementById("add-item-substance-class");
+    const schedEl = document.getElementById("add-item-drug-schedule");
     const res = addItemToTravelerBag(executeCypher, sharedQueries, {
       bagId: dom.addItemBag.value,
       itemId: isUnknown ? null : dom.addItemSelect.value,
       unresolvedQuery: isUnknown ? dom.addCustomQuery.value : null,
       qty: dom.addItemQty.value,
       unitValue: dom.addItemVal.value,
+      liquidCapacityMl: capEl ? capEl.value : null,
+      liquidProfile: profEl ? profEl.value || null : null,
+      liquidContainerType: contEl ? contEl.value || null : null,
+      substanceClass: subEl ? subEl.value || null : null,
+      drugSchedule: schedEl ? schedEl.value || null : null,
     });
     lastSplitHighlightId = res.packed_unit_id;
     dom.addCustomQuery.value = "";
     dom.addItemQty.value = "1";
+    if (capEl) capEl.value = "";
+    if (profEl) profEl.value = "";
+    if (contEl) contEl.value = "";
+    if (subEl) subEl.value = "";
+    if (schedEl) schedEl.value = "";
     clearAutofixDiffBanner();
     refreshGraphStats();
     evaluateSelectedTrip();
@@ -4211,7 +4272,7 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
       stubBtn.onclick = null;
     }
     if (stubPill) {
-      stubPill.textContent = "CUSTOMS CLEARED";
+      stubPill.textContent = "NO MODELED FLAGS";
       stubPill.classList.remove("stub-status-pill--warn");
       stubPill.hidden = !compliance;
     }

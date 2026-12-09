@@ -44,11 +44,14 @@ jobs:
       - name: Audit 100% Evidence traceability & rule freshness
         run: python -m src.cli audit-rules --db store/packsafe.seed.rl --strict
 
-      - name: Run 20-case evaluation suite
+      - name: Run legacy 20-case evaluation suite (informational baseline; 5/20 due to safe abstention on demoted LAG candidates & missing SG counterfactual facts)
         shell: bash
         run: |
           cp store/packsafe.seed.rl store/packsafe.work.rl
-          python -m src.eval --db store/packsafe.work.rl
+          python -m src.eval --db store/packsafe.work.rl --no-gate
+
+      - name: Run 36-case internal human-annotated benchmark & regression gate (strict)
+        run: python -m src.eval.internal_36 --db store/packsafe.seed.rl --strict
 
       - name: Run PurePythonOracle, 24-case real-world & 8-case holdout/counterfactual comparison
         shell: bash

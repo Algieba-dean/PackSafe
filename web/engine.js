@@ -2475,8 +2475,9 @@ export function createCustomTrip(
         supply_end_date: item.supply_end_date ?? null,
         substance_class: item.substance_class ?? null,
       });
-      const capacity = item.liquid_capacity_ml == null ? null : Number(item.liquid_capacity_ml);
-      if (capacity !== null && (!Number.isFinite(capacity) || capacity <= 0 || typeof item.liquid_capacity_ml === "boolean")) throw new Error("liquid_capacity_ml must be a positive finite number");
+      const rawCap = item.liquid_capacity_ml !== undefined && item.liquid_capacity_ml !== null ? item.liquid_capacity_ml : item.container_capacity_ml;
+      const capacity = rawCap == null ? null : Number(rawCap);
+      if (capacity !== null && (!Number.isFinite(capacity) || capacity <= 0 || typeof rawCap === "boolean")) throw new Error("liquid_capacity_ml must be a positive finite number");
       execCypher("MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity", { id: puId, profile: item.liquid_profile ?? null, container: item.liquid_container_type ?? null, capacity });
     } else if (item.unresolved_query) {
       runNamed(execCypher, queries, "create_packed_unit_unresolved", {
@@ -2503,7 +2504,19 @@ export function createCustomTrip(
 export function addItemToTravelerBag(
   execCypher,
   queries,
-  { bagId, itemId = null, unresolvedQuery = null, qty = 1, unitValue = null }
+  {
+    bagId,
+    itemId = null,
+    unresolvedQuery = null,
+    qty = 1,
+    unitValue = null,
+    liquidCapacityMl = null,
+    containerCapacityMl = null,
+    liquidProfile = null,
+    liquidContainerType = null,
+    substanceClass = null,
+    drugSchedule = null,
+  }
 ) {
   if (!bagId) {
     throw new Error("Target bag is required.");
@@ -2518,6 +2531,16 @@ export function addItemToTravelerBag(
     unitValue === null || unitValue === undefined || unitValue === ""
       ? null
       : Number(unitValue);
+  const rawCap = liquidCapacityMl !== null && liquidCapacityMl !== undefined && liquidCapacityMl !== ""
+    ? liquidCapacityMl
+    : containerCapacityMl;
+  const parsedCap =
+    rawCap === null || rawCap === undefined || rawCap === ""
+      ? null
+      : Number(rawCap);
+  if (parsedCap !== null && (!Number.isFinite(parsedCap) || parsedCap <= 0)) {
+    throw new Error("Container capacity (ml) must be a positive finite number.");
+  }
 
   if (itemId) {
     runNamed(execCypher, queries, "create_packed_unit_item", {
@@ -2526,12 +2549,23 @@ export function addItemToTravelerBag(
       packed_unit_id: puId,
       qty: qtyNum,
       unit_value: Number.isFinite(parsedVal) ? parsedVal : null,
-      drug_schedule: null,
+      drug_schedule: drugSchedule || null,
       prescription_origin: null,
       supply_start_date: null,
       supply_end_date: null,
-      substance_class: null,
+      substance_class: substanceClass || null,
     });
+    if (parsedCap !== null || liquidProfile || liquidContainerType) {
+      execCypher(
+        "MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity",
+        {
+          id: puId,
+          profile: liquidProfile || null,
+          container: liquidContainerType || null,
+          capacity: parsedCap,
+        }
+      );
+    }
   } else {
     const qStr = String(unresolvedQuery || "").trim();
     if (!qStr) {

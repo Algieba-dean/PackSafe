@@ -24,7 +24,15 @@
         "source_url": "http://www.caac.gov.cn/",
         "quote": "Lithium-ion batteries rated >100Wh and <=160Wh may be carried in carry-on baggage only with airline approval, limited to 2 pieces per passenger.",
         "effective_date": "2026-02-01",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Lithium-ion batteries rated >100Wh and <=160Wh may be carried in carry-on baggage only with airline approval, limited to 2 pieces per passenger.",
+        "exact_quote": null,
+        "publisher": "CAAC",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -108,7 +116,15 @@
         "source_url": "http://english.customs.gov.cn/",
         "quote": "Narcotic and psychotropic drugs for personal use require a valid medical prescription and must be declared to China Customs.",
         "effective_date": "2026-02-01",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Narcotic and psychotropic drugs for personal use require a valid medical prescription and must be declared to China Customs.",
+        "exact_quote": null,
+        "publisher": "CAAC",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -134,7 +150,15 @@
         "source_url": "http://english.customs.gov.cn/",
         "quote": "Narcotic and psychotropic drugs for personal use require a valid medical prescription and must be declared to China Customs.",
         "effective_date": "2026-02-01",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Narcotic and psychotropic drugs for personal use require a valid medical prescription and must be declared to China Customs.",
+        "exact_quote": null,
+        "publisher": "CAAC",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

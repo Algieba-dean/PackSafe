@@ -423,6 +423,8 @@ def setup_trip_baggage(
                 unit_value = uval_f
             item_id = item.get("item_id")
             liquid_capacity = item.get("liquid_capacity_ml")
+            if liquid_capacity is None:
+                liquid_capacity = item.get("container_capacity_ml")
             if liquid_capacity is not None:
                 if isinstance(liquid_capacity, bool):
                     raise ValueError("liquid_capacity_ml must be a positive finite number")

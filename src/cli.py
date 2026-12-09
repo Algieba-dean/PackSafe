@@ -32,7 +32,14 @@ def cmd_audit_rules(args: argparse.Namespace) -> int:
         reference_date=args.ref_date,
     )
     print(json.dumps(res, indent=2))
-    if args.strict and (res["missing_evidence_count"] > 0 or res["stale_count"] > 0):
+    strict_failed = (
+        res["missing_evidence_count"] > 0
+        or res["formal_invalid_evidence_count"] > 0
+        or res["candidate_marked_verified_count"] > 0
+        or res["formal_missing_last_checked_at_count"] > 0
+        or res["formal_stale_checked_at_count"] > 0
+    )
+    if args.strict and strict_failed:
         return 1
     return 0
 
@@ -238,7 +245,10 @@ def cmd_verify(args: argparse.Namespace) -> int:
     audit_res = audit_rules(db_path)
     evidence_audit_ok = (
         audit_res["missing_evidence_count"] == 0
-        and audit_res["invalid_evidence_count"] == 0
+        and audit_res["formal_invalid_evidence_count"] == 0
+        and audit_res["candidate_marked_verified_count"] == 0
+        and audit_res["formal_missing_last_checked_at_count"] == 0
+        and audit_res["formal_stale_checked_at_count"] == 0
     )
 
     ok = (

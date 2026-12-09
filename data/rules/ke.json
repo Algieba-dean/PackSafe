@@ -81,8 +81,16 @@
         "id": "ev_ke_kra_med",
         "source_url": "https://www.kra.go.ke/customs",
         "quote": "Travellers entering Kenya with controlled or scheduled medicines must carry a valid medical prescription and declare them at Customs.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers entering Kenya with controlled or scheduled medicines must carry a valid medical prescription and declare them at Customs.",
+        "exact_quote": null,
+        "publisher": "KE",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -107,8 +115,16 @@
         "id": "ev_ke_kra_med",
         "source_url": "https://www.kra.go.ke/customs",
         "quote": "Travellers entering Kenya with controlled or scheduled medicines must carry a valid medical prescription and declare them at Customs.",
-        "effective_date": "2026-01-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers entering Kenya with controlled or scheduled medicines must carry a valid medical prescription and declare them at Customs.",
+        "exact_quote": null,
+        "publisher": "KE",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

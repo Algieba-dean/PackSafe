@@ -82,7 +82,15 @@
         "source_url": "https://mohap.gov.ae/en/services/issue-of-permit-to-import-medicines-for-personal-use",
         "quote": "Travellers carrying narcotic or controlled medications into the UAE must obtain prior approval via the MOHAP electronic permit service.",
         "effective_date": "2026-01-25",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers carrying narcotic or controlled medications into the UAE must obtain prior approval via the MOHAP electronic permit service.",
+        "exact_quote": null,
+        "publisher": "AE",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -108,7 +116,15 @@
         "source_url": "https://mohap.gov.ae/en/services/issue-of-permit-to-import-medicines-for-personal-use",
         "quote": "Travellers carrying narcotic or controlled medications into the UAE must obtain prior approval via the MOHAP electronic permit service.",
         "effective_date": "2026-01-25",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers carrying narcotic or controlled medications into the UAE must obtain prior approval via the MOHAP electronic permit service.",
+        "exact_quote": null,
+        "publisher": "AE",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -134,7 +150,15 @@
         "source_url": "https://www.emirates.com/english/before-you-fly/baggage/dangerous-goods-policy/",
         "quote": "Lithium-ion batteries rated between 100Wh and 160Wh require airline approval and are capped at 2 spare batteries in carry-on.",
         "effective_date": "2026-01-25",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Lithium-ion batteries rated between 100Wh and 160Wh require airline approval and are capped at 2 spare batteries in carry-on.",
+        "exact_quote": null,
+        "publisher": "AE",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

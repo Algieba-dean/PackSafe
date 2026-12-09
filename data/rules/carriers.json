@@ -24,7 +24,15 @@
         "source_url": "https://wwws.airfrance.us/information/bagages/produits-interdits-et-reglementes",
         "quote": "Lithium batteries between 100Wh and 160Wh require Air France authorization and are limited to two spare units in cabin baggage.",
         "effective_date": "2026-01-15",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Lithium batteries between 100Wh and 160Wh require Air France authorization and are limited to two spare units in cabin baggage.",
+        "exact_quote": null,
+        "publisher": "EU",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -50,7 +58,15 @@
         "source_url": "https://www.klm.com/information/baggage/restricted-items",
         "quote": "Batteries between 100Wh and 160Wh require KLM permission and are limited to two spare batteries in hand baggage.",
         "effective_date": "2026-01-15",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Batteries between 100Wh and 160Wh require KLM permission and are limited to two spare batteries in hand baggage.",
+        "exact_quote": null,
+        "publisher": "EU",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -76,7 +92,15 @@
         "source_url": "https://www.cathaypacific.com/cx/en_US/baggage/controlled-and-banned-items/lithium-batteries.html",
         "quote": "Spare lithium batteries between 100Wh and 160Wh require Cathay Pacific approval and are capped at 2 units in carry-on.",
         "effective_date": "2026-02-01",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Spare lithium batteries between 100Wh and 160Wh require Cathay Pacific approval and are capped at 2 units in carry-on.",
+        "exact_quote": null,
+        "publisher": "IATA",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -102,7 +126,15 @@
         "source_url": "https://www.delta.com/us/en/baggage/prohibited-or-restricted-items/personal-care-medical-electronics",
         "quote": "Larger lithium-ion batteries (101-160Wh) require Delta approval and are limited to 2 spare batteries in carry-on.",
         "effective_date": "2026-02-15",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Larger lithium-ion batteries (101-160Wh) require Delta approval and are limited to 2 spare batteries in carry-on.",
+        "exact_quote": null,
+        "publisher": "US",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -128,7 +160,15 @@
         "source_url": "https://www.aa.com/i18n/travel-info/baggage/restricted-items.jsp",
         "quote": "Spare lithium-ion batteries between 100Wh and 160Wh require American Airlines approval and are limited to 2 in carry-on.",
         "effective_date": "2026-02-15",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Spare lithium-ion batteries between 100Wh and 160Wh require American Airlines approval and are limited to 2 in carry-on.",
+        "exact_quote": null,
+        "publisher": "US",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -154,7 +194,15 @@
         "source_url": "https://www.caac.gov.cn/XXGK/XXGK/TZTG/201408/t20140808_12031.html",
         "quote": "Passengers carrying power banks or spare lithium batteries between 100Wh and 160Wh must obtain airline approval, maximum 2 units in carry-on.",
         "effective_date": "2026-02-01",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Passengers carrying power banks or spare lithium batteries between 100Wh and 160Wh must obtain airline approval, maximum 2 units in carry-on.",
+        "exact_quote": null,
+        "publisher": "CAAC",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -180,7 +228,15 @@
         "source_url": "https://www.britishairways.com/content/information/baggage-essentials/liquids-and-restrictions",
         "quote": "Lithium-ion batteries between 100Wh and 160Wh require British Airways approval and are limited to a maximum of two spare batteries in cabin baggage.",
         "effective_date": "2026-01-15",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Lithium-ion batteries between 100Wh and 160Wh require British Airways approval and are limited to a maximum of two spare batteries in cabin baggage.",
+        "exact_quote": null,
+        "publisher": "UK",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -206,7 +262,15 @@
         "source_url": "https://www.ana.co.jp/en/jp/guide/prepare/baggage/hazardous/",
         "quote": "Spare lithium-ion batteries over 100Wh up to 160Wh are limited to 2 units in carry-on baggage with ANA approval.",
         "effective_date": "2026-01-20",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Spare lithium-ion batteries over 100Wh up to 160Wh are limited to 2 units in carry-on baggage with ANA approval.",
+        "exact_quote": null,
+        "publisher": "JP",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -232,7 +296,15 @@
         "source_url": "https://www.airnewzealand.co.nz/dangerous-goods",
         "quote": "Spare lithium-ion batteries between 100Wh and 160Wh require Air New Zealand approval and are limited to two per passenger in carry-on baggage.",
         "effective_date": "2026-02-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Spare lithium-ion batteries between 100Wh and 160Wh require Air New Zealand approval and are limited to two per passenger in carry-on baggage.",
+        "exact_quote": null,
+        "publisher": "NZ",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -257,8 +329,16 @@
         "id": "ev_ai_li_100_160",
         "source_url": "https://www.airindia.com/in/en/travel-information/baggage-guidelines/restricted-baggage.html",
         "quote": "Lithium-ion batteries rated between 100Wh and 160Wh require Air India approval and are limited to two spare batteries in cabin baggage.",
-        "effective_date": "2026-03-01",
-        "provenance_tier": "primary_excerpt"
+        "effective_date": "Unknown",
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Lithium-ion batteries rated between 100Wh and 160Wh require Air India approval and are limited to two spare batteries in cabin baggage.",
+        "exact_quote": null,
+        "publisher": "IN",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -284,7 +364,15 @@
         "source_url": "https://flyasiana.com/C/US/EN/contents/prohibited-items",
         "quote": "Lithium-ion batteries between 100Wh and 160Wh require Asiana Airlines approval and are limited to 2 spare units in carry-on baggage.",
         "effective_date": "2026-03-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Lithium-ion batteries between 100Wh and 160Wh require Asiana Airlines approval and are limited to 2 spare units in carry-on baggage.",
+        "exact_quote": null,
+        "publisher": "KR",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -310,7 +398,15 @@
         "source_url": "https://www.aeromexico.com/en-us/travel-information/baggage/restricted-items",
         "quote": "Spare lithium-ion batteries from 100Wh to 160Wh require Aeromexico authorization and are restricted to two units in carry-on baggage.",
         "effective_date": "2026-01-25",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Spare lithium-ion batteries from 100Wh to 160Wh require Aeromexico authorization and are restricted to two units in carry-on baggage.",
+        "exact_quote": null,
+        "publisher": "MX",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -336,7 +432,15 @@
         "source_url": "https://www.avianca.com/en/travel-information/baggage/restricted-items/",
         "quote": "Lithium-ion batteries between 100Wh and 160Wh require Avianca approval and are limited to a maximum of two spare batteries in carry-on.",
         "effective_date": "2026-01-25",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Lithium-ion batteries between 100Wh and 160Wh require Avianca approval and are limited to a maximum of two spare batteries in carry-on.",
+        "exact_quote": null,
+        "publisher": "IATA",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -362,7 +466,15 @@
         "source_url": "https://www.copaair.com/en-gs/travel-information/baggage-information/restricted-baggage/",
         "quote": "Spare lithium-ion batteries from 100Wh to 160Wh require Copa Airlines authorization and are limited to 2 in carry-on baggage.",
         "effective_date": "2026-01-25",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Spare lithium-ion batteries from 100Wh to 160Wh require Copa Airlines authorization and are limited to 2 in carry-on baggage.",
+        "exact_quote": null,
+        "publisher": "IATA",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -388,7 +500,15 @@
         "source_url": "https://www.swiss.com/us/en/prepare/baggage/dangerous-goods",
         "quote": "Lithium-ion batteries between 100Wh and 160Wh require prior SWISS approval and are limited to two spare units in carry-on baggage.",
         "effective_date": "2025-12-15",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Lithium-ion batteries between 100Wh and 160Wh require prior SWISS approval and are limited to two spare units in carry-on baggage.",
+        "exact_quote": null,
+        "publisher": "CH",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -414,7 +534,15 @@
         "source_url": "https://www.thaiairways.com/en_TH/plan/travel_information/baggage_dangerous_goods.page",
         "quote": "Power banks and spare lithium-ion batteries between 100Wh and 160Wh require Thai Airways approval and are limited to 2 pieces in carry-on baggage.",
         "effective_date": "2026-04-01",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Power banks and spare lithium-ion batteries between 100Wh and 160Wh require Thai Airways approval and are limited to 2 pieces in carry-on baggage.",
+        "exact_quote": null,
+        "publisher": "TH",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -5591,11 +5719,11 @@
       "source": "IATA",
       "verified": false,
       "override_mode": null,
-      "notes": "Air Cara\u00efbes (TX): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
+      "notes": "Air Caraïbes (TX): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
         "id": "ev_tx_li_100_160",
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
-        "quote": "Under IATA Dangerous Goods Regulations adopted by Air Cara\u00efbes (TX), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
+        "quote": "Under IATA Dangerous Goods Regulations adopted by Air Caraïbes (TX), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
         "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"

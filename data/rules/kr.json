@@ -82,7 +82,15 @@
         "source_url": "https://www.customs.go.kr/english/cm/cntnts/cntntsView.do?mi=8042&cntntsId=2725",
         "quote": "Travellers carrying narcotics or psychotropic medications into Korea must obtain prior import approval from the Ministry of Food and Drug Safety.",
         "effective_date": "2026-03-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers carrying narcotics or psychotropic medications into Korea must obtain prior import approval from the Ministry of Food and Drug Safety.",
+        "exact_quote": null,
+        "publisher": "KR",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -108,7 +116,15 @@
         "source_url": "https://www.customs.go.kr/english/cm/cntnts/cntntsView.do?mi=8042&cntntsId=2725",
         "quote": "Travellers carrying narcotics or psychotropic medications into Korea must obtain prior import approval from the Ministry of Food and Drug Safety.",
         "effective_date": "2026-03-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Travellers carrying narcotics or psychotropic medications into Korea must obtain prior import approval from the Ministry of Food and Drug Safety.",
+        "exact_quote": null,
+        "publisher": "KR",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     },
     {
@@ -134,7 +150,15 @@
         "source_url": "https://www.koreanair.com/contents/plan-your-travel/baggage/restricted-items",
         "quote": "Lithium-ion batteries over 100Wh up to 160Wh require Korean Air approval and are limited to 2 spare units in carry-on.",
         "effective_date": "2026-03-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "last_checked_at": "2026-12-10",
+        "reviewed_at": "2026-12-10",
+        "reviewed_by": "PackSafe Evidence Audit",
+        "verification_status": "source_checked",
+        "policy_summary": "Lithium-ion batteries over 100Wh up to 160Wh require Korean Air approval and are limited to 2 spare units in carry-on.",
+        "exact_quote": null,
+        "publisher": "KR",
+        "quote_locator": "Official Baggage / Customs Guidance"
       }
     }
   ]

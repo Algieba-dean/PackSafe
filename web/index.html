@@ -367,13 +367,56 @@
                     <input id="add-item-qty" class="text-input" type="number" min="1" step="1" value="1" />
                   </div>
                   <div class="form-field add-item-bar__num">
-                    <label class="field-label" for="add-item-val">Unit Val</label>
+                    <label class="field-label" for="add-item-val">Content Val (ml/Wh)</label>
                     <input id="add-item-val" class="text-input" type="number" step="any" placeholder="auto" />
                   </div>
                   <div class="add-item-bar__action">
                     <button id="btn-add-item" class="btn btn--primary" type="submit">Add to Bag</button>
                   </div>
                 </div>
+                <details class="advanced-disclosure" id="add-item-facts-disclosure" style="margin-top:8px;">
+                  <summary class="advanced-disclosure__summary">Container &amp; Condition Facts (optional: capacity, liquid profile, medication class)</summary>
+                  <div class="add-item-bar__fields advanced-disclosure__body">
+                    <div class="form-field add-item-bar__num">
+                      <label class="field-label" for="add-item-capacity-ml">Container Capacity (ml)</label>
+                      <input id="add-item-capacity-ml" class="text-input" type="number" min="0" step="any" placeholder="e.g. 120" />
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="add-item-liquid-profile">Liquid Profile</label>
+                      <select id="add-item-liquid-profile" class="select-input">
+                        <option value="">Unspecified</option>
+                        <option value="ordinary_shampoo_nonhazardous">Ordinary nonhazardous shampoo</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="add-item-liquid-container">Container Type</label>
+                      <select id="add-item-liquid-container" class="select-input">
+                        <option value="">Unspecified</option>
+                        <option value="nonmetal_noninsulated">Nonmetal, noninsulated</option>
+                        <option value="metal_or_insulated">Metal or insulated</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="add-item-substance-class">Medication Class (SG)</label>
+                      <select id="add-item-substance-class" class="select-input">
+                        <option value="">Unspecified</option>
+                        <option value="controlled_psychotropic">Controlled / Psychotropic</option>
+                        <option value="prohibited">Prohibited (e.g. cannabis)</option>
+                        <option value="ordinary">Ordinary / OTC</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="add-item-drug-schedule">Drug Schedule (UK)</label>
+                      <select id="add-item-drug-schedule" class="select-input">
+                        <option value="">Unspecified</option>
+                        <option value="schedule_1">Schedule 1</option>
+                        <option value="schedule_2">Schedule 2</option>
+                        <option value="schedule_3">Schedule 3</option>
+                        <option value="schedule_4">Schedule 4</option>
+                      </select>
+                    </div>
+                  </div>
+                </details>
                 <div id="add-item-spec-preview" class="add-item-spec-preview" aria-live="polite" hidden></div>
               </form>
 
