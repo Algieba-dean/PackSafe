@@ -12,6 +12,10 @@ The Singapore counterfactual uses an illustrative codeine prescription: HSA's [p
 
 > **Important:** `audit-rules` checks graph fields and freshness, while `src.cli verify` also validates retained excerpt caches against source records. These checks do **not** prove the authenticity of a retained snapshot, statutory accuracy, legal applicability, or current validity. A `primary_excerpt` quote must match its retained excerpt; unreviewed candidates have no `quote` and their `policy_summary` is not a quotation. The historical table below is not a list of currently authoritative rules.
 
+Decision evidence exposes the retrieval timestamp, snapshot SHA-256 and date
+basis. The workbench labels the result as a match against retained text rather
+than a source-authenticity or legal-validity guarantee.
+
 For a manual source review, save the official page as a UTF-8 HTML or text snapshot and run
 `python -m src.ingest.verify_evidence --evidence-id <id> --snapshot <file> --html`
 (omit `--html` for plain text). The command checks whether the recorded `exact_quote`

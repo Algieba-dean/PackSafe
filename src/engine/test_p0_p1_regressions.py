@@ -61,6 +61,9 @@ def test_iata_spare_limit_counts_across_bags_and_wattage_tiers(seed_conn) -> Non
     twenty = run(20, 0)
     assert twenty["overall_action"] == ACTION_ALLOW
     assert not twenty["aggregation_violations"]
+    evidence = next(d["evidence"][0] for d in twenty["decisions"] if d["rule_id"] == "iata_li_carry_0_100")
+    assert evidence["date_basis"] == "stated_effective"
+    assert evidence["retrieved_at"] and len(evidence["snapshot_sha256"]) == 64
 
     over = run(21, 0)
     assert over["overall_action"] == "airline_approval"

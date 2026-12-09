@@ -1314,6 +1314,9 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
               policy_summary: winner.policy_summary ?? null,
               exact_quote: winner.exact_quote ?? null,
               verification_status: winner.verification_status ?? null,
+              retrieved_at: winner.retrieved_at ?? null,
+              snapshot_sha256: winner.snapshot_sha256 ?? null,
+              date_basis: winner.date_basis ?? null,
               reviewed_by: winner.reviewed_by ?? null,
               reviewed_at: winner.reviewed_at ?? null,
               review_method: winner.review_method ?? null,
@@ -1599,7 +1602,8 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
               "e.effective_date AS effective_date, e.provenance_tier AS provenance_tier, " +
               "e.exact_quote AS exact_quote, e.policy_summary AS policy_summary, " +
               "e.publisher AS publisher, e.quote_locator AS quote_locator, " +
-              "e.verification_status AS verification_status, e.last_checked_at AS last_checked_at",
+              "e.verification_status AS verification_status, e.last_checked_at AS last_checked_at, " +
+              "e.retrieved_at AS retrieved_at, e.snapshot_sha256 AS snapshot_sha256, e.date_basis AS date_basis",
               { rule_id: supRule, evidence_id: supEvId }
             ).rows
           : [];

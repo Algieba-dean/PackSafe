@@ -528,6 +528,11 @@ if (sharedQueries) {
         v.rule_id === "iata_li_carry_0_100" && v.total_qty === 21 && v.action === "airline_approval")) {
     throw new Error("IATA spare quantity must count both watt-hour tiers and request approval.");
   }
+  const spareEvidence = spareLimitReport.decisions.find((d) => d.rule_id === "iata_li_carry_0_100")?.evidence?.[0];
+  if (!spareEvidence?.retrieved_at || spareEvidence.snapshot_sha256?.length !== 64 ||
+      spareEvidence.date_basis !== "stated_effective") {
+    throw new Error("Evidence snapshot metadata must be available to the browser.");
+  }
   const mixedTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "Mixed power banks", travelerName: "Mixed PB review",
     legs: [{ origin: "PEK", destination: "SIN", airline: "SQ" }],

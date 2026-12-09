@@ -1703,9 +1703,12 @@ function renderDecisionsList(compliance) {
       const effText = ev.temporal_basis || (ev.effective_date ? `Effective: ${ev.effective_date}` : "Effective: Unknown");
       const pubText = ev.publisher ? `Publisher: ${ev.publisher} · ` : "";
       const locText = ev.quote_locator ? `Section: ${ev.quote_locator} · ` : "";
-      const revStatus = ev.verification_status || "needs_review";
+      const revStatus = ev.verification_status === "verbatim_verified"
+        ? "Excerpt matches retained text; source and applicability need review"
+        : (ev.verification_status || "needs review");
       const revMeta = ev.reviewed_by ? `${revStatus} (${ev.reviewed_by}, ${ev.reviewed_at || "date unknown"})` : revStatus;
-      const reviewedMeta = `${pubText}${locText}${effText} · Review: ${revMeta} · Last checked ${ev.last_checked_at || "unknown"} · Review the original source`;
+      const retrievedMeta = ev.retrieved_at ? ` · Retrieved ${ev.retrieved_at}` : "";
+      const reviewedMeta = `${pubText}${locText}${effText} · Review: ${revMeta} · Last checked ${ev.last_checked_at || "unknown"}${retrievedMeta} · Review the original source`;
       const metaLine = document.createElement("div");
       metaLine.className = "meta-text";
       metaLine.textContent = reviewedMeta;

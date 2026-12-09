@@ -1701,6 +1701,9 @@ def check_itinerary_compliance(
                         "policy_summary": winner.get("policy_summary"),
                         "exact_quote": winner.get("exact_quote"),
                         "verification_status": winner.get("verification_status"),
+                        "retrieved_at": winner.get("retrieved_at"),
+                        "snapshot_sha256": winner.get("snapshot_sha256"),
+                        "date_basis": winner.get("date_basis"),
                         "reviewed_by": winner.get("reviewed_by"),
                         "reviewed_at": winner.get("reviewed_at"),
                         "review_method": winner.get("review_method"),
@@ -2022,7 +2025,8 @@ def check_itinerary_compliance(
                         "e.effective_date AS effective_date, e.provenance_tier AS provenance_tier, "
                         "e.exact_quote AS exact_quote, e.policy_summary AS policy_summary, "
                         "e.publisher AS publisher, e.quote_locator AS quote_locator, "
-                        "e.verification_status AS verification_status, e.last_checked_at AS last_checked_at",
+                        "e.verification_status AS verification_status, e.last_checked_at AS last_checked_at, "
+                        "e.retrieved_at AS retrieved_at, e.snapshot_sha256 AS snapshot_sha256, e.date_basis AS date_basis",
                         {"rule_id": sup_rule, "evidence_id": sup_ev_id},
                     )]
                 if sup_evidence and trip_date:
