@@ -129,6 +129,17 @@ def audit_rules(
             tier = str(row.get("provenance_tier") or "missing")
             provenance_tier_counts[tier] = provenance_tier_counts.get(tier, 0) + 1
 
+        primary_without_exact_quote = [
+            {
+                "rule_id": row.get("rule_id"),
+                "evidence_id": row.get("evidence_id"),
+                "jurisdiction": row.get("jurisdiction"),
+            }
+            for row in all_ev_rows
+            if row.get("provenance_tier") == "primary_excerpt"
+            and not str(row.get("exact_quote") or "").strip()
+        ]
+
         def _is_valid_evidence_row(row: dict[str, Any]) -> bool:
             has_core = bool(
                 row.get("source_url")
@@ -261,6 +272,9 @@ def audit_rules(
         "candidate_marked_verified_count": len(candidate_marked_verified),
         "candidate_marked_verified": candidate_marked_verified,
         "provenance_tier_counts": provenance_tier_counts,
+        "primary_without_exact_quote_count": len(primary_without_exact_quote),
+        "primary_without_exact_quote": primary_without_exact_quote,
+        "exact_quote_audit_scope": "Field presence only; no comparison with source documents was performed.",
         "candidate_pending_review_count": len(candidate_pending_review),
         "candidate_pending_review": candidate_pending_review[:50],
         "unverified_count": len(unverified_rules),

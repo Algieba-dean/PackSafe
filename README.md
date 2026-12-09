@@ -2,6 +2,8 @@
 
 > **Known evidence limitation:** Liquid checkpoints generally require official verification. One scoped exception covers declared ordinary nonhazardous shampoo in a nonmetal, noninsulated container of known capacity up to 2 L at Heathrow terminals 2, 3 or 5. This models airport screening only; see [the evidence review](./docs/EVIDENCE_REVIEW.md).
 
+> **Source audit:** Most rules labelled `primary_excerpt` currently lack an `exact_quote` field. The existing strict audit checks field presence and freshness, not whether summaries are verbatim or support each conclusion. Run `python -m src.cli audit-rules --require-exact-quotes` to list the outstanding rules; it exits nonzero until they have quotation fields. Presence alone is not independent verification.
+
 [![Live Relate WASM Workbench](https://img.shields.io/badge/Live%20Demo-Relate%20WASM%20Workbench-0ea5e9?style=for-the-badge)](https://algieba-dean.github.io/PackSafe/)
 
 > **Core Principle:** *"Search proposes, relationships prove."*

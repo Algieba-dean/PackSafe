@@ -41,6 +41,8 @@ def cmd_audit_rules(args: argparse.Namespace) -> int:
     )
     if args.strict and strict_failed:
         return 1
+    if args.require_exact_quotes and res["primary_without_exact_quote_count"]:
+        return 1
     return 0
 
 
@@ -275,6 +277,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
                 "missing_evidence_count": audit_res["missing_evidence_count"],
                 "invalid_evidence_count": audit_res["invalid_evidence_count"],
                 "provenance_tier_counts": audit_res["provenance_tier_counts"],
+                "primary_without_exact_quote_count": audit_res["primary_without_exact_quote_count"],
+                "evidence_audit_scope": "Checks field presence and freshness, not source accuracy or quotation.",
             },
             indent=2,
         )
@@ -338,6 +342,10 @@ def main() -> None:
     p_audit.add_argument("--max-age-days", type=int, default=365)
     p_audit.add_argument("--ref-date", default=None)
     p_audit.add_argument("--strict", action="store_true")
+    p_audit.add_argument(
+        "--require-exact-quotes", action="store_true",
+        help="Fail if a primary_excerpt lacks exact_quote (presence only; does not verify the source).",
+    )
     p_audit.set_defaults(func=cmd_audit_rules)
 
     p_setup = sub.add_parser("setup", help="Generate & verify MCP config for Claude or Cursor")

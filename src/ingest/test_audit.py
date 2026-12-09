@@ -93,6 +93,19 @@ def test_audit_candidate_pending_review_visible_and_not_strict_failure() -> None
     assert proc.returncode == 0
 
 
+def test_exact_quote_audit_reports_missing_without_claiming_source_verification() -> None:
+    res = audit_rules(SEED_DB, reference_date="2026-12-10")
+    assert res["primary_without_exact_quote_count"] > 0
+    assert len(res["primary_without_exact_quote"]) == res["primary_without_exact_quote_count"]
+    assert "no comparison with source" in res["exact_quote_audit_scope"]
+    proc = subprocess.run(
+        [sys.executable, "-m", "src.cli", "audit-rules", "--db", str(SEED_DB),
+         "--ref-date", "2026-12-10", "--require-exact-quotes"],
+        capture_output=True, text=True, check=False,
+    )
+    assert proc.returncode == 1
+
+
 def test_audit_candidate_erroneously_marked_verified_fails_strict(tmp_path: Path) -> None:
     db = _copy_seed(tmp_path)
     conn = relate.connect(str(db))
