@@ -2481,6 +2481,15 @@ export function createCustomTrip(
       );
     }
   }
+  for (const [index, leg] of legs.entries()) {
+    const known = execCypher(
+      "MATCH (o:Airport {code:$origin}), (d:Airport {code:$destination}), (a:Airline {code:$airline}) RETURN o.code AS origin LIMIT 1",
+      { origin: String(leg.origin), destination: String(leg.destination), airline: String(leg.airline) }
+    ).rows;
+    if (!known.length) {
+      throw new Error(`Unknown airport or airline on leg ${index + 1}: ${leg.origin} → ${leg.destination} on ${leg.airline}.`);
+    }
+  }
   for (const item of items) {
     const qRaw = item.qty ?? 1;
     const qNum = Number(qRaw);
@@ -2492,6 +2501,14 @@ export function createCustomTrip(
       if (!Number.isFinite(uv) || uv < 0) {
         throw new Error(`Item unit_value must be a finite non-negative number; got ${item.unit_value}.`);
       }
+    }
+    if (item.item_id && !item.unresolved_query &&
+        !execCypher("MATCH (i:Item {id:$id}) RETURN i.id AS id", { id: String(item.item_id) }).rows.length) {
+      throw new Error(`Unknown catalog item ${item.item_id}.`);
+    }
+    const capacity = item.liquid_capacity_ml ?? item.container_capacity_ml ?? null;
+    if (capacity !== null && (typeof capacity === "boolean" || !Number.isFinite(Number(capacity)) || Number(capacity) <= 0)) {
+      throw new Error("liquid_capacity_ml must be a positive finite number");
     }
     if (item.battery_state != null) {
       if (!["installed", "spare", "detached", "unknown"].includes(item.battery_state)) {
@@ -2569,7 +2586,7 @@ export function createCustomTrip(
   for (const item of items) {
     const targetBagId = item.bag_type === "checked" ? checkedBagId : carryBagId;
     const puId = newId(`${travelerId}_pu`);
-    if (item.item_id) {
+    if (item.item_id && !item.unresolved_query) {
       runNamed(execCypher, queries, "create_packed_unit_item", {
         bag_id: targetBagId,
         item_id: String(item.item_id),
@@ -2586,13 +2603,13 @@ export function createCustomTrip(
       const capacity = rawCap == null ? null : Number(rawCap);
       if (capacity !== null && (!Number.isFinite(capacity) || capacity <= 0 || typeof rawCap === "boolean")) throw new Error("liquid_capacity_ml must be a positive finite number");
       execCypher("MATCH (u:PackedUnit {id:$id}) SET u.liquid_profile=$profile, u.liquid_container_type=$container, u.liquid_capacity_ml=$capacity, u.battery_state=$battery_state", { id: puId, profile: item.liquid_profile ?? null, container: item.liquid_container_type ?? null, capacity, battery_state: item.battery_state ?? null });
-    } else if (item.unresolved_query) {
+    } else {
       runNamed(execCypher, queries, "create_packed_unit_unresolved", {
         bag_id: targetBagId,
         packed_unit_id: puId,
         qty: Number(item.qty || 1),
         unit_value: item.unit_value ?? null,
-        unresolved_query: String(item.unresolved_query),
+        unresolved_query: String(item.unresolved_query || item.item_query || "unknown"),
       });
     }
   }

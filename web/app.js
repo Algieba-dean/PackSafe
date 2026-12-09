@@ -25,6 +25,7 @@ import {
   verifyAgentClaims,
 } from "./engine.js";
 import { GraphExplorer } from "./graph.js";
+import { compareRoutes } from "./route_diff.js";
 
 // Binary .rl store path used only for HEAD size/reachability metadata in the UI;
 // in-browser Relate WASM hydrates the graph from DEFAULT_SEED_CYPHER_PATH (./seed/packsafe.demo.cypher).
@@ -130,11 +131,19 @@ const dom = {
   presetList: document.getElementById("preset-list"),
 
   navCompliance: document.getElementById("nav-compliance"),
+  navRouteDiff: document.getElementById("nav-route-diff"),
   navGraph: document.getElementById("nav-graph"),
   navConsole: document.getElementById("nav-console"),
   panelCompliance: document.getElementById("panel-compliance"),
+  panelRouteDiff: document.getElementById("panel-route-diff"),
   panelGraph: document.getElementById("panel-graph"),
   panelConsole: document.getElementById("panel-console"),
+  routeDiffForm: document.getElementById("route-diff-form"),
+  routeDiffRun: document.getElementById("route-diff-run"),
+  routeExample: document.getElementById("route-example"),
+  routeDiffDate: document.getElementById("route-diff-date"),
+  routeDiffError: document.getElementById("route-diff-error"),
+  routeDiffResult: document.getElementById("route-diff-result"),
 
   btnExportJson: document.getElementById("btn-export-json"),
   btnExportChecklist: document.getElementById("btn-export-checklist"),
@@ -511,12 +520,16 @@ function formatBytes(bytes) {
 
 function setMainPane(pane) {
   const isComp = pane === "compliance";
+  const isRouteDiff = pane === "route-diff";
   const isGraph = pane === "graph";
   const isConsole = pane === "console";
 
   dom.navCompliance.classList.toggle("is-active", isComp);
   dom.navCompliance.setAttribute("aria-selected", String(isComp));
   dom.navCompliance.setAttribute("tabindex", isComp ? "0" : "-1");
+  dom.navRouteDiff.classList.toggle("is-active", isRouteDiff);
+  dom.navRouteDiff.setAttribute("aria-selected", String(isRouteDiff));
+  dom.navRouteDiff.setAttribute("tabindex", isRouteDiff ? "0" : "-1");
   dom.navGraph.classList.toggle("is-active", isGraph);
   dom.navGraph.setAttribute("aria-selected", String(isGraph));
   dom.navGraph.setAttribute("tabindex", isGraph ? "0" : "-1");
@@ -525,6 +538,7 @@ function setMainPane(pane) {
   dom.navConsole.setAttribute("tabindex", isConsole ? "0" : "-1");
 
   dom.panelCompliance.hidden = !isComp;
+  dom.panelRouteDiff.hidden = !isRouteDiff;
   dom.panelGraph.hidden = !isGraph;
   dom.panelConsole.hidden = !isConsole;
 
@@ -536,6 +550,203 @@ function setMainPane(pane) {
     } else {
       graphExplorer.fitToView();
     }
+  }
+}
+
+function readRouteForm(prefix, name) {
+  const field = (suffix) => document.getElementById(`route-${prefix}-${suffix}`).value.trim();
+  const splitCodes = (value) => value.toUpperCase().split(/[\s,>\u2192-]+/).filter(Boolean);
+  const airports = splitCodes(field("airports"));
+  const airlines = splitCodes(field("airlines"));
+  if (airports.length < 2 || airports.length > 9 || airports.some((code) => !/^[A-Z]{3}$/.test(code))) {
+    throw new Error(`${name}: enter 2–9 three-letter airport codes.`);
+  }
+  if (airlines.some((code) => !/^[A-Z0-9]{2,3}$/.test(code)) ||
+      (airlines.length !== 1 && airlines.length !== airports.length - 1)) {
+    throw new Error(`${name}: enter one airline code or one per flight leg.`);
+  }
+  const terminal = field("terminal");
+  const legs = airports.slice(0, -1).map((origin, index) => ({
+    leg_order: index + 1, origin, destination: airports[index + 1],
+    airline: airlines.length === 1 ? airlines[0] : airlines[index],
+    ...(index === 0 && terminal ? { origin_terminal: terminal } : {}),
+  }));
+  const choice = field("transit");
+  const [mode, recheck] = choice === "unknown" ? ["unknown", null] : choice.split("_");
+  const transits = legs.slice(0, -1).map((_, index) => ({
+    from_leg_order: index + 1, to_leg_order: index + 2, mode,
+    recheck_baggage: recheck === null ? null : recheck === "yes",
+  }));
+  return { name, legs, transits };
+}
+
+function renderRoutePath(path) {
+  const details = document.createElement("details");
+  details.className = "route-proof";
+  const summary = document.createElement("summary");
+  summary.textContent = `Evidence path · ${path.relationships.length} graph edges`;
+  details.appendChild(summary);
+  const chain = document.createElement("div");
+  chain.className = "route-proof__path";
+  path.nodes.forEach((node, index) => {
+    const label = node.labels.find((candidate) => candidate !== "Jurisdiction") || "Node";
+    const text = node.properties.code || node.properties.id || node.properties.name || `#${node.id}`;
+    const nodeEl = document.createElement("span");
+    nodeEl.textContent = `${label} ${text}`;
+    chain.appendChild(nodeEl);
+    if (path.relationships[index]) {
+      const edge = document.createElement("span");
+      edge.className = "route-proof__edge";
+      edge.textContent = `→ ${path.relationships[index].type} →`;
+      chain.appendChild(edge);
+    }
+  });
+  details.appendChild(chain);
+  const evidence = path.nodes.find((node) => node.labels.includes("Evidence"))?.properties;
+  if (evidence?.exact_quote || evidence?.quote) {
+    const quote = document.createElement("blockquote");
+    quote.textContent = evidence.exact_quote || evidence.quote;
+    details.appendChild(quote);
+  }
+  if (evidence?.source_url) {
+    try {
+      const url = new URL(evidence.source_url);
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        const link = document.createElement("a");
+        link.href = url.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open official source";
+        details.appendChild(link);
+      }
+    } catch (_) {
+      // Invalid source URLs remain visible in the graph inspector, not as links.
+    }
+  }
+  const metadata = document.createElement("p");
+  metadata.className = "meta-text";
+  metadata.textContent = `Effective date: ${evidence?.effective_date || "Unknown"}. A text match is not proof of current applicability.`;
+  details.appendChild(metadata);
+  const graphButton = document.createElement("button");
+  graphButton.className = "btn btn--secondary btn--sm";
+  graphButton.type = "button";
+  graphButton.textContent = "View path in graph";
+  graphButton.addEventListener("click", () => {
+    try {
+      setMainPane("graph");
+      graphExplorer.loadRulePath(path);
+    } catch (err) {
+      setAlert(dom.errorBox, err instanceof Error ? err.message : String(err));
+    }
+  });
+  details.appendChild(graphButton);
+  return details;
+}
+
+function renderRouteDiff(report, routes, baggageLabel) {
+  const result = dom.routeDiffResult;
+  result.replaceChildren();
+  const title = document.createElement("h3");
+  title.textContent = report.overall_actions_differ ? "These routes have different outcomes" : "These routes have the same overall outcome";
+  const explanation = document.createElement("p");
+  explanation.className = "meta-text";
+  explanation.textContent = `${baggageLabel} · Temporary comparisons rolled back. A verification stop does not mean the route is permitted.`;
+  result.append(title, explanation);
+  const grid = document.createElement("div");
+  grid.className = "route-compare__results";
+  report.routes.forEach((route, index) => {
+    const column = document.createElement("article");
+    column.className = "route-result";
+    const head = document.createElement("div");
+    head.className = "route-result__head";
+    const heading = document.createElement("h3");
+    heading.textContent = route.name;
+    head.append(heading, makeBadge(route.report.overall_action));
+    const line = document.createElement("p");
+    line.className = "route-result__route";
+    const legs = routes[index].legs;
+    line.textContent = `${legs[0].origin} → ${legs.map((leg) => leg.destination).join(" → ")} · ${legs.map((leg) => leg.airline).join(" / ")}`;
+    const count = document.createElement("p");
+    count.className = "meta-text";
+    count.textContent = `${route.report.decisions.length} checkpoint decisions · ${route.report.pending_verifications.length} verification stops · ${route.report.aggregation_violations.length} aggregate violations`;
+    column.append(head, line, count);
+    grid.appendChild(column);
+  });
+  result.appendChild(grid);
+  if (!report.checkpoint_differences.length) {
+    const empty = document.createElement("p");
+    empty.className = "route-compare__empty";
+    empty.textContent = "No differences in the recorded checkpoint outcomes. This is not proof that either route is permitted.";
+    result.appendChild(empty);
+    return;
+  }
+  const differencesHeading = document.createElement("h3");
+  differencesHeading.textContent = "What changed";
+  result.appendChild(differencesHeading);
+  for (const difference of report.checkpoint_differences) {
+    const section = document.createElement("section");
+    section.className = "route-proof";
+    const heading = document.createElement("h4");
+    heading.textContent = [
+      difference.kind === "aggregate" ? "Baggage aggregate" : difference.airport || "Checkpoint",
+      formatSnakeLabel(difference.reg_category), formatSnakeLabel(difference.placement),
+    ].filter(Boolean).join(" · ");
+    section.appendChild(heading);
+    for (const route of difference.routes) {
+      const line = document.createElement("p");
+      const label = document.createElement("strong");
+      label.textContent = `${route.name}: `;
+      line.appendChild(label);
+      if (!route.observations.length) {
+        line.append("No matching outcome recorded (not clearance).");
+      } else {
+        route.observations.forEach((observation, index) => {
+          if (index) line.append(" · ");
+          line.appendChild(makeBadge(observation.action));
+          if (observation.rule_id) line.append(` ${observation.rule_id}`);
+          const fields = observation.missing_facts?.missing_fields || [];
+          if (fields.length) line.append(` · Missing: ${fields.join(", ")}`);
+        });
+      }
+      section.appendChild(line);
+      for (const observation of route.observations) {
+        if (observation.graph_path) section.appendChild(renderRoutePath(observation.graph_path));
+      }
+    }
+    result.appendChild(section);
+  }
+}
+
+function compareSelectedBaggage(event) {
+  event.preventDefault();
+  setAlert(dom.routeDiffError, "");
+  try {
+    if (!db || !sharedQueries) throw new Error("Wait for the graph to finish loading.");
+    const travelerId = dom.selectTraveler.value;
+    if (!travelerId) throw new Error("Select a traveler in Manifest & Split-Pack first.");
+    const routes = [readRouteForm("a", "Route A"), readRouteForm("b", "Route B")];
+    const report = compareRoutes(executeCypher, sharedQueries, {
+      traveler: {}, bags: [], items: [], routes, existing_traveler_id: travelerId,
+      trip_date: dom.routeDiffDate.value || null,
+    });
+    renderRouteDiff(report, routes, "Selected traveler’s baggage");
+  } catch (err) {
+    setAlert(dom.routeDiffError, err instanceof Error ? err.message : String(err));
+  }
+}
+
+async function compareSourcedExample() {
+  setAlert(dom.routeDiffError, "");
+  dom.routeExample.disabled = true;
+  try {
+    if (!db || !sharedQueries) throw new Error("Wait for the graph to finish loading.");
+    const payload = JSON.parse(await cachedFetchText("../data/demo_route_diff.json"));
+    const report = compareRoutes(executeCypher, sharedQueries, payload);
+    renderRouteDiff(report, payload.routes, "Example baggage: three 74 Wh power banks");
+  } catch (err) {
+    setAlert(dom.routeDiffError, err instanceof Error ? err.message : String(err));
+  } finally {
+    dom.routeExample.disabled = !db;
   }
 }
 
@@ -583,6 +794,8 @@ async function initStore() {
   setBannerState("loading", "Loading Relate WASM...");
   setBootLoaderProgress(14, "Downloading Relate WASM 1.6.0 & graph seed…");
   dom.btnRunQuery.disabled = true;
+  dom.routeDiffRun.disabled = true;
+  dom.routeExample.disabled = true;
   dom.btnResetWasm.disabled = true;
   dom.btnExportJson.disabled = true;
   if (dom.btnExportChecklist) dom.btnExportChecklist.disabled = true;
@@ -621,7 +834,7 @@ async function initStore() {
           }),
     ]);
 
-    setBootLoaderProgress(45, "Hydrating 6,049 nodes & 6,955 edges in Relate WASM…");
+    setBootLoaderProgress(45, "Hydrating the graph in Relate WASM…");
     await new Promise((r) => setTimeout(r, 0));
 
     sharedQueries = JSON.parse(queriesText);
@@ -647,7 +860,7 @@ async function initStore() {
         }
       }
       const pct = 45 + Math.round(((i + chunkSize) / Math.max(1, lines.length)) * 45);
-      setBootLoaderProgress(Math.min(92, pct), "Hydrating 6,049 nodes & 6,955 edges in Relate WASM…");
+      setBootLoaderProgress(Math.min(92, pct), "Hydrating the graph in Relate WASM…");
       await new Promise((r) => setTimeout(r, 0));
     }
 
@@ -663,6 +876,8 @@ async function initStore() {
     hideBootLoader();
 
     dom.btnRunQuery.disabled = false;
+    dom.routeDiffRun.disabled = false;
+    dom.routeExample.disabled = false;
     dom.btnResetWasm.disabled = false;
     dom.btnExportJson.disabled = false;
     if (dom.btnExportChecklist) dom.btnExportChecklist.disabled = false;
@@ -3535,8 +3750,11 @@ function bindTwoStepConfirm(btn, confirmLabel, onConfirm) {
 }
 
 dom.navCompliance.addEventListener("click", () => setMainPane("compliance"));
+dom.navRouteDiff.addEventListener("click", () => setMainPane("route-diff"));
 dom.navGraph.addEventListener("click", () => setMainPane("graph"));
 dom.navConsole.addEventListener("click", () => setMainPane("console"));
+dom.routeDiffForm.addEventListener("submit", compareSelectedBaggage);
+dom.routeExample.addEventListener("click", compareSourcedExample);
 dom.btnRunQuery.addEventListener("click", runCurrentQuery);
 bindTwoStepConfirm(dom.btnResetWasm, "Confirm Reload?", initStore);
 dom.btnExportJson.addEventListener("click", exportSnapshotJson);

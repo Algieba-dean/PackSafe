@@ -14,8 +14,8 @@ Open **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io
 2. **Click `Auto-Fix` (Relate Transactional Rollback Solver):**
    - **Default Real-Rule Showcase (`PEK -> SIN -> LHR`):** Native Relate transactions move the checked `77Wh` spare battery into carry-on, resolving that ban. The liquid still requires official verification and medication obligations remain visible.
    - **Component `Split-Pack` Showcase (`SUB_UNIT_OF`):** To inspect physical `(:PackedUnit)-[:SUB_UNIT_OF]->(:PackedUnit)` battery detachment (`18.9Wh` drone battery) without conflating spare vs. installed evidence, use Step 2 (**Baggage Trays & Split-Pack**) or `step_6_synthetic_split_pack_showcase` in `judge_experiment.py` (explicitly labeled `SYNTHETIC_DEMO_RULE`).
-   - Inspect the relationship chain and source fields on every decision. In **14/24** author-designed mixed regression cases, every returned decision has non-empty evidence fields. Field presence alone does not establish source applicability or exact quotation.
-3. **Explore the Property Graph:** Click **Graph Explorer** to inspect `Airport -> Country -> Bloc` (`FRA -> DE -> EU`), `SUB_UNIT_OF`, `REQUIRES`, `INCOMPATIBLE_WITH`, `ENFORCES`, and `BACKED_BY` edges, or run Cypher in **Cypher Console**.
+   - Inspect the relationship chain and source fields on every decision. In **7/24** author-designed mixed regression cases, every returned decision has non-empty evidence fields. Field presence alone does not establish source applicability or exact quotation.
+3. **Compare Routes:** Open **Route Compare** and run the sourced example. Three 74 Wh power banks yield `ban` on SQ and `VERIFY_OFFICIAL_PORTAL` on BA; the latter is not clearance. Expand the evidence path and choose **View path in graph** to highlight the actual source-backed rule path. The candidate flights are illustrative, not a timetable.
 4. **Modify & Export:** Use **Remove** / **Add Item** / **New Custom Trip** and **Export** a printable packing checklist.
 
 ---
@@ -25,6 +25,9 @@ Open **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io
 ```bash
 # 5-second Judge Experiment (temp copy of store/packsafe.seed.rl, relate-db==1.6.0)
 bash scripts/judge-demo.sh --quick
+
+# Compare two routes without persisting either candidate
+python -m src.cli route-diff --input data/demo_route_diff.json
 
 # Full Verification Suite (24-case + 8-case adversarial regression + WASM 1.6.0 + full pytest)
 bash scripts/judge-demo.sh

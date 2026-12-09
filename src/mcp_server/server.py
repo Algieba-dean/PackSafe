@@ -1,4 +1,4 @@
-"""PackSafe MCP Server (5 core compliance tools + 5 optional extended tools) built on mcp.server.mcpserver (mcp>=2.3.0)."""
+"""PackSafe MCP Server (5 core tools and optional extended tools)."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from src.engine import (
     DEFAULT_DB_PATH,
     apply_split_pack as engine_apply_split_pack,
     check_itinerary_compliance as engine_check_itinerary_compliance,
+    compare_routes as engine_compare_routes,
     open_store,
     register_rule_with_evidence as engine_register_rule_with_evidence,
     resolve_items as engine_resolve_items,
@@ -41,7 +42,7 @@ def create_server(
     hybrid: bool = True,
     extended_tools: bool = False,
 ) -> MCPServer:
-    """Create and configure the PackSafe MCPServer (5 core tools, or 10 when extended_tools=True)."""
+    """Create and configure the PackSafe MCPServer."""
     resolved_db = ensure_work_db(db_path)
     default_hybrid = bool(hybrid)
 
@@ -251,6 +252,25 @@ def create_server(
             conn.close()
 
     if extended_tools:
+        @mcp.tool()
+        def compare_routes(
+            traveler: dict[str, Any],
+            bags: list[dict[str, Any]],
+            items: list[dict[str, Any]],
+            routes: list[dict[str, Any]],
+            trip_date: str | None = None,
+            existing_traveler_id: str | None = None,
+        ) -> dict[str, Any]:
+            """Compare baggage across routes with rollback; verification is not clearance."""
+            conn = open_store(resolved_db)
+            try:
+                return engine_compare_routes(
+                    conn, traveler=traveler, bags=bags, items=items, routes=routes, trip_date=trip_date,
+                    existing_traveler_id=existing_traveler_id,
+                )
+            finally:
+                conn.close()
+
         @mcp.tool()
         def solve_minimal_packing_fix(
             itinerary_id: str,

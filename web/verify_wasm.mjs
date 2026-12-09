@@ -22,6 +22,7 @@ import {
   solveMinimalPackingFix,
   verifyAgentClaims,
 } from "./engine.js";
+import { compareRoutes } from "./route_diff.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const wasmBytes = fs.readFileSync(path.join(__dirname, "vendor/relate-wasm/relate_bg.wasm"));
@@ -238,6 +239,78 @@ if (sharedQueries) {
     throw new Error("The browser seed exposes liquid rules as verified evidence.");
   }
   const { itineraryId, travelerId } = hydrateDemoTrip(execSeed, sharedQueries);
+  const routePayload = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/demo_route_diff.json"), "utf8"));
+  const beforeRoutes = computeStateSnapshot(execSeed, itineraryId, travelerId);
+  const beforeRouteCounts = {
+    nodes: execSeed("MATCH (n) RETURN count(n) AS n").rows[0].n,
+    edges: execSeed("MATCH ()-[r]->() RETURN count(r) AS n").rows[0].n,
+  };
+  const routeReport = compareRoutes(execSeed, sharedQueries, routePayload);
+  const routeActions = routeReport.routes.map((route) => route.report.overall_action);
+  if (JSON.stringify(routeActions) !== JSON.stringify(["ban", "VERIFY_OFFICIAL_PORTAL"]) ||
+      !routeReport.overall_actions_differ) {
+    throw new Error(`Route comparison parity failed: ${JSON.stringify(routeActions)}`);
+  }
+  const aggregate = routeReport.checkpoint_differences.find((difference) => difference.kind === "aggregate");
+  const aggregatePath = aggregate?.routes[0]?.observations[0]?.graph_path;
+  if (!aggregatePath || aggregatePath.relationships.length < 2 ||
+      !aggregatePath.nodes.at(-1).labels.includes("Evidence") || aggregate.routes[1].observations.length) {
+    throw new Error("Route comparison is missing the source-backed aggregation path.");
+  }
+  const afterRouteCounts = {
+    nodes: execSeed("MATCH (n) RETURN count(n) AS n").rows[0].n,
+    edges: execSeed("MATCH ()-[r]->() RETURN count(r) AS n").rows[0].n,
+  };
+  if (JSON.stringify(beforeRouteCounts) !== JSON.stringify(afterRouteCounts) ||
+      beforeRoutes.state_digest !== computeStateSnapshot(execSeed, itineraryId, travelerId).state_digest) {
+    throw new Error("Route comparison changed the active graph after rollback.");
+  }
+  let rejectedUnknownAirport = false;
+  try {
+    compareRoutes(execSeed, sharedQueries, {
+      ...routePayload,
+      routes: [routePayload.routes[0], {
+        name: "Unknown airport", legs: [{ leg_order: 1, origin: "SIN", destination: "XXX", airline: "SQ" }],
+      }],
+    });
+  } catch (err) {
+    rejectedUnknownAirport = err.message.includes("Unknown airport or airline");
+  }
+  if (!rejectedUnknownAirport ||
+      execSeed("MATCH (n) RETURN count(n) AS n").rows[0].n !== beforeRouteCounts.nodes ||
+      beforeRoutes.state_digest !== computeStateSnapshot(execSeed, itineraryId, travelerId).state_digest) {
+    throw new Error("Invalid route must fail without changing the live graph.");
+  }
+  let rejectedUnknownItem = false;
+  try {
+    createCustomTrip(execSeed, sharedQueries, {
+      legs: [{ origin: "SIN", destination: "LHR", airline: "SQ" }],
+      items: [{ item_id: "missing_catalog_item", bag_type: "carry_on", qty: 1 }],
+    });
+  } catch (err) {
+    rejectedUnknownItem = err.message.includes("Unknown catalog item");
+  }
+  if (!rejectedUnknownItem || execSeed("MATCH (n) RETURN count(n) AS n").rows[0].n !== beforeRouteCounts.nodes) {
+    throw new Error("Unknown catalog items must be rejected before a trip is created.");
+  }
+  const sameTrip = {
+    name: "Existing itinerary",
+    legs: [
+      { leg_order: 1, flight_no: "CA975", origin: "PEK", destination: "SIN", airline: "CA" },
+      { leg_order: 2, flight_no: "SQ322", origin: "SIN", destination: "LHR", airline: "SQ" },
+    ],
+    transits: [{ from_leg_order: 1, to_leg_order: 2, mode: "airside", recheck_baggage: true }],
+  };
+  const directReport = checkItineraryCompliance(execSeed, sharedQueries, itineraryId, travelerId, { tripDate: "2026-12-10" });
+  const existingRouteReport = compareRoutes(execSeed, sharedQueries, {
+    traveler: {}, bags: [], items: [], existing_traveler_id: travelerId,
+    routes: [sameTrip, { ...sameTrip, name: "Same itinerary again" }], trip_date: "2026-12-10",
+  });
+  if (existingRouteReport.routes.some((route) => route.report.overall_action !== directReport.overall_action) ||
+      existingRouteReport.checkpoint_differences.length ||
+      beforeRoutes.state_digest !== computeStateSnapshot(execSeed, itineraryId, travelerId).state_digest) {
+    throw new Error("Existing baggage route comparison must match the live trip and leave it unchanged.");
+  }
 
   const before = checkItineraryCompliance(execSeed, sharedQueries, itineraryId, travelerId);
   const e2eGraphRows = execSeed(sharedQueries.evaluate_itinerary_compliance_graph, {
@@ -358,6 +431,17 @@ if (sharedQueries) {
   });
   if (splitRes.status !== "ok" || splitRes.remaining_qty !== 0 || splitRes.source_bag_id !== "bag_demo_carry") {
     throw new Error(`Expected splitRes ok with remaining_qty=0 and source_bag_id, got ${JSON.stringify(splitRes)}`);
+  }
+  const splitSnapshot = computeStateSnapshot(execSeed, itineraryId, travelerId);
+  const splitDirect = checkItineraryCompliance(execSeed, sharedQueries, itineraryId, travelerId, { tripDate: "2026-12-10" });
+  const splitCompared = compareRoutes(execSeed, sharedQueries, {
+    traveler: {}, bags: [], items: [], existing_traveler_id: travelerId,
+    routes: [sameTrip, { ...sameTrip, name: "Same itinerary again" }], trip_date: "2026-12-10",
+  });
+  if (splitCompared.routes[0].report.overall_action !== splitDirect.overall_action ||
+      splitCompared.routes[0].report.decisions.length !== splitDirect.decisions.length ||
+      splitSnapshot.state_digest !== computeStateSnapshot(execSeed, itineraryId, travelerId).state_digest) {
+    throw new Error("Route comparison must preserve and evaluate detached components.");
   }
 
   // Valid move: move spare 77Wh battery from checked to carry_on
@@ -888,14 +972,7 @@ if (sharedQueries) {
     throw new Error(`Unexpected WASM resolveItems hybrid result: ${JSON.stringify(wasmResolved)}`);
   }
 
-  // Verify solveMinimalPackingFix: qty > 1 skips split, allowDrop fallback works, and tripDate filters future rules
-  const dropTrip = createCustomTrip(execSeed, sharedQueries, {
-    itineraryName: "Drop Fallback Test (PEK -> SIN)",
-    travelerName: "Drop Tester",
-    legs: [{ origin: "PEK", destination: "SIN", airline: "SQ", flight_no: "SQ801" }],
-    items: [{ item_id: "kitchen_knife", bag_type: "carry_on", qty: 2 }],
-  });
-  // Add a banned item in checked too or test allowDrop=true on an item banned in all bags (e.g. compressed_gas_canister)
+  // Verify solveMinimalPackingFix: qty > 1 skips split, allowDrop fallback works, and tripDate filters future rules.
   const gasTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "Gas Drop Test",
     travelerName: "Gas Tester",

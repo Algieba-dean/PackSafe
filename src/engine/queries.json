@@ -1,4 +1,6 @@
 {
+  "route_diff_aviation_rule_path": "MATCH p=(a:Airline {code:$code})-[:FOLLOWS_BASELINE*0..3]->(j:Jurisdiction)-[:ENFORCES]->(r:RuleTier {id:$rule_id})-[:BACKED_BY]->(ev:Evidence) RETURN p ORDER BY length(p) LIMIT 1",
+  "route_diff_geography_rule_path": "MATCH p=(a:Airport {code:$code})-[:IN_COUNTRY|IN_BLOC*0..3]->(j:Jurisdiction)-[:ENFORCES]->(r:RuleTier {id:$rule_id})-[:BACKED_BY]->(ev:Evidence) RETURN p ORDER BY length(p) LIMIT 1",
   "resolve_item_exact": "MATCH (i:Item) WHERE toLower(i.id) = toLower($query) OR toLower(i.name) = toLower($query) OR ANY(a IN COALESCE(i.aliases, []) WHERE toLower(a) = toLower($query)) RETURN i.id AS item_id, i.name AS name, i.category AS category, CASE WHEN toLower(i.id) = toLower($query) THEN 'exact_id' WHEN toLower(i.name) = toLower($query) THEN 'exact_name' ELSE 'exact_alias' END AS match_method LIMIT 1",
   "resolve_item_fulltext": "CALL db.index.fulltext.queryNodes('item_ft', $query) YIELD node, score RETURN node.id AS item_id, node.name AS name, node.category AS category, score AS score ORDER BY score DESC LIMIT $limit",
   "resolve_item_vector": "CALL db.index.vector.queryNodes('item_vec', $limit, $embedding) YIELD node, score RETURN node.id AS item_id, node.name AS name, node.category AS category, score AS score",

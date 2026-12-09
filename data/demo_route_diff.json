@@ -1,0 +1,16 @@
+{
+  "traveler": {"id": "route_demo_traveler", "name": "Demo traveler"},
+  "bags": [{"id": "carry", "bag_type": "carry_on"}],
+  "items": [{"bag_id": "carry", "item_id": "pb_20000mah_65w", "qty": 3, "unit_value": 74}],
+  "trip_date": "2026-12-10",
+  "routes": [
+    {
+      "name": "Singapore Airlines",
+      "legs": [{"leg_order": 1, "origin": "SIN", "destination": "LHR", "airline": "SQ"}]
+    },
+    {
+      "name": "British Airways",
+      "legs": [{"leg_order": 1, "origin": "SIN", "destination": "LHR", "airline": "BA"}]
+    }
+  ]
+}

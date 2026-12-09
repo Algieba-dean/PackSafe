@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import shutil
+import subprocess
+import sys
 import tempfile
 import pytest
 from pathlib import Path
@@ -61,6 +64,28 @@ def test_mcp_prohibited_substance_whitespace_cannot_bypass_singapore_rule(tmp_pa
     report = asyncio.run(run())
     singapore = [d for d in report["decisions"] if d["airport"] == "SIN" and d["reg_category"] == "controlled_medication"]
     assert singapore and all(d["action"] == "ban" and d["rule_id"] == "sg_med_prohibited_carry" for d in singapore)
+
+
+def test_route_diff_cli_and_extended_mcp_agree(tmp_path: Path) -> None:
+    db_path = tmp_path / "route_diff.rl"
+    shutil.copyfile("store/packsafe.seed.rl", db_path)
+    payload = json.loads(Path("data/demo_route_diff.json").read_text(encoding="utf-8"))
+    cli = subprocess.run(
+        [sys.executable, "-m", "src.cli", "route-diff", "--db", str(db_path), "--input", "data/demo_route_diff.json"],
+        check=True, capture_output=True, text=True,
+    )
+    cli_report = json.loads(cli.stdout)
+    server = create_server(db_path=db_path, hybrid=False, extended_tools=True)
+
+    async def run() -> dict[str, Any]:
+        return _extract_json_payload(await server.call_tool("compare_routes", payload))
+
+    mcp_report = asyncio.run(run())
+    actions = lambda result: [route["report"]["overall_action"] for route in result["routes"]]
+    assert actions(cli_report) == actions(mcp_report) == ["ban", "VERIFY_OFFICIAL_PORTAL"]
+    cli_path = cli_report["routes"][0]["report"]["aggregation_violations"][0]["graph_path"]
+    mcp_path = mcp_report["routes"][0]["report"]["aggregation_violations"][0]["graph_path"]
+    assert [edge["type"] for edge in cli_path["relationships"]] == [edge["type"] for edge in mcp_path["relationships"]]
 
 
 class TestPackSafeMCPServer:
@@ -291,7 +316,8 @@ class TestPackSafeMCPServer:
 
         async def _run() -> None:
             tools = await ext_server.list_tools()
-            assert len(tools) == 10
+            assert len(tools) == 11
+            assert "compare_routes" in {tool.name for tool in tools}
 
             # Seed a reviewed future-dated rule (2027-06-01) directly in store and verify trip_date passthrough via MCP
             from src.engine import open_store, register_rule_with_evidence as engine_register_rule
@@ -566,7 +592,5 @@ class TestPackSafeMCPServer:
         bad_fields = bad_enum["decisions"][0]["missing_facts"]["missing_fields"]
         assert "invalid_residency_status" in bad_fields
         assert "invalid_drug_schedule" in bad_fields
-
-
 
 

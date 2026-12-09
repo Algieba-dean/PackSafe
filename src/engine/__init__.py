@@ -21,6 +21,7 @@ from src.engine.engine import (
     solve_minimal_packing_fix as _solve_minimal_packing_fix_conn,
     submit_traveler_feedback as _submit_traveler_feedback_conn,
 )
+from src.engine.route_diff import compare_routes as _compare_routes_conn
 
 DEFAULT_DB_PATH = "store/packsafe.work.rl"
 
@@ -67,6 +68,11 @@ def check_itinerary_compliance(*args: Any, **kwargs: Any) -> Any:
     return _call_with_conn(_check_itinerary_compliance_conn, args, kwargs)
 
 
+def compare_routes(*args: Any, **kwargs: Any) -> Any:
+    """Compare routes in rolled-back transactions."""
+    return _call_with_conn(_compare_routes_conn, args, kwargs)
+
+
 def apply_split_pack(*args: Any, **kwargs: Any) -> Any:
     """Split or move a packed unit using an existing connection or db_path."""
     return _call_with_conn(_apply_split_pack_conn, args, kwargs)
@@ -106,6 +112,7 @@ __all__ = [
     "DEFAULT_DB_PATH",
     "apply_split_pack",
     "check_itinerary_compliance",
+    "compare_routes",
     "list_traveler_feedback",
     "load_queries",
     "open_store",

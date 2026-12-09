@@ -107,8 +107,17 @@ WHERE r.placement = b.bag_type
 
 - **Zero-Infrastructure Portability:** The entire 5,032-node / 5,301-edge knowledge graph (`5,047-node / 5,326-edge preloaded` demo cartridge) and fulltext index live inside a single portable `.rl` file. No Docker daemon, JVM heap, or Bolt credentials required.
 - **Transactional Rollback Search:** `solve_minimal_packing_fix` tests candidate `split`/`move` mutations inside native Relate transactions (`conn.autocommit = False` + `conn.rollback()`) without mutating the user's store during preview; it reports remaining verification and approval obligations.
+- **Route Comparison:** Compare identical baggage across candidate itineraries, returning checkpoint differences and the actual matched `Airline → RuleTier → Evidence` or `Airport → Jurisdiction → RuleTier → Evidence` graph paths. Each candidate is rolled back; missing evidence remains a verification stop. The comparison does not establish that a flight is scheduled or a route is bookable.
 - **Shared Cypher Traversal + Mirrored Host Orchestration:** Both Python (`relate-db==1.6.0`, [src/engine/engine.py](./src/engine/engine.py)) and Browser WASM (`@relate/relate-wasm@1.6.0`, [web/engine.js](./web/engine.js)) execute the exact same parameterized Cypher graph-traversal contract ([src/engine/queries.json](./src/engine/queries.json)) for multi-hop jurisdiction lookup, `SUB_UNIT_OF` detachment subtraction, `REQUIRES`/`INCOMPATIBLE_WITH`/`CONFLICTS_WITH` checks, temporal `trip_date` filtering, rule-tier arbitration `ORDER BY`, and `Evidence` provenance. Host-language orchestration handles 4-scope aggregation (`per_leg_bag`, `per_leg_person`, `per_customs_entry`, `per_trip`) and the native transactional rollback solver loop (`autocommit=False` + `ROLLBACK` in Python; `begin()` / `rollback()` / `commit()` in WASM 1.6.0).
 - **Retrieval Scope (Python vs. Browser WASM):** Python (`src.mcp_server` / CLI) runs 3-way hybrid retrieval (**Exact Alias + Fulltext + `fastembed` `BAAI/bge-small-en-v1.5` vector cosine**; pass `--no-hybrid` for 0s cold-start Fulltext-only mode). The browser WASM workbench runs **Exact Alias + Fulltext search** (`resolve_item_exact`, `resolve_item_fulltext`) with no in-browser neural embedding model.
+
+Try the same source-backed comparison in the workbench's **Route Compare** tab, or locally:
+
+```bash
+python -m src.cli route-diff --input data/demo_route_diff.json
+```
+
+The example compares three 74 Wh power banks on Singapore Airlines and British Airways for 2026-12-10: PackSafe reports `ban` for Singapore Airlines and `VERIFY_OFFICIAL_PORTAL` for British Airways, not clearance. Open the evidence path to inspect the source or highlight its actual graph edges. To compare an existing traveler's current baggage, including split components, use the workbench or the `compare_routes` MCP tool with `--extended`; candidate itineraries are temporary.
 
 ---
 

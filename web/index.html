@@ -67,6 +67,9 @@
         <button id="nav-compliance" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-compliance" tabindex="0">
           Manifest &amp; Split-Pack
         </button>
+        <button id="nav-route-diff" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-route-diff" tabindex="-1">
+          Route Compare
+        </button>
         <button id="nav-graph" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-graph" tabindex="-1">
           Graph Explorer
         </button>
@@ -690,6 +693,69 @@
           </section>
         </div>
       </div>
+    </div>
+
+    <div id="panel-route-diff" class="pane-content" role="tabpanel" aria-labelledby="nav-route-diff" hidden>
+      <section class="ticket-sheet route-compare">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Compare routes, keep the same baggage</h2>
+            <p class="section-desc">See which checkpoint or airline changes the outcome. Each candidate is evaluated in a temporary Relate transaction and rolled back.</p>
+          </div>
+          <button id="route-example" class="btn btn--secondary btn--sm" type="button" disabled>Run sourced example</button>
+        </div>
+        <p class="route-compare__context">The example compares three 74 Wh power banks on Singapore Airlines and British Airways. The alternative is a verification stop, not clearance.</p>
+        <form id="route-diff-form">
+          <div class="route-compare__fields">
+            <fieldset class="route-compare__route">
+              <legend>Route A</legend>
+              <label class="field-label" for="route-a-airports">Airports in order</label>
+              <input id="route-a-airports" class="text-input" value="SIN, LHR" placeholder="PEK, SIN, LHR" required />
+              <label class="field-label" for="route-a-airlines">Airline codes</label>
+              <input id="route-a-airlines" class="text-input" value="SQ" placeholder="SQ, SQ" required />
+              <label class="field-label" for="route-a-terminal">Departure terminal (optional)</label>
+              <input id="route-a-terminal" class="text-input" placeholder="e.g. 3" />
+              <label class="field-label" for="route-a-transit">Each connection</label>
+              <select id="route-a-transit" class="select-input">
+                <option value="unknown">Unknown / verify</option>
+                <option value="airside_no">Airside, no recheck</option>
+                <option value="airside_yes">Airside, recheck</option>
+                <option value="landside_no">Landside, no recheck</option>
+                <option value="landside_yes">Landside, recheck</option>
+              </select>
+            </fieldset>
+            <fieldset class="route-compare__route">
+              <legend>Route B</legend>
+              <label class="field-label" for="route-b-airports">Airports in order</label>
+              <input id="route-b-airports" class="text-input" value="SIN, LHR" placeholder="PEK, FRA, LHR" required />
+              <label class="field-label" for="route-b-airlines">Airline codes</label>
+              <input id="route-b-airlines" class="text-input" value="BA" placeholder="LH, LH" required />
+              <label class="field-label" for="route-b-terminal">Departure terminal (optional)</label>
+              <input id="route-b-terminal" class="text-input" placeholder="e.g. 3" />
+              <label class="field-label" for="route-b-transit">Each connection</label>
+              <select id="route-b-transit" class="select-input">
+                <option value="unknown">Unknown / verify</option>
+                <option value="airside_no">Airside, no recheck</option>
+                <option value="airside_yes">Airside, recheck</option>
+                <option value="landside_no">Landside, no recheck</option>
+                <option value="landside_yes">Landside, recheck</option>
+              </select>
+            </fieldset>
+          </div>
+          <div class="route-compare__actions">
+            <div class="route-compare__date">
+              <label class="field-label" for="route-diff-date">Trip date</label>
+              <input id="route-diff-date" class="text-input" type="date" value="2026-12-10" />
+            </div>
+            <button id="route-diff-run" class="btn btn--primary" type="submit" disabled>Compare selected baggage</button>
+          </div>
+          <p class="meta-text">Separate airport codes with commas. Give one airline code for all legs, or one per leg. Connection terminal details are not supplied here. Select the current traveler in Manifest &amp; Split-Pack.</p>
+        </form>
+        <div id="route-diff-error" class="alert alert--error" hidden role="alert"></div>
+        <div id="route-diff-result" class="route-compare__result" aria-live="polite">
+          <p class="route-compare__empty">Run the sourced example, or compare the selected traveler's baggage on the routes above.</p>
+        </div>
+      </section>
     </div>
 
     <!-- Panel 2: Interactive Node-Link Graph Explorer -->

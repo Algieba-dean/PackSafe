@@ -4168,3 +4168,118 @@ a:hover {
   border-color: var(--accent-primary, #0f766e);
   font-weight: 600;
 }
+
+/* Route comparison retains the manifest's ticket and proof vocabulary. */
+.route-compare__context,
+.route-compare__empty {
+  color: var(--text-secondary);
+  font-size: var(--type-body);
+  line-height: 1.5;
+  max-width: 75ch;
+}
+
+.route-compare__fields,
+.route-compare__results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.route-compare__route {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+}
+
+.route-compare__route legend {
+  padding: 0 6px;
+  font-size: var(--type-body);
+  font-weight: 700;
+}
+
+.route-compare__route .field-label:not(:first-of-type) {
+  margin-top: 6px;
+}
+
+.route-compare__actions {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.route-compare__date {
+  display: grid;
+  gap: 5px;
+}
+
+.route-compare__result {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+.route-result {
+  min-width: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.route-result__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.route-result__head h3,
+.route-compare__result h3 {
+  margin: 0;
+  font-size: var(--type-heading);
+}
+
+.route-result__route,
+.route-proof__path {
+  font-family: var(--font-mono);
+  font-size: var(--type-meta);
+  overflow-wrap: anywhere;
+}
+
+.route-proof {
+  margin-top: 12px;
+  border-top: 1px dashed var(--border-subtle);
+  padding-top: 8px;
+}
+
+.route-proof summary {
+  cursor: pointer;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.route-proof__path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  margin: 10px 0;
+}
+
+.route-proof__edge {
+  color: var(--accent-text);
+}
+
+@media (max-width: 720px) {
+  .route-compare__fields,
+  .route-compare__results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -132,6 +132,87 @@ def test_trip_setup_respects_caller_transaction_and_rollback(seed_conn) -> None:
         seed_conn.autocommit = original
 
 
+def test_route_comparison_is_rolled_back_and_cites_real_rule_path(seed_conn) -> None:
+    from src.engine.engine import _compute_state_snapshot
+    from src.engine.route_diff import compare_routes
+
+    setup_trip_baggage(
+        seed_conn,
+        itinerary={"id": "existing_itin", "legs": [
+            {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "CA"}
+        ]},
+        traveler={"id": "existing_traveler", "name": "Existing traveler"},
+        bags=[{"id": "existing_bag", "bag_type": "carry_on"}],
+        items=[{"item_id": "pb_20000mah_65w", "bag_id": "existing_bag", "qty": 1, "unit_value": 74}],
+    )
+    def counts() -> tuple[int, int]:
+        return (
+            list(seed_conn.execute("MATCH (n) RETURN count(n) AS n"))[0]["n"],
+            list(seed_conn.execute("MATCH ()-[r]->() RETURN count(r) AS n"))[0]["n"],
+        )
+
+    before = counts()
+    before_digest = _compute_state_snapshot(seed_conn, "existing_itin", "existing_traveler")["state_digest"]
+    report = compare_routes(
+        seed_conn,
+        traveler={"id": "original", "name": "Route test"},
+        bags=[{"id": "carry", "bag_type": "carry_on"}],
+        items=[{"item_id": "pb_20000mah_65w", "bag_id": "carry", "qty": 3, "unit_value": 74}],
+        routes=[
+            {"name": "Singapore Airlines", "legs": [
+                {"leg_order": 1, "origin": "SIN", "destination": "LHR", "airline": "SQ"}]},
+            {"name": "British Airways", "legs": [
+                {"leg_order": 1, "origin": "SIN", "destination": "LHR", "airline": "BA"}]},
+        ],
+        trip_date="2026-12-10",
+    )
+    assert [r["report"]["overall_action"] for r in report["routes"]] == [
+        ACTION_BAN, ACTION_VERIFY_OFFICIAL_PORTAL,
+    ]
+    path = report["routes"][0]["report"]["aggregation_violations"][0]["graph_path"]
+    assert len(path["relationships"]) >= 2
+    assert path["nodes"][-1]["labels"] == ["Evidence"]
+    aggregate = next(diff for diff in report["checkpoint_differences"] if diff["kind"] == "aggregate")
+    assert aggregate["routes"][0]["observations"][0]["action"] == ACTION_BAN
+    assert aggregate["routes"][1]["observations"] == []
+    assert counts() == before
+    assert _compute_state_snapshot(seed_conn, "existing_itin", "existing_traveler")["state_digest"] == before_digest
+    existing = compare_routes(
+        seed_conn, traveler={}, bags=[], items=[], existing_traveler_id="existing_traveler",
+        routes=[
+            {"name": "Existing", "legs": [
+                {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "CA"}]},
+            {"name": "Alternative", "legs": [
+                {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "SQ"}]},
+        ],
+        trip_date="2026-12-10",
+    )
+    assert existing["routes"][0]["report"]["overall_action"] == check_itinerary_compliance(
+        seed_conn, "existing_itin", "existing_traveler", trip_date="2026-12-10",
+    )["overall_action"]
+    assert _compute_state_snapshot(seed_conn, "existing_itin", "existing_traveler")["state_digest"] == before_digest
+    with pytest.raises(ValueError):
+        compare_routes(
+            seed_conn,
+            traveler={"id": "original", "name": "Route test"},
+            bags=[{"id": "carry", "bag_type": "carry_on"}], items=[],
+            routes=[
+                {"legs": [{"leg_order": 1, "origin": "SIN", "destination": "LHR", "airline": "SQ"}]},
+                {"legs": [{"leg_order": 1, "origin": "SIN", "destination": "XXX", "airline": "SQ"}]},
+            ],
+        )
+    assert counts() == before
+    assert _compute_state_snapshot(seed_conn, "existing_itin", "existing_traveler")["state_digest"] == before_digest
+    seed_conn.autocommit = False
+    try:
+        with pytest.raises(ValueError, match="autocommit connection"):
+            compare_routes(seed_conn, traveler={}, bags=[], items=[], routes=[{}, {}])
+    finally:
+        seed_conn.rollback()
+        seed_conn.autocommit = True
+    assert counts() == before
+
+
 def test_medication_facts_invalidate_solver_preview(seed_conn) -> None:
     from src.engine.engine import _compute_state_snapshot
 

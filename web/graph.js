@@ -164,6 +164,7 @@ export class GraphExplorer {
     this.hiddenLabels = new Set();
     this.selectedId = null;
     this.hoveredId = null;
+    this.pathEdgeIds = new Set();
     this.searchQuery = "";
     this.currentPreset = "itinerary";
 
@@ -473,6 +474,7 @@ export class GraphExplorer {
 
   loadPreset(presetKey = this.currentPreset) {
     if (!this.execCypher) return;
+    this.pathEdgeIds.clear();
     this.currentPreset = presetKey in SUBGRAPH_PRESETS ? presetKey : "jurisdictions";
     if (this.presetSelect && this.presetSelect.value !== this.currentPreset) {
       this.presetSelect.value = this.currentPreset;
@@ -490,6 +492,32 @@ export class GraphExplorer {
     } catch (err) {
       this.onError(err instanceof Error ? err.message : String(err));
     }
+  }
+
+  loadRulePath(path) {
+    const nodes = new Map((path?.nodes || []).map((node) => [String(node.id), node]));
+    const rows = (path?.relationships || []).map((edge) => {
+      const source = nodes.get(String(edge.start_node));
+      const target = nodes.get(String(edge.end_node));
+      if (!source || !target) throw new Error("The selected graph path has missing nodes.");
+      return {
+        src: source.id, src_labels: source.labels, src_props: source.properties,
+        dst: target.id, dst_labels: target.labels, dst_props: target.properties,
+        rid: edge.id, rtype: edge.type, rprops: edge.properties,
+      };
+    });
+    if (!rows.length) throw new Error("The selected graph path has no relationships.");
+    this._ingestRows(rows, false);
+    this.pathEdgeIds = new Set(rows.map((row) => String(row.rid)));
+    this.selectedId = null;
+    this.hoveredId = null;
+    this.hiddenLabels.clear();
+    this.searchQuery = "";
+    if (this.searchInput) this.searchInput.value = "";
+    this._runForceLayout();
+    this.render();
+    this.fitToView(false);
+    this._renderInspector();
   }
 
   expandNode(nodeId) {
@@ -832,7 +860,8 @@ export class GraphExplorer {
     }
 
     for (const item of this._edgeEls) {
-      const active = focusId && (item.edge.src === focusId || item.edge.dst === focusId);
+      const active = this.pathEdgeIds.has(item.edge.id) ||
+        (focusId && (item.edge.src === focusId || item.edge.dst === focusId));
       const dimmed = focusId && !active;
       item.g.classList.toggle("is-highlighted", Boolean(active));
       item.g.classList.toggle("is-dimmed", Boolean(dimmed));
