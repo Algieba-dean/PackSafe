@@ -81,6 +81,9 @@ ACTION_VERIFY_OFFICIAL_PORTAL = "VERIFY_OFFICIAL_PORTAL"
 ACTION_ADVISORY = "ADVISORY"
 
 BATTERY_STATES = ("installed", "detached", "spare", "any")
+VALID_UK_RESIDENCY_STATUSES = ("uk_resident", "non_uk_resident")
+VALID_UK_DRUG_SCHEDULES = ("schedule_1", "schedule_2", "schedule_3", "schedule_4", "schedule_5", "schedule_2_to_4")
+VALID_PRESCRIPTION_ORIGINS = ("uk_prescriber", "foreign_prescriber")
 
 ACTION_SEVERITY: dict[str, int] = {
     ACTION_ALLOW: 1,

@@ -605,3 +605,102 @@ def test_uk_controlled_med_four_cases_and_placements(seed_conn) -> None:
     assert co_no_sched["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
     assert "drug_schedule" in co_no_sched["decisions"][0]["missing_facts"]["missing_fields"]
     assert "residency_status" in co_no_sched["decisions"][0]["missing_facts"]["missing_fields"]
+
+    # 6. UK resident + foreign prescription (30 days, schedule_3, carry_on) -> DFLU contact required (VERIFY_OFFICIAL_PORTAL)
+    rep_uk_res_foreign = check_itinerary_compliance(
+        seed_conn,
+        "itin_uk_res_foreign_30d",
+        "trav_uk_res_foreign_30d",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_uk_res_foreign_30d",
+                "name": "JFK -> LHR",
+                "legs": [{"leg_order": 1, "flight_no": "BA112", "origin": "JFK", "destination": "LHR", "airline": "BA"}],
+            },
+            "traveler": {
+                "id": "trav_uk_res_foreign_30d",
+                "name": "UK Resident Foreign Rx",
+                "residency_status": "uk_resident",
+                "prescription_origin": "foreign_prescriber",
+            },
+            "bags": [{"id": "bag_uk_rf", "bag_type": "carry_on"}],
+            "items": [
+                {
+                    "bag_id": "bag_uk_rf",
+                    "item_id": "med_tramadol",
+                    "qty": 1,
+                    "unit_value": 30.0,
+                    "drug_schedule": "schedule_3",
+                }
+            ],
+        },
+    )
+    assert rep_uk_res_foreign["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert "dflu_contact_required_for_uk_resident_foreign_rx" in rep_uk_res_foreign["decisions"][0]["missing_facts"]["missing_fields"]
+
+    # 7. Unrecognized enum values (residency_status="anything", drug_schedule="nonsense") -> VERIFY_OFFICIAL_PORTAL
+    rep_bad_enums = _run(30.0, "carry_on", drug_schedule="nonsense", residency_status="anything")
+    assert rep_bad_enums["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    bad_fields = rep_bad_enums["decisions"][0]["missing_facts"]["missing_fields"]
+    assert "invalid_drug_schedule" in bad_fields
+    assert "invalid_residency_status" in bad_fields
+
+    # 8. 89-day near-boundary without dates -> VERIFY_OFFICIAL_PORTAL; explicit dates under vs >= 3 calendar months
+    co_89 = _run(89.0, "carry_on")
+    assert co_89["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert "three_month_calendar_boundary" in co_89["decisions"][0]["missing_facts"]["missing_fields"]
+
+    rep_dates_under = check_itinerary_compliance(
+        seed_conn,
+        "itin_uk_dates_under",
+        "trav_uk_dates_under",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_uk_dates_under",
+                "name": "JFK -> LHR",
+                "legs": [{"leg_order": 1, "flight_no": "BA112", "origin": "JFK", "destination": "LHR", "airline": "BA"}],
+            },
+            "traveler": {"id": "trav_uk_dates_under", "name": "Dates Under", "residency_status": "non_uk_resident"},
+            "bags": [{"id": "bag_du", "bag_type": "carry_on"}],
+            "items": [
+                {
+                    "bag_id": "bag_du",
+                    "item_id": "med_tramadol",
+                    "qty": 1,
+                    "unit_value": 85.0,
+                    "drug_schedule": "schedule_3",
+                    "supply_start_date": "2026-03-01",
+                    "supply_end_date": "2026-05-29",
+                }
+            ],
+        },
+    )
+    assert rep_dates_under["overall_action"] == "documentation_required"
+
+    rep_dates_over = check_itinerary_compliance(
+        seed_conn,
+        "itin_uk_dates_over",
+        "trav_uk_dates_over",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_uk_dates_over",
+                "name": "JFK -> LHR",
+                "legs": [{"leg_order": 1, "flight_no": "BA112", "origin": "JFK", "destination": "LHR", "airline": "BA"}],
+            },
+            "traveler": {"id": "trav_uk_dates_over", "name": "Dates Over", "residency_status": "non_uk_resident"},
+            "bags": [{"id": "bag_do", "bag_type": "carry_on"}],
+            "items": [
+                {
+                    "bag_id": "bag_do",
+                    "item_id": "med_tramadol",
+                    "qty": 1,
+                    "unit_value": 89.0,
+                    "drug_schedule": "schedule_3",
+                    "supply_start_date": "2026-03-01",
+                    "supply_end_date": "2026-06-01",
+                }
+            ],
+        },
+    )
+    assert rep_dates_over["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert "three_month_calendar_limit_reached_or_exceeded" in rep_dates_over["decisions"][0]["missing_facts"]["missing_fields"]

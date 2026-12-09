@@ -379,6 +379,7 @@ class TestPackSafeMCPServer:
 
     def test_stdio_session_same_airport_same_scope_claim_checker(self) -> None:
         """Real MCP stdio session: verify_agent_claims distinguishes two same-airport same-scope checkpoints via cited_checkpoint_ids."""
+        import shutil
         import sys
         from mcp import ClientSession, StdioServerParameters
         from mcp.client.stdio import stdio_client
@@ -461,6 +462,82 @@ class TestPackSafeMCPServer:
             for i in one_res.get("issues", [])
         ), f"Expected missing leg2 SIN checkpoint_id in issues: {one_res}"
         assert both_res["passed"] is True
+
+    def test_stdio_session_uk_resident_foreign_rx_and_invalid_enums(self) -> None:
+        """Real MCP stdio session: UK resident foreign Rx and invalid residency_status/drug_schedule return VERIFY_OFFICIAL_PORTAL."""
+        import shutil
+        import sys
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+
+        seed_copy = Path(self._tmpdir.name) / "stdio_seed_uk.rl"
+        shutil.copy2(Path("store/packsafe.seed.rl"), seed_copy)
+
+        async def _run_stdio() -> tuple[dict[str, Any], dict[str, Any]]:
+            server_params = StdioServerParameters(
+                command=sys.executable,
+                args=["-m", "src.mcp_server", "--db", str(seed_copy), "--no-hybrid"],
+            )
+            async with stdio_client(server_params) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    uk_res_foreign = _extract_json_payload(
+                        await session.call_tool(
+                            "check_itinerary_compliance",
+                            {
+                                "itinerary_id": "itin_mcp_uk_rf",
+                                "traveler_id": "trav_mcp_uk_rf",
+                                "trip_payload": {
+                                    "itinerary": {
+                                        "id": "itin_mcp_uk_rf",
+                                        "name": "JFK -> LHR",
+                                        "legs": [{"leg_order": 1, "flight_no": "BA112", "origin": "JFK", "destination": "LHR", "airline": "BA"}],
+                                    },
+                                    "traveler": {
+                                        "id": "trav_mcp_uk_rf",
+                                        "name": "UK Res Foreign Rx",
+                                        "residency_status": "uk_resident",
+                                        "prescription_origin": "foreign_prescriber",
+                                    },
+                                    "bags": [{"id": "bag_mcp_rf", "bag_type": "carry_on"}],
+                                    "items": [{"bag_id": "bag_mcp_rf", "item_id": "med_tramadol", "qty": 1, "unit_value": 30.0, "drug_schedule": "schedule_3"}],
+                                },
+                            },
+                        )
+                    )
+                    bad_enum = _extract_json_payload(
+                        await session.call_tool(
+                            "check_itinerary_compliance",
+                            {
+                                "itinerary_id": "itin_mcp_bad_enum",
+                                "traveler_id": "trav_mcp_bad_enum",
+                                "trip_payload": {
+                                    "itinerary": {
+                                        "id": "itin_mcp_bad_enum",
+                                        "name": "JFK -> LHR",
+                                        "legs": [{"leg_order": 1, "flight_no": "BA112", "origin": "JFK", "destination": "LHR", "airline": "BA"}],
+                                    },
+                                    "traveler": {
+                                        "id": "trav_mcp_bad_enum",
+                                        "name": "Bad Enum",
+                                        "residency_status": "anything",
+                                    },
+                                    "bags": [{"id": "bag_mcp_be", "bag_type": "carry_on"}],
+                                    "items": [{"bag_id": "bag_mcp_be", "item_id": "med_tramadol", "qty": 1, "unit_value": 30.0, "drug_schedule": "nonsense"}],
+                                },
+                            },
+                        )
+                    )
+                    return uk_res_foreign, bad_enum
+
+        uk_res_foreign, bad_enum = asyncio.run(_run_stdio())
+        assert uk_res_foreign["overall_action"] == "VERIFY_OFFICIAL_PORTAL"
+        assert "dflu_contact_required_for_uk_resident_foreign_rx" in uk_res_foreign["decisions"][0]["missing_facts"]["missing_fields"]
+        assert bad_enum["overall_action"] == "VERIFY_OFFICIAL_PORTAL"
+        bad_fields = bad_enum["decisions"][0]["missing_facts"]["missing_fields"]
+        assert "invalid_residency_status" in bad_fields
+        assert "invalid_drug_schedule" in bad_fields
+
 
 
 

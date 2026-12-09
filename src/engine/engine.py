@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import calendar
 import hashlib
 import json
 import re
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,9 @@ from src.engine.contracts import (
     AGENT_LEARNED_SOURCE,
     OVERRIDE_MODE_BASELINE,
     OVERRIDE_MODE_EXCEPTION,
+    VALID_PRESCRIPTION_ORIGINS,
+    VALID_UK_DRUG_SCHEDULES,
+    VALID_UK_RESIDENCY_STATUSES,
     ApplySplitPackOutput,
     CheckItineraryComplianceOutput,
     ComplianceDecision,
@@ -431,6 +435,8 @@ def setup_trip_baggage(
                             "unit_value": None,
                             "drug_schedule": item.get("drug_schedule"),
                             "prescription_origin": item.get("prescription_origin"),
+                            "supply_start_date": item.get("supply_start_date"),
+                            "supply_end_date": item.get("supply_end_date"),
                         },
                     )
                     if not pu_rows:
@@ -454,6 +460,8 @@ def setup_trip_baggage(
                         "unit_value": unit_value,
                         "drug_schedule": item.get("drug_schedule"),
                         "prescription_origin": item.get("prescription_origin"),
+                        "supply_start_date": item.get("supply_start_date"),
+                        "supply_end_date": item.get("supply_end_date"),
                     },
                 )
                 if not pu_rows:
@@ -574,6 +582,101 @@ def _pick_domain_winner(
     return top_rows[0], advisories, []
 
 
+def _add_three_calendar_months(start: date) -> date:
+    """Return start + 3 calendar months, clamping day to the target month's length."""
+    month_zero = (start.month - 1) + 3
+    year = start.year + month_zero // 12
+    month = (month_zero % 12) + 1
+    max_day = calendar.monthrange(year, month)[1]
+    return date(year, month, min(start.day, max_day))
+
+
+def _check_uk_controlled_med_facts(exp: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Validate UK controlled-drug enum values, UK-resident foreign Rx DFLU gate, and 3-month calendar boundary."""
+    missing_fields: list[str] = []
+    missing_reasons: list[str] = []
+
+    raw_sched = exp.get("drug_schedule")
+    sched = str(raw_sched).strip().lower() if raw_sched is not None else ""
+    if not sched:
+        missing_fields.append("drug_schedule")
+        missing_reasons.append("missing_drug_schedule")
+    elif sched not in VALID_UK_DRUG_SCHEDULES:
+        missing_fields.append("invalid_drug_schedule")
+        missing_reasons.append(f"Unrecognized drug_schedule '{raw_sched}'; expected one of {VALID_UK_DRUG_SCHEDULES}.")
+
+    raw_res = exp.get("residency_status")
+    residency = str(raw_res).strip().lower() if raw_res is not None else ""
+    if not residency:
+        missing_fields.append("residency_status")
+        missing_reasons.append("missing_residency_status")
+    elif residency not in VALID_UK_RESIDENCY_STATUSES:
+        missing_fields.append("invalid_residency_status")
+        missing_reasons.append(f"Unrecognized residency_status '{raw_res}'; expected one of {VALID_UK_RESIDENCY_STATUSES}.")
+
+    raw_rx = exp.get("prescription_origin")
+    rx_origin = str(raw_rx).strip().lower() if raw_rx is not None else ""
+    if raw_rx is not None and rx_origin and rx_origin not in VALID_PRESCRIPTION_ORIGINS:
+        missing_fields.append("invalid_prescription_origin")
+        missing_reasons.append(f"Unrecognized prescription_origin '{raw_rx}'; expected one of {VALID_PRESCRIPTION_ORIGINS}.")
+
+    if residency == "uk_resident":
+        if not rx_origin:
+            missing_fields.append("prescription_origin")
+            missing_reasons.append("UK residents must specify prescription_origin (uk_prescriber vs foreign_prescriber).")
+        elif rx_origin == "foreign_prescriber":
+            missing_fields.append("dflu_contact_required_for_uk_resident_foreign_rx")
+            missing_reasons.append(
+                "GOV.UK: UK residents returning with controlled drugs prescribed outside the UK must contact Home Office DFLU before travel."
+            )
+
+    s_start = exp.get("supply_start_date")
+    s_end = exp.get("supply_end_date")
+    uval = exp.get("unit_value")
+    if s_start and s_end:
+        try:
+            d_start = date.fromisoformat(str(s_start))
+            d_end = date.fromisoformat(str(s_end))
+            if d_end < d_start:
+                missing_fields.append("invalid_supply_dates")
+                missing_reasons.append("supply_end_date cannot precede supply_start_date.")
+            elif d_end >= _add_three_calendar_months(d_start):
+                missing_fields.append("three_month_calendar_limit_reached_or_exceeded")
+                missing_reasons.append(
+                    f"Supply dates ({s_start} to {s_end}) reach or exceed 3 calendar months; Home Office DFLU / exceptional-circumstances verification required."
+                )
+                if not rx_origin and "prescription_origin" not in missing_fields:
+                    missing_fields.append("prescription_origin")
+                    missing_reasons.append("missing_prescription_origin")
+        except ValueError:
+            missing_fields.append("invalid_supply_dates")
+            missing_reasons.append("Invalid ISO date in supply_start_date / supply_end_date.")
+    elif s_start or s_end:
+        missing_fields.append("supply_start_and_end_dates")
+        missing_reasons.append("Both supply_start_date and supply_end_date are required when specifying travel supply dates.")
+    else:
+        if uval is None:
+            missing_fields.append("supply_days")
+            missing_reasons.append("missing_supply_days")
+        else:
+            days = float(uval)
+            if 88.0 <= days <= 92.0:
+                missing_fields.append("three_month_calendar_boundary")
+                missing_reasons.append(
+                    "Supply of 88-92 days sits in the 3-calendar-month boundary (89-92 days depending on months); provide supply_start_date and supply_end_date or verify with Home Office DFLU."
+                )
+            elif days > 92.0:
+                missing_fields.append("home_office_licence_and_exceptional_circumstances")
+                missing_reasons.append(
+                    "Supplies of 3 months or more (>92 days) require Home Office DFLU / exceptional-circumstances verification depending on drug schedule, residency, and prescription origin."
+                )
+                if not rx_origin and "prescription_origin" not in missing_fields:
+                    missing_fields.append("prescription_origin")
+                    missing_reasons.append("missing_prescription_origin")
+
+    return missing_fields, missing_reasons
+
+
 def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[str, Any]]:
     exposures: list[dict[str, Any]] = []
 
@@ -597,6 +700,8 @@ def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[s
                 "drug_schedule": row.get("drug_schedule"),
                 "residency_status": row.get("residency_status"),
                 "prescription_origin": row.get("prescription_origin"),
+                "supply_start_date": row.get("supply_start_date"),
+                "supply_end_date": row.get("supply_end_date"),
             }
         )
 
@@ -618,6 +723,8 @@ def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[s
                 "drug_schedule": row.get("drug_schedule"),
                 "residency_status": row.get("residency_status"),
                 "prescription_origin": row.get("prescription_origin"),
+                "supply_start_date": row.get("supply_start_date"),
+                "supply_end_date": row.get("supply_end_date"),
             }
         )
 
@@ -1390,19 +1497,17 @@ def check_itinerary_compliance(
                 matrix_counts["needs_verification"] += 1
                 missing_fields = ["primary_excerpt_rule_tier"]
                 missing_reasons = ["missing_primary_excerpt_rule"]
-                if exp["unit_value"] is None:
+                if exp["reg_category"] == "controlled_medication":
+                    uk_mf, uk_mr = _check_uk_controlled_med_facts(exp)
+                    for f in uk_mf:
+                        if f not in missing_fields:
+                            missing_fields.append(f)
+                    for r_msg in uk_mr:
+                        if r_msg not in missing_reasons:
+                            missing_reasons.append(r_msg)
+                elif exp["unit_value"] is None:
                     missing_fields.append("unit_value")
                     missing_reasons.append("missing_unit_value")
-                    if exp["reg_category"] == "controlled_medication":
-                        missing_fields.append("supply_days")
-                        missing_reasons.append("missing_supply_days")
-                if exp["reg_category"] == "controlled_medication":
-                    if not exp.get("drug_schedule"):
-                        missing_fields.append("drug_schedule")
-                        missing_reasons.append("missing_drug_schedule")
-                    if not exp.get("residency_status"):
-                        missing_fields.append("residency_status")
-                        missing_reasons.append("missing_residency_status")
                 if not av_rows:
                     missing_reasons.append("missing_airline_specific_policy")
                 if not trip_date:
@@ -1529,31 +1634,7 @@ def check_itinerary_compliance(
             uk_missing_fields: list[str] = []
             uk_missing_reasons: list[str] = []
             if is_uk_med:
-                uval = exp.get("unit_value")
-                if uval is None:
-                    uk_missing_fields.append("supply_days")
-                    uk_missing_reasons.append("missing_supply_days")
-                if not exp.get("drug_schedule"):
-                    uk_missing_fields.append("drug_schedule")
-                    uk_missing_reasons.append("missing_drug_schedule")
-                if not exp.get("residency_status"):
-                    uk_missing_fields.append("residency_status")
-                    uk_missing_reasons.append("missing_residency_status")
-                if uval is not None:
-                    days = float(uval)
-                    if days == 90.0:
-                        uk_missing_fields.append("three_month_calendar_boundary")
-                        uk_missing_reasons.append(
-                            "90 days sits on the 3-calendar-month boundary (89-92 days); Home Office licence threshold depends on exact calendar dates."
-                        )
-                    elif days > 90.0:
-                        uk_missing_fields.append("home_office_licence_and_exceptional_circumstances")
-                        uk_missing_reasons.append(
-                            "Supplies of 3 months or more (>90 days) require Home Office DFLU / exceptional-circumstances verification depending on drug schedule, residency, and prescription origin."
-                        )
-                        if not exp.get("prescription_origin"):
-                            uk_missing_fields.append("prescription_origin")
-                            uk_missing_reasons.append("missing_prescription_origin")
+                uk_missing_fields, uk_missing_reasons = _check_uk_controlled_med_facts(exp)
 
             uk_missing_facts_obj = (
                 {

@@ -279,6 +279,8 @@ if (sharedQueries) {
     unit_value: null,
     drug_schedule: null,
     prescription_origin: null,
+    supply_start_date: null,
+    supply_end_date: null,
   });
   const badNonRemovable = applySplitPack(execSeed, sharedQueries, {
     mode: "split",
@@ -300,6 +302,8 @@ if (sharedQueries) {
     unit_value: null,
     drug_schedule: null,
     prescription_origin: null,
+    supply_start_date: null,
+    supply_end_date: null,
   });
   const badUnitQty = applySplitPack(execSeed, sharedQueries, {
     mode: "split",
@@ -904,6 +908,44 @@ if (sharedQueries) {
   const ukLicRep = checkItineraryCompliance(execSeed, sharedQueries, ukLicTrip.itineraryId, ukLicTrip.travelerId);
   if (ukLicRep.overall_action !== "VERIFY_OFFICIAL_PORTAL") {
     throw new Error(`Expected UK >90d med to return VERIFY_OFFICIAL_PORTAL, got ${ukLicRep.overall_action}`);
+  }
+  const ukResForeignTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "UK Resident Foreign Rx WASM",
+    travelerName: "UK Res Foreign WASM",
+    residency_status: "uk_resident",
+    prescription_origin: "foreign_prescriber",
+    legs: [{ origin: "JFK", destination: "LHR", airline: "BA", flight_no: "BA112" }],
+    items: [{ item_id: "med_tramadol", bag_type: "carry_on", qty: 1, unit_value: 30.0, drug_schedule: "schedule_3" }],
+  });
+  const ukResForeignRep = checkItineraryCompliance(execSeed, sharedQueries, ukResForeignTrip.itineraryId, ukResForeignTrip.travelerId);
+  if (
+    ukResForeignRep.overall_action !== "VERIFY_OFFICIAL_PORTAL" ||
+    !ukResForeignRep.decisions[0].missing_facts?.missing_fields?.includes("dflu_contact_required_for_uk_resident_foreign_rx")
+  ) {
+    throw new Error(`Expected UK resident foreign Rx to require DFLU verification, got ${JSON.stringify(ukResForeignRep.decisions[0])}`);
+  }
+  const ukBadEnumTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "UK Bad Enums WASM",
+    travelerName: "UK Bad Enums WASM",
+    residency_status: "anything",
+    legs: [{ origin: "JFK", destination: "LHR", airline: "BA", flight_no: "BA112" }],
+    items: [{ item_id: "med_tramadol", bag_type: "carry_on", qty: 1, unit_value: 30.0, drug_schedule: "nonsense" }],
+  });
+  const ukBadEnumRep = checkItineraryCompliance(execSeed, sharedQueries, ukBadEnumTrip.itineraryId, ukBadEnumTrip.travelerId);
+  const badFieldsWasm = ukBadEnumRep.decisions[0].missing_facts?.missing_fields || [];
+  if (ukBadEnumRep.overall_action !== "VERIFY_OFFICIAL_PORTAL" || !badFieldsWasm.includes("invalid_residency_status") || !badFieldsWasm.includes("invalid_drug_schedule")) {
+    throw new Error(`Expected unrecognized enums in WASM to trigger VERIFY_OFFICIAL_PORTAL, got ${JSON.stringify(ukBadEnumRep.decisions[0])}`);
+  }
+  const uk89Trip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "UK 89d Boundary WASM",
+    travelerName: "UK 89d WASM",
+    residency_status: "non_uk_resident",
+    legs: [{ origin: "JFK", destination: "LHR", airline: "BA", flight_no: "BA112" }],
+    items: [{ item_id: "med_tramadol", bag_type: "carry_on", qty: 1, unit_value: 89.0, drug_schedule: "schedule_3" }],
+  });
+  const uk89Rep = checkItineraryCompliance(execSeed, sharedQueries, uk89Trip.itineraryId, uk89Trip.travelerId);
+  if (uk89Rep.overall_action !== "VERIFY_OFFICIAL_PORTAL" || !uk89Rep.decisions[0].missing_facts?.missing_fields?.includes("three_month_calendar_boundary")) {
+    throw new Error(`Expected 89d near-boundary in WASM to trigger VERIFY_OFFICIAL_PORTAL, got ${JSON.stringify(uk89Rep.decisions[0])}`);
   }
 
   engineParityChecks = {

@@ -31,6 +31,140 @@ export const ACTION_VERIFY_OFFICIAL_PORTAL = "VERIFY_OFFICIAL_PORTAL";
 export const ACTION_ADVISORY = "ADVISORY";
 export const AGENT_LEARNED_SOURCE = "agent_learned";
 export const OVERRIDE_MODE_EXCEPTION = "exception";
+export const VALID_UK_RESIDENCY_STATUSES = new Set(["uk_resident", "non_uk_resident"]);
+export const VALID_UK_DRUG_SCHEDULES = new Set([
+  "schedule_1",
+  "schedule_2",
+  "schedule_3",
+  "schedule_4",
+  "schedule_5",
+  "schedule_2_to_4",
+]);
+export const VALID_PRESCRIPTION_ORIGINS = new Set(["uk_prescriber", "foreign_prescriber"]);
+
+function addThreeCalendarMonths(isoStart) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoStart || "").trim());
+  if (!m) return null;
+  const y0 = Number(m[1]);
+  const mo0 = Number(m[2]);
+  const d0 = Number(m[3]);
+  const dtTest = new Date(Date.UTC(y0, mo0 - 1, d0));
+  if (dtTest.getUTCFullYear() !== y0 || dtTest.getUTCMonth() !== mo0 - 1 || dtTest.getUTCDate() !== d0) {
+    return null;
+  }
+  const monthZero = mo0 - 1 + 3;
+  const y1 = y0 + Math.floor(monthZero / 12);
+  const mo1 = (monthZero % 12) + 1;
+  const maxDay = new Date(Date.UTC(y1, mo1, 0)).getUTCDate();
+  return new Date(Date.UTC(y1, mo1 - 1, Math.min(d0, maxDay)));
+}
+
+function parseIsoDateUtc(isoStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoStr || "").trim());
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) {
+    return null;
+  }
+  return dt;
+}
+
+function checkUkControlledMedFacts(exp) {
+  const missingFields = [];
+  const missingReasons = [];
+
+  const rawSched = exp.drug_schedule;
+  const sched = rawSched !== null && rawSched !== undefined ? String(rawSched).trim().toLowerCase() : "";
+  if (!sched) {
+    missingFields.push("drug_schedule");
+    missingReasons.push("missing_drug_schedule");
+  } else if (!VALID_UK_DRUG_SCHEDULES.has(sched)) {
+    missingFields.push("invalid_drug_schedule");
+    missingReasons.push(`Unrecognized drug_schedule '${rawSched}'.`);
+  }
+
+  const rawRes = exp.residency_status;
+  const residency = rawRes !== null && rawRes !== undefined ? String(rawRes).trim().toLowerCase() : "";
+  if (!residency) {
+    missingFields.push("residency_status");
+    missingReasons.push("missing_residency_status");
+  } else if (!VALID_UK_RESIDENCY_STATUSES.has(residency)) {
+    missingFields.push("invalid_residency_status");
+    missingReasons.push(`Unrecognized residency_status '${rawRes}'.`);
+  }
+
+  const rawRx = exp.prescription_origin;
+  const rxOrigin = rawRx !== null && rawRx !== undefined ? String(rawRx).trim().toLowerCase() : "";
+  if (rawRx !== null && rawRx !== undefined && rxOrigin && !VALID_PRESCRIPTION_ORIGINS.has(rxOrigin)) {
+    missingFields.push("invalid_prescription_origin");
+    missingReasons.push(`Unrecognized prescription_origin '${rawRx}'.`);
+  }
+
+  if (residency === "uk_resident") {
+    if (!rxOrigin) {
+      missingFields.push("prescription_origin");
+      missingReasons.push("UK residents must specify prescription_origin (uk_prescriber vs foreign_prescriber).");
+    } else if (rxOrigin === "foreign_prescriber") {
+      missingFields.push("dflu_contact_required_for_uk_resident_foreign_rx");
+      missingReasons.push(
+        "GOV.UK: UK residents returning with controlled drugs prescribed outside the UK must contact Home Office DFLU before travel."
+      );
+    }
+  }
+
+  const sStart = exp.supply_start_date;
+  const sEnd = exp.supply_end_date;
+  const uval = exp.unit_value;
+  if (sStart && sEnd) {
+    const dStart = parseIsoDateUtc(sStart);
+    const dEnd = parseIsoDateUtc(sEnd);
+    const dLimit = addThreeCalendarMonths(sStart);
+    if (!dStart || !dEnd || !dLimit) {
+      missingFields.push("invalid_supply_dates");
+      missingReasons.push("Invalid ISO date in supply_start_date / supply_end_date.");
+    } else if (dEnd.getTime() < dStart.getTime()) {
+      missingFields.push("invalid_supply_dates");
+      missingReasons.push("supply_end_date cannot precede supply_start_date.");
+    } else if (dEnd.getTime() >= dLimit.getTime()) {
+      missingFields.push("three_month_calendar_limit_reached_or_exceeded");
+      missingReasons.push(
+        `Supply dates (${sStart} to ${sEnd}) reach or exceed 3 calendar months; Home Office DFLU / exceptional-circumstances verification required.`
+      );
+      if (!rxOrigin && !missingFields.includes("prescription_origin")) {
+        missingFields.push("prescription_origin");
+        missingReasons.push("missing_prescription_origin");
+      }
+    }
+  } else if (sStart || sEnd) {
+    missingFields.push("supply_start_and_end_dates");
+    missingReasons.push("Both supply_start_date and supply_end_date are required when specifying travel supply dates.");
+  } else if (uval === null || uval === undefined) {
+    missingFields.push("supply_days");
+    missingReasons.push("missing_supply_days");
+  } else {
+    const days = Number(uval);
+    if (days >= 88.0 && days <= 92.0) {
+      missingFields.push("three_month_calendar_boundary");
+      missingReasons.push(
+        "Supply of 88-92 days sits in the 3-calendar-month boundary (89-92 days depending on months); provide supply_start_date and supply_end_date or verify with Home Office DFLU."
+      );
+    } else if (days > 92.0) {
+      missingFields.push("home_office_licence_and_exceptional_circumstances");
+      missingReasons.push(
+        "Supplies of 3 months or more (>92 days) require Home Office DFLU / exceptional-circumstances verification depending on drug schedule, residency, and prescription origin."
+      );
+      if (!rxOrigin && !missingFields.includes("prescription_origin")) {
+        missingFields.push("prescription_origin");
+        missingReasons.push("missing_prescription_origin");
+      }
+    }
+  }
+
+  return { missingFields, missingReasons };
+}
 
 export const ACTION_SEVERITY = {
   [ACTION_ALLOW]: 1,
@@ -290,6 +424,8 @@ function collectExposures(execCypher, queries, travelerId) {
       drug_schedule: row.drug_schedule ?? null,
       residency_status: row.residency_status ?? null,
       prescription_origin: row.prescription_origin ?? null,
+      supply_start_date: row.supply_start_date ?? null,
+      supply_end_date: row.supply_end_date ?? null,
     });
   }
 
@@ -310,6 +446,8 @@ function collectExposures(execCypher, queries, travelerId) {
       drug_schedule: row.drug_schedule ?? null,
       residency_status: row.residency_status ?? null,
       prescription_origin: row.prescription_origin ?? null,
+      supply_start_date: row.supply_start_date ?? null,
+      supply_end_date: row.supply_end_date ?? null,
     });
   }
 
@@ -998,7 +1136,15 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         matrixCounts.needs_verification += 1;
         const missingFields = ["primary_excerpt_rule_tier"];
         const missingReasons = ["missing_primary_excerpt_rule"];
-        if (exp.unit_value === null || exp.unit_value === undefined) {
+        if (exp.reg_category === "controlled_medication") {
+          const ukCheck = checkUkControlledMedFacts(exp);
+          for (const f of ukCheck.missingFields) {
+            if (!missingFields.includes(f)) missingFields.push(f);
+          }
+          for (const rMsg of ukCheck.missingReasons) {
+            if (!missingReasons.includes(rMsg)) missingReasons.push(rMsg);
+          }
+        } else if (exp.unit_value === null || exp.unit_value === undefined) {
           missingFields.push("unit_value");
           missingReasons.push("missing_unit_value");
         }
@@ -1099,40 +1245,12 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         String(winner.jurisdiction_code || "") === "UK" &&
         exp.reg_category === "controlled_medication" &&
         winScope === "customs_landside";
-      const ukMissingFields = [];
-      const ukMissingReasons = [];
+      let ukMissingFields = [];
+      let ukMissingReasons = [];
       if (isUkMed) {
-        const uval = exp.unit_value;
-        if (uval === null || uval === undefined) {
-          ukMissingFields.push("supply_days");
-          ukMissingReasons.push("missing_supply_days");
-        }
-        if (!exp.drug_schedule) {
-          ukMissingFields.push("drug_schedule");
-          ukMissingReasons.push("missing_drug_schedule");
-        }
-        if (!exp.residency_status) {
-          ukMissingFields.push("residency_status");
-          ukMissingReasons.push("missing_residency_status");
-        }
-        if (uval !== null && uval !== undefined) {
-          const days = Number(uval);
-          if (days === 90.0) {
-            ukMissingFields.push("three_month_calendar_boundary");
-            ukMissingReasons.push(
-              "90 days sits on the 3-calendar-month boundary (89-92 days); Home Office licence threshold depends on exact calendar dates."
-            );
-          } else if (days > 90.0) {
-            ukMissingFields.push("home_office_licence_and_exceptional_circumstances");
-            ukMissingReasons.push(
-              "Supplies of 3 months or more (>90 days) require Home Office DFLU / exceptional-circumstances verification depending on drug schedule, residency, and prescription origin."
-            );
-            if (!exp.prescription_origin) {
-              ukMissingFields.push("prescription_origin");
-              ukMissingReasons.push("missing_prescription_origin");
-            }
-          }
-        }
+        const ukCheck = checkUkControlledMedFacts(exp);
+        ukMissingFields = ukCheck.missingFields;
+        ukMissingReasons = ukCheck.missingReasons;
       }
       const ukMissingFactsObj =
         ukMissingFields.length > 0
@@ -1961,6 +2079,8 @@ export function hydrateDemoTrip(execCypher, queries) {
         unit_value: item.unit_value,
         drug_schedule: item.drug_schedule ?? null,
         prescription_origin: item.prescription_origin ?? null,
+        supply_start_date: item.supply_start_date ?? null,
+        supply_end_date: item.supply_end_date ?? null,
       });
     }
   }
@@ -2084,6 +2204,8 @@ export function createCustomTrip(
         unit_value: item.unit_value ?? null,
         drug_schedule: item.drug_schedule ?? null,
         prescription_origin: item.prescription_origin ?? null,
+        supply_start_date: item.supply_start_date ?? null,
+        supply_end_date: item.supply_end_date ?? null,
       });
     } else if (item.unresolved_query) {
       runNamed(execCypher, queries, "create_packed_unit_unresolved", {
@@ -2135,6 +2257,8 @@ export function addItemToTravelerBag(
       unit_value: Number.isFinite(parsedVal) ? parsedVal : null,
       drug_schedule: null,
       prescription_origin: null,
+      supply_start_date: null,
+      supply_end_date: null,
     });
   } else {
     const qStr = String(unresolvedQuery || "").trim();
