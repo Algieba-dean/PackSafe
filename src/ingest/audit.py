@@ -115,8 +115,8 @@ def audit_rules(
             conn.execute(
                 "MATCH (j:Jurisdiction)-[:ENFORCES]->(r:RuleTier)-[:BACKED_BY]->(ev:Evidence) "
                 "RETURN r.id AS rule_id, j.code AS jurisdiction, ev.id AS evidence_id, "
-                "ev.effective_date AS effective_date, ev.source_url AS source_url, "
-                "ev.quote AS quote, ev.provenance_tier AS provenance_tier"
+                "ev.effective_date AS effective_date, ev.last_checked_at AS last_checked_at, "
+                "ev.source_url AS source_url, ev.quote AS quote, ev.provenance_tier AS provenance_tier"
             )
         )
         provenance_tier_counts: dict[str, int] = {}
@@ -159,18 +159,33 @@ def audit_rules(
         conn.close()
 
     stale_rules: list[dict[str, Any]] = []
+    stale_effective_dates: list[dict[str, Any]] = []
+    missing_last_checked_at_count = 0
     for row in all_ev_rows:
         eff = row.get("effective_date")
-        if not eff:
-            stale_rules.append({**row, "reason": "missing_effective_date"})
-            continue
-        try:
-            eff_day = date.fromisoformat(str(eff)[:10])
-            age = (ref_day - eff_day).days
-            if age > max_age_days:
-                stale_rules.append({**row, "age_days": age, "reason": f"older_than_{max_age_days}_days"})
-        except ValueError:
-            stale_rules.append({**row, "reason": "invalid_effective_date"})
+        checked = row.get("last_checked_at")
+        if not checked:
+            missing_last_checked_at_count += 1
+        freshness_date = checked or eff
+        if not freshness_date:
+            stale_rules.append({**row, "reason": "missing_last_checked_at_and_effective_date"})
+        else:
+            try:
+                chk_day = date.fromisoformat(str(freshness_date)[:10])
+                age = (ref_day - chk_day).days
+                if age > max_age_days:
+                    stale_rules.append({**row, "age_days": age, "reason": f"checked_older_than_{max_age_days}_days"})
+            except ValueError:
+                stale_rules.append({**row, "reason": "invalid_freshness_date"})
+
+        if eff:
+            try:
+                eff_day = date.fromisoformat(str(eff)[:10])
+                eff_age = (ref_day - eff_day).days
+                if eff_age > max_age_days:
+                    stale_effective_dates.append({**row, "age_days": eff_age})
+            except ValueError:
+                pass
 
     return {
         "db_path": str(db_path),
@@ -182,8 +197,10 @@ def audit_rules(
         "provenance_tier_counts": provenance_tier_counts,
         "unverified_count": len(unverified_rules),
         "unverified_rules": [dict(r) for r in unverified_rules],
+        "missing_last_checked_at_count": missing_last_checked_at_count,
         "stale_count": len(stale_rules),
         "stale_rules": stale_rules[:50],
+        "stale_effective_date_count": len(stale_effective_dates),
         "countries_without_customs_count": len(countries_without_customs),
         "countries_without_customs_sample": [dict(r) for r in countries_without_customs[:20]],
         "categories_without_rules_count": len(categories_without_rules),

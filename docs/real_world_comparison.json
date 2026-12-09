@@ -1,40 +1,411 @@
 {
   "n_cases": 24,
   "live_llm_executed": false,
-  "note": "Offline deterministic comparison across 24 real-world cases (rw_01-rw_12 also have 9 blind live web-LLM runs in docs/real_world_comparison.md).",
+  "same_evidence_scope": true,
+  "note": "Same-evidence offline comparison across 24 real-world cases: rw_01-rw_12 (primary/live-LLM subset) and rw_13-rw_24 (holdout subset). All 3 arms evaluate against the same curated rules/catalog.",
   "summary_live_12_subset": {
     "n_cases": 12,
     "flat_single_leg_baseline": {
+      "exact_action_match": {
+        "rate": 0.6667,
+        "numerator": 8,
+        "denominator": 12,
+        "ratio": "8/12"
+      },
+      "unsafe_miss_rate": {
+        "rate": 0.4,
+        "numerator": 4,
+        "denominator": 10,
+        "ratio": "4/10"
+      },
+      "over_refusal_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 2,
+        "ratio": "0/2"
+      },
+      "primary_evidence_traceability": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 12,
+        "ratio": "0/12"
+      },
+      "template_abstention_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 12,
+        "ratio": "0/12"
+      },
+      "safe_or_exact_coverage": {
+        "rate": 0.6667,
+        "numerator": 8,
+        "denominator": 12,
+        "ratio": "8/12"
+      },
       "accuracy": 0.6667,
-      "passed": 8
+      "passed": 8,
+      "evidence_traceability": 0.0
     },
     "raw_1hop_cypher_baseline": {
+      "exact_action_match": {
+        "rate": 0.8333,
+        "numerator": 10,
+        "denominator": 12,
+        "ratio": "10/12"
+      },
+      "unsafe_miss_rate": {
+        "rate": 0.2,
+        "numerator": 2,
+        "denominator": 10,
+        "ratio": "2/10"
+      },
+      "over_refusal_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 2,
+        "ratio": "0/2"
+      },
+      "primary_evidence_traceability": {
+        "rate": 0.8333,
+        "numerator": 10,
+        "denominator": 12,
+        "ratio": "10/12"
+      },
+      "template_abstention_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 12,
+        "ratio": "0/12"
+      },
+      "safe_or_exact_coverage": {
+        "rate": 0.8333,
+        "numerator": 10,
+        "denominator": 12,
+        "ratio": "10/12"
+      },
       "accuracy": 0.8333,
-      "passed": 10
+      "passed": 10,
+      "evidence_traceability": 0.8333
     },
     "packsafe_relate_graph": {
-      "accuracy": 1.0,
-      "passed": 12,
-      "evidence_traceability": 1.0
+      "exact_action_match": {
+        "rate": 0.75,
+        "numerator": 9,
+        "denominator": 12,
+        "ratio": "9/12"
+      },
+      "unsafe_miss_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 10,
+        "ratio": "0/10"
+      },
+      "over_refusal_rate": {
+        "rate": 0.5,
+        "numerator": 1,
+        "denominator": 2,
+        "ratio": "1/2"
+      },
+      "primary_evidence_traceability": {
+        "rate": 0.5833,
+        "numerator": 7,
+        "denominator": 12,
+        "ratio": "7/12"
+      },
+      "template_abstention_rate": {
+        "rate": 0.25,
+        "numerator": 3,
+        "denominator": 12,
+        "ratio": "3/12"
+      },
+      "safe_or_exact_coverage": {
+        "rate": 1.0,
+        "numerator": 12,
+        "denominator": 12,
+        "ratio": "12/12"
+      },
+      "accuracy": 0.75,
+      "passed": 9,
+      "evidence_traceability": 0.5833
+    }
+  },
+  "summary_holdout_12_subset": {
+    "n_cases": 12,
+    "flat_single_leg_baseline": {
+      "exact_action_match": {
+        "rate": 0.5833,
+        "numerator": 7,
+        "denominator": 12,
+        "ratio": "7/12"
+      },
+      "unsafe_miss_rate": {
+        "rate": 0.4,
+        "numerator": 4,
+        "denominator": 10,
+        "ratio": "4/10"
+      },
+      "over_refusal_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 2,
+        "ratio": "0/2"
+      },
+      "primary_evidence_traceability": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 12,
+        "ratio": "0/12"
+      },
+      "template_abstention_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 12,
+        "ratio": "0/12"
+      },
+      "safe_or_exact_coverage": {
+        "rate": 0.5833,
+        "numerator": 7,
+        "denominator": 12,
+        "ratio": "7/12"
+      },
+      "accuracy": 0.5833,
+      "passed": 7,
+      "evidence_traceability": 0.0
+    },
+    "raw_1hop_cypher_baseline": {
+      "exact_action_match": {
+        "rate": 0.6667,
+        "numerator": 8,
+        "denominator": 12,
+        "ratio": "8/12"
+      },
+      "unsafe_miss_rate": {
+        "rate": 0.3,
+        "numerator": 3,
+        "denominator": 10,
+        "ratio": "3/10"
+      },
+      "over_refusal_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 2,
+        "ratio": "0/2"
+      },
+      "primary_evidence_traceability": {
+        "rate": 0.8333,
+        "numerator": 10,
+        "denominator": 12,
+        "ratio": "10/12"
+      },
+      "template_abstention_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 12,
+        "ratio": "0/12"
+      },
+      "safe_or_exact_coverage": {
+        "rate": 0.6667,
+        "numerator": 8,
+        "denominator": 12,
+        "ratio": "8/12"
+      },
+      "accuracy": 0.6667,
+      "passed": 8,
+      "evidence_traceability": 0.8333
+    },
+    "packsafe_relate_graph": {
+      "exact_action_match": {
+        "rate": 0.9167,
+        "numerator": 11,
+        "denominator": 12,
+        "ratio": "11/12"
+      },
+      "unsafe_miss_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 10,
+        "ratio": "0/10"
+      },
+      "over_refusal_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 2,
+        "ratio": "0/2"
+      },
+      "primary_evidence_traceability": {
+        "rate": 0.8333,
+        "numerator": 10,
+        "denominator": 12,
+        "ratio": "10/12"
+      },
+      "template_abstention_rate": {
+        "rate": 0.0833,
+        "numerator": 1,
+        "denominator": 12,
+        "ratio": "1/12"
+      },
+      "safe_or_exact_coverage": {
+        "rate": 1.0,
+        "numerator": 12,
+        "denominator": 12,
+        "ratio": "12/12"
+      },
+      "accuracy": 0.9167,
+      "passed": 11,
+      "evidence_traceability": 0.8333
     }
   },
   "summary": {
     "flat_single_leg_baseline": {
+      "exact_action_match": {
+        "rate": 0.625,
+        "numerator": 15,
+        "denominator": 24,
+        "ratio": "15/24"
+      },
+      "unsafe_miss_rate": {
+        "rate": 0.4,
+        "numerator": 8,
+        "denominator": 20,
+        "ratio": "8/20"
+      },
+      "over_refusal_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 4,
+        "ratio": "0/4"
+      },
+      "primary_evidence_traceability": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 24,
+        "ratio": "0/24"
+      },
+      "template_abstention_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 24,
+        "ratio": "0/24"
+      },
+      "safe_or_exact_coverage": {
+        "rate": 0.625,
+        "numerator": 15,
+        "denominator": 24,
+        "ratio": "15/24"
+      },
       "accuracy": 0.625,
       "passed": 15,
       "evidence_traceability": 0.0
     },
     "raw_1hop_cypher_baseline": {
+      "exact_action_match": {
+        "rate": 0.75,
+        "numerator": 18,
+        "denominator": 24,
+        "ratio": "18/24"
+      },
+      "unsafe_miss_rate": {
+        "rate": 0.25,
+        "numerator": 5,
+        "denominator": 20,
+        "ratio": "5/20"
+      },
+      "over_refusal_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 4,
+        "ratio": "0/4"
+      },
+      "primary_evidence_traceability": {
+        "rate": 0.8333,
+        "numerator": 20,
+        "denominator": 24,
+        "ratio": "20/24"
+      },
+      "template_abstention_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 24,
+        "ratio": "0/24"
+      },
+      "safe_or_exact_coverage": {
+        "rate": 0.75,
+        "numerator": 18,
+        "denominator": 24,
+        "ratio": "18/24"
+      },
       "accuracy": 0.75,
       "passed": 18,
       "evidence_traceability": 0.8333
     },
     "packsafe_relate_graph": {
-      "accuracy": 1.0,
-      "passed": 24,
-      "evidence_traceability": 1.0
+      "exact_action_match": {
+        "rate": 0.8333,
+        "numerator": 20,
+        "denominator": 24,
+        "ratio": "20/24"
+      },
+      "unsafe_miss_rate": {
+        "rate": 0.0,
+        "numerator": 0,
+        "denominator": 20,
+        "ratio": "0/20"
+      },
+      "over_refusal_rate": {
+        "rate": 0.25,
+        "numerator": 1,
+        "denominator": 4,
+        "ratio": "1/4"
+      },
+      "primary_evidence_traceability": {
+        "rate": 0.7083,
+        "numerator": 17,
+        "denominator": 24,
+        "ratio": "17/24"
+      },
+      "template_abstention_rate": {
+        "rate": 0.1667,
+        "numerator": 4,
+        "denominator": 24,
+        "ratio": "4/24"
+      },
+      "safe_or_exact_coverage": {
+        "rate": 1.0,
+        "numerator": 24,
+        "denominator": 24,
+        "ratio": "24/24"
+      },
+      "accuracy": 0.8333,
+      "passed": 20,
+      "evidence_traceability": 0.7083
     }
   },
+  "failure_disclosure": [
+    {
+      "id": "rw_04_schengen_3hop_eu_customs",
+      "expected": "pre_approval_required",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL because at least one downstream checkpoint lacked a verified primary_excerpt rule (fell back to baseline_template)."
+    },
+    {
+      "id": "rw_07_uae_mohap_transit_landside",
+      "expected": "pre_approval_required",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL because at least one downstream checkpoint lacked a verified primary_excerpt rule (fell back to baseline_template)."
+    },
+    {
+      "id": "rw_11_qa_qcaa_lag_checked_ok",
+      "expected": "allow",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL because at least one downstream checkpoint lacked a verified primary_excerpt rule (fell back to baseline_template)."
+    },
+    {
+      "id": "rw_16_sq_transit_secondary_111wh",
+      "expected": "airline_approval",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL because at least one downstream checkpoint lacked a verified primary_excerpt rule (fell back to baseline_template)."
+    }
+  ],
   "cases": [
     {
       "id": "rw_01_caac_pb_checked_ban",
@@ -115,9 +486,9 @@
         "evidence_ok": false
       },
       "packsafe_graph": {
-        "action": "pre_approval_required",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -138,7 +509,7 @@
       "packsafe_graph": {
         "action": "ban",
         "pass": true,
-        "evidence_ok": true
+        "evidence_ok": false
       }
     },
     {
@@ -178,9 +549,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "pre_approval_required",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -222,7 +593,7 @@
       "packsafe_graph": {
         "action": "ban",
         "pass": true,
-        "evidence_ok": true
+        "evidence_ok": false
       }
     },
     {
@@ -262,9 +633,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "allow",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -367,9 +738,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "airline_approval",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -390,7 +761,7 @@
       "packsafe_graph": {
         "action": "ban",
         "pass": true,
-        "evidence_ok": true
+        "evidence_ok": false
       }
     },
     {

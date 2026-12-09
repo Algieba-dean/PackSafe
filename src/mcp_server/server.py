@@ -210,7 +210,7 @@ def create_server(
         batch_id: str | None = None,
         dry_run: bool = False,
     ) -> dict[str, Any]:
-        """Register an Evidence-backed RuleTier and/or Item. verify=false is ADVISORY only."""
+        """Record a candidate Evidence-backed RuleTier and/or Item for review. Generic MCP callers cannot self-promote to verified exceptions."""
         conn = open_store(resolved_db)
         try:
             return dict(
@@ -222,6 +222,7 @@ def create_server(
                     item_spec=item_spec,
                     batch_id=batch_id,
                     dry_run=dry_run,
+                    allow_verified_promotion=False,
                 )
             )
         finally:

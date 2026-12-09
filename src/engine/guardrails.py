@@ -122,13 +122,20 @@ def verify_agent_claims(
     issues: list[dict[str, Any]] = []
     verified_rules: list[dict[str, Any]] = []
 
+    report_decisions = compliance_report.get("decisions", [])
+    report_rule_ids = {str(d["rule_id"]) for d in report_decisions if d.get("rule_id")}
+    has_pending_verification = any(
+        d.get("action") == "VERIFY_OFFICIAL_PORTAL" for d in report_decisions
+    )
+
     if cited_rule_ids:
         rows = list(
             conn.execute(
                 "MATCH (r:RuleTier) WHERE r.id IN $ids "
                 "OPTIONAL MATCH (r)-[:BACKED_BY]->(ev:Evidence) "
                 "RETURN r.id AS rule_id, r.verified AS verified, r.action AS action, "
-                "ev.effective_date AS effective_date",
+                "r.enforces_scope AS enforces_scope, ev.effective_date AS effective_date, "
+                "ev.provenance_tier AS provenance_tier",
                 {"ids": cited_rule_ids},
             )
         )
@@ -145,6 +152,25 @@ def verify_agent_claims(
                 )
             else:
                 verified_rules.append(info)
+                if report_rule_ids and rid not in report_rule_ids:
+                    issues.append(
+                        {
+                            "type": "out_of_scope_rule_citation",
+                            "rule_id": rid,
+                            "message": (
+                                f"Cited rule_id '{rid}' was not matched for this itinerary's "
+                                "checkpoints, scope, or trip_date."
+                            ),
+                        }
+                    )
+                if info.get("provenance_tier") == "baseline_template" and _HARD_BAN_RE.search(response_text):
+                    issues.append(
+                        {
+                            "type": "template_cited_as_binding",
+                            "rule_id": rid,
+                            "message": f"Template rule '{rid}' (baseline_template) cannot be cited as a binding ruling.",
+                        }
+                    )
                 if not info.get("verified") and _HARD_BAN_RE.search(response_text):
                     issues.append(
                         {
@@ -164,6 +190,16 @@ def verify_agent_claims(
                             "message": f"Cited rule '{rid}' is not effective until {str(eff_date)[:10]} (trip_date={str(trip_date)[:10]}).",
                         }
                     )
+
+    if has_pending_verification and not any(
+        kw in response_text.lower() for kw in ("verify", "verification", "portal", "unverified", "official")
+    ):
+        issues.append(
+            {
+                "type": "missing_verification_warning",
+                "message": "Compliance report requires official portal verification, but response omits verification warning.",
+            }
+        )
 
     # Also check any unverified advisories in compliance_report if response claims a hard ban
     # when overall_action is allow

@@ -432,7 +432,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Blue Air (0B): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -440,6 +440,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Blue Air (0B), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -458,7 +459,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Abacus International (1B): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -466,6 +467,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Abacus International (1B), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -484,7 +486,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "1Time Airline (1T): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -492,6 +494,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by 1Time Airline (1T), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -510,7 +513,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Salone (20): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -518,6 +521,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Salone (20), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -536,7 +540,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aerocondor (2B): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -544,6 +548,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aerocondor (2B), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -562,7 +567,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Burkina (2J): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -570,6 +575,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Burkina (2J), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -588,7 +594,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aerolineas Galapagos (Aerogal) (2K): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -596,6 +602,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aerolineas Galapagos (Aerogal) (2K), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -614,7 +621,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Salone (2O): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -622,6 +629,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Salone (2O), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -640,7 +648,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Philippines (2P): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -648,6 +656,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Philippines (2P), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -666,7 +675,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Cargo Carriers (2Q): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -674,6 +683,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Cargo Carriers (2Q), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -692,7 +702,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Guinee Express (2U): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -700,6 +710,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Guinee Express (2U), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -718,7 +729,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Atlant-Soyuz Airlines (3G): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -726,6 +737,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Atlant-Soyuz Airlines (3G), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -744,7 +756,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Yunnan Airlines (3Q): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -752,6 +764,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Yunnan Airlines (3Q), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -770,7 +783,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Kiribati (4A): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -778,6 +791,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Kiribati (4A), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -796,7 +810,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aires (4C): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -804,6 +818,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aires (4C), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -822,7 +837,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Sinai (4D): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -830,6 +845,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Sinai (4D), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -848,7 +864,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Askari Aviation (4K): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -856,6 +872,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Askari Aviation (4K), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -874,7 +891,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air North Charter - Canada (4N): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -882,6 +899,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air North Charter - Canada (4N), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -900,7 +918,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Belair Airlines (4T): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -908,6 +926,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Belair Airlines (4T), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -926,7 +945,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "CAL Cargo Air Lines (5C): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -934,6 +953,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by CAL Cargo Air Lines (5C), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -952,7 +972,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aerolitoral (5D): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -960,6 +980,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aerolitoral (5D), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -978,7 +999,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Cebu Pacific (5J): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -986,6 +1007,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Cebu Pacific (5J), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1004,7 +1026,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aerosur (5L): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1012,6 +1034,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aerosur (5L), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1030,7 +1053,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aeroflot-Nord (5N): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1038,6 +1061,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aeroflot-Nord (5N), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1056,7 +1080,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Canadian North (5T): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1064,6 +1088,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Canadian North (5T), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1082,7 +1107,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Astraeus (5W): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1090,6 +1115,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Astraeus (5W), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1108,7 +1134,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Atlas Air (5Y): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1116,6 +1142,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Atlas Air (5Y), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1134,7 +1161,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Consorcio Aviaxsa (6A): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1142,6 +1169,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Consorcio Aviaxsa (6A), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1160,7 +1188,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Wales (6G): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1168,6 +1196,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Wales (6G), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1186,7 +1215,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Asian Spirit (6K): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1194,6 +1223,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Asian Spirit (6K), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1212,7 +1242,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Alrosa Mirny Air Enterprise (6R): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1220,6 +1250,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Alrosa Mirny Air Enterprise (6R), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1238,7 +1269,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aeroline GmbH (7E): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1246,6 +1277,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aeroline GmbH (7E), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1264,7 +1296,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Metro Batavia (7P): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1272,6 +1304,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Metro Batavia (7P), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1290,7 +1323,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Glaciers (7T): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1298,6 +1331,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Glaciers (7T), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1316,7 +1350,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Atlas Blue (8A): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1324,6 +1358,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Atlas Blue (8A), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1342,7 +1377,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Astair (8D): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1350,6 +1385,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Astair (8D), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1368,7 +1404,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Bering Air (8E): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1376,6 +1412,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Bering Air (8E), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1394,7 +1431,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Barents AirLink (8N): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1402,6 +1439,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Barents AirLink (8N), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1420,7 +1458,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Tindi (8T): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1428,6 +1466,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Tindi (8T), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1446,7 +1485,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Afriqiyah Airways (8U): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1454,6 +1493,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Afriqiyah Airways (8U), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1472,7 +1512,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Astral Aviation (8V): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1480,6 +1520,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Astral Aviation (8V), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1498,7 +1539,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Cape Air (9K): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1506,6 +1547,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Cape Air (9K), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1524,7 +1566,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Colgan Air (9L): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1532,6 +1574,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Colgan Air (9L), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1550,7 +1593,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Moldova (9U): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1558,6 +1601,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Moldova (9U), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1576,7 +1620,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aegean Airlines (A3): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1584,6 +1628,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aegean Airlines (A3), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1602,7 +1647,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Airlinair (A5): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1610,6 +1655,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Airlinair (A5), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1628,7 +1674,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Plus Comet (A7): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1636,6 +1682,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Plus Comet (A7), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1654,7 +1701,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Berlin (AB): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1662,6 +1709,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Berlin (AB), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1680,7 +1728,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Algerie (AH): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1688,6 +1736,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Algerie (AH), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1706,7 +1755,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aero Contractors (AJ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1714,6 +1763,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aero Contractors (AJ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1732,7 +1782,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "AirAsia (AK): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1740,6 +1790,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by AirAsia (AK), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1758,7 +1809,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Ansett Australia (AN): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1766,6 +1817,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Ansett Australia (AN), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1784,7 +1836,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air One (AP): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1792,6 +1844,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air One (AP), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1810,7 +1863,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aloha Airlines (AQ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1818,6 +1871,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aloha Airlines (AQ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1836,7 +1890,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aerolineas Argentinas (AR): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1844,6 +1898,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aerolineas Argentinas (AR), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1862,7 +1917,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Alaska Airlines (AS): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1870,6 +1925,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Alaska Airlines (AS), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1888,7 +1944,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Austral Lineas Aereas (AU): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1896,6 +1952,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Austral Lineas Aereas (AU), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1914,7 +1971,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Alitalia (AZ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1922,6 +1979,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Alitalia (AZ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1940,7 +1998,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Belavia Belarusian Airlines (B2): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1948,6 +2006,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Belavia Belarusian Airlines (B2), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1966,7 +2025,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Bellview Airlines (B3): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -1974,6 +2033,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Bellview Airlines (B3), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -1992,7 +2052,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Bangladesh (B9): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2000,6 +2060,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Bangladesh (B9), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2018,7 +2079,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "bmi (BD): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2026,6 +2087,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by bmi (BD), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2044,7 +2106,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aero-Service (BF): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2052,6 +2114,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aero-Service (BF), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2070,7 +2133,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Biman Bangladesh Airlines (BG): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2078,6 +2141,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Biman Bangladesh Airlines (BG), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2096,7 +2160,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Sicilia (BM): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2104,6 +2168,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Sicilia (BM), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2122,7 +2187,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Botswana (BP): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2130,6 +2195,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Botswana (BP), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2148,7 +2214,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "British International Helicopters (BS): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2156,6 +2222,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by British International Helicopters (BS), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2174,7 +2241,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Baltic (BT): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2182,6 +2249,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Baltic (BT), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2200,7 +2268,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Blue Panorama Airlines (BV): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2208,6 +2276,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Blue Panorama Airlines (BV), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2226,7 +2295,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Caribbean Airlines (BW): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2234,6 +2303,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Caribbean Airlines (BW), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2252,7 +2322,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Centralwings (C0): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2260,6 +2330,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Centralwings (C0), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2278,7 +2349,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Contact Air (C3): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2286,6 +2357,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Contact Air (C3), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2304,7 +2376,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "CommutAir (C5): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2312,6 +2384,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by CommutAir (C5), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2330,7 +2403,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Cirrus Airlines (C9): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2338,6 +2411,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Cirrus Airlines (C9), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2356,7 +2430,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Atlanta Icelandic (CC): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2364,6 +2438,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Atlanta Icelandic (CC), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2382,7 +2457,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "City Airline (CF): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2390,6 +2465,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by City Airline (CF), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2408,7 +2484,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Airlines PNG (CG): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2416,6 +2492,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Airlines PNG (CG), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2434,7 +2511,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Bemidji Airlines (CH): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2442,6 +2519,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Bemidji Airlines (CH), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2460,7 +2538,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "China Airlines (CI): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2468,6 +2546,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by China Airlines (CI), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2486,7 +2565,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "BA CityFlyer (CJ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2494,6 +2573,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by BA CityFlyer (CJ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2512,7 +2592,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Continental Airlines (CO): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2520,6 +2600,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Continental Airlines (CO), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2538,7 +2619,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Canadian Airlines (CP): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2546,6 +2627,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Canadian Airlines (CP), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2564,7 +2646,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Continental Micronesia (CS): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2572,6 +2654,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Continental Micronesia (CS), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2590,7 +2673,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Chathams (CV): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2598,6 +2681,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Chathams (CV), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2616,7 +2700,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Marshall Islands (CW): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2624,6 +2708,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Marshall Islands (CW), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2642,7 +2727,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "China Southern Airlines (CZ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2650,6 +2735,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by China Southern Airlines (CZ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2668,7 +2754,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aeroflot-Don (D9): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2676,6 +2762,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aeroflot-Don (D9), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2694,7 +2781,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Brit Air (DB): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2702,6 +2789,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Brit Air (DB), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2720,7 +2808,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Condor Flugdienst (DE): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2728,6 +2816,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Condor Flugdienst (DE), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2746,7 +2835,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Coastal Air (DQ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2754,6 +2843,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Coastal Air (DQ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2772,7 +2862,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Mediterranee (DR): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2780,6 +2870,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Mediterranee (DR), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2798,7 +2889,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Avialeasing Aviation Company (EC): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2806,6 +2897,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Avialeasing Aviation Company (EC), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2824,7 +2916,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Airblue (ED): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2832,6 +2924,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Airblue (ED), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2850,7 +2943,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aer Lingus (EI): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2858,6 +2951,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aer Lingus (EI), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2876,7 +2970,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Nippon (EL): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2884,6 +2978,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Nippon (EL), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2902,7 +2997,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aero Benin (EM): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2910,6 +3005,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aero Benin (EM), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2928,7 +3024,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Dolomiti (EN): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2936,6 +3032,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Dolomiti (EN), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2954,7 +3051,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Atlantic Southeast Airlines (EV): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2962,6 +3059,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Atlantic Southeast Airlines (EV), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -2980,7 +3078,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Bulgaria Air (FB): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -2988,6 +3086,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Bulgaria Air (FB), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3006,7 +3105,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Ariana Afghan Airlines (FG): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3014,6 +3113,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Ariana Afghan Airlines (FG), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3032,7 +3132,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Pacific (FJ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3040,6 +3140,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Pacific (FJ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3058,7 +3159,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Africa West (FK): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3066,6 +3167,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Africa West (FK), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3084,7 +3186,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "AirTran Airways (FL): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3092,6 +3194,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by AirTran Airways (FL), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3110,7 +3213,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Airlines Of Tasmania (FO): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3118,6 +3221,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Airlines Of Tasmania (FO), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3136,7 +3240,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Rossiya-Russian Airlines (FV): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3144,6 +3248,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Rossiya-Russian Airlines (FV), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3162,7 +3267,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "City Connexion Airlines (G3): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3170,6 +3275,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by City Connexion Airlines (G3), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3188,7 +3294,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Allegiant Air (G4): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3196,6 +3302,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Allegiant Air (G4), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3214,7 +3321,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Arabia (G9): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3222,6 +3329,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Arabia (G9), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3240,7 +3348,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Guyane (GG): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3248,6 +3356,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Guyane (GG), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3266,7 +3375,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Greenland (GL): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3274,6 +3383,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Greenland (GL), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3292,7 +3402,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aurigny Air Services (GR): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3300,6 +3410,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aurigny Air Services (GR), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3318,7 +3429,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Foyle (GS): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3326,6 +3437,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Foyle (GS), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3344,7 +3456,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aero Flight (GV): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3352,6 +3464,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aero Flight (GV), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3370,7 +3483,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Seychelles (HM): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3378,6 +3491,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Seychelles (HM), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3396,7 +3510,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "America West Airlines (HP): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3404,6 +3518,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by America West Airlines (HP), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3422,7 +3537,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "China United Airlines (HR): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3430,6 +3545,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by China United Airlines (HR), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3448,7 +3564,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Italy (I9): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3456,6 +3572,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Italy (I9), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3474,7 +3591,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Augsburg Airways (IQ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3482,6 +3599,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Augsburg Airways (IQ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3500,7 +3618,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air India Express (IX): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3508,6 +3626,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air India Express (IX), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3526,7 +3645,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Arkia Israel Airlines (IZ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3534,6 +3653,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Arkia Israel Airlines (IZ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3552,7 +3672,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Azerbaijan Airlines (J2): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3560,6 +3680,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Azerbaijan Airlines (J2), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3578,7 +3699,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Berjaya Air (J8): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3586,6 +3707,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Berjaya Air (J8), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3604,7 +3726,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Bosna (JA): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3612,6 +3734,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Bosna (JA), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3630,7 +3753,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Jamaica (JM): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3638,6 +3761,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Jamaica (JM), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3656,7 +3780,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Adria Airways (JP): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3664,6 +3788,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Adria Airways (JP), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3682,7 +3807,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Koryo (JS): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3690,6 +3815,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Koryo (JS), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3708,7 +3834,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Bearskin Lake Air Service (JV): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3716,6 +3842,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Bearskin Lake Air Service (JV), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3734,7 +3861,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Arrow Air (JW): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3742,6 +3869,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Arrow Air (JW), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3760,7 +3888,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Astana (KC): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3768,6 +3896,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Astana (KC), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3786,7 +3915,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Blue1 (KF): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3794,6 +3923,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Blue1 (KF), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3812,7 +3942,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Adam Air (KI): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3820,6 +3950,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Adam Air (KI), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3838,7 +3969,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "British Mediterranean Airways (KJ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3846,6 +3977,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by British Mediterranean Airways (KJ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3864,7 +3996,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Atlasjet (KK): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3872,6 +4004,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Atlasjet (KK), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3890,7 +4023,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Malta (KM): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3898,6 +4031,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Malta (KM), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3916,7 +4050,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Alaska Central Express (KO): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3924,6 +4058,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Alaska Central Express (KO), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3942,7 +4077,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Comores Airlines (KR): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3950,6 +4085,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Comores Airlines (KR), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3968,7 +4104,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Cayman Airways (KX): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -3976,6 +4112,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Cayman Airways (KX), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -3994,7 +4131,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Luxor (LK): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4002,6 +4139,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Luxor (LK), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4020,7 +4158,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Albanian Airlines (LV): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4028,6 +4166,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Albanian Airlines (LV), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4046,7 +4185,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Balkan Bulgarian Airlines (LZ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4054,6 +4193,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Balkan Bulgarian Airlines (LZ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4072,7 +4212,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "ABSA - Aerolinhas Brasileiras (M3): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4080,6 +4220,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by ABSA - Aerolinhas Brasileiras (M3), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4098,7 +4239,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Madagascar (MD): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4106,6 +4247,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Madagascar (MD), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4124,7 +4266,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Mauritius (MK): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4132,6 +4274,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Mauritius (MK), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4150,7 +4293,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Comair (MN): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4158,6 +4301,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Comair (MN), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4176,7 +4320,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Abu Dhabi Amiri Flight (MO): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4184,6 +4328,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Abu Dhabi Amiri Flight (MO), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4202,7 +4347,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "American Eagle Airlines (MQ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4210,6 +4355,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by American Eagle Airlines (MQ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4228,7 +4374,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Vanuatu (NF): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4236,6 +4382,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Vanuatu (NF), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4254,7 +4401,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Madrid (NM): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4262,6 +4409,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Madrid (NM), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4280,7 +4428,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Japan (NQ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4288,6 +4436,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Japan (NQ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4306,7 +4455,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Binter Canarias (NT): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4314,6 +4463,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Binter Canarias (NT), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4332,7 +4482,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Macau (NX): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4340,6 +4490,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Macau (NX), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4358,7 +4509,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Iceland (NY): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4366,6 +4517,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Iceland (NY), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4384,7 +4536,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Astrakhan Airlines (OB): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4392,6 +4544,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Astrakhan Airlines (OB), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4410,7 +4563,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Finland (OF): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4418,6 +4571,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Finland (OF), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4436,7 +4590,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Comair (OH): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4444,6 +4598,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Comair (OH), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4462,7 +4617,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Arkefly (OR): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4470,6 +4625,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Arkefly (OR), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4488,7 +4644,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Austrian Airlines (OS): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4496,6 +4652,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Austrian Airlines (OS), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4514,7 +4671,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aeropelican Air Services (OT): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4522,6 +4679,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aeropelican Air Services (OT), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4540,7 +4698,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "AeroRep (P5): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4548,6 +4706,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by AeroRep (P5), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4566,7 +4725,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Europe (PE): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4574,6 +4733,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Europe (PE), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4592,7 +4752,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Bangkok Airways (PG): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4600,6 +4760,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Bangkok Airways (PG), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4618,7 +4779,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Saint Pierre (PJ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4626,6 +4787,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Saint Pierre (PJ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4644,7 +4806,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aeroper (PL): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4652,6 +4814,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aeroper (PL), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4670,7 +4833,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Niugini (PX): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4678,6 +4841,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Niugini (PX), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4696,7 +4860,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "40-Mile Air (Q5): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4704,6 +4868,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by 40-Mile Air (Q5), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4722,7 +4887,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aero Condor Peru (Q6): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4730,6 +4895,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aero Condor Peru (Q6), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4748,7 +4914,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Florida (QH): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4756,6 +4922,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Florida (QH), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4774,7 +4941,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Cimber Air (QI): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4782,6 +4949,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Cimber Air (QI), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4800,7 +4968,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Canada Jazz (QK): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4808,6 +4976,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Canada Jazz (QK), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4826,7 +4995,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aero Lanka (QL): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4834,6 +5003,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aero Lanka (QL), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4852,7 +5022,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Malawi (QM): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4860,6 +5030,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Malawi (QM), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4878,7 +5049,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Alliance Airlines (QQ): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4886,6 +5057,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Alliance Airlines (QQ), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4904,7 +5076,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Blue Wings (QW): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4912,6 +5084,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Blue Wings (QW), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4930,7 +5103,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aircompany Yakutia (R3): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4938,6 +5111,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aircompany Yakutia (R3), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4956,7 +5130,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aserca Airlines (R7): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4964,6 +5138,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aserca Airlines (R7), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -4982,7 +5157,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Atlantic Airways (RC): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -4990,6 +5165,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Atlantic Airways (RC), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5008,7 +5184,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aer Arann (RE): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5016,6 +5192,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aer Arann (RE), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5034,7 +5211,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Afrique (RK): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5042,6 +5219,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Afrique (RK), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5060,7 +5238,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Chautauqua Airlines (RP): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5068,6 +5246,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Chautauqua Airlines (RP), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5086,7 +5265,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Caspian Airlines (RV): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5094,6 +5273,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Caspian Airlines (RV), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5112,7 +5292,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Sahara (S2): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5120,6 +5300,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Sahara (S2), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5138,7 +5319,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Caledonie International (SB): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5146,6 +5327,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Caledonie International (SB), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5164,7 +5346,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Brussels Airlines (SN): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5172,6 +5354,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Brussels Airlines (SN), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5190,7 +5373,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Corsairfly (SS): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5198,6 +5381,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Corsairfly (SS), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5216,7 +5400,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aeroflot Russian Airlines (SU): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5224,6 +5408,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aeroflot Russian Airlines (SU), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5242,7 +5427,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Namibia (SW): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5250,6 +5435,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Namibia (SW), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5268,7 +5454,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Tanzania (TC): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5276,6 +5462,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Tanzania (TC), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5294,7 +5481,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Atlantis European Airways (TD): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5302,6 +5489,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Atlantis European Airways (TD), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5320,7 +5508,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Airnorth (TL): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5328,6 +5516,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Airnorth (TL), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5346,7 +5535,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Tahiti Nui (TN): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5354,6 +5543,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Tahiti Nui (TN), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5372,7 +5562,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Transat (TS): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5380,6 +5570,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Transat (TS), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5398,7 +5589,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Cara\u00efbes (TX): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5406,6 +5597,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Cara\u00efbes (TX), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5424,7 +5616,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Avies (U3): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5432,6 +5624,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Avies (U3), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5450,7 +5643,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Armavia (U8): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5458,6 +5651,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Armavia (U8), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5476,7 +5670,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Tatarstan Airlines (U9): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5484,6 +5678,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Tatarstan Airlines (U9), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5502,7 +5697,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Zimbabwe (UM): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5510,6 +5705,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Zimbabwe (UM), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5528,7 +5724,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Bahamasair (UP): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5536,6 +5732,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Bahamasair (UP), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5554,7 +5751,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Austral (UU): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5562,6 +5759,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Austral (UU), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5580,7 +5778,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Europa (UX): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5588,6 +5786,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Europa (UX), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5606,7 +5805,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Conviasa (V0): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5614,6 +5813,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Conviasa (V0), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5632,7 +5832,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Carpatair (V3): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5640,6 +5840,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Carpatair (V3), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5658,7 +5859,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "ATRAN Cargo Airlines (V8): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5666,6 +5867,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by ATRAN Cargo Airlines (V8), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5684,7 +5886,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Libert (VD): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5692,6 +5894,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Libert (VD), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5710,7 +5913,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air VIA (VL): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5718,6 +5921,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air VIA (VL), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5736,7 +5940,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Tyrolean Airways (VO): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5744,6 +5948,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Tyrolean Airways (VO), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5762,7 +5967,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Tahiti (VT): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5770,6 +5975,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Tahiti (VT), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5788,7 +5994,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Ivoire (VU): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5796,6 +6002,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Ivoire (VU), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5814,7 +6021,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aerosvit Airlines (VV): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5822,6 +6029,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aerosvit Airlines (VV), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5840,7 +6048,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aeromar (VW): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5848,6 +6056,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aeromar (VW), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5866,7 +6075,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Bagan (W9): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5874,6 +6083,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Bagan (W9), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5892,7 +6102,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "bmibaby (WW): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5900,6 +6110,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by bmibaby (WW), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5918,7 +6129,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "CityJet (WX): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5926,6 +6137,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by CityJet (WX), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5944,7 +6156,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Calima Aviacion (XG): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5952,6 +6164,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Calima Aviacion (XG), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5970,7 +6183,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aerolane (XL): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -5978,6 +6191,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aerolane (XL), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -5996,7 +6210,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Alitalia Express (XM): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -6004,6 +6218,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Alitalia Express (XM), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -6022,7 +6237,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Exel (XT): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -6030,6 +6245,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Exel (XT), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -6048,7 +6264,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Nostrum (YW): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -6056,6 +6272,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Nostrum (YW), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -6074,7 +6291,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Avient Aviation (Z3): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -6082,6 +6299,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Avient Aviation (Z3), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -6100,7 +6318,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Amaszonas (Z8): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -6108,6 +6326,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Amaszonas (Z8), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -6126,7 +6345,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Access Air (ZA): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -6134,6 +6353,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Access Air (ZA), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -6152,7 +6372,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Bourbon (ZB): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -6160,6 +6380,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Bourbon (ZB), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -6178,7 +6399,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Aigle Azur (ZI): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -6186,6 +6407,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Aigle Azur (ZI), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -6204,7 +6426,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Air Wisconsin (ZW): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -6212,6 +6434,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Air Wisconsin (ZW), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     },
@@ -6230,7 +6453,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Ada Air (ZY): Spare lithium batteries 100-160Wh require airline approval, max 2 per passenger in carry-on baggage per IATA DGR 2.3A.",
       "evidence": {
@@ -6238,6 +6461,7 @@
         "source_url": "https://www.iata.org/en/programs/cargo/dgr/lithium-batteries/",
         "quote": "Under IATA Dangerous Goods Regulations adopted by Ada Air (ZY), spare lithium batteries rated 100Wh to 160Wh require carrier approval and are limited to 2 units in carry-on baggage.",
         "effective_date": "2026-01-01",
+        "last_checked_at": "2026-12-09",
         "provenance_tier": "baseline_template"
       }
     }

@@ -10,8 +10,8 @@ ACTION_SEVERITY: dict[str, int] = {
     "allow": 1,
     "airline_approval": 2,
     "pre_approval_required": 3,
-    "ban": 4,
-    "VERIFY_OFFICIAL_PORTAL": 5,
+    "VERIFY_OFFICIAL_PORTAL": 4,
+    "ban": 5,
 }
 
 

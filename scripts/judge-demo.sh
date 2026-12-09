@@ -5,6 +5,11 @@ START_TS=$(date +%s)
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
+MODE="full"
+if [ "${1:-}" = "--quick" ]; then
+  MODE="quick"
+fi
+
 if [ -x ".venv/bin/python" ]; then
   PY=".venv/bin/python"
 elif [ -x ".venv/Scripts/python.exe" ]; then
@@ -16,7 +21,7 @@ else
 fi
 
 echo "============================================================"
-echo " PackSafe — 30-Second Judge Verification & Demo"
+echo " PackSafe — Judge Verification & Demo (mode=$MODE)"
 echo " Python: $("$PY" --version 2>&1)"
 echo "============================================================"
 
@@ -27,6 +32,17 @@ echo "[1/4] SHA-256 Manifest Sync + Evidence Provenance + Zero-PII..."
 echo ""
 echo "[1b] Verifying benchmark_60.json SHA-256..."
 "$PY" -c "import hashlib, pathlib; expected=pathlib.Path('data/benchmark_60.sha256').read_text(encoding='utf-8').strip().split()[0]; actual=hashlib.sha256(pathlib.Path('data/benchmark_60.json').read_text(encoding='utf-8').replace('\r\n', '\n').encode('utf-8')).hexdigest(); assert actual==expected, f'{actual} != {expected}'; print('benchmark_60.json SHA-256 OK:', actual)"
+
+if [ "$MODE" = "quick" ]; then
+  echo ""
+  echo "[2/2] Quick Local Demo (PEK -> SIN -> LHR Split-Pack)..."
+  cp -f store/packsafe.seed.rl store/packsafe.work.rl
+  "$PY" -m src.engine.demo --db store/packsafe.work.rl
+  END_TS=$(date +%s)
+  ELAPSED=$((END_TS - START_TS))
+  echo "QUICK DEMO PASSED in ${ELAPSED}s! Run 'bash scripts/judge-demo.sh' without --quick for full verification."
+  exit 0
+fi
 
 echo ""
 echo "[2/4] 24-Case Real-World Public-Rule 3-Way Comparison (incl. 12-Case Live-LLM Subset)..."

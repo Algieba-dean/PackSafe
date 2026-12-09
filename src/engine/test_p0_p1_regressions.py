@@ -1,0 +1,373 @@
+"""Regression tests for P0/P1 requirements:
+- baseline_template exclusion from authoritative rulings
+- per-checkpoint coverage matrix (5 required variants + conflict tie)
+- bounded solver semantics, preview idempotency, 2-step & unsolvable cases, twin-device isolation
+- claim checker scope/verification/template enforcement
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from src.engine.contracts import (
+    ACTION_ALLOW,
+    ACTION_BAN,
+    ACTION_PRE_APPROVAL_REQUIRED,
+    ACTION_VERIFY_OFFICIAL_PORTAL,
+)
+from src.engine.guardrails import verify_agent_claims
+from src.engine import (
+    apply_split_pack,
+    check_itinerary_compliance,
+    open_store,
+    setup_trip_baggage,
+    solve_minimal_packing_fix,
+)
+
+
+SEED_DB = Path("store/packsafe.seed.rl")
+
+
+@pytest.fixture()
+def seed_conn(tmp_path: Path):
+    if not SEED_DB.exists():
+        pytest.skip("store/packsafe.seed.rl not found")
+    db_copy = tmp_path / "packsafe.test.rl"
+    db_copy.write_bytes(SEED_DB.read_bytes())
+    conn = open_store(db_copy)
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+def test_template_only_route_requires_verification_and_primary_wins(seed_conn) -> None:
+    """Routes with only baseline_template customs rules must return VERIFY_OFFICIAL_PORTAL."""
+    # PEK -> CMB (Sri Lanka LK has only baseline_template customs rules in global_customs.json)
+    rep = check_itinerary_compliance(
+        seed_conn,
+        "itin_tpl_cmb",
+        "trav_tpl_cmb",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_tpl_cmb",
+                "name": "PEK -> CMB (Template customs)",
+                "legs": [
+                    {
+                        "leg_order": 1,
+                        "flight_no": "CA425",
+                        "origin": "PEK",
+                        "destination": "CMB",
+                        "airline": "CA",
+                    }
+                ],
+            },
+            "traveler": {"id": "trav_tpl_cmb", "name": "Template Tester"},
+            "bags": [{"id": "bag_co_cmb", "bag_type": "carry_on"}],
+            "items": [
+                {"bag_id": "bag_co_cmb", "item_id": "med_tramadol", "qty": 1},
+            ],
+        },
+    )
+    assert rep["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    vop_decisions = [d for d in rep["decisions"] if d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL]
+    assert any(
+        d["airport"] == "CMB" and d["checkpoint_type"] == "destination_customs"
+        for d in vop_decisions
+    )
+    # Template lead should still be surfaced as an advisory hint, not a formal ruling
+    cmb_dec = next(d for d in vop_decisions if d["airport"] == "CMB")
+    assert any(
+        (a.get("evidence") or {}).get("provenance_tier") == "baseline_template"
+        for a in cmb_dec.get("advisories", [])
+    )
+
+    # Control: PEK -> SIN (SG has primary_excerpt controlled_medication rule) -> pre_approval_required
+    rep_sg = check_itinerary_compliance(
+        seed_conn,
+        "itin_pri_sin",
+        "trav_pri_sin",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_pri_sin",
+                "name": "PEK -> SIN (Primary customs)",
+                "legs": [
+                    {
+                        "leg_order": 1,
+                        "flight_no": "SQ801",
+                        "origin": "PEK",
+                        "destination": "SIN",
+                        "airline": "SQ",
+                    }
+                ],
+            },
+            "traveler": {"id": "trav_pri_sin", "name": "Primary Tester"},
+            "bags": [{"id": "bag_co_sin", "bag_type": "carry_on"}],
+            "items": [
+                {"bag_id": "bag_co_sin", "item_id": "med_tramadol", "qty": 1},
+            ],
+        },
+    )
+    assert rep_sg["overall_action"] == ACTION_PRE_APPROVAL_REQUIRED
+
+
+def test_per_checkpoint_first_leg_covered_second_leg_template_still_flags_second(seed_conn) -> None:
+    """Variant 1: Leg 1 landside SIN has primary_excerpt, Leg 2 CMB has only baseline_template."""
+    rep = check_itinerary_compliance(
+        seed_conn,
+        "itin_sin_cmb",
+        "trav_sin_cmb",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_sin_cmb",
+                "name": "PEK -> SIN (landside) -> CMB",
+                "legs": [
+                    {
+                        "leg_order": 1,
+                        "flight_no": "SQ801",
+                        "origin": "PEK",
+                        "destination": "SIN",
+                        "airline": "SQ",
+                        "transit_to_next": {"mode": "landside", "recheck_baggage": True},
+                    },
+                    {
+                        "leg_order": 2,
+                        "flight_no": "SQ468",
+                        "origin": "SIN",
+                        "destination": "CMB",
+                        "airline": "SQ",
+                    },
+                ],
+            },
+            "traveler": {"id": "trav_sin_cmb", "name": "Multi-Leg Tester"},
+            "bags": [{"id": "bag_co_sc", "bag_type": "carry_on"}],
+            "items": [{"bag_id": "bag_co_sc", "item_id": "med_tramadol", "qty": 1}],
+        },
+    )
+    sin_cust = [
+        d for d in rep["decisions"]
+        if d["leg_order"] == 1 and d["airport"] == "SIN" and d["checkpoint_type"] == "transit_customs"
+    ]
+    cmb_cust = [
+        d for d in rep["decisions"]
+        if d["leg_order"] == 2 and d["airport"] == "CMB" and d["checkpoint_type"] == "destination_customs"
+    ]
+    assert len(sin_cust) == 1 and sin_cust[0]["action"] == ACTION_PRE_APPROVAL_REQUIRED
+    assert len(cmb_cust) == 1 and cmb_cust[0]["action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+
+
+def test_recheck_baggage_toggle_changes_only_transit_checked_checkpoint(seed_conn) -> None:
+    """Variant 2: Flipping recheck_baggage changes SIN transit checked checkpoint while keeping other rulings."""
+    def _run(recheck: bool):
+        return check_itinerary_compliance(
+            seed_conn,
+            f"itin_recheck_{recheck}",
+            f"trav_recheck_{recheck}",
+            trip_payload={
+                "itinerary": {
+                    "id": f"itin_recheck_{recheck}",
+                    "name": "PEK -> SIN -> LHR",
+                    "legs": [
+                        {
+                            "leg_order": 1,
+                            "flight_no": "CA969",
+                            "origin": "PEK",
+                            "destination": "SIN",
+                            "airline": "CA",
+                            "transit_to_next": {"mode": "airside", "recheck_baggage": recheck},
+                        },
+                        {
+                            "leg_order": 2,
+                            "flight_no": "SQ322",
+                            "origin": "SIN",
+                            "destination": "LHR",
+                            "airline": "SQ",
+                        },
+                    ],
+                },
+                "traveler": {"id": f"trav_recheck_{recheck}", "name": "Recheck Tester"},
+                "bags": [
+                    {"id": f"bag_co_{recheck}", "bag_type": "carry_on"},
+                    {"id": f"bag_ch_{recheck}", "bag_type": "checked"},
+                ],
+                "items": [
+                    {"bag_id": f"bag_ch_{recheck}", "item_id": "drone_dji_mini", "qty": 1},
+                    {"bag_id": f"bag_co_{recheck}", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 120.0},
+                ],
+            },
+        )
+
+    rep_false = _run(False)
+    rep_true = _run(True)
+    sin_checked_false = [
+        d for d in rep_false["decisions"]
+        if d["airport"] == "SIN" and d["checkpoint_type"] == "transit_security" and d["placement"] == "checked"
+    ]
+    sin_checked_true = [
+        d for d in rep_true["decisions"]
+        if d["airport"] == "SIN" and d["checkpoint_type"] == "transit_security" and d["placement"] == "checked"
+    ]
+    assert len(sin_checked_false) == 0
+    assert len(sin_checked_true) >= 1
+    assert any(d["action"] == ACTION_BAN for d in sin_checked_true)
+
+    # Origin PEK decisions must remain identical
+    pek_false = sorted((d["name"], d["action"], d["rule_id"]) for d in rep_false["decisions"] if d["airport"] == "PEK")
+    pek_true = sorted((d["name"], d["action"], d["rule_id"]) for d in rep_true["decisions"] if d["airport"] == "PEK")
+    assert pek_false == pek_true
+
+
+def test_unknown_transit_fact_surfaces_explicit_question(seed_conn) -> None:
+    """Variant 3: Unknown transit_mode or recheck_baggage=None outputs transit_fact_missing prompt."""
+    rep = check_itinerary_compliance(
+        seed_conn,
+        "itin_unk_tr",
+        "trav_unk_tr",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_unk_tr",
+                "name": "PEK -> SIN (unknown) -> LHR",
+                "legs": [
+                    {
+                        "leg_order": 1,
+                        "flight_no": "CA969",
+                        "origin": "PEK",
+                        "destination": "SIN",
+                        "airline": "CA",
+                        "transit_to_next": {"mode": "airside", "recheck_baggage": None},
+                    },
+                    {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"},
+                ],
+            },
+            "traveler": {"id": "trav_unk_tr", "name": "Unknown Transit"},
+            "bags": [{"id": "bag_co_unk", "bag_type": "carry_on"}],
+            "items": [{"bag_id": "bag_co_unk", "item_id": "power_bank_10000", "qty": 1, "unit_value": 80.0}],
+        },
+    )
+    assert rep["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    tf = [d for d in rep["decisions"] if d.get("checkpoint_type") == "transit_fact_missing"]
+    assert len(tf) == 1
+    assert "recheck_baggage" in tf[0]["missing_facts"]["missing_fields"]
+
+
+def test_confirmed_ban_plus_unverified_checkpoint_and_drop_keeps_unverified(seed_conn) -> None:
+    """Variant 5: Ban + VERIFY_OFFICIAL_PORTAL both shown; dropping ban still shows VERIFY_OFFICIAL_PORTAL."""
+    setup_trip_baggage(
+        seed_conn,
+        itinerary={
+            "id": "itin_ban_vop",
+            "name": "PEK -> CMB",
+            "legs": [{"leg_order": 1, "flight_no": "CA425", "origin": "PEK", "destination": "CMB", "airline": "CA"}],
+        },
+        traveler={"id": "trav_ban_vop", "name": "Dual Risk"},
+        bags=[
+            {"id": "bag_co_bv", "bag_type": "carry_on"},
+            {"id": "bag_ch_bv", "bag_type": "checked"},
+        ],
+        items=[
+            {"packed_unit_id": "pu_pb_ch", "bag_id": "bag_ch_bv", "item_id": "power_bank_10000", "qty": 1, "unit_value": 80.0},
+            {"packed_unit_id": "pu_med_co", "bag_id": "bag_co_bv", "item_id": "med_tramadol", "qty": 1},
+        ],
+    )
+    rep1 = check_itinerary_compliance(seed_conn, "itin_ban_vop", "trav_ban_vop")
+    assert rep1["overall_action"] == ACTION_BAN
+    assert any(d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL and d["airport"] == "CMB" for d in rep1["decisions"])
+
+    # Move powerbank to carry_on -> ban resolved, CMB VERIFY_OFFICIAL_PORTAL still visible!
+    apply_split_pack(seed_conn, mode="move", packed_unit_id="pu_pb_ch", target_bag_id="bag_co_bv")
+    rep2 = check_itinerary_compliance(seed_conn, "itin_ban_vop", "trav_ban_vop")
+    assert rep2["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert any(d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL and d["airport"] == "CMB" for d in rep2["decisions"])
+
+
+def test_solver_preview_idempotent_two_step_residual_and_twin_device_isolation(seed_conn) -> None:
+    """Solver preview has no side effects, reports residual customs, and twin devices stay isolated."""
+    setup_trip_baggage(
+        seed_conn,
+        itinerary={
+            "id": "itin_twin_res",
+            "name": "PEK -> SIN (landside) -> LHR",
+            "legs": [
+                {
+                    "leg_order": 1,
+                    "flight_no": "CA969",
+                    "origin": "PEK",
+                    "destination": "SIN",
+                    "airline": "CA",
+                    "transit_to_next": {"mode": "landside", "recheck_baggage": True},
+                },
+                {"leg_order": 2, "flight_no": "SQ322", "origin": "SIN", "destination": "LHR", "airline": "SQ"},
+            ],
+        },
+        traveler={"id": "trav_twin_res", "name": "Twin Tester"},
+        bags=[
+            {"id": "bag_co_tw", "bag_type": "carry_on"},
+            {"id": "bag_ch_tw", "bag_type": "checked"},
+        ],
+        items=[
+            {"packed_unit_id": "pu_drone_1", "bag_id": "bag_ch_tw", "item_id": "drone_dji_mini", "qty": 1},
+            {"packed_unit_id": "pu_drone_2", "bag_id": "bag_ch_tw", "item_id": "drone_dji_mini", "qty": 1},
+            {"packed_unit_id": "pu_med_tw", "bag_id": "bag_co_tw", "item_id": "med_tramadol", "qty": 1},
+        ],
+    )
+
+    units_before = list(seed_conn.execute("MATCH (u:PackedUnit) RETURN count(u) AS c"))[0]["c"]
+    p1 = solve_minimal_packing_fix(seed_conn, "itin_twin_res", "trav_twin_res", max_depth=2, apply=False)
+    p2 = solve_minimal_packing_fix(seed_conn, "itin_twin_res", "trav_twin_res", max_depth=2, apply=False)
+    units_after_preview = list(seed_conn.execute("MATCH (u:PackedUnit) RETURN count(u) AS c"))[0]["c"]
+    assert units_before == units_after_preview
+    assert p1["steps"] == p2["steps"]
+    assert p1["resolution_status"] == "ban_resolved_with_residual_steps"
+    assert p1["search_bounds"]["max_depth"] == 2
+    assert any("pre_approval_required" in r for r in p1["residual_requirements"])
+
+    # Split ONLY drone_1's battery -> drone_2 must still be banned in checked!
+    apply_split_pack(
+        seed_conn,
+        mode="split",
+        packed_unit_id="pu_drone_1",
+        target_bag_id="bag_co_tw",
+        component_id="comp_drone_bat",
+        split_qty=1,
+    )
+    rep_after_one = check_itinerary_compliance(seed_conn, "itin_twin_res", "trav_twin_res")
+    assert rep_after_one["overall_action"] == ACTION_BAN
+    drone2_bans = [
+        d for d in rep_after_one["decisions"]
+        if d["packed_unit_id"] == "pu_drone_2" and d["action"] == ACTION_BAN
+    ]
+    assert len(drone2_bans) >= 1
+
+
+def test_claim_checker_flags_out_of_scope_template_and_missing_verification(seed_conn) -> None:
+    """verify_agent_claims catches out-of-scope rules and omitted verification warnings."""
+    rep = check_itinerary_compliance(
+        seed_conn,
+        "itin_chk_cmb",
+        "trav_chk_cmb",
+        trip_payload={
+            "itinerary": {
+                "id": "itin_chk_cmb",
+                "name": "PEK -> CMB",
+                "legs": [{"leg_order": 1, "flight_no": "CA425", "origin": "PEK", "destination": "CMB", "airline": "CA"}],
+            },
+            "traveler": {"id": "trav_chk_cmb", "name": "Claim Tester"},
+            "bags": [{"id": "bag_co_chk", "bag_type": "carry_on"}],
+            "items": [
+                {"bag_id": "bag_co_chk", "item_id": "power_bank_10000", "qty": 1, "unit_value": 80.0},
+                {"bag_id": "bag_co_chk", "item_id": "med_tramadol", "qty": 1},
+            ],
+        },
+    )
+    # 1. Citing a rule not in report decisions + omitting verification warning
+    res = verify_agent_claims(
+        seed_conn,
+        "Rule sg_med_carry allows your medication with no issues.",
+        rep,
+    )
+    issue_types = {i["type"] for i in res["issues"]}
+    assert not res["passed"]
+    assert "out_of_scope_rule_citation" in issue_types
+    assert "missing_verification_warning" in issue_types

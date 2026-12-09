@@ -1,7 +1,7 @@
 /**
  * PackSafe Browser WASM Reasoning & Write-Transaction Engine.
  *
- * Parity implementation of src/engine/engine.py for @relate/relate-wasm@1.5.0,
+ * Parity implementation of src/engine/engine.py for @relate/relate-wasm@1.6.0,
  * consuming the single-source-of-truth Cypher queries from /src/engine/queries.json.
  */
 
@@ -33,6 +33,14 @@ export const ACTION_SEVERITY = {
   [ACTION_VERIFY_OFFICIAL_PORTAL]: 5,
 };
 
+export const OVERALL_ACTION_RANK = {
+  [ACTION_ALLOW]: 1,
+  [ACTION_AIRLINE_APPROVAL]: 2,
+  [ACTION_PRE_APPROVAL_REQUIRED]: 3,
+  [ACTION_VERIFY_OFFICIAL_PORTAL]: 4,
+  [ACTION_BAN]: 5,
+};
+
 function newId(prefix) {
   const hex = Math.random().toString(16).slice(2, 12).padEnd(10, "0");
   return `${prefix}_${hex}`;
@@ -41,9 +49,9 @@ function newId(prefix) {
 function maxAction(actions) {
   if (!actions || actions.length === 0) return ACTION_ALLOW;
   let best = actions[0];
-  let bestScore = ACTION_SEVERITY[best] ?? 0;
+  let bestScore = OVERALL_ACTION_RANK[best] ?? 0;
   for (const a of actions) {
-    const score = ACTION_SEVERITY[a] ?? 0;
+    const score = OVERALL_ACTION_RANK[a] ?? 0;
     if (score > bestScore) {
       best = a;
       bestScore = score;
@@ -151,16 +159,68 @@ export function getTravelerInventory(execCypher, queries, travelerId) {
   };
 }
 
+const NON_AUTHORITATIVE_TIERS = new Set(["baseline_template", "candidate_submission"]);
+const AIRSIDE_ONLY_CATEGORIES = new Set(["lithium_battery", "li_battery", "liquid_aerosol_gel", "liquid_aerosol", "liquid"]);
+const CUSTOMS_ONLY_CATEGORIES = new Set(["controlled_medication", "controlled_med"]);
+
+function isAuthoritativeRuleRow(row, includeUnverified = false) {
+  const tier = String(row.provenance_tier || "primary_excerpt");
+  if (tier === "baseline_template") return false;
+  if (row.verified && !NON_AUTHORITATIVE_TIERS.has(tier)) return true;
+  return Boolean(includeUnverified);
+}
+
+function isCategoryApplicableToScopes(regCategory, cpScopes) {
+  const cat = String(regCategory || "").trim().toLowerCase();
+  if (cpScopes.includes("security_airside") && !CUSTOMS_ONLY_CATEGORIES.has(cat)) {
+    return true;
+  }
+  if (cpScopes.includes("customs_landside") && !AIRSIDE_ONLY_CATEGORIES.has(cat)) {
+    return true;
+  }
+  if (
+    cpScopes.includes("all") &&
+    !cpScopes.includes("security_airside") &&
+    !cpScopes.includes("customs_landside")
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function ruleRankTuple(row) {
+  return [
+    Number(row.depth ?? 99),
+    row.override_mode === "exception" ? 0 : 1,
+    row.is_catch_all ? 1 : 0,
+  ];
+}
+
+function compareRankTuples(a, b) {
+  for (let i = 0; i < 3; i += 1) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return 0;
+}
+
 function pickDomainWinner(rows, includeUnverified = false) {
   const advisories = [];
   const verifiedRows = [];
 
   for (const row of rows) {
-    if (row.verified || includeUnverified) {
+    if (isAuthoritativeRuleRow(row, includeUnverified)) {
       verifiedRows.push(row);
     } else {
+      const tier = row.provenance_tier ?? null;
+      const advisoryKind =
+        tier === "baseline_template"
+          ? "template_lead"
+          : tier === "candidate_submission"
+            ? "candidate_pending"
+            : "unverified_advisory";
       advisories.push({
         action: ACTION_ADVISORY,
+        advisory_kind: advisoryKind,
         rule_id: row.rule_id,
         jurisdiction_code: row.jurisdiction_code,
         source: row.source,
@@ -171,7 +231,7 @@ function pickDomainWinner(rows, includeUnverified = false) {
               source_url: row.source_url,
               quote: row.quote,
               effective_date: row.effective_date ?? null,
-              provenance_tier: row.provenance_tier ?? null,
+              provenance_tier: tier,
             }
           : null,
       });
@@ -179,11 +239,21 @@ function pickDomainWinner(rows, includeUnverified = false) {
   }
 
   if (verifiedRows.length === 0) {
-    return { winner: null, advisories };
+    return { winner: null, advisories, conflicts: [] };
   }
 
-  // Cypher ORDER BY already ranks depth ASC, override_mode='exception', severity, and specificity.
-  return { winner: verifiedRows[0], advisories };
+  let bestRank = ruleRankTuple(verifiedRows[0]);
+  for (let i = 1; i < verifiedRows.length; i += 1) {
+    const r = ruleRankTuple(verifiedRows[i]);
+    if (compareRankTuples(r, bestRank) < 0) bestRank = r;
+  }
+  const topRows = verifiedRows.filter((r) => compareRankTuples(ruleRankTuple(r), bestRank) === 0);
+  const distinctActions = new Set(topRows.map((r) => String(r.action)));
+  if (distinctActions.size > 1) {
+    return { winner: null, advisories, conflicts: topRows };
+  }
+
+  return { winner: topRows[0], advisories, conflicts: [] };
 }
 
 function collectExposures(execCypher, queries, travelerId) {
@@ -551,7 +621,77 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
   const triggeredScopes = buildTriggeredScopes(legs, bagTypes);
   const decisions = [];
   const allAdvisories = [];
-  const coveredExposures = new Set();
+  const matrixCounts = {
+    applicable: 0,
+    decided: 0,
+    needs_verification: 0,
+    conflict: 0,
+    not_applicable: 0,
+  };
+
+  for (let idx = 0; idx < legs.length - 1; idx += 1) {
+    const leg = legs[idx];
+    const tMode = leg.transit_mode;
+    const recheckVal = leg.recheck_baggage;
+    const recheckUnknown = Boolean(leg.recheck_unknown);
+    if (
+      tMode === null ||
+      tMode === undefined ||
+      tMode === "unknown" ||
+      tMode === "" ||
+      recheckVal === null ||
+      recheckVal === undefined ||
+      recheckUnknown
+    ) {
+      const destAp = String(leg.destination);
+      const legOrd = Number(leg.leg_order);
+      const missingFactKeys = [];
+      if (tMode === null || tMode === undefined || tMode === "unknown" || tMode === "") {
+        missingFactKeys.push("transit_mode");
+      }
+      if (recheckVal === null || recheckVal === undefined || recheckUnknown) {
+        missingFactKeys.push("recheck_baggage");
+      }
+      matrixCounts.needs_verification += 1;
+      decisions.push({
+        packed_unit_id: null,
+        item_id: null,
+        component_id: null,
+        name: `Transit fact at ${destAp}`,
+        bag_id: null,
+        placement: "checked",
+        reg_category: "transit_fact",
+        unit_value: null,
+        leg_order: legOrd,
+        airport: destAp,
+        airline: String(leg.airline),
+        flight_no: leg.flight_no ? String(leg.flight_no) : String(leg.airline),
+        checkpoint_type: "transit_fact_missing",
+        transit_mode: tMode ?? null,
+        recheck_baggage: recheckUnknown ? null : (recheckVal ?? null),
+        enforces_scope: "all",
+        domain: "none",
+        jurisdiction_code: null,
+        depth: null,
+        agg_scope: "per_leg_bag",
+        action: ACTION_VERIFY_OFFICIAL_PORTAL,
+        rule_id: null,
+        source: null,
+        override_mode: null,
+        notes: `Transit configuration at ${destAp} (Leg ${legOrd}) is incomplete: missing ${missingFactKeys.join(", ")}. Confirm airside/landside and recheck_baggage.`,
+        evidence: [],
+        advisories: [],
+        decisive_edges: [],
+        missing_facts: {
+          missing_fields: missingFactKeys,
+          airports: [destAp],
+          airlines: [String(leg.airline)],
+          question: `At ${destAp}, do you clear customs/recheck checked baggage (recheck_baggage) and is transit airside or landside?`,
+        },
+        official_portals: portalsForTrip,
+      });
+    }
+  }
   const aggBuckets = new Map();
 
   const avIndex = new Map();
@@ -608,17 +748,136 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         ruleMatches(r, cpScopes, val)
       );
 
-      const { winner: avWin, advisories: avAdv } = pickDomainWinner(avRows, includeUnverified);
-      const { winner: geoWin, advisories: geoAdv } = pickDomainWinner(geoRows, includeUnverified);
+      const { winner: avWin, advisories: avAdv, conflicts: avConflicts } = pickDomainWinner(avRows, includeUnverified);
+      const { winner: geoWin, advisories: geoAdv, conflicts: geoConflicts } = pickDomainWinner(geoRows, includeUnverified);
       const cpAdvisories = [...avAdv, ...geoAdv];
       allAdvisories.push(...cpAdvisories);
 
-      const candidates = [avWin, geoWin].filter(Boolean);
-      if (candidates.length === 0) continue;
+      if (!isCategoryApplicableToScopes(exp.reg_category, cpScopes)) {
+        matrixCounts.not_applicable += 1;
+        continue;
+      }
 
-      coveredExposures.add(
-        `${exp.packed_unit_id}|${exp.component_id ?? ""}|${exp.reg_category}`
-      );
+      matrixCounts.applicable += 1;
+      const scopeLabel = cpScopes.includes("customs_landside") ? "customs_landside" : "security_airside";
+
+      const conflicts = [...avConflicts, ...geoConflicts];
+      if (conflicts.length > 0) {
+        matrixCounts.conflict += 1;
+        decisions.push({
+          packed_unit_id: exp.packed_unit_id,
+          item_id: exp.item_id,
+          component_id: exp.component_id,
+          name: exp.name,
+          bag_id: exp.bag_id,
+          placement: cpPlacement,
+          reg_category: exp.reg_category,
+          unit_value: exp.unit_value ?? null,
+          leg_order: cp.leg_order,
+          airport: cp.airport,
+          airline: cp.airline,
+          flight_no: cp.flight_no ?? null,
+          checkpoint_type: cp.checkpoint_type ?? null,
+          transit_mode: cp.transit_mode ?? null,
+          recheck_baggage: cp.recheck_baggage ?? false,
+          enforces_scope: scopeLabel,
+          domain: "conflict",
+          jurisdiction_code: null,
+          depth: null,
+          agg_scope: "per_leg_bag",
+          action: ACTION_VERIFY_OFFICIAL_PORTAL,
+          rule_id: null,
+          source: null,
+          override_mode: null,
+          notes: `Conflicting authoritative rules at ${cp.airport} (${cp.checkpoint_type}) cannot be auto-resolved by priority; manual verification required.`,
+          evidence: [],
+          conflict_evidences: conflicts.map((c) => ({
+            rule_id: String(c.rule_id),
+            jurisdiction_code: c.jurisdiction_code ?? null,
+            action: String(c.action),
+            depth: c.depth !== null && c.depth !== undefined ? Number(c.depth) : null,
+            override_mode: c.override_mode ?? null,
+            evidence_id: c.evidence_id ?? null,
+            source_url: c.source_url ?? null,
+            quote: c.quote ?? null,
+            effective_date: c.effective_date ?? null,
+            provenance_tier: c.provenance_tier ?? null,
+          })),
+          advisories: cpAdvisories,
+          decisive_edges: [],
+          missing_facts: {
+            missing_fields: ["rule_priority_confirmation"],
+            airports: [cp.airport],
+            airlines: [cp.airline],
+            reg_category: exp.reg_category,
+            placement: cpPlacement,
+            unit_value: exp.unit_value ?? null,
+            reason: "Equal-priority rules specify conflicting actions at this checkpoint.",
+          },
+          official_portals: portalsForTrip,
+        });
+        continue;
+      }
+
+      const candidates = [avWin, geoWin].filter(Boolean);
+      if (candidates.length === 0) {
+        matrixCounts.needs_verification += 1;
+        const missingFields = ["primary_excerpt_rule_tier"];
+        if (exp.unit_value === null || exp.unit_value === undefined) {
+          missingFields.push("unit_value");
+        }
+        const templateLeads = cpAdvisories.filter((a) => a.advisory_kind === "template_lead");
+        const leadHint =
+          templateLeads.length > 0
+            ? ` (${templateLeads.length} baseline template lead(s) available as verification hint)`
+            : "";
+        decisions.push({
+          packed_unit_id: exp.packed_unit_id,
+          item_id: exp.item_id,
+          component_id: exp.component_id,
+          name: exp.name,
+          bag_id: exp.bag_id,
+          placement: cpPlacement,
+          reg_category: exp.reg_category,
+          unit_value: exp.unit_value ?? null,
+          leg_order: cp.leg_order,
+          airport: cp.airport,
+          airline: cp.airline,
+          flight_no: cp.flight_no ?? null,
+          checkpoint_type: cp.checkpoint_type ?? null,
+          transit_mode: cp.transit_mode ?? null,
+          recheck_baggage: cp.recheck_baggage ?? false,
+          enforces_scope: scopeLabel,
+          domain: "none",
+          jurisdiction_code: null,
+          depth: null,
+          agg_scope: "per_leg_bag",
+          action: ACTION_VERIFY_OFFICIAL_PORTAL,
+          rule_id: null,
+          source: null,
+          override_mode: null,
+          notes: `No primary-source rule covers ${exp.reg_category} in ${cpPlacement} at Leg ${cp.leg_order} ${cp.airport} (${cp.checkpoint_type}, ${scopeLabel})${leadHint}.`,
+          evidence: [],
+          advisories: cpAdvisories,
+          decisive_edges: [],
+          missing_facts: {
+            missing_fields: missingFields,
+            leg_order: cp.leg_order,
+            checkpoint_type: cp.checkpoint_type ?? null,
+            scope: scopeLabel,
+            airports: [cp.airport],
+            airlines: [cp.airline],
+            reg_category: exp.reg_category,
+            placement: cpPlacement,
+            unit_value: exp.unit_value ?? null,
+            reason: `Missing authoritative primary_excerpt RuleTier at Leg ${cp.leg_order} ${cp.airport} (${cp.airline}, ${cp.checkpoint_type}, scope=${scopeLabel}) for category=${exp.reg_category}, placement=${cpPlacement}.`,
+          },
+          official_portals: portalsForTrip,
+        });
+        continue;
+      }
+
+      matrixCounts.decided += 1;
 
       let winner = candidates[0];
       for (const c of candidates) {
@@ -736,13 +995,8 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
     }
   }
 
-  for (const exp of exposures) {
-    const expKey = `${exp.packed_unit_id}|${exp.component_id ?? ""}|${exp.reg_category}`;
-    if (!coveredExposures.has(expKey)) {
-      const missingFields = ["verified_rule_tier", "country_or_airline_rule"];
-      if (exp.unit_value === null || exp.unit_value === undefined) {
-        missingFields.push("unit_value");
-      }
+  if (checkpoints.length === 0) {
+    for (const exp of exposures) {
       decisions.push({
         packed_unit_id: exp.packed_unit_id,
         item_id: exp.item_id,
@@ -768,18 +1022,18 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         rule_id: null,
         source: null,
         override_mode: null,
-        notes: "No verified rule covers this item/category/placement across the itinerary.",
+        notes: "Itinerary has no flight legs; official verification required.",
         evidence: [],
         advisories: [],
         decisive_edges: [],
         missing_facts: {
-          missing_fields: missingFields,
+          missing_fields: ["flight_legs"],
           airports: itineraryAirports,
           airlines: itineraryAirlines,
           reg_category: exp.reg_category,
           placement: exp.placement,
           unit_value: exp.unit_value ?? null,
-          reason: `No verified RuleTier covers category=${exp.reg_category}, placement=${exp.placement}, unit_value=${exp.unit_value ?? "null"} across airports=${itineraryAirports.join(",") || "none"} / airlines=${itineraryAirlines.join(",") || "none"}.`,
+          reason: "No flight legs configured in itinerary.",
         },
         official_portals: portalsForTrip,
       });
@@ -923,6 +1177,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
     bag_constraint_violations: bagConstraintViolations,
     requires_violations: requiresViolations,
     advisories: allAdvisories,
+    checkpoint_matrix: matrixCounts,
     unresolved_items: unresolvedItems,
     elapsed_ms: Math.round((performance.now() - t0) * 100) / 100,
   };
@@ -1226,6 +1481,7 @@ export function hydrateDemoTrip(execCypher, queries) {
     transit_id: `${itineraryId}_tr_1`,
     mode: "airside",
     recheck_baggage: true,
+    recheck_unknown: false,
   });
 
   runNamed(execCypher, queries, "create_bag", {
@@ -1332,12 +1588,21 @@ export function createCustomTrip(
 
     if (idx > 0) {
       const prevLeg = legs[idx - 1];
+      const rawRecheck = prevLeg.recheck_baggage;
+      const recheckUnknown = rawRecheck === null || rawRecheck === undefined;
+      const tMode =
+        prevLeg.transit_mode === "landside"
+          ? "landside"
+          : prevLeg.transit_mode === "unknown"
+            ? "unknown"
+            : "airside";
       runNamed(execCypher, queries, "create_transit", {
         from_leg_id: `${itineraryId}_leg_${idx}`,
         to_leg_id: legId,
         transit_id: `${itineraryId}_tr_${idx}`,
-        mode: prevLeg.transit_mode === "landside" ? "landside" : "airside",
-        recheck_baggage: Boolean(prevLeg.recheck_baggage),
+        mode: tMode,
+        recheck_baggage: recheckUnknown ? false : Boolean(rawRecheck),
+        recheck_unknown: recheckUnknown,
       });
     }
   }
@@ -1727,6 +1992,7 @@ export function solveMinimalPackingFix(
   let bestAfter = before.overall_action;
   let bestReqViols = (before.requires_violations || []).length;
   let bestSev = (ACTION_SEVERITY[bestAfter] ?? 99) + 10 * bestReqViols;
+  let bestRep = null;
   let tested = 0;
 
   const nonDropCandidates = candidates.filter((a) => a.mode !== "drop");
@@ -1864,11 +2130,62 @@ export function solveMinimalPackingFix(
       }
     }
 
+    const residualReqs = [];
+    const seenRes = new Set();
+    if (bestRep) {
+      for (const d of bestRep.decisions || []) {
+        if (d.action !== ACTION_ALLOW) {
+          const msg = `${d.action}: ${d.name} at ${d.airport || "trip"} (${d.checkpoint_type || d.enforces_scope})`;
+          if (!seenRes.has(msg)) {
+            seenRes.add(msg);
+            residualReqs.push(msg);
+          }
+        }
+      }
+      for (const rv of bestRep.requires_violations || []) {
+        const msg = `inoperable_dependency: ${rv.item_name} requires ${rv.required_name}`;
+        if (!seenRes.has(msg)) {
+          seenRes.add(msg);
+          residualReqs.push(msg);
+        }
+      }
+    }
+
+    const resolutionStatus =
+      bestSteps.length === 0
+        ? "no_reliable_plan"
+        : bestAfter === ACTION_ALLOW && bestReqViols === 0
+          ? "resolved"
+          : before.overall_action === ACTION_BAN &&
+              (bestAfter === ACTION_AIRLINE_APPROVAL || bestAfter === ACTION_PRE_APPROVAL_REQUIRED)
+            ? "ban_resolved_with_residual_steps"
+            : (ACTION_SEVERITY[bestAfter] ?? 99) < (ACTION_SEVERITY[before.overall_action] ?? 99)
+              ? "improved_with_verification_or_residual"
+              : "no_reliable_plan";
+
+    const planSummary =
+      resolutionStatus === "resolved"
+        ? "All flagged violations resolved."
+        : resolutionStatus === "ban_resolved_with_residual_steps"
+          ? "Ban cleared; residual airline or customs approval still required."
+          : resolutionStatus === "improved_with_verification_or_residual"
+            ? "Risk reduced; verification or residual requirements remain."
+            : "No reliable bag-move/split plan found within bounded search.";
+
     return {
       found: bestAfter === ACTION_ALLOW && bestReqViols === 0,
       already_compliant: false,
       before_overall_action: before.overall_action,
       after_overall_action: bestAfter,
+      resolution_status: resolutionStatus,
+      plan_summary: planSummary,
+      residual_requirements: residualReqs,
+      search_bounds: {
+        max_depth: maxDepth,
+        allow_drop: allowDrop,
+        depth2_candidate_cap: 18,
+        candidates_truncated: nonDropCandidates.length > 18 && maxDepth >= 2,
+      },
       steps: bestSteps,
       candidates_tested: tested,
       applied,
@@ -1890,6 +2207,7 @@ export function solveMinimalPackingFix(
       bestAfter = act;
       bestReqViols = reqViols;
       bestSev = sev;
+      bestRep = rep;
       if (!apply) undo();
       break;
     }
@@ -1898,6 +2216,7 @@ export function solveMinimalPackingFix(
       bestReqViols = reqViols;
       bestSteps = [cand];
       bestAfter = act;
+      bestRep = rep;
     }
     undo();
   }
@@ -2024,11 +2343,61 @@ export function solveMinimalPackingFix(
     applied = true;
   }
 
+  const residualReqs = [];
+  const seenRes = new Set();
+  const repForResidual = bestRep || before;
+  for (const d of repForResidual.decisions || []) {
+    if (d.action !== ACTION_ALLOW) {
+      const msg = `${d.action}: ${d.name} at ${d.airport || "trip"} (${d.checkpoint_type || d.enforces_scope})`;
+      if (!seenRes.has(msg)) {
+        seenRes.add(msg);
+        residualReqs.push(msg);
+      }
+    }
+  }
+  for (const rv of repForResidual.requires_violations || []) {
+    const msg = `inoperable_dependency: ${rv.item_name} requires ${rv.required_name}`;
+    if (!seenRes.has(msg)) {
+      seenRes.add(msg);
+      residualReqs.push(msg);
+    }
+  }
+
+  const resolutionStatus =
+    bestSteps.length === 0
+      ? "no_reliable_plan"
+      : bestAfter === ACTION_ALLOW && bestReqViols === 0
+        ? "resolved"
+        : before.overall_action === ACTION_BAN &&
+            (bestAfter === ACTION_AIRLINE_APPROVAL || bestAfter === ACTION_PRE_APPROVAL_REQUIRED)
+          ? "ban_resolved_with_residual_steps"
+          : (ACTION_SEVERITY[bestAfter] ?? 99) < (ACTION_SEVERITY[before.overall_action] ?? 99)
+            ? "improved_with_verification_or_residual"
+            : "no_reliable_plan";
+
+  const planSummary =
+    resolutionStatus === "resolved"
+      ? "All flagged violations resolved."
+      : resolutionStatus === "ban_resolved_with_residual_steps"
+        ? "Ban cleared; residual airline or customs approval still required."
+        : resolutionStatus === "improved_with_verification_or_residual"
+          ? "Risk reduced; verification or residual requirements remain."
+          : "No reliable bag-move/split plan found within bounded search.";
+
   return {
     found: bestAfter === ACTION_ALLOW && bestReqViols === 0,
     already_compliant: false,
     before_overall_action: before.overall_action,
     after_overall_action: bestAfter,
+    resolution_status: resolutionStatus,
+    plan_summary: planSummary,
+    residual_requirements: residualReqs,
+    search_bounds: {
+      max_depth: maxDepth,
+      allow_drop: allowDrop,
+      depth2_candidate_cap: 18,
+      candidates_truncated: nonDropCandidates.length > 18 && maxDepth >= 2,
+    },
     steps: bestSteps,
     candidates_tested: tested,
     applied,

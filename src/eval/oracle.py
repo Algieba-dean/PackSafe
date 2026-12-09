@@ -15,9 +15,13 @@ ACTION_SEVERITY = {
     "allow": 1,
     "airline_approval": 2,
     "pre_approval_required": 3,
-    "ban": 4,
-    "VERIFY_OFFICIAL_PORTAL": 5,
+    "VERIFY_OFFICIAL_PORTAL": 4,
+    "ban": 5,
 }
+
+_NON_AUTHORITATIVE_TIERS = frozenset({"baseline_template", "candidate_submission"})
+_AIRSIDE_ONLY_CATEGORIES = frozenset({"lithium_battery", "li_battery", "liquid_aerosol_gel", "liquid_aerosol", "liquid"})
+_CUSTOMS_ONLY_CATEGORIES = frozenset({"controlled_medication", "controlled_med"})
 
 
 class PurePythonOracle:
@@ -91,9 +95,23 @@ class PurePythonOracle:
         return True
 
     @staticmethod
+    def _is_category_applicable_to_scopes(reg_category: str, cp_scopes: list[str]) -> bool:
+        cat = str(reg_category or "").strip().lower()
+        if "security_airside" in cp_scopes and cat not in _CUSTOMS_ONLY_CATEGORIES:
+            return True
+        if "customs_landside" in cp_scopes and cat not in _AIRSIDE_ONLY_CATEGORIES:
+            return True
+        if "all" in cp_scopes and "security_airside" not in cp_scopes and "customs_landside" not in cp_scopes:
+            return True
+        return False
+
+    @staticmethod
     def _pick_domain_winner(rows: list[tuple[int, dict[str, Any]]]) -> dict[str, Any] | None:
         verified_rows = [
-            (depth, r) for depth, r in rows if bool(r.get("verified", True))
+            (depth, r)
+            for depth, r in rows
+            if bool(r.get("verified", True))
+            and str(r.get("provenance_tier") or "primary_excerpt") not in _NON_AUTHORITATIVE_TIERS
         ]
         if not verified_rows:
             return None
@@ -287,6 +305,9 @@ class PurePythonOracle:
                 geo_win = self._pick_domain_winner(geo_matches)
                 candidates = [w for w in (av_win, geo_win) if w is not None]
                 if not candidates:
+                    if self._is_category_applicable_to_scopes(exp["reg_category"], cp["enforces_scopes"]):
+                        actions.append("VERIFY_OFFICIAL_PORTAL")
+                        covered.add((exp["uid"], exp["comp_id"], exp["reg_category"]))
                     continue
 
                 covered.add((exp["uid"], exp["comp_id"], exp["reg_category"]))

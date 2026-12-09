@@ -129,53 +129,106 @@ def evaluate_real_world(
         finally:
             conn.close()
 
-    n = len(rows)
-    flat_pass = sum(1 for r in rows if r["flat_baseline"]["pass"])
-    raw_pass = sum(1 for r in rows if r["raw_cypher"]["pass"])
-    ps_pass = sum(1 for r in rows if r["packsafe_graph"]["pass"])
-    ps_ev_pass = sum(1 for r in rows if r["packsafe_graph"]["evidence_ok"])
-    raw_ev_pass = sum(1 for r in rows if r["raw_cypher"]["evidence_ok"])
+    def _compute_6_metrics(subset: list[dict[str, Any]], arm_key: str) -> dict[str, Any]:
+        total = len(subset)
+        hazard_cases = [r for r in subset if r["expected"] != "allow"]
+        allow_cases = [r for r in subset if r["expected"] == "allow"]
+        passed = sum(1 for r in subset if r[arm_key]["pass"])
+        unsafe_misses = sum(1 for r in hazard_cases if r[arm_key]["action"] == "allow")
+        over_refusals = sum(1 for r in allow_cases if r[arm_key]["action"] != "allow")
+        ev_traced = sum(1 for r in subset if r[arm_key]["evidence_ok"])
+        abstentions = sum(1 for r in subset if r[arm_key]["action"] == "VERIFY_OFFICIAL_PORTAL")
+        safe_no_false_allow = sum(
+            1 for r in subset if r[arm_key]["pass"] or r[arm_key]["action"] == "VERIFY_OFFICIAL_PORTAL"
+        )
+        return {
+            "exact_action_match": {
+                "rate": round(passed / total, 4) if total else 0.0,
+                "numerator": passed,
+                "denominator": total,
+                "ratio": f"{passed}/{total}",
+            },
+            "unsafe_miss_rate": {
+                "rate": round(unsafe_misses / len(hazard_cases), 4) if hazard_cases else 0.0,
+                "numerator": unsafe_misses,
+                "denominator": len(hazard_cases),
+                "ratio": f"{unsafe_misses}/{len(hazard_cases)}",
+            },
+            "over_refusal_rate": {
+                "rate": round(over_refusals / len(allow_cases), 4) if allow_cases else 0.0,
+                "numerator": over_refusals,
+                "denominator": len(allow_cases),
+                "ratio": f"{over_refusals}/{len(allow_cases)}",
+            },
+            "primary_evidence_traceability": {
+                "rate": round(ev_traced / total, 4) if total else 0.0,
+                "numerator": ev_traced,
+                "denominator": total,
+                "ratio": f"{ev_traced}/{total}",
+            },
+            "template_abstention_rate": {
+                "rate": round(abstentions / total, 4) if total else 0.0,
+                "numerator": abstentions,
+                "denominator": total,
+                "ratio": f"{abstentions}/{total}",
+            },
+            "safe_or_exact_coverage": {
+                "rate": round(safe_no_false_allow / total, 4) if total else 0.0,
+                "numerator": safe_no_false_allow,
+                "denominator": total,
+                "ratio": f"{safe_no_false_allow}/{total}",
+            },
+            # Legacy flat keys for backward compatibility
+            "accuracy": round(passed / total, 4) if total else 0.0,
+            "passed": passed,
+            "evidence_traceability": round(ev_traced / total, 4) if total else 0.0,
+        }
 
+    n = len(rows)
     sub12 = rows[:12]
-    n12 = len(sub12)
+    holdout12 = rows[12:]
+    failure_disclosure = [
+        {
+            "id": r["id"],
+            "expected": r["expected"],
+            "actual": r["packsafe_graph"]["action"],
+            "reason": (
+                "Abstained with VERIFY_OFFICIAL_PORTAL because at least one downstream checkpoint "
+                "lacked a verified primary_excerpt rule (fell back to baseline_template)."
+                if r["packsafe_graph"]["action"] == "VERIFY_OFFICIAL_PORTAL"
+                else "Action mismatch against expected label."
+            ),
+        }
+        for r in rows
+        if not r["packsafe_graph"]["pass"]
+    ]
 
     return {
         "n_cases": n,
         "live_llm_executed": False,
-        "note": "Offline deterministic comparison across 24 real-world cases (rw_01-rw_12 also have 9 blind live web-LLM runs in docs/real_world_comparison.md).",
+        "same_evidence_scope": True,
+        "note": (
+            "Same-evidence offline comparison across 24 real-world cases: rw_01-rw_12 (primary/live-LLM subset) "
+            "and rw_13-rw_24 (holdout subset). All 3 arms evaluate against the same curated rules/catalog."
+        ),
         "summary_live_12_subset": {
-            "n_cases": n12,
-            "flat_single_leg_baseline": {
-                "accuracy": round(sum(1 for r in sub12 if r["flat_baseline"]["pass"]) / n12, 4),
-                "passed": sum(1 for r in sub12 if r["flat_baseline"]["pass"]),
-            },
-            "raw_1hop_cypher_baseline": {
-                "accuracy": round(sum(1 for r in sub12 if r["raw_cypher"]["pass"]) / n12, 4),
-                "passed": sum(1 for r in sub12 if r["raw_cypher"]["pass"]),
-            },
-            "packsafe_relate_graph": {
-                "accuracy": round(sum(1 for r in sub12 if r["packsafe_graph"]["pass"]) / n12, 4),
-                "passed": sum(1 for r in sub12 if r["packsafe_graph"]["pass"]),
-                "evidence_traceability": round(sum(1 for r in sub12 if r["packsafe_graph"]["evidence_ok"]) / n12, 4),
-            },
+            "n_cases": len(sub12),
+            "flat_single_leg_baseline": _compute_6_metrics(sub12, "flat_baseline"),
+            "raw_1hop_cypher_baseline": _compute_6_metrics(sub12, "raw_cypher"),
+            "packsafe_relate_graph": _compute_6_metrics(sub12, "packsafe_graph"),
+        },
+        "summary_holdout_12_subset": {
+            "n_cases": len(holdout12),
+            "flat_single_leg_baseline": _compute_6_metrics(holdout12, "flat_baseline"),
+            "raw_1hop_cypher_baseline": _compute_6_metrics(holdout12, "raw_cypher"),
+            "packsafe_relate_graph": _compute_6_metrics(holdout12, "packsafe_graph"),
         },
         "summary": {
-            "flat_single_leg_baseline": {
-                "accuracy": round(flat_pass / n, 4),
-                "passed": flat_pass,
-                "evidence_traceability": 0.0,
-            },
-            "raw_1hop_cypher_baseline": {
-                "accuracy": round(raw_pass / n, 4),
-                "passed": raw_pass,
-                "evidence_traceability": round(raw_ev_pass / n, 4),
-            },
-            "packsafe_relate_graph": {
-                "accuracy": round(ps_pass / n, 4),
-                "passed": ps_pass,
-                "evidence_traceability": round(ps_ev_pass / n, 4),
-            },
+            "flat_single_leg_baseline": _compute_6_metrics(rows, "flat_baseline"),
+            "raw_1hop_cypher_baseline": _compute_6_metrics(rows, "raw_cypher"),
+            "packsafe_relate_graph": _compute_6_metrics(rows, "packsafe_graph"),
         },
+        "failure_disclosure": failure_disclosure,
         "cases": rows,
     }
 
@@ -199,6 +252,37 @@ def write_reports(report: dict[str, Any]) -> None:
         f"| **Arm 2: Raw 1-Hop Cypher (No `IN_BLOC`/Transit/`SUB_UNIT_OF`)** | {s['raw_1hop_cypher_baseline']['accuracy']*100:.1f}% | {s['raw_1hop_cypher_baseline']['passed']}/{n} | {s['raw_1hop_cypher_baseline']['evidence_traceability']*100:.1f}% |",
         f"| **Arm 3: PackSafe + Relate Graph Engine** | **{s['packsafe_relate_graph']['accuracy']*100:.1f}%** | **{s['packsafe_relate_graph']['passed']}/{n}** | **{s['packsafe_relate_graph']['evidence_traceability']*100:.1f}%** |",
         "",
+        "## 6 Clear-Denominator Metrics (All 24 Cases vs. 12 Holdout Cases `rw_13`–`rw_24`)",
+        "",
+        "| Metric | Flat Baseline (24) | Raw 1-Hop Cypher (24) | PackSafe Graph (24) | PackSafe Holdout (12) |",
+        "| :--- | ---: | ---: | ---: | ---: |",
+    ]
+    h = report["summary_holdout_12_subset"]
+    for m_key, m_label in [
+        ("exact_action_match", "Exact Action Match"),
+        ("unsafe_miss_rate", "Unsafe Miss Rate (FN on hazards)"),
+        ("over_refusal_rate", "Over-Refusal Rate (FP on allows)"),
+        ("primary_evidence_traceability", "Primary Evidence Traceability"),
+        ("template_abstention_rate", "Template Abstention (`VERIFY_OFFICIAL_PORTAL`)"),
+        ("safe_or_exact_coverage", "Safe or Exact Coverage (Zero Silent False-Allow)"),
+    ]:
+        f_m = s["flat_single_leg_baseline"][m_key]
+        r_m = s["raw_1hop_cypher_baseline"][m_key]
+        p_m = s["packsafe_relate_graph"][m_key]
+        h_m = h["packsafe_relate_graph"][m_key]
+        lines.append(
+            f"| {m_label} | {f_m['ratio']} ({f_m['rate']*100:.1f}%) | {r_m['ratio']} ({r_m['rate']*100:.1f}%) | **{p_m['ratio']} ({p_m['rate']*100:.1f}%)** | **{h_m['ratio']} ({h_m['rate']*100:.1f}%)** |"
+        )
+    if report.get("failure_disclosure"):
+        lines += [
+            "",
+            "## Failure & Abstention Disclosure",
+            "",
+        ]
+        for fd in report["failure_disclosure"]:
+            lines.append(f"- **`{fd['id']}`** (expected `{fd['expected']}`, actual `{fd['actual']}`): {fd['reason']}")
+    lines += [
+        "",
         "## Per-Case Breakdown",
         "",
         "| Case ID | Public Rule | Expected | Flat Baseline | Raw 1-Hop Cypher | PackSafe + Relate |",
@@ -221,13 +305,13 @@ def main() -> None:
     args = parser.parse_args()
     report = evaluate_real_world(seed_db=Path(args.db))
     if args.write_json:
-        Path("docs/real_world_comparison.json").write_text(
-            json.dumps(report, indent=2) + "\n", encoding="utf-8"
-        )
+        write_reports(report)
     print(json.dumps({
         "n_cases": report["n_cases"],
         "summary_24_offline": report["summary"],
         "summary_12_live_llm_subset": report["summary_live_12_subset"],
+        "summary_holdout_12_subset": report["summary_holdout_12_subset"],
+        "failure_disclosure_count": len(report["failure_disclosure"]),
     }, indent=2))
 
 

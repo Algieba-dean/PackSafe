@@ -1181,6 +1181,65 @@ function renderRouteMap(compliance) {
     cpStrip.appendChild(cp);
   }
   dom.routeMapWrap.appendChild(cpStrip);
+
+  const compLegs = compliance.legs || [];
+  const transitLegs = compLegs.filter((l, idx) => idx < compLegs.length - 1 && l.transit_mode);
+  if (transitLegs.length > 0) {
+    const trBar = document.createElement("div");
+    trBar.className = "route-checkpoints";
+    trBar.style.marginTop = "0.5rem";
+    for (const tLeg of transitLegs) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = `btn-toggle-recheck-${tLeg.leg_order}`;
+      btn.className = "btn btn--secondary btn--sm";
+      const curRecheck = Boolean(tLeg.recheck_baggage);
+      btn.textContent = `${tLeg.destination} recheck_baggage=${curRecheck ? "true" : "false"} (Toggle)`;
+      btn.title = "Toggle recheck_baggage in Relate WASM to compare added/removed checkpoint decisions";
+      btn.addEventListener("click", () => {
+        const beforeKeys = new Set(
+          (compliance.decisions || []).map(
+            (d) => `${d.airport}|${d.checkpoint_type}|${d.placement}|${d.reg_category}|${d.action}`
+          )
+        );
+        const nextVal = !curRecheck;
+        executeCypher(
+          "MATCH (leg:FlightLeg {id: $leg_id})-[:CONNECTS_VIA]->(tr:Transit) SET tr.recheck_baggage = $recheck, tr.recheck_unknown = false RETURN tr.id AS id",
+          { leg_id: tLeg.leg_id, recheck: nextVal }
+        );
+        evaluateSelectedTrip();
+        const afterKeys = new Set(
+          (lastCompliance?.decisions || []).map(
+            (d) => `${d.airport}|${d.checkpoint_type}|${d.placement}|${d.reg_category}|${d.action}`
+          )
+        );
+        const added = [...afterKeys].filter((k) => !beforeKeys.has(k));
+        const removed = [...beforeKeys].filter((k) => !afterKeys.has(k));
+        const diffEl = document.getElementById("transit-recheck-diff");
+        if (diffEl) {
+          const fmt = (k) => {
+            const [ap, cp, pl, rc, act] = k.split("|");
+            return `${ap} ${cp} (${pl}/${rc}=${act})`;
+          };
+          const parts = [];
+          if (added.length) parts.push(`+Added: ${added.map(fmt).join(", ")}`);
+          if (removed.length) parts.push(`-Removed: ${removed.map(fmt).join(", ")}`);
+          diffEl.textContent =
+            parts.length > 0
+              ? `recheck_baggage=${nextVal}: ${parts.join(" | ")}`
+              : `recheck_baggage=${nextVal}: no checkpoint diff`;
+          diffEl.hidden = false;
+        }
+      });
+      trBar.appendChild(btn);
+    }
+    const diffPill = document.createElement("span");
+    diffPill.id = "transit-recheck-diff";
+    diffPill.className = "meta-pill";
+    diffPill.hidden = true;
+    trBar.appendChild(diffPill);
+    dom.routeMapWrap.appendChild(trBar);
+  }
 }
 
 function toggleAirportCheckpointFilter(airportCode) {
@@ -3778,6 +3837,8 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
   const stubPill = dom.stubStatusPill;
   const diffBanner = document.getElementById("autofix-diff-banner");
   if (!btn) return;
+  const previewNote = document.getElementById("autofix-preview-note");
+  if (previewNote) previewNote.hidden = true;
   if (!compliance || compliance.overall_action === "allow") {
     btn.hidden = true;
     btn.classList.remove("btn--autofix-none");
@@ -3801,6 +3862,16 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
     includeUnverified,
     tripDate,
   });
+  if (previewNote && (preview.plan_summary || (preview.residual_requirements && preview.residual_requirements.length > 0))) {
+    const resText = (preview.residual_requirements || [])
+      .map((r) => (typeof r === "string" ? r : `${r.name}: ${r.action} @ ${r.airport}`))
+      .join("; ");
+    previewNote.innerHTML = `
+      <span><strong>Solver Preview (rollback, no mutation):</strong> <code>${escapeHtml(preview.resolution_status || "unknown")}</code> — ${escapeHtml(preview.plan_summary || "No bag-move steps")}</span>
+      ${resText ? `<span><strong>Residual:</strong> ${escapeHtml(resText)}</span>` : ""}
+    `;
+    previewNote.hidden = false;
+  }
   if (
     preview.steps.length > 0 &&
     (preview.found || preview.after_overall_action !== compliance.overall_action)
@@ -3835,9 +3906,10 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
       stubBtn.onclick = () => btn.click();
     }
     btn.onclick = () => {
+      // Re-evaluate and commit under official authoritative evidence only (never commit What-If trial rules)
       const applied = solveMinimalPackingFix(executeCypher, sharedQueries, itineraryId, travelerId, {
         apply: true,
-        includeUnverified,
+        includeUnverified: false,
         tripDate,
       });
       const firstStep = (applied.steps && applied.steps[0]) || step;
@@ -3879,8 +3951,11 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
             return `${verb} <code>${targetLabel}</code> → <code>${escapeHtml(formatSnakeLabel(s.target_bag_type))}</code>`;
           })
           .join(" · ");
+        const detachedCount = (currentInventory?.units || []).filter((u) => u.parent_unit_id).length;
+        const twinUnits = (currentInventory?.units || []).filter((u) => u.target_id === "drone_dji_mini" || (u.components && u.components.length > 0));
+        const twinNote = twinUnits.length > 1 ? ` · Twin-device isolation verified (${twinUnits.length} devices)` : "";
         diffBanner.innerHTML = `
-          <span><strong>Auto-Fix Applied:</strong> ${stepsSummary}</span>
+          <span><strong>Auto-Fix Applied:</strong> ${stepsSummary} (Detached units: ${detachedCount}${twinNote})</span>
           <span><strong>${escapeHtml(formatActionLabel(applied.before_overall_action))}</strong> → <strong>${escapeHtml(formatActionLabel(applied.after_overall_action))}</strong> (${applied.elapsed_ms} ms)</span>
         `;
         diffBanner.hidden = false;

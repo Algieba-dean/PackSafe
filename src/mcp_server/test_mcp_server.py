@@ -187,6 +187,7 @@ class TestPackSafeMCPServer:
             )
             assert r3_after_adv["overall_action"] == "pre_approval_required"
 
+            # Even if MCP caller requests verify=True, MCP cannot self-promote to authoritative exception
             r5_ver = _extract_json_payload(
                 await self.server.call_tool(
                     "register_rule_with_evidence",
@@ -208,8 +209,10 @@ class TestPackSafeMCPServer:
                     },
                 )
             )
-            assert r5_ver["verified"]
-            assert r5_ver["override_mode"] == "exception"
+            assert not r5_ver["verified"]
+            assert r5_ver["override_mode"] is None
+            assert r5_ver["provenance_tier"] == "candidate_submission"
+            assert r5_ver["promotion_blocked"] is True
 
             r3_final = _extract_json_payload(
                 await self.server.call_tool(
@@ -217,7 +220,7 @@ class TestPackSafeMCPServer:
                     {"itinerary_id": "trip_pek_sin_lhr", "traveler_id": "tr_mcp"},
                 )
             )
-            assert r3_final["overall_action"] == "allow"
+            assert r3_final["overall_action"] == "pre_approval_required"
 
             r3_compact = _extract_json_payload(
                 await self.server.call_tool(
@@ -229,8 +232,9 @@ class TestPackSafeMCPServer:
                     },
                 )
             )
-            assert r3_compact["overall_action"] == "allow"
-            assert r3_compact["decisions"] == []
+            assert r3_compact["overall_action"] == "pre_approval_required"
+            assert len(r3_compact["decisions"]) == 1
+            assert r3_compact["decisions"][0]["action"] == "pre_approval_required"
             assert r3_compact["compact_stats"]["stripped_allow_count"] > 0
             assert r3_compact["compact_stats"]["reduction_pct"] > 0.0
             assert r3_compact["compact_stats"]["compact_bytes"] < r3_compact["compact_stats"]["full_bytes"]
@@ -260,30 +264,32 @@ class TestPackSafeMCPServer:
             tools = await ext_server.list_tools()
             assert len(tools) == 10
 
-            # Register a future-dated rule (2027-06-01) and verify trip_date passthrough
-            reg = _extract_json_payload(
-                await ext_server.call_tool(
-                    "register_rule_with_evidence",
-                    {
-                        "evidence": {
-                            "source_url": "https://sq.example.com/future",
-                            "quote": "Future ban effective 2027-06-01",
-                            "effective_date": "2027-06-01",
-                        },
-                        "verify": True,
-                        "rule_spec": {
-                            "jurisdiction_code": "SQ",
-                            "enforces_scope": "security_airside",
-                            "reg_category": "LI_BATTERY",
-                            "placement": "carry_on",
-                            "agg_scope": "per_leg_person",
-                            "min_val": 50.0,
-                            "max_val": 100.0,
-                            "action": "ban",
-                        },
+            # Seed a reviewed future-dated rule (2027-06-01) directly in store and verify trip_date passthrough via MCP
+            from src.engine import open_store, register_rule_with_evidence as engine_register_rule
+            seed_conn = open_store(self.db_path)
+            try:
+                reg = engine_register_rule(
+                    seed_conn,
+                    evidence={
+                        "source_url": "https://sq.example.com/future",
+                        "quote": "Future ban effective 2027-06-01",
+                        "effective_date": "2027-06-01",
                     },
+                    verify=True,
+                    rule_spec={
+                        "jurisdiction_code": "SQ",
+                        "enforces_scope": "security_airside",
+                        "reg_category": "LI_BATTERY",
+                        "placement": "carry_on",
+                        "agg_scope": "per_leg_person",
+                        "min_val": 50.0,
+                        "max_val": 100.0,
+                        "action": "ban",
+                    },
+                    allow_verified_promotion=True,
                 )
-            )
+            finally:
+                seed_conn.close()
             rid = reg["created_rule_id"]
 
             await ext_server.call_tool(

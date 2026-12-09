@@ -15,8 +15,10 @@ import relate
 
 from src.engine.contracts import (
     ACTION_ADVISORY,
+    ACTION_AIRLINE_APPROVAL,
     ACTION_ALLOW,
     ACTION_BAN,
+    ACTION_PRE_APPROVAL_REQUIRED,
     ACTION_SEVERITY,
     ACTION_VERIFY_OFFICIAL_PORTAL,
     AGENT_LEARNED_SOURCE,
@@ -51,10 +53,19 @@ def _new_id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:10]}"
 
 
+_OVERALL_ACTION_RANK: dict[str, int] = {
+    ACTION_ALLOW: 1,
+    ACTION_AIRLINE_APPROVAL: 2,
+    ACTION_PRE_APPROVAL_REQUIRED: 3,
+    ACTION_VERIFY_OFFICIAL_PORTAL: 4,
+    ACTION_BAN: 5,
+}
+
+
 def _max_action(actions: list[str]) -> str:
     if not actions:
         return ACTION_ALLOW
-    return max(actions, key=lambda a: ACTION_SEVERITY.get(a, 0))
+    return max(actions, key=lambda a: _OVERALL_ACTION_RANK.get(a, 0))
 
 
 _HYBRID_VECTOR_MIN_SCORE = 0.81
@@ -320,9 +331,16 @@ def setup_trip_baggage(
 
         for idx, leg in enumerate(legs[:-1]):
             transit = leg.get("transit_to_next")
+            if transit is None and ("transit_mode" in leg or "recheck_baggage" in leg):
+                transit = {
+                    "mode": leg.get("transit_mode"),
+                    "recheck_baggage": leg.get("recheck_baggage"),
+                }
             if transit is not None:
-                mode = str(transit.get("mode", "airside"))
-                recheck = bool(transit.get("recheck_baggage", False))
+                mode = str(transit.get("mode") or "unknown")
+                raw_recheck = transit.get("recheck_baggage")
+                recheck_unknown = raw_recheck is None
+                recheck = False if recheck_unknown else bool(raw_recheck)
                 run_query(
                     conn,
                     "create_transit",
@@ -332,6 +350,7 @@ def setup_trip_baggage(
                         "transit_id": f"{itinerary_id}_tr_{idx + 1}",
                         "mode": mode,
                         "recheck_baggage": recheck,
+                        "recheck_unknown": recheck_unknown,
                     },
                 )
 
@@ -459,20 +478,60 @@ def setup_trip_baggage(
 # ---------------------------------------------------------------------------
 
 
+_NON_AUTHORITATIVE_TIERS = frozenset({"baseline_template", "candidate_submission"})
+_AIRSIDE_ONLY_CATEGORIES = frozenset({"lithium_battery", "li_battery", "liquid_aerosol_gel", "liquid_aerosol", "liquid"})
+_CUSTOMS_ONLY_CATEGORIES = frozenset({"controlled_medication", "controlled_med"})
+
+
+def _is_authoritative_rule_row(row: dict[str, Any]) -> bool:
+    """Only verified rules backed by authoritative evidence (not templates/candidates) govern rulings."""
+    if not row.get("verified"):
+        return False
+    tier = str(row.get("provenance_tier") or "primary_excerpt")
+    return tier not in _NON_AUTHORITATIVE_TIERS
+
+
+def _is_category_applicable_to_scopes(reg_category: str, cp_scopes: list[str]) -> bool:
+    """Return True if reg_category is regulated under any of the checkpoint's enforces_scopes."""
+    cat = str(reg_category or "").strip().lower()
+    if "security_airside" in cp_scopes and cat not in _CUSTOMS_ONLY_CATEGORIES:
+        return True
+    if "customs_landside" in cp_scopes and cat not in _AIRSIDE_ONLY_CATEGORIES:
+        return True
+    if "all" in cp_scopes and "security_airside" not in cp_scopes and "customs_landside" not in cp_scopes:
+        return True
+    return False
+
+
+def _rule_rank_key(row: dict[str, Any]) -> tuple[int, int, int]:
+    return (
+        int(row["depth"]),
+        0 if row.get("override_mode") == "exception" else 1,
+        1 if row.get("is_catch_all") else 0,
+    )
+
+
 def _pick_domain_winner(
     rows: list[dict[str, Any]],
-) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
-    """Pick the most specific verified rule and collect unverified advisories."""
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]], list[dict[str, Any]]]:
+    """Pick the most specific authoritative rule, collect advisories/templates, and flag ties with conflicting actions."""
     advisories: list[dict[str, Any]] = []
     verified_rows: list[dict[str, Any]] = []
 
     for row in rows:
-        if row.get("verified"):
+        if _is_authoritative_rule_row(row):
             verified_rows.append(row)
         else:
+            tier = row.get("provenance_tier")
+            advisory_kind = (
+                "template_lead"
+                if tier == "baseline_template"
+                else ("candidate_pending" if tier == "candidate_submission" else "unverified_advisory")
+            )
             advisories.append(
                 {
                     "action": ACTION_ADVISORY,
+                    "advisory_kind": advisory_kind,
                     "rule_id": row.get("rule_id"),
                     "jurisdiction_code": row.get("jurisdiction_code"),
                     "source": row.get("source"),
@@ -483,7 +542,7 @@ def _pick_domain_winner(
                             "source_url": row.get("source_url"),
                             "quote": row.get("quote"),
                             "effective_date": row.get("effective_date"),
-                            "provenance_tier": row.get("provenance_tier"),
+                            "provenance_tier": tier,
                         }
                         if row.get("evidence_id")
                         else None
@@ -492,11 +551,15 @@ def _pick_domain_winner(
             )
 
     if not verified_rows:
-        return None, advisories
+        return None, advisories, []
 
-    # Cypher ORDER BY already ranks override_mode='exception', severity, and specificity.
-    # Pick minimum jurisdiction depth (Python min/sort is stable).
-    return min(verified_rows, key=lambda r: int(r["depth"])), advisories
+    best_rank = min(_rule_rank_key(r) for r in verified_rows)
+    top_rows = [r for r in verified_rows if _rule_rank_key(r) == best_rank]
+    distinct_actions = {str(r.get("action")) for r in top_rows}
+    if len(distinct_actions) > 1:
+        return None, advisories, top_rows
+
+    return top_rows[0], advisories, []
 
 
 def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[str, Any]]:
@@ -900,7 +963,76 @@ def check_itinerary_compliance(
     triggered_scopes = _build_triggered_scopes(legs, bag_types)
     decisions: list[ComplianceDecision] = []
     all_advisories: list[dict[str, Any]] = []
-    covered_exposures: set[tuple[str, str | None, str | None]] = set()
+    matrix_counts = {
+        "applicable": 0,
+        "decided": 0,
+        "needs_verification": 0,
+        "conflict": 0,
+        "not_applicable": 0,
+    }
+
+    # Check for unknown transit facts (unknown/missing transit_mode or recheck_baggage=None on a transit leg)
+    for idx, leg in enumerate(legs):
+        if idx >= len(legs) - 1:
+            continue
+        t_mode = leg.get("transit_mode")
+        recheck_val = leg.get("recheck_baggage")
+        recheck_unknown = bool(leg.get("recheck_unknown"))
+        if t_mode is None or t_mode in ("unknown", "") or recheck_val is None or recheck_unknown:
+            dest_ap = str(leg["destination"])
+            leg_ord = int(leg["leg_order"])
+            missing_fact_keys: list[str] = []
+            if t_mode is None or t_mode in ("unknown", ""):
+                missing_fact_keys.append("transit_mode")
+            if recheck_val is None or recheck_unknown:
+                missing_fact_keys.append("recheck_baggage")
+            matrix_counts["needs_verification"] += 1
+            decisions.append(
+                {
+                    "packed_unit_id": None,
+                    "item_id": None,
+                    "component_id": None,
+                    "name": f"Transit fact at {dest_ap}",
+                    "bag_id": None,
+                    "placement": "checked",
+                    "reg_category": "transit_fact",
+                    "unit_value": None,
+                    "leg_order": leg_ord,
+                    "airport": dest_ap,
+                    "airline": str(leg["airline"]),
+                    "flight_no": str(leg.get("flight_no") or leg["airline"]),
+                    "checkpoint_type": "transit_fact_missing",
+                    "transit_mode": str(t_mode) if t_mode is not None else None,
+                    "recheck_baggage": None if recheck_unknown else recheck_val,
+                    "enforces_scope": "all",
+                    "domain": "none",
+                    "jurisdiction_code": None,
+                    "depth": None,
+                    "agg_scope": "per_leg_bag",
+                    "action": ACTION_VERIFY_OFFICIAL_PORTAL,
+                    "rule_id": None,
+                    "source": None,
+                    "override_mode": None,
+                    "notes": (
+                        f"Transit configuration at {dest_ap} (Leg {leg_ord}) is incomplete: "
+                        f"missing {', '.join(missing_fact_keys)}. Confirm whether transit is airside/landside "
+                        f"and whether checked baggage is rechecked (recheck_baggage=true/false)."
+                    ),
+                    "evidence": [],
+                    "advisories": [],
+                    "decisive_edges": [],
+                    "missing_facts": {
+                        "missing_fields": missing_fact_keys,
+                        "airports": [dest_ap],
+                        "airlines": [str(leg["airline"])],
+                        "question": (
+                            f"At {dest_ap}, do you clear customs/recheck checked baggage (recheck_baggage) "
+                            f"and is transit airside or landside?"
+                        ),
+                    },
+                    "official_portals": portals_for_trip,
+                }
+            )
 
     # Aggregation buckets keyed by (agg_scope, group_key_tuple, rule_id)
     agg_buckets: dict[tuple[str, tuple[Any, ...], str], dict[str, Any]] = {}
@@ -975,18 +1107,157 @@ def check_itinerary_compliance(
                 if r["enforces_scope"] in cp_scopes
             ]
 
-            av_win, av_adv = _pick_domain_winner(av_rows)
-            geo_win, geo_adv = _pick_domain_winner(geo_rows)
+            av_win, av_adv, av_conflict = _pick_domain_winner(av_rows)
+            geo_win, geo_adv, geo_conflict = _pick_domain_winner(geo_rows)
             cp_advisories = av_adv + geo_adv
             all_advisories.extend(cp_advisories)
 
-            candidates = [w for w in (av_win, geo_win) if w is not None]
-            if not candidates:
+            if not _is_category_applicable_to_scopes(exp["reg_category"], cp_scopes):
+                matrix_counts["not_applicable"] += 1
                 continue
 
-            covered_exposures.add(
-                (exp["packed_unit_id"], exp["component_id"], exp["reg_category"])
+            matrix_counts["applicable"] += 1
+            scope_label = (
+                "customs_landside"
+                if "customs_landside" in cp_scopes
+                else "security_airside"
             )
+
+            conflicts = av_conflict + geo_conflict
+            if conflicts:
+                matrix_counts["conflict"] += 1
+                conflict_evidences = [
+                    {
+                        "rule_id": str(c.get("rule_id")),
+                        "jurisdiction_code": c.get("jurisdiction_code"),
+                        "action": str(c.get("action")),
+                        "depth": int(c["depth"]) if c.get("depth") is not None else None,
+                        "override_mode": c.get("override_mode"),
+                        "evidence_id": c.get("evidence_id"),
+                        "source_url": c.get("source_url"),
+                        "quote": c.get("quote"),
+                        "effective_date": c.get("effective_date"),
+                        "provenance_tier": c.get("provenance_tier"),
+                    }
+                    for c in conflicts
+                ]
+                decisions.append(
+                    {
+                        "packed_unit_id": exp["packed_unit_id"],
+                        "item_id": exp["item_id"],
+                        "component_id": exp["component_id"],
+                        "name": exp["name"],
+                        "bag_id": exp["bag_id"],
+                        "placement": cp_placement,
+                        "reg_category": exp["reg_category"],
+                        "unit_value": exp["unit_value"],
+                        "leg_order": cp["leg_order"],
+                        "airport": cp["airport"],
+                        "airline": cp["airline"],
+                        "flight_no": cp.get("flight_no"),
+                        "checkpoint_type": cp.get("checkpoint_type"),
+                        "transit_mode": cp.get("transit_mode"),
+                        "recheck_baggage": cp.get("recheck_baggage"),
+                        "enforces_scope": scope_label,
+                        "domain": "conflict",
+                        "jurisdiction_code": None,
+                        "depth": None,
+                        "agg_scope": "per_leg_bag",
+                        "action": ACTION_VERIFY_OFFICIAL_PORTAL,
+                        "rule_id": None,
+                        "source": None,
+                        "override_mode": None,
+                        "notes": (
+                            f"Conflicting authoritative rules at {cp['airport']} ({cp.get('checkpoint_type')}) "
+                            f"cannot be auto-resolved by priority; manual verification required."
+                        ),
+                        "evidence": [],
+                        "conflict_evidences": conflict_evidences,
+                        "advisories": cp_advisories,
+                        "decisive_edges": [],
+                        "missing_facts": {
+                            "missing_fields": ["rule_priority_confirmation"],
+                            "airports": [cp["airport"]],
+                            "airlines": [cp["airline"]],
+                            "reg_category": exp["reg_category"],
+                            "placement": cp_placement,
+                            "unit_value": exp["unit_value"],
+                            "reason": "Equal-priority rules specify conflicting actions at this checkpoint.",
+                        },
+                        "official_portals": portals_for_trip,
+                    }
+                )
+                continue
+
+            candidates = [w for w in (av_win, geo_win) if w is not None]
+            if not candidates:
+                matrix_counts["needs_verification"] += 1
+                missing_fields = ["primary_excerpt_rule_tier"]
+                if exp["unit_value"] is None:
+                    missing_fields.append("unit_value")
+                template_leads = [
+                    a for a in cp_advisories if a.get("advisory_kind") == "template_lead"
+                ]
+                lead_hint = (
+                    f" ({len(template_leads)} baseline template lead(s) available as verification hint)"
+                    if template_leads
+                    else ""
+                )
+                decisions.append(
+                    {
+                        "packed_unit_id": exp["packed_unit_id"],
+                        "item_id": exp["item_id"],
+                        "component_id": exp["component_id"],
+                        "name": exp["name"],
+                        "bag_id": exp["bag_id"],
+                        "placement": cp_placement,
+                        "reg_category": exp["reg_category"],
+                        "unit_value": exp["unit_value"],
+                        "leg_order": cp["leg_order"],
+                        "airport": cp["airport"],
+                        "airline": cp["airline"],
+                        "flight_no": cp.get("flight_no"),
+                        "checkpoint_type": cp.get("checkpoint_type"),
+                        "transit_mode": cp.get("transit_mode"),
+                        "recheck_baggage": cp.get("recheck_baggage"),
+                        "enforces_scope": scope_label,
+                        "domain": "none",
+                        "jurisdiction_code": None,
+                        "depth": None,
+                        "agg_scope": "per_leg_bag",
+                        "action": ACTION_VERIFY_OFFICIAL_PORTAL,
+                        "rule_id": None,
+                        "source": None,
+                        "override_mode": None,
+                        "notes": (
+                            f"No primary-source rule covers {exp['reg_category']} in {cp_placement} at "
+                            f"Leg {cp['leg_order']} {cp['airport']} ({cp.get('checkpoint_type')}, {scope_label}){lead_hint}."
+                        ),
+                        "evidence": [],
+                        "advisories": cp_advisories,
+                        "decisive_edges": [],
+                        "missing_facts": {
+                            "missing_fields": missing_fields,
+                            "leg_order": cp["leg_order"],
+                            "checkpoint_type": cp.get("checkpoint_type"),
+                            "scope": scope_label,
+                            "airports": [cp["airport"]],
+                            "airlines": [cp["airline"]],
+                            "reg_category": exp["reg_category"],
+                            "placement": cp_placement,
+                            "unit_value": exp["unit_value"],
+                            "reason": (
+                                f"Missing authoritative primary_excerpt RuleTier at Leg {cp['leg_order']} "
+                                f"{cp['airport']} ({cp['airline']}, {cp.get('checkpoint_type')}, scope={scope_label}) "
+                                f"for category={exp['reg_category']}, placement={cp_placement}."
+                            ),
+                        },
+                        "official_portals": portals_for_trip,
+                    }
+                )
+                continue
+
+            matrix_counts["decided"] += 1
 
             # Strictest intersection across the two independent domains
             winner = max(
@@ -1104,13 +1375,9 @@ def check_itinerary_compliance(
                     if exp["unit_value"] is not None:
                         bucket["total_val"] += exp["qty"] * float(exp["unit_value"])
 
-    # Any exposure with zero matched verified rules across the entire itinerary -> VERIFY_OFFICIAL_PORTAL
-    for exp in exposures:
-        exp_key = (exp["packed_unit_id"], exp["component_id"], exp["reg_category"])
-        if exp_key not in covered_exposures:
-            missing_fields = ["verified_rule_tier", "country_or_airline_rule"]
-            if exp["unit_value"] is None:
-                missing_fields.append("unit_value")
+    # Edge case: 0-leg itinerary fallback
+    if not checkpoints:
+        for exp in exposures:
             decisions.append(
                 {
                     "packed_unit_id": exp["packed_unit_id"],
@@ -1137,22 +1404,18 @@ def check_itinerary_compliance(
                     "rule_id": None,
                     "source": None,
                     "override_mode": None,
-                    "notes": "No verified rule covers this item/category/placement across the itinerary.",
+                    "notes": "Itinerary has no flight legs; official verification required.",
                     "evidence": [],
                     "advisories": [],
                     "decisive_edges": [],
                     "missing_facts": {
-                        "missing_fields": missing_fields,
+                        "missing_fields": ["flight_legs"],
                         "airports": itinerary_airports,
                         "airlines": itinerary_airlines,
                         "reg_category": exp["reg_category"],
                         "placement": exp["placement"],
                         "unit_value": exp["unit_value"],
-                        "reason": (
-                            f"No verified RuleTier covers category={exp['reg_category']}, "
-                            f"placement={exp['placement']}, unit_value={exp['unit_value']} "
-                            f"across airports={itinerary_airports or ['none']} / airlines={itinerary_airlines or ['none']}."
-                        ),
+                        "reason": "No flight legs configured in itinerary.",
                     },
                     "official_portals": portals_for_trip,
                 }
@@ -1291,6 +1554,7 @@ def check_itinerary_compliance(
         "bag_constraint_violations": bag_constraint_violations,
         "requires_violations": requires_violations,
         "advisories": all_advisories,
+        "checkpoint_matrix": matrix_counts,
         "unresolved_items": unresolved_items,
         "elapsed_ms": elapsed_ms,
     }
@@ -1518,18 +1782,29 @@ def register_rule_with_evidence(
     item_spec: dict[str, Any] | None = None,
     batch_id: str | None = None,
     dry_run: bool = False,
+    *,
+    allow_verified_promotion: bool = True,
 ) -> RegisterRuleWithEvidenceOutput:
     """Register a learned RuleTier and/or Item backed by an Evidence node (supports batch_id & dry_run)."""
     validate_evidence(evidence)
     if rule_spec is None and item_spec is None:
         raise ValueError("At least one of rule_spec or item_spec must be provided.")
 
+    promotion_blocked = bool(verify) and not allow_verified_promotion
+    effective_verify = bool(verify) and bool(allow_verified_promotion)
+
     evidence_id = _new_id("ev")
     effective_batch_id = batch_id or _new_id("batch")
     now_utc = datetime.now(timezone.utc)
     learned_at = now_utc.isoformat()
     effective_date = str(evidence.get("effective_date") or now_utc.strftime("%Y-%m-%d"))
-    override_mode = OVERRIDE_MODE_EXCEPTION if verify else OVERRIDE_MODE_BASELINE
+    override_mode = OVERRIDE_MODE_EXCEPTION if effective_verify else OVERRIDE_MODE_BASELINE
+    if not allow_verified_promotion:
+        provenance_tier = "candidate_submission"
+    elif evidence.get("provenance_tier"):
+        provenance_tier = str(evidence["provenance_tier"])
+    else:
+        provenance_tier = "primary_excerpt" if effective_verify else "candidate_submission"
     created_rule_id: str | None = None
     created_item_id: str | None = None
 
@@ -1550,7 +1825,7 @@ def register_rule_with_evidence(
                 "source_url": str(evidence["source_url"]),
                 "quote": str(evidence["quote"]),
                 "effective_date": effective_date,
-                "provenance_tier": str(evidence.get("provenance_tier") or "primary_excerpt"),
+                "provenance_tier": provenance_tier,
                 "learned_at": learned_at,
             },
         )
@@ -1587,7 +1862,7 @@ def register_rule_with_evidence(
                     "max_qty_per_person": rule_spec.get("max_qty_per_person"),
                     "max_agg_val": rule_spec.get("max_agg_val"),
                     "source": AGENT_LEARNED_SOURCE,
-                    "verified": bool(verify),
+                    "verified": effective_verify,
                     "override_mode": override_mode,
                     "notes": rule_spec.get("notes"),
                     "enforces_scope": enforces_scope,
@@ -1617,7 +1892,7 @@ def register_rule_with_evidence(
                     "description": str(item_spec.get("description", item_spec["name"])),
                     "aliases": list(item_spec.get("aliases", [])),
                     "source": AGENT_LEARNED_SOURCE,
-                    "verified": bool(verify),
+                    "verified": effective_verify,
                 },
             )
             if not item_rows:
@@ -1641,12 +1916,14 @@ def register_rule_with_evidence(
         if prev_autocommit:
             conn.autocommit = True
     return {
-        "status": "dry_run" if dry_run else "ok",
+        "status": "dry_run" if dry_run else ("candidate_recorded_pending_review" if not effective_verify else "ok"),
         "batch_id": effective_batch_id,
         "dry_run": dry_run,
         "evidence_id": evidence_id,
-        "verified": bool(verify),
+        "verified": effective_verify,
         "override_mode": override_mode,
+        "provenance_tier": provenance_tier,
+        "promotion_blocked": promotion_blocked,
         "created_rule_id": created_rule_id,
         "created_item_id": created_item_id,
     }
@@ -1832,6 +2109,7 @@ def solve_minimal_packing_fix(
     # BFS over action sequences up to max_depth, testing each inside a Relate transaction + rollback
     candidates_tested = 0
     best_plan: list[dict[str, Any]] | None = None
+    best_rep: dict[str, Any] = before_rep
     best_after_action = before_action
     best_severity = ACTION_SEVERITY.get(before_action, 99)
 
@@ -1864,6 +2142,7 @@ def solve_minimal_packing_fix(
         sev = ACTION_SEVERITY.get(act, 99) + (10 * req_viols)
         if act == ACTION_ALLOW and req_viols == 0:
             best_plan = [a1]
+            best_rep = rep
             best_after_action = act
             best_severity = sev
             break
@@ -1871,6 +2150,7 @@ def solve_minimal_packing_fix(
             best_severity = sev
             best_after_action = act
             best_plan = [a1]
+            best_rep = rep
 
     # Depth 2 (non-drop, only if no depth-1 ALLOW found)
     if (best_after_action != ACTION_ALLOW or best_severity > ACTION_SEVERITY[ACTION_ALLOW]) and max_depth >= 2:
@@ -1886,6 +2166,7 @@ def solve_minimal_packing_fix(
                 sev = ACTION_SEVERITY.get(act, 99) + (10 * req_viols)
                 if act == ACTION_ALLOW and req_viols == 0:
                     best_plan = [a1, a2]
+                    best_rep = rep
                     best_after_action = act
                     best_severity = sev
                     found_d2 = True
@@ -1894,6 +2175,7 @@ def solve_minimal_packing_fix(
                     best_severity = sev
                     best_after_action = act
                     best_plan = [a1, a2]
+                    best_rep = rep
             if found_d2:
                 break
 
@@ -1907,6 +2189,7 @@ def solve_minimal_packing_fix(
             sev = ACTION_SEVERITY.get(act, 99) + (10 * req_viols)
             if act == ACTION_ALLOW and req_viols == 0:
                 best_plan = [d1]
+                best_rep = rep
                 best_after_action = act
                 best_severity = sev
                 found_drop = True
@@ -1915,6 +2198,7 @@ def solve_minimal_packing_fix(
                 best_severity = sev
                 best_after_action = act
                 best_plan = [d1]
+                best_rep = rep
 
         if not found_drop and max_depth >= 2:
             for a1 in non_drop_actions[:12]:
@@ -1927,6 +2211,7 @@ def solve_minimal_packing_fix(
                     sev = ACTION_SEVERITY.get(act, 99) + (10 * req_viols)
                     if act == ACTION_ALLOW and req_viols == 0:
                         best_plan = [a1, d2]
+                        best_rep = rep
                         best_after_action = act
                         best_severity = sev
                         found_drop = True
@@ -1935,6 +2220,7 @@ def solve_minimal_packing_fix(
                         best_severity = sev
                         best_after_action = act
                         best_plan = [a1, d2]
+                        best_rep = rep
                 if found_drop:
                     break
 
@@ -1959,11 +2245,51 @@ def solve_minimal_packing_fix(
         {k: v for k, v in step.items() if k != "cost"}
         for step in (best_plan or [])
     ]
+    residual_reqs: list[str] = []
+    seen_res: set[str] = set()
+    for d in best_rep.get("decisions", []):
+        if d.get("action") != ACTION_ALLOW:
+            msg = f"{d.get('action')}: {d.get('name')} at {d.get('airport') or 'trip'} ({d.get('checkpoint_type') or d.get('enforces_scope')})"
+            if msg not in seen_res:
+                seen_res.add(msg)
+                residual_reqs.append(msg)
+    for rv in best_rep.get("requires_violations", []):
+        msg = f"inoperable_dependency: {rv.get('item_name')} requires {rv.get('required_name')}"
+        if msg not in seen_res:
+            seen_res.add(msg)
+            residual_reqs.append(msg)
+
+    best_req_viols = len(best_rep.get("requires_violations", []))
+    if not clean_steps:
+        resolution_status = "no_reliable_plan"
+        plan_summary = "No reliable bag-move/split plan found within bounded search."
+    elif best_after_action == ACTION_ALLOW and best_req_viols == 0:
+        resolution_status = "resolved"
+        plan_summary = "All flagged violations resolved."
+    elif before_action == ACTION_BAN and best_after_action in (ACTION_AIRLINE_APPROVAL, ACTION_PRE_APPROVAL_REQUIRED):
+        resolution_status = "ban_resolved_with_residual_steps"
+        plan_summary = "Ban cleared; residual airline or customs approval still required."
+    elif ACTION_SEVERITY.get(best_after_action, 99) < ACTION_SEVERITY.get(before_action, 99):
+        resolution_status = "improved_with_verification_or_residual"
+        plan_summary = "Risk reduced; verification or residual requirements remain."
+    else:
+        resolution_status = "no_reliable_plan"
+        plan_summary = "No reliable bag-move/split plan found within bounded search."
+
     return {
-        "found": best_after_action == ACTION_ALLOW,
+        "found": best_after_action == ACTION_ALLOW and best_req_viols == 0,
         "already_compliant": False,
         "before_overall_action": before_action,
         "after_overall_action": best_after_action,
+        "resolution_status": resolution_status,
+        "plan_summary": plan_summary,
+        "residual_requirements": residual_reqs,
+        "search_bounds": {
+            "max_depth": max_depth,
+            "allow_drop": allow_drop,
+            "depth2_candidate_cap": 18,
+            "candidates_truncated": len(non_drop_actions) > 18 and max_depth >= 2,
+        },
         "steps": clean_steps,
         "verified_via_rollback": True,
         "candidates_tested": candidates_tested,

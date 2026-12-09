@@ -433,8 +433,8 @@ if (sharedQueries) {
     qty: 1,
   });
   const customComp = checkItineraryCompliance(execSeed, sharedQueries, customTrip.itineraryId, customTrip.travelerId);
-  if (customComp.overall_action !== "VERIFY_OFFICIAL_PORTAL") {
-    throw new Error(`Expected custom trip with unknown item to return VERIFY_OFFICIAL_PORTAL, got ${customComp.overall_action}`);
+  if (customComp.overall_action !== "ban") {
+    throw new Error(`Expected custom trip with >100ml carry-on liquid + unknown item to preserve ban over VERIFY_OFFICIAL_PORTAL, got ${customComp.overall_action}`);
   }
   if (!Array.isArray(before.decisive_edges) || before.decisive_edges.length === 0) {
     throw new Error("Expected before.decisive_edges to be non-empty for ban outcome.");

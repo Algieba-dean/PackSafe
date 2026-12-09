@@ -96,6 +96,24 @@ def test_browser_wasm_hydration_and_interactive_flows(web_base_url: str) -> None
             before_title = page.inner_text("#hero-status-title")
             assert before_title.strip() != ""
 
+            # 1a. Verify bounded solver preview (without mutation) and recheck_baggage toggle diff
+            preview_note = page.locator("#autofix-preview-note")
+            assert preview_note.is_visible(), "Solver preview note should be visible before Auto-Fix"
+            preview_txt = preview_note.inner_text()
+            assert "Solver Preview (rollback, no mutation):" in preview_txt
+            assert ("resolved" in preview_txt) or ("ban_resolved_with_residual_steps" in preview_txt)
+
+            recheck_btn = page.locator("#btn-toggle-recheck-1")
+            assert recheck_btn.is_visible(), "Transit recheck_baggage toggle should be visible on PEK->SIN->LHR"
+            recheck_btn.click()
+            page.wait_for_timeout(200)
+            diff_pill = page.locator("#transit-recheck-diff")
+            assert diff_pill.is_visible()
+            assert "recheck_baggage=false" in diff_pill.inner_text()
+            # Toggle back to true before Auto-Fix
+            page.locator("#btn-toggle-recheck-1").click()
+            page.wait_for_timeout(200)
+
             # 2. Click desktop Auto-Fix (#stub-autofix-btn) and verify Step 2 auto-switch & highlight
             stub_autofix = page.locator("#stub-autofix-btn")
             assert stub_autofix.is_visible(), "Desktop Auto-Fix CTA should be visible on demo trip"

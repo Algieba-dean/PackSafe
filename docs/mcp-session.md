@@ -1,6 +1,6 @@
 # PackSafe MCP Agent End-to-End Session Transcript
 
-> **Client:** Claude Code / Cursor MCP (`src.mcp_server`, `relate-db==1.5.0`, `store/packsafe.seed.rl`)
+> **Client:** Claude Code / Cursor MCP (`src.mcp_server`, `relate-db==1.6.0`, `store/packsafe.seed.rl`)
 > **Scenario:** Traveler flying **PEK -> SIN (`recheck_baggage=true`) -> LHR** packing a DJI Mini 4 Pro drone (checked), 20,000mAh power bank (carry-on), 60ml travel shampoo (carry-on), and codeine painkiller (carry-on).
 > **Tools Exercised:** All 5 core MCP tools (`resolve_items`, `setup_trip_baggage`, `check_itinerary_compliance`, `apply_split_pack`, `register_rule_with_evidence`) with `compact=true` payload reduction.
 

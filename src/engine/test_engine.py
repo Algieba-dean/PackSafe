@@ -416,7 +416,8 @@ class TestPackSafeEngine:
         assert "per_leg_bag" in scopes
         assert "per_trip" in scopes
         assert len(rep["unresolved_items"]) == 1
-        assert rep["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+        assert rep["unresolved_items"][0]["action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+        assert rep["overall_action"] == ACTION_BAN
 
     def test_split_pack_split_and_move_and_guards(self) -> None:
         setup_trip_baggage(

@@ -183,7 +183,12 @@ def main() -> None:
 
     covered_countries = {r["jurisdiction_code"] for r in base_rules if r["jurisdiction_label"] == "Country"}
     covered_blocs = {r["jurisdiction_code"] for r in base_rules if r["jurisdiction_label"] == "Bloc"}
-    covered_airlines = {r["jurisdiction_code"] for r in base_rules if r["jurisdiction_label"] == "Airline"}
+    covered_airlines = {
+        r["jurisdiction_code"]
+        for r in base_rules
+        if r["jurisdiction_label"] == "Airline"
+        and (r.get("evidence") or {}).get("provenance_tier") != "baseline_template"
+    }
 
     missing_countries = [
         c for c in topo["countries"]
@@ -224,7 +229,7 @@ def main() -> None:
                 "max_qty_per_person": None,
                 "max_agg_val": None,
                 "source": cc,
-                "verified": True,
+                "verified": False,
                 "override_mode": None,
                 "notes": (
                     f"{agency}: Controlled prescription medications in {place_label} baggage "
@@ -235,6 +240,7 @@ def main() -> None:
                     "source_url": url,
                     "quote": quote,
                     "effective_date": "2026-01-01",
+                    "last_checked_at": "2026-12-09",
                     "provenance_tier": "baseline_template",
                 },
             })
@@ -244,10 +250,13 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    # 2. Update data/rules/carriers.json
+    # 2. Update data/rules/carriers.json (keep primary_excerpt rules, regenerate baseline_template)
     carriers_path = RULES_DIR / "carriers.json"
     carriers_data = json.loads(carriers_path.read_text(encoding="utf-8"))
-    carrier_rules = list(carriers_data["rules"])
+    carrier_rules = [
+        r for r in carriers_data["rules"]
+        if (r.get("evidence") or {}).get("provenance_tier") != "baseline_template"
+    ]
     for al in sorted(missing_airlines, key=lambda x: x["code"]):
         code = al["code"]
         name = al["name"]
@@ -268,7 +277,7 @@ def main() -> None:
             "max_qty_per_person": 2,
             "max_agg_val": None,
             "source": baseline,
-            "verified": True,
+            "verified": False,
             "override_mode": None,
             "notes": (
                 f"{name} ({code}): Spare lithium batteries 100-160Wh require airline approval, "
@@ -283,6 +292,7 @@ def main() -> None:
                     f"are limited to 2 units in carry-on baggage."
                 ),
                 "effective_date": "2026-01-01",
+                "last_checked_at": "2026-12-09",
                 "provenance_tier": "baseline_template",
             },
         })
