@@ -1,5 +1,8 @@
 # PackSafe Regression Evaluation
 
+Historical report: generated before evidence quarantine; results and rule status
+are not current. The original labels are retained for traceability.
+
 ```text
 === PackSafe Evaluation Report ===
 Cases Passed       : 5/20 (25.0%)

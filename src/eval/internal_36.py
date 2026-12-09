@@ -336,7 +336,10 @@ def run_internal_36(
     return {
         "benchmark_id": raw["benchmark_id"],
         "dataset_provenance": raw["dataset_provenance"],
-        "provenance_note": raw["provenance_note"],
+        "provenance_note": (
+            "Author-designed historical cases; labels and expected evidence are not independently validated. "
+            "Some expected rules have since been quarantined. The frozen source retains its original provenance claim."
+        ),
         "frozen_at": raw["frozen_at"],
         "dataset_sha256": actual_sha,
         "sha256_verified": sha_ok,

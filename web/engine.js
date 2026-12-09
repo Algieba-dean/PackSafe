@@ -1715,6 +1715,8 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
             source: domWin.source,
             max_agg_val: maxAggVal,
             max_qty_per_person: maxQty,
+            qty_exceed_action: domWin.qty_exceed_action || ACTION_BAN,
+            aggregate_spares_across_tiers: Boolean(domWin.aggregate_spares_across_tiers),
             seen_units: new Set(),
             decision_indices: [],
             total_qty: 0,
@@ -1727,7 +1729,13 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         const unitSig = `${exp.packed_unit_id}|${exp.component_id ?? ""}`;
         if (!bucket.seen_units.has(unitSig)) {
           bucket.seen_units.add(unitSig);
-          bucket.total_qty += exp.qty;
+          if (bucket.aggregate_spares_across_tiers) {
+            bucket.total_qty = exposures
+              .filter((other) => other.reg_category === exp.reg_category && other.placement === cpPlacement && ["spare", "detached"].includes(other.battery_state))
+              .reduce((total, other) => total + Number(other.qty), 0);
+          } else {
+            bucket.total_qty += exp.qty;
+          }
           if (exp.unit_value !== null && exp.unit_value !== undefined) {
             bucket.total_val += exp.qty * Number(exp.unit_value);
           }
@@ -1791,6 +1799,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       maxVal !== null && maxVal !== undefined && bucket.total_val > Number(maxVal);
 
     if (qtyExceeded || valExceeded) {
+      const violationAction = valExceeded ? ACTION_BAN : bucket.qty_exceed_action;
       const parts = [];
       if (valExceeded) {
         parts.push(
@@ -1806,8 +1815,8 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
 
       for (const idx of bucket.decision_indices) {
         const dec = decisions[idx];
-        if (ACTION_SEVERITY[ACTION_BAN] > (ACTION_SEVERITY[dec.action] ?? 0)) {
-          dec.action = ACTION_BAN;
+        if (ACTION_SEVERITY[violationAction] > (ACTION_SEVERITY[dec.action] ?? 0)) {
+          dec.action = violationAction;
           if ((!dec.decisive_edges || dec.decisive_edges.length === 0) && dec._cp && dec._winner) {
             dec.decisive_edges = buildDecisiveEdges(dec._cp, dec._winner, String(dec.domain));
           }
@@ -1826,7 +1835,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         max_qty_per_person: maxQty,
         total_val: bucket.total_val,
         max_agg_val: maxVal,
-        action: ACTION_BAN,
+        action: violationAction,
         notes: violationNote,
       });
     }

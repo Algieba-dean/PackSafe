@@ -401,7 +401,7 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
                 itinerary={
                     "id": "itin_judge_unsolvable",
                     "name": "PEK -> SIN (>160Wh stop)",
-                    "legs": [{"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA"}],
+                    "legs": [{"leg_order": 1, "flight_no": "SQ801", "origin": "PEK", "destination": "SIN", "airline": "SQ"}],
                 },
                 traveler={"id": "trav_judge_unsolvable", "name": "Unsolvable Tester"},
                 bags=[

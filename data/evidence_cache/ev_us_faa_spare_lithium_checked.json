@@ -1,0 +1,8 @@
+{
+  "evidence_id": "ev_us_faa_spare_lithium_checked",
+  "url": "https://www.faa.gov/hazmat/packsafe/lithium-batteries",
+  "retrieved_at": "2026-12-10T04:05:14+00:00",
+  "snapshot_sha256": "8cb9f44e8d30b7c67a5304cd513650dab17cb2680de4e4e6ec64e1253b94e982",
+  "quote": "Spare (uninstalled) lithium ion and lithium metal batteries, including power banks and cell phone battery charging cases, must be carried in carry-on baggage only.",
+  "normalized_context": "ined to recognize and respond to lithium battery fires in the cabin. passengers should notify flight crew immediately if their lithium battery or device is overheating, expanding, smoking or burning. spare (uninstalled) lithium ion and lithium metal batteries, including power banks and cell phone battery charging cases, must be carried in carry-on baggage only. when a carry-on bag is checked at the gate or at planeside, all spare lithium batteries and power banks must be removed from the bag and kept with the passenger in the aircraft cabin. the battery ter"
+}

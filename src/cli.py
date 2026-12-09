@@ -38,6 +38,7 @@ def cmd_audit_rules(args: argparse.Namespace) -> int:
         or res["candidate_marked_verified_count"] > 0
         or res["formal_missing_last_checked_at_count"] > 0
         or res["formal_stale_checked_at_count"] > 0
+        or res["primary_without_exact_quote_count"] > 0
     )
     if args.strict and strict_failed:
         return 1
@@ -212,11 +213,6 @@ def cmd_verify(args: argparse.Namespace) -> int:
             dconn.close()
         expected_tokens.append(f"{d_nodes:,}-node / {d_rels:,}-edge preloaded")
 
-    eval_rep_path = Path("docs/eval_report.json")
-    if eval_rep_path.exists():
-        ev = json.loads(eval_rep_path.read_text(encoding="utf-8"))
-        expected_tokens.append(f"{ev['passed_cases']}/{ev['total_cases']}")
-
     rw_rep_path = Path("docs/real_world_comparison.json")
     if rw_rep_path.exists():
         rw = json.loads(rw_rep_path.read_text(encoding="utf-8"))
@@ -252,6 +248,13 @@ def cmd_verify(args: argparse.Namespace) -> int:
         and audit_res["formal_missing_last_checked_at_count"] == 0
         and audit_res["formal_stale_checked_at_count"] == 0
     )
+    from src.ingest.validate_rules import validate_rules
+    try:
+        validate_rules(Path("data/rules"))
+        evidence_cache_error = None
+    except (OSError, ValueError) as exc:
+        evidence_cache_error = str(exc)
+    evidence_cache_ok = evidence_cache_error is None
 
     ok = (
         sync_res["in_sync"]
@@ -260,6 +263,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
         and readme_valid
         and judges_valid
         and evidence_audit_ok
+        and evidence_cache_ok
     )
     print(
         json.dumps(
@@ -274,6 +278,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
                 "judges_valid": judges_valid,
                 "judges_missing": missing_judges_tokens,
                 "evidence_audit_ok": evidence_audit_ok,
+                "evidence_cache_ok": evidence_cache_ok,
+                "evidence_cache_error": evidence_cache_error,
                 "missing_evidence_count": audit_res["missing_evidence_count"],
                 "invalid_evidence_count": audit_res["invalid_evidence_count"],
                 "provenance_tier_counts": audit_res["provenance_tier_counts"],

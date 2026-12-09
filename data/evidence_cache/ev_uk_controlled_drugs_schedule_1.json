@@ -1,0 +1,8 @@
+{
+  "evidence_id": "ev_uk_controlled_drugs_schedule_1",
+  "url": "https://www.gov.uk/take-medicine-in-or-out-uk",
+  "retrieved_at": "2026-12-10T04:05:14+00:00",
+  "snapshot_sha256": "fea443d671a2990ee0cd378fe5302864aed3bfb2e5b292d057bd05bbe49f5557",
+  "quote": "You cannot bring schedule 1 drugs into the UK without a licence.",
+  "normalized_context": "trolled drugs list. the list does not give names of medicines, only drugs that are used in medicines. if it contains a drug listed as schedule 1 you must contact the dflu before you travel to the uk. you cannot bring schedule 1 drugs into the uk without a licence. licences for schedule 1 drugs are limited to research or other special purposes. you cannot use a schengen certificate to bring schedule 1 drugs into the uk. if you need more than 3 months supply of "
+}

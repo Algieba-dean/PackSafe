@@ -41,6 +41,7 @@ echo "============================================================"
 echo ""
 echo "[1/4] SHA-256 Manifest Sync + Evidence Provenance + Zero-PII..."
 "$PY" -m src.cli verify --db store/packsafe.seed.rl
+"$PY" -m src.ingest.verify_evidence --cache --strict
 
 echo ""
 echo "[1b] Verifying benchmark_60.json SHA-256..."
@@ -57,7 +58,9 @@ if [ "$MODE" = "quick" ]; then
 fi
 
 echo ""
-echo "[2/4] 24-Case Mixed Regression + 8-Case Adversarial Comparison..."
+echo "[2/4] Informational 36-Case, 24-Case and 8-Case Internal Regressions..."
+echo "The 36-case labels are frozen and include quarantined evidence; its strict gate currently fails."
+"$PY" -m src.eval.internal_36 --db store/packsafe.seed.rl
 "$PY" -m src.eval.real_world_12 --db store/packsafe.seed.rl
 "$PY" -m src.eval.same_evidence_eval --db store/packsafe.seed.rl
 
@@ -81,7 +84,7 @@ END_TS=$(date +%s)
 ELAPSED=$((END_TS - START_TS))
 echo ""
 echo "============================================================"
-echo " ALL CHECKS PASSED in ${ELAPSED}s!"
+echo " INTEGRATION CHECKS PASSED in ${ELAPSED}s; benchmark mismatches are reported above."
 echo " Live Relate WASM Workbench: https://algieba-dean.github.io/PackSafe/"
 echo " Judge Guide: docs/JUDGES.md | MCP Transcript: docs/mcp-session.md"
 echo "============================================================"

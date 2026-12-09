@@ -32,13 +32,13 @@ def test_audit_formal_missing_evidence_fails_strict(tmp_path: Path) -> None:
     db = _copy_seed(tmp_path)
     conn = relate.connect(str(db))
     try:
-        conn.execute("MATCH (r:RuleTier {id: 'iata_li_carry_0_100'})-[b:BACKED_BY]->(:Evidence) DELETE b")
+        conn.execute("MATCH (r:RuleTier {id: 'iata_li_checked_0_100'})-[b:BACKED_BY]->(:Evidence) DELETE b")
     finally:
         conn.close()
 
     res = audit_rules(db, reference_date="2026-12-10")
     assert res["formal_missing_evidence_count"] == 1
-    assert any(r["rule_id"] == "iata_li_carry_0_100" for r in res["formal_missing_evidence"])
+    assert any(r["rule_id"] == "iata_li_checked_0_100" for r in res["formal_missing_evidence"])
 
     proc = subprocess.run(
         [sys.executable, "-m", "src.cli", "audit-rules", "--db", str(db), "--ref-date", "2026-12-10", "--strict"],
@@ -53,7 +53,7 @@ def test_audit_formal_missing_and_expired_last_checked_at(tmp_path: Path) -> Non
     db = _copy_seed(tmp_path)
     conn = relate.connect(str(db))
     try:
-        conn.execute("MATCH (e:Evidence {id: 'ev_iata_dgr_2359'}) SET e.last_checked_at = null")
+        conn.execute("MATCH (e:Evidence {id: 'ev_iata_dgr_checked_spare'}) SET e.last_checked_at = null")
         conn.execute("MATCH (e:Evidence {id: 'ev_uk_controlled_drugs_le_90d'}) SET e.last_checked_at = '2024-01-01'")
     finally:
         conn.close()
@@ -61,7 +61,7 @@ def test_audit_formal_missing_and_expired_last_checked_at(tmp_path: Path) -> Non
     res = audit_rules(db, max_age_days=365, reference_date="2026-12-10")
     assert res["formal_missing_last_checked_at_count"] >= 1
     assert res["formal_stale_checked_at_count"] >= 1
-    assert any(r["evidence_id"] == "ev_iata_dgr_2359" for r in res["formal_missing_last_checked_at"])
+    assert any(r["evidence_id"] == "ev_iata_dgr_checked_spare" for r in res["formal_missing_last_checked_at"])
     assert any(r["evidence_id"] == "ev_uk_controlled_drugs_le_90d" for r in res["formal_stale_checked_at"])
 
     proc = subprocess.run(
@@ -77,7 +77,7 @@ def test_audit_candidate_pending_review_visible_and_not_strict_failure() -> None
     res = audit_rules(SEED_DB, reference_date="2026-12-10")
     assert res["candidate_pending_review_count"] >= 61
     assert res["unverified_count"] == res["candidate_pending_review_count"]
-    assert res["provenance_tier_counts"]["candidate_submission"] == 61
+    assert res["provenance_tier_counts"]["candidate_submission"] >= 61
     assert res["formal_missing_evidence_count"] == 0
     assert res["formal_invalid_evidence_count"] == 0
     assert res["candidate_marked_verified_count"] == 0
@@ -93,13 +93,18 @@ def test_audit_candidate_pending_review_visible_and_not_strict_failure() -> None
     assert proc.returncode == 0
 
 
-def test_exact_quote_audit_reports_missing_without_claiming_source_verification() -> None:
-    res = audit_rules(SEED_DB, reference_date="2026-12-10")
-    assert res["primary_without_exact_quote_count"] > 0
-    assert len(res["primary_without_exact_quote"]) == res["primary_without_exact_quote_count"]
+def test_exact_quote_audit_reports_missing_without_claiming_source_verification(tmp_path: Path) -> None:
+    db = _copy_seed(tmp_path)
+    conn = relate.connect(str(db))
+    try:
+        conn.execute("MATCH (e:Evidence {id:'ev_iata_dgr_checked_spare'}) SET e.exact_quote = null")
+    finally:
+        conn.close()
+    res = audit_rules(db, reference_date="2026-12-10")
+    assert res["primary_without_exact_quote_count"] >= 1
     assert "no comparison with source" in res["exact_quote_audit_scope"]
     proc = subprocess.run(
-        [sys.executable, "-m", "src.cli", "audit-rules", "--db", str(SEED_DB),
+        [sys.executable, "-m", "src.cli", "audit-rules", "--db", str(db),
          "--ref-date", "2026-12-10", "--require-exact-quotes"],
         capture_output=True, text=True, check=False,
     )
@@ -131,6 +136,18 @@ def test_snapshot_comparison_requires_a_real_quote_and_visible_text() -> None:
         {**evidence, "exact_quote": "A linked phrase."},
         b"<p>A <a>linked phrase</a>.</p>", html=True,
     )["quote_status"] == "match"
+
+
+def test_offline_source_cache_detects_changed_quotes_and_urls(tmp_path: Path) -> None:
+    from src.ingest.verify_evidence import check_cache, make_cache_record
+
+    evidence = {"id": "test_quote", "source_url": "https://example.test/rule",
+                "exact_quote": "This is a real source quotation for testing."}
+    record = make_cache_record(evidence, b"<p>This is a real source quotation for testing.</p>", html=True)
+    (tmp_path / "test_quote.json").write_text(json.dumps(record), encoding="utf-8")
+    assert check_cache(evidence, tmp_path)["status"] == "match"
+    assert check_cache({**evidence, "exact_quote": "A different quotation."}, tmp_path)["status"] == "invalid"
+    assert check_cache({**evidence, "source_url": "https://other.test"}, tmp_path)["status"] == "invalid"
 
 
 def test_audit_candidate_erroneously_marked_verified_fails_strict(tmp_path: Path) -> None:

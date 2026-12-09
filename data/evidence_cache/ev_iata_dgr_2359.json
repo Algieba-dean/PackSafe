@@ -1,0 +1,8 @@
+{
+  "evidence_id": "ev_iata_dgr_2359",
+  "url": "https://www.iata.org/contentassets/6fea26dd84d24b26a7a1fd5788561d6e/dgr-67-en-2.3.a.pdf",
+  "retrieved_at": "2026-12-10T04:22:03+00:00",
+  "snapshot_sha256": "4ce1da6e7eb17816acbb89cee4911c59b63f5e30c3ff6e035dcc4c6f07f910d4",
+  "quote": "Lithium ion batteries: the Watt-hour rating must not exceed 100 Wh (see 2.3.5.8.4). Each person is limited to a maximum of 20 spare batteries. *The operator may approve the carriage of more than 20 batteries.",
+  "normalized_context": "ks are considered as spare batteries. these batteries must be individually protected to prevent short circuits. lithium metal batteries: the lithium metal content must not exceed 2 g (see 2.3.5.8.4). lithium ion batteries: the watt-hour rating must not exceed 100 wh (see 2.3.5.8.4). each person is limited to a maximum of 20 spare batteries. *the operator may approve the carriage of more than 20 batteries. non-spillable batteries: must be 12 v or less and 100 wh or less. each person is limited to a maximum of 2 spare batteries (see 2.3.5.8.5). camping stoves and fuel containers that have contained a fl"
+}

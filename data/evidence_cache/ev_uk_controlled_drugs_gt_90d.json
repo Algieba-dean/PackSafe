@@ -1,0 +1,8 @@
+{
+  "evidence_id": "ev_uk_controlled_drugs_gt_90d",
+  "url": "https://www.gov.uk/take-medicine-in-or-out-uk",
+  "retrieved_at": "2026-12-10T04:05:14+00:00",
+  "snapshot_sha256": "fea443d671a2990ee0cd378fe5302864aed3bfb2e5b292d057bd05bbe49f5557",
+  "quote": "If you bring more than 3 months supply with you, or get more medicine posted to you, it will be taken away.",
+  "normalized_context": " supply of your medicine you'll need to contact a uk doctor or pharmacist to prescribe the medicine for you once you're in the uk. this includes medicines not licensed in the uk. you may need to pay. if you bring more than 3 months supply with you, or get more medicine posted to you, it will be taken away. exceptional circumstances if there are exceptional circumstances which mean you need to bring more than 3 months supply of your medicine into the uk, you may be able to apply for a personal licence. "
+}

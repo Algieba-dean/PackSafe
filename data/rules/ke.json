@@ -22,12 +22,12 @@
       "evidence": {
         "id": "ev_ke_kcaa_lag_allow",
         "source_url": "https://www.kcaa.or.ke/",
-        "quote": "Liquids, aerosols and gels in cabin baggage must be in containers of 100ml or less inside one 1-litre transparent resealable bag.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Liquids, aerosols and gels in cabin baggage must be in containers of 100ml or less inside one 1-litre transparent resealable bag.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -51,12 +51,12 @@
       "evidence": {
         "id": "ev_ke_kcaa_lag_ban",
         "source_url": "https://www.kcaa.or.ke/",
-        "quote": "Containers larger than 100ml are not permitted in carry-on baggage at Kenyan airports.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Containers larger than 100ml are not permitted in carry-on baggage at Kenyan airports.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -74,19 +74,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "KE",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Kenya KRA Customs / Pharmacy and Poisons Board: Controlled prescription medicines entering Kenya require a valid prescription and customs declaration.",
       "evidence": {
         "id": "ev_ke_kra_med",
         "source_url": "https://www.kra.go.ke/customs",
-        "quote": "Travellers entering Kenya with controlled or scheduled medicines must carry a valid medical prescription and declare them at Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers entering Kenya with controlled or scheduled medicines must carry a valid medical prescription and declare them at Customs.",
         "exact_quote": null,
         "publisher": "KE",
@@ -108,19 +105,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "KE",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Kenya KRA Customs / Pharmacy and Poisons Board: Controlled medicines in checked baggage also require a valid prescription and customs declaration.",
       "evidence": {
         "id": "ev_ke_kra_med",
         "source_url": "https://www.kra.go.ke/customs",
-        "quote": "Travellers entering Kenya with controlled or scheduled medicines must carry a valid medical prescription and declare them at Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers entering Kenya with controlled or scheduled medicines must carry a valid medical prescription and declare them at Customs.",
         "exact_quote": null,
         "publisher": "KE",

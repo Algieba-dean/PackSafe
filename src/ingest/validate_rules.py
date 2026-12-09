@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections import defaultdict
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -140,6 +141,18 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
         if rule.get("action") not in VALID_ACTIONS:
             errors.append(f"Rule {rid} has invalid action: {rule.get('action')}")
 
+        if rule.get("qty_exceed_action") not in {None, "ban", "airline_approval", "VERIFY_OFFICIAL_PORTAL"}:
+            errors.append(f"Rule {rid} has invalid quantity-exceedance action")
+        if rule.get("aggregate_spares_across_tiers"):
+            qty = rule.get("max_qty_per_person")
+            if (rule.get("reg_category") != "lithium_battery"
+                or rule.get("battery_state") != "spare"
+                or rule.get("placement") != "carry_on"
+                or rule.get("agg_scope") != "per_leg_person"
+                or rule.get("item_subtype") is not None
+                or isinstance(qty, bool) or not isinstance(qty, int) or qty < 1):
+                errors.append(f"Rule {rid} has invalid cross-tier spare-battery aggregation")
+
         if rule.get("liquid_profile"):
             capacity = rule.get("liquid_capacity_max_ml")
             terminals = rule.get("allowed_terminals")
@@ -160,15 +173,21 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
             _check_english_text(rule["notes"], f"Rule {rid} notes", errors)
 
         ev = rule.get("evidence")
-        if not ev or not ev.get("id") or not ev.get("source_url") or not ev.get("quote"):
+        if not ev or not ev.get("id") or not ev.get("source_url") or not (ev.get("quote") or ev.get("policy_summary")):
             errors.append(
-                f"Rule {rid} is missing required evidence fields (id, source_url, quote)"
+                f"Rule {rid} is missing required evidence fields (id, source_url, quote or policy_summary)"
             )
         else:
-            _check_english_text(ev["quote"], f"Evidence {ev['id']} quote", errors)
+            if ev.get("quote"):
+                _check_english_text(ev["quote"], f"Evidence {ev['id']} quote", errors)
             eff_date = ev.get("effective_date")
             if eff_date is not None and str(eff_date) != "Unknown" and not re.match(r"^\d{4}-\d{2}-\d{2}$", str(eff_date)):
                 errors.append(f"Evidence {ev['id']} effective_date must be YYYY-MM-DD or 'Unknown', got {eff_date!r}")
+            elif eff_date not in (None, "", "Unknown"):
+                try:
+                    date.fromisoformat(str(eff_date))
+                except ValueError:
+                    errors.append(f"Evidence {ev['id']} effective_date is not a valid calendar date")
             prov_tier = ev.get("provenance_tier")
             if prov_tier is not None and prov_tier not in VALID_PROVENANCE_TIERS:
                 errors.append(
@@ -176,6 +195,25 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
                 )
             if prov_tier == "candidate_submission" and rule.get("verified") is not False:
                 errors.append(f"Rule {rid} has candidate evidence but is not explicitly unverified")
+            if prov_tier == "primary_excerpt":
+                from src.ingest.verify_evidence import check_cache
+                exact = ev.get("exact_quote")
+                if (not isinstance(exact, str) or not 30 <= len(exact) <= 400 or ev.get("quote") != exact
+                    or ev.get("verification_status") != "verbatim_verified"
+                    or not ev.get("publisher") or not ev.get("quote_locator")
+                    or ev.get("date_basis") not in {"stated_effective", "page_last_updated", "retrieved"}
+                    or not ev.get("retrieved_at") or not ev.get("snapshot_sha256")):
+                    errors.append(f"Evidence {ev['id']} lacks required verbatim review metadata")
+                else:
+                    result = check_cache(ev, rules_dir.parent / "evidence_cache")
+                    if (result["status"] != "match"
+                        or result.get("snapshot_sha256") != ev["snapshot_sha256"]
+                        or result.get("retrieved_at") != ev["retrieved_at"]):
+                        errors.append(f"Evidence {ev['id']} has no matching retained source excerpt")
+                if ev.get("date_basis") == "stated_effective" and eff_date in (None, "", "Unknown"):
+                    errors.append(f"Evidence {ev['id']} states an effective date basis without a date")
+                if ev.get("date_basis") == "retrieved" and eff_date not in (None, "", "Unknown"):
+                    errors.append(f"Evidence {ev['id']} cannot treat a retrieval date as an effective date")
             ev_sig = (
                 ev["source_url"],
                 ev["quote"],

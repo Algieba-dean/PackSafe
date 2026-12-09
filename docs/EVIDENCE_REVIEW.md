@@ -10,7 +10,7 @@
 
 The Singapore counterfactual uses an illustrative codeine prescription: HSA's [personal medication guide](https://file.go.gov.sg/document-guide-for-bringing-in-personal-medications.pdf) lists codeine in Appendix A (23 October 2026). The traveler, route, dose and UK schedule are scenario inputs, not facts established by that listing. An omitted or unrecognized Singapore substance classification must be verified; the engine does not infer a transit exemption from an unknown classification. Check the original HSA guide for the exact formulation and current policy.
 
-> **Important:** Automated checks (`packsafe audit-rules`, `src.cli verify`) verify that `source_url`, `quote`, `effective_date`, `last_checked_at`, and `provenance_tier` **fields are present and non-empty**. Automated checks do **not** prove statutory accuracy or legal validity. `audit-rules --require-exact-quotes` also reports primary rules missing an `exact_quote`, but does not compare quotations against a source. `quote` and `policy_summary` may be paraphrases and must not be represented as verbatim quotations. This log records human review of the primary rules governing the main demo, `--quick` judge experiment, and 24-case evaluation suite.
+> **Important:** `audit-rules` checks graph fields and freshness, while `src.cli verify` also validates retained excerpt caches against source records. These checks do **not** prove the authenticity of a retained snapshot, statutory accuracy, legal applicability, or current validity. A `primary_excerpt` quote must match its retained excerpt; unreviewed candidates have no `quote` and their `policy_summary` is not a quotation. The historical table below is not a list of currently authoritative rules.
 
 For a manual source review, save the official page as a UTF-8 HTML or text snapshot and run
 `python -m src.ingest.verify_evidence --evidence-id <id> --snapshot <file> --html`
@@ -18,6 +18,13 @@ For a manual source review, save the official page as a UTF-8 HTML or text snaps
 appears in the supplied snapshot and prints its SHA-256. It does not establish the snapshot's
 origin, the applicability of the rule, or its current validity; the reviewer must verify those
 separately. It never promotes a candidate rule.
+
+**Evidence quarantine, 2026-12-10:** The table below records historical interpretations,
+not current rule status. Rules without matched source text are now unverified candidates
+and cannot govern formal decisions. Inspect the current rule files or run
+`python -m src.ingest.verify_evidence --cache --strict` for current excerpt status.
+Retained excerpts and snapshot hashes support reproducibility but do not independently
+establish source authenticity, the legal applicability of an interpretation, or currency.
 
 **Review finding, 2026-12-10:** The GOV.UK medicine page's prior 3-month and Schedule 1
 quotations were paraphrases. Four UK evidence records now contain text matched against the
@@ -33,6 +40,24 @@ Retrieved HTML SHA-256: `8cb9f44e8d30b7c67a5304cd513650dab17cb2680de4e4e6ec64e12
 (the snapshot is not retained). The page distinguishes installed batteries and
 states it was last updated on August 11, 2026; that is not a legal effective
 date, which remains unknown.
+
+**IATA review, 2026-12-10:** Four spare-battery rules link to retained excerpts
+from the 67th-edition Table 2.3.A PDF. The extracted text contains table columns
+interleaved with row text, so the quoted fragments must be read with their row
+context and the original table. PDF SHA-256:
+`4ce1da6e7eb17816acbb89cee4911c59b63f5e30c3ff6e035dcc4c6f07f910d4`.
+
+**Singapore HSA review, 2026-12-10:** Six controlled-medication rules cite three
+matched excerpts about approval, airside transit, and prohibited medication.
+The observed page SHA-256 is
+`39f823d4e333ebf9bd5925feae5f7c80022396575343c7fc3be9b83afe653562`.
+The effective dates remain unknown and classification and itinerary facts still
+need to be established separately.
+
+**Singapore Airlines review, 2026-12-10:** Four power-bank rules cite the
+airline's 15 April 2026 advisory. The source names the effective date, two-bank
+limit, watt-hour tiers and baggage placement. Observed page SHA-256:
+`a156fc16742942522b7f0a71143905abcc06ba60649487abff4aa50fd90fde36`.
 
 | Rule ID & Jurisdiction | Originating Agency & Link | Source Excerpt / Policy Summary | PackSafe Interpretation (`notes`) | Scope (Country/Airline, Item, Placement, Leg/Checkpoint) | Effective Date Basis & `last_checked_at` | Abstention Fallback | Test / Demo Mapping |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

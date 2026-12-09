@@ -2133,6 +2133,8 @@ def check_itinerary_compliance(
                         "source": dom_win["source"],
                         "max_agg_val": max_agg_val,
                         "max_qty_per_person": max_qty,
+                        "qty_exceed_action": dom_win.get("qty_exceed_action") or ACTION_BAN,
+                        "aggregate_spares_across_tiers": bool(dom_win.get("aggregate_spares_across_tiers")),
                         "seen_units": set(),
                         "decision_indices": [],
                         "total_qty": 0,
@@ -2145,7 +2147,15 @@ def check_itinerary_compliance(
                 unit_sig = (exp["packed_unit_id"], exp["component_id"])
                 if unit_sig not in bucket["seen_units"]:
                     bucket["seen_units"].add(unit_sig)
-                    bucket["total_qty"] += exp["qty"]
+                    if bucket["aggregate_spares_across_tiers"]:
+                        bucket["total_qty"] = sum(
+                            other["qty"] for other in exposures
+                            if other["reg_category"] == exp["reg_category"]
+                            and other["placement"] == cp_placement
+                            and other.get("battery_state") in {"spare", "detached"}
+                        )
+                    else:
+                        bucket["total_qty"] += exp["qty"]
                     if exp["unit_value"] is not None:
                         bucket["total_val"] += exp["qty"] * float(exp["unit_value"])
 
@@ -2229,6 +2239,7 @@ def check_itinerary_compliance(
         qty_exceeded = max_qty is not None and bucket["total_qty"] > int(max_qty)
         val_exceeded = max_val is not None and bucket["total_val"] > float(max_val)
         if qty_exceeded or val_exceeded:
+            violation_action = ACTION_BAN if val_exceeded else bucket["qty_exceed_action"]
             parts: list[str] = []
             if val_exceeded:
                 parts.append(
@@ -2244,8 +2255,8 @@ def check_itinerary_compliance(
 
             for idx in bucket["decision_indices"]:
                 dec = decisions[idx]
-                if ACTION_SEVERITY[ACTION_BAN] > ACTION_SEVERITY.get(str(dec["action"]), 0):
-                    dec["action"] = ACTION_BAN
+                if ACTION_SEVERITY[violation_action] > ACTION_SEVERITY.get(str(dec["action"]), 0):
+                    dec["action"] = violation_action
                     if not dec.get("decisive_edges") and dec.get("_cp") and dec.get("_winner"):
                         dec["decisive_edges"] = _build_decisive_edges(
                             dec["_cp"], dec["_winner"], str(dec["domain"])
@@ -2269,7 +2280,7 @@ def check_itinerary_compliance(
                     "max_qty_per_person": max_qty,
                     "total_val": bucket["total_val"],
                     "max_agg_val": max_val,
-                    "action": ACTION_BAN,
+                    "action": violation_action,
                     "notes": violation_note,
                 }
             )

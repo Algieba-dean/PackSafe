@@ -22,12 +22,12 @@
       "evidence": {
         "id": "ev_cl_dgac_lag_allow",
         "source_url": "https://www.dgac.gob.cl/",
-        "quote": "Liquids, aerosols and gels in carry-on baggage on international flights are limited to 100ml containers inside one 1-litre transparent bag.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Liquids, aerosols and gels in carry-on baggage on international flights are limited to 100ml containers inside one 1-litre transparent bag.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -51,12 +51,12 @@
       "evidence": {
         "id": "ev_cl_dgac_lag_ban",
         "source_url": "https://www.dgac.gob.cl/",
-        "quote": "Containers exceeding 100ml are not allowed in carry-on baggage on international flights.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Containers exceeding 100ml are not allowed in carry-on baggage on international flights.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -74,19 +74,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "CL",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Chile Aduanas / ISP: Controlled prescription medications entering Chile must be declared and supported by a valid medical prescription.",
       "evidence": {
         "id": "ev_cl_aduanas_med",
         "source_url": "https://www.aduana.cl/",
-        "quote": "Travellers carrying controlled or psychotropic medicines into Chile must declare them to Customs and present a medical prescription.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers carrying controlled or psychotropic medicines into Chile must declare them to Customs and present a medical prescription.",
         "exact_quote": null,
         "publisher": "CL",
@@ -108,19 +105,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "CL",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Chile Aduanas / ISP: Controlled prescription medications in checked baggage also require customs declaration and a valid medical prescription.",
       "evidence": {
         "id": "ev_cl_aduanas_med",
         "source_url": "https://www.aduana.cl/",
-        "quote": "Travellers carrying controlled or psychotropic medicines into Chile must declare them to Customs and present a medical prescription.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers carrying controlled or psychotropic medicines into Chile must declare them to Customs and present a medical prescription.",
         "exact_quote": null,
         "publisher": "CL",

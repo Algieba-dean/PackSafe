@@ -177,6 +177,16 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
             raise ValueError(f"Unsupported jurisdiction_label: {j_label}")
 
         ev = rule.get("evidence") or {}
+        if ev.get("id"):
+            previous = list(db.execute(
+                "MATCH (r:RuleTier {id:$rule_id})-[:BACKED_BY]->(e:Evidence) RETURN e.id AS id",
+                {"rule_id": rule["id"]},
+            ))
+            if any(row["id"] != ev["id"] for row in previous):
+                raise ValueError(
+                    f"Rule {rule['id']} already has different linked evidence; "
+                    "rebuild a fresh seed rather than silently replacing it."
+                )
         canonical_payload = json.dumps({k: v for k, v in rule.items() if k != "_file"}, sort_keys=True)
         content_sha256 = hashlib.sha256(canonical_payload.encode("utf-8")).hexdigest()
         effective_from = rule.get("effective_from") or ev.get("effective_date")
@@ -196,6 +206,8 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 r.drug_schedule = $drug_schedule,
                 r.action = $action,
                 r.max_qty_per_person = $max_qty_per_person,
+                r.qty_exceed_action = $qty_exceed_action,
+                r.aggregate_spares_across_tiers = $aggregate_spares_across_tiers,
                 r.max_agg_val = $max_agg_val,
                 r.source = $source,
                 r.verified = $verified,
@@ -231,6 +243,8 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 "drug_schedule": rule.get("drug_schedule"),
                 "action": rule["action"],
                 "max_qty_per_person": rule.get("max_qty_per_person"),
+                "qty_exceed_action": rule.get("qty_exceed_action"),
+                "aggregate_spares_across_tiers": bool(rule.get("aggregate_spares_across_tiers", False)),
                 "max_agg_val": rule.get("max_agg_val"),
                 "source": rule["source"],
                 "verified": bool(rule.get("verified", True)),
@@ -266,6 +280,9 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                     ev.publisher = $publisher,
                     ev.quote_locator = $quote_locator,
                     ev.verification_status = $verification_status,
+                    ev.date_basis = $date_basis,
+                    ev.retrieved_at = $retrieved_at,
+                    ev.snapshot_sha256 = $snapshot_sha256,
                     ev.reviewed_by = $reviewed_by,
                     ev.reviewed_at = $reviewed_at,
                     ev.review_method = $review_method,
@@ -285,6 +302,9 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                     "publisher": ev.get("publisher"),
                     "quote_locator": ev.get("quote_locator"),
                     "verification_status": ev.get("verification_status") or "needs_review",
+                    "date_basis": ev.get("date_basis"),
+                    "retrieved_at": ev.get("retrieved_at"),
+                    "snapshot_sha256": ev.get("snapshot_sha256"),
                     "reviewed_by": ev.get("reviewed_by"),
                     "reviewed_at": ev.get("reviewed_at"),
                     "review_method": ev.get("review_method"),

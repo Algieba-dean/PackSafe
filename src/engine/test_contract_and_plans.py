@@ -470,7 +470,7 @@ def test_cli_replay_anonymous_bundle(tmp_path: Path) -> None:
             {"packed_unit_id": "pu_rep_battery", "bag_id": "bag_rep_ch", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
             {"packed_unit_id": "pu_rep_med", "bag_id": "bag_rep_co", "item_id": "controlled_painkiller", "qty": 1, "substance_class": "controlled_psychotropic"},
         ],
-        "trip_date": "2026-12-09",
+        "trip_date": "2026-12-10",
     }
     bundle_path = tmp_path / "replay_bundle.json"
     bundle_path.write_text(json.dumps(bundle), encoding="utf-8")

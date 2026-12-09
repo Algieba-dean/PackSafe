@@ -22,12 +22,12 @@
       "evidence": {
         "id": "ev_ar_psa_lag_allow",
         "source_url": "https://www.argentina.gob.ar/seguridad/psa",
-        "quote": "On international flights, liquids, aerosols and gels in carry-on baggage are limited to 100ml containers inside one 1-litre transparent resealable bag.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "On international flights, liquids, aerosols and gels in carry-on baggage are limited to 100ml containers inside one 1-litre transparent resealable bag.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -51,12 +51,12 @@
       "evidence": {
         "id": "ev_ar_psa_lag_ban",
         "source_url": "https://www.argentina.gob.ar/seguridad/psa",
-        "quote": "Containers over 100ml are not permitted in cabin baggage on international departures from Argentina.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Containers over 100ml are not permitted in cabin baggage on international departures from Argentina.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -74,19 +74,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "AR",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Argentina ANMAT / AFIP Customs: Controlled prescription medications entering Argentina require a valid medical prescription and customs declaration.",
       "evidence": {
         "id": "ev_ar_afip_med",
         "source_url": "https://www.afip.gob.ar/viajeros/",
-        "quote": "Travellers bringing controlled or psychotropic medicines into Argentina must carry a valid medical prescription and declare them to Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers bringing controlled or psychotropic medicines into Argentina must carry a valid medical prescription and declare them to Customs.",
         "exact_quote": null,
         "publisher": "AR",
@@ -108,19 +105,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "AR",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Argentina ANMAT / AFIP Customs: Controlled medications in checked baggage also require a valid medical prescription and customs declaration.",
       "evidence": {
         "id": "ev_ar_afip_med",
         "source_url": "https://www.afip.gob.ar/viajeros/",
-        "quote": "Travellers bringing controlled or psychotropic medicines into Argentina must carry a valid medical prescription and declare them to Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers bringing controlled or psychotropic medicines into Argentina must carry a valid medical prescription and declare them to Customs.",
         "exact_quote": null,
         "publisher": "AR",

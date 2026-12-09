@@ -22,3 +22,5 @@ jobs:
           .venv/bin/python -m pip install -r requirements.txt
       - name: Run judge quickstart without API keys
         run: bash scripts/judge-demo.sh --quick
+      - name: Check retained evidence excerpts offline
+        run: .venv/bin/python -m src.ingest.verify_evidence --cache --strict

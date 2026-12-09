@@ -121,7 +121,8 @@ def audit_rules(
                 "ev.effective_date AS effective_date, ev.last_checked_at AS last_checked_at, "
                 "ev.source_url AS source_url, ev.quote AS quote, ev.provenance_tier AS provenance_tier, "
                 "ev.publisher AS publisher, ev.quote_locator AS quote_locator, "
-                "ev.exact_quote AS exact_quote, ev.policy_summary AS policy_summary"
+                "ev.exact_quote AS exact_quote, ev.policy_summary AS policy_summary, "
+                "ev.verification_status AS verification_status"
             )
         )
         provenance_tier_counts: dict[str, int] = {}
@@ -144,8 +145,7 @@ def audit_rules(
             has_core = bool(
                 row.get("source_url")
                 and str(row["source_url"]).strip()
-                and row.get("quote")
-                and str(row["quote"]).strip()
+                and (str(row.get("quote") or "").strip() or str(row.get("policy_summary") or "").strip())
                 and row.get("effective_date")
                 and str(row["effective_date"]).strip()
             )
@@ -154,7 +154,9 @@ def audit_rules(
             tier = row.get("provenance_tier")
             verified = row.get("rule_verified")
             if verified is True:
-                return tier in {"primary_excerpt", "baseline_template", "verified_exception"}
+                return (tier in {"primary_excerpt", "verified_exception"}
+                        and bool(str(row.get("exact_quote") or "").strip())
+                        and row.get("verification_status") == "verbatim_verified")
             return tier in {"primary_excerpt", "baseline_template", "verified_exception", "candidate_submission"}
 
         invalid_evidence = [dict(row) for row in all_ev_rows if not _is_valid_evidence_row(row)]

@@ -41,6 +41,38 @@ def test_subtype_preference_does_not_hide_conflicting_actions() -> None:
     assert winner is None and len(conflicts) == 2
 
 
+def test_iata_spare_limit_counts_across_bags_and_wattage_tiers(seed_conn) -> None:
+    def run(small_qty: int, large_qty: int) -> dict:
+        setup_trip_baggage(
+            seed_conn,
+            itinerary={"id": "iata_qty_itin", "name": "PEK to LHR", "legs": [
+                {"leg_order": 1, "origin": "PEK", "destination": "LHR", "airline": "CA"}
+            ]},
+            traveler={"id": "iata_qty_trav", "name": "Count test"},
+            bags=[{"id": "iata_qty_bag1", "bag_type": "carry_on"},
+                  {"id": "iata_qty_bag2", "bag_type": "carry_on"}],
+            items=[
+                {"bag_id": "iata_qty_bag1", "item_id": "spare_drone_bat_77wh", "qty": small_qty, "unit_value": 77},
+                *([{"bag_id": "iata_qty_bag2", "item_id": "pb_30000mah_111wh", "qty": large_qty, "unit_value": 111}] if large_qty else []),
+            ],
+        )
+        return check_itinerary_compliance(seed_conn, "iata_qty_itin", "iata_qty_trav", trip_date="2026-12-10")
+
+    twenty = run(20, 0)
+    assert twenty["overall_action"] == ACTION_ALLOW
+    assert not twenty["aggregation_violations"]
+
+    over = run(21, 0)
+    assert over["overall_action"] == "airline_approval"
+    assert any(v["rule_id"] == "iata_li_carry_0_100" and v["total_qty"] == 21
+               and v["action"] == "airline_approval" for v in over["aggregation_violations"])
+
+    mixed = run(19, 2)
+    assert mixed["overall_action"] == "airline_approval"
+    assert any(v["rule_id"] == "iata_li_carry_0_100" and v["total_qty"] == 21
+               and v["action"] == "airline_approval" for v in mixed["aggregation_violations"])
+
+
 def test_learned_evidence_without_effective_date_remains_unknown(seed_conn) -> None:
     from src.engine import register_rule_with_evidence
 
@@ -1120,7 +1152,7 @@ def test_sg_hsa_transit_counterfactual_suite(seed_conn) -> None:
                 "drug_schedule": "schedule_3", "substance_class": substance_class,
             }],
         )
-        return check_itinerary_compliance(seed_conn, "itin_sg_hsa", "trav_sg_hsa", trip_date="2026-12-09")
+        return check_itinerary_compliance(seed_conn, "itin_sg_hsa", "trav_sg_hsa", trip_date="2026-12-10")
 
     # A: Airside transit, medication stays airside -> no SG pre_approval_required
     rep_a = _run_sg("airside", False, False, "controlled_psychotropic")
@@ -1314,8 +1346,8 @@ def test_unknown_effective_date_historical_abstention_and_shared_evidence_isolat
         }],
     )
     # Historical/pre-snapshot dates (2001-01-01, 2025-12-31, 2026-01-01, 2026-06-01):
-    # Unknown effective_date cannot deterministically govern prior to last_checked_at (2026-12-09)
-    for prior_date in ("2001-01-01", "2025-12-31", "2026-01-01", "2026-06-01"):
+    # The current snapshot cannot establish rules before its actual check date.
+    for prior_date in ("2001-01-01", "2025-12-31", "2026-01-01", "2026-06-01", "2026-12-09"):
         rep_hist = check_itinerary_compliance(seed_conn, "itin_temp_ev", "trav_temp_ev", trip_date=prior_date)
         sin_hist = [d for d in rep_hist["decisions"] if d["airport"] == "SIN"]
         assert any(
@@ -1325,8 +1357,8 @@ def test_unknown_effective_date_historical_abstention_and_shared_evidence_isolat
             for d in sin_hist
         ), f"Expected temporal_scope_unknown abstention on {prior_date}"
 
-    # Snapshot date (2026-12-09) & future date (2027-02-01): allow with carry-on interpretation
-    for active_date in ("2026-12-09", "2027-02-01"):
+    # Snapshot date (2026-12-10) & future date: allow with carry-on interpretation.
+    for active_date in ("2026-12-10", "2027-02-01"):
         rep_curr = check_itinerary_compliance(seed_conn, "itin_temp_ev", "trav_temp_ev", trip_date=active_date)
         sin_curr = [d for d in rep_curr["decisions"] if d["airport"] == "SIN" and d["rule_id"] == "sg_med_transit_airside_carry"]
         assert len(sin_curr) >= 1
@@ -1334,9 +1366,9 @@ def test_unknown_effective_date_historical_abstention_and_shared_evidence_isolat
         ev = sin_curr[0]["evidence"][0]
         assert "carry-on" in (ev.get("interpretation") or "").lower()
         assert "through-checked" not in (ev.get("interpretation") or "").lower()
-        assert "2026-12-09" in (ev.get("temporal_basis") or "")
+        assert "2026-12-10" in (ev.get("temporal_basis") or "")
 
-    # WASM parity check on 2026-01-01 (abstain) vs 2026-12-09 (allow)
+    # WASM parity check before and after the source snapshot.
     import json as _json
     import subprocess as _sub
     wasm_cmd = (
@@ -1353,7 +1385,7 @@ def test_unknown_effective_date_historical_abstention_and_shared_evidence_isolat
         "{origin:'SIN',destination:'LHR',airline:'SQ',flight_no:'SQ322'}], "
         "items: [{item_id:'med_tramadol',bag_type:'carry_on',qty:1,unit_value:14,drug_schedule:'schedule_3',substance_class:'controlled_psychotropic'}] }); "
         "const rHist = checkItineraryCompliance(exec, q, t.itineraryId, t.travelerId, { tripDate: '2026-01-01' }); "
-        "const rCurr = checkItineraryCompliance(exec, q, t.itineraryId, t.travelerId, { tripDate: '2026-12-09' }); "
+        "const rCurr = checkItineraryCompliance(exec, q, t.itineraryId, t.travelerId, { tripDate: '2026-12-10' }); "
         "const c = createCustomTrip(exec, q, {name:'Combo', travelerName:'Combo', "
         "legs:[{origin:'PEK',destination:'SIN',airline:'SQ',transit_mode:'airside',recheck_baggage:true},"
         "{origin:'SIN',destination:'LHR',airline:'SQ'}], "
@@ -1362,7 +1394,7 @@ def test_unknown_effective_date_historical_abstention_and_shared_evidence_isolat
         "const u = createCustomTrip(exec,q,{name:'Missing class',travelerName:'Unknown',"
         "legs:[{origin:'PEK',destination:'SIN',airline:'SQ',transit_mode:'airside',recheck_baggage:false,traveler_enters_country:false,medication_enters_country:false},"
         "{origin:'SIN',destination:'LHR',airline:'SQ'}],items:[{item_id:'med_tramadol',bag_type:'carry_on',qty:1,unit_value:14,drug_schedule:'schedule_3'}]}); "
-        "const rUnknown=checkItineraryCompliance(exec,q,u.itineraryId,u.travelerId,{tripDate:'2026-12-09'}); "
+        "const rUnknown=checkItineraryCompliance(exec,q,u.itineraryId,u.travelerId,{tripDate:'2026-12-10'}); "
         "const p = createCustomTrip(exec,q,{name:'Prohibited',travelerName:'P',"
         "legs:[{origin:'PEK',destination:'SIN',airline:'SQ',transit_mode:'airside',recheck_baggage:false,traveler_enters_country:false,medication_enters_country:false},"
         "{origin:'SIN',destination:'LHR',airline:'SQ'}],items:[{item_id:'med_tramadol',bag_type:'carry_on',qty:1,unit_value:14,drug_schedule:'schedule_3',substance_class:' Prohibited '}]}); "

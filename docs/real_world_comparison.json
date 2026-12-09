@@ -89,10 +89,10 @@
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
-        "rate": 0.8333,
-        "numerator": 10,
+        "rate": 0.4167,
+        "numerator": 5,
         "denominator": 12,
-        "ratio": "10/12"
+        "ratio": "5/12"
       },
       "unsafe_miss_rate": {
         "rate": 0.0,
@@ -107,16 +107,16 @@
         "ratio": "1/2"
       },
       "primary_evidence_traceability": {
-        "rate": 0.75,
-        "numerator": 9,
+        "rate": 0.4167,
+        "numerator": 5,
         "denominator": 12,
-        "ratio": "9/12"
+        "ratio": "5/12"
       },
       "verification_refusal_rate": {
-        "rate": 0.1667,
-        "numerator": 2,
+        "rate": 0.5833,
+        "numerator": 7,
         "denominator": 12,
-        "ratio": "2/12"
+        "ratio": "7/12"
       },
       "safe_or_exact_coverage": {
         "rate": 1.0,
@@ -124,9 +124,9 @@
         "denominator": 12,
         "ratio": "12/12"
       },
-      "accuracy": 0.8333,
-      "passed": 10,
-      "evidence_traceability": 0.75
+      "accuracy": 0.4167,
+      "passed": 5,
+      "evidence_traceability": 0.4167
     }
   },
   "summary_holdout_12_subset": {
@@ -215,10 +215,10 @@
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
-        "rate": 0.5,
-        "numerator": 6,
+        "rate": 0.25,
+        "numerator": 3,
         "denominator": 12,
-        "ratio": "6/12"
+        "ratio": "3/12"
       },
       "unsafe_miss_rate": {
         "rate": 0.0,
@@ -233,16 +233,16 @@
         "ratio": "3/3"
       },
       "primary_evidence_traceability": {
-        "rate": 0.4167,
-        "numerator": 5,
+        "rate": 0.1667,
+        "numerator": 2,
         "denominator": 12,
-        "ratio": "5/12"
+        "ratio": "2/12"
       },
       "verification_refusal_rate": {
-        "rate": 0.5,
-        "numerator": 6,
+        "rate": 0.75,
+        "numerator": 9,
         "denominator": 12,
-        "ratio": "6/12"
+        "ratio": "9/12"
       },
       "safe_or_exact_coverage": {
         "rate": 1.0,
@@ -250,9 +250,9 @@
         "denominator": 12,
         "ratio": "12/12"
       },
-      "accuracy": 0.5,
-      "passed": 6,
-      "evidence_traceability": 0.4167
+      "accuracy": 0.25,
+      "passed": 3,
+      "evidence_traceability": 0.1667
     }
   },
   "summary": {
@@ -340,10 +340,10 @@
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
-        "rate": 0.6667,
-        "numerator": 16,
+        "rate": 0.3333,
+        "numerator": 8,
         "denominator": 24,
-        "ratio": "16/24"
+        "ratio": "8/24"
       },
       "unsafe_miss_rate": {
         "rate": 0.0,
@@ -358,16 +358,16 @@
         "ratio": "4/5"
       },
       "primary_evidence_traceability": {
-        "rate": 0.5833,
-        "numerator": 14,
+        "rate": 0.2917,
+        "numerator": 7,
         "denominator": 24,
-        "ratio": "14/24"
+        "ratio": "7/24"
       },
       "verification_refusal_rate": {
-        "rate": 0.3333,
-        "numerator": 8,
+        "rate": 0.6667,
+        "numerator": 16,
         "denominator": 24,
-        "ratio": "8/24"
+        "ratio": "16/24"
       },
       "safe_or_exact_coverage": {
         "rate": 1.0,
@@ -375,12 +375,30 @@
         "denominator": 24,
         "ratio": "24/24"
       },
-      "accuracy": 0.6667,
-      "passed": 16,
-      "evidence_traceability": 0.5833
+      "accuracy": 0.3333,
+      "passed": 8,
+      "evidence_traceability": 0.2917
     }
   },
   "failure_disclosure": [
+    {
+      "id": "rw_03_jp_mhlw_controlled_med",
+      "expected": "pre_approval_required",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_04_schengen_3hop_eu_customs",
+      "expected": "pre_approval_required",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_07_uae_mohap_transit_landside",
+      "expected": "pre_approval_required",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
     {
       "id": "rw_08_us_faa_lag_300ml_carry",
       "expected": "ban",
@@ -388,8 +406,32 @@
       "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
     },
     {
+      "id": "rw_09_au_casa_ecig_checked",
+      "expected": "ban",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
       "id": "rw_11_qa_qcaa_lag_checked_ok",
       "expected": "allow",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_12_th_caat_pb_gt160_ban",
+      "expected": "ban",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_13_ca_health_canada_med",
+      "expected": "pre_approval_required",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_14_ch_swissmedic_med",
+      "expected": "pre_approval_required",
       "actual": "VERIFY_OFFICIAL_PORTAL",
       "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
     },
@@ -402,6 +444,12 @@
     {
       "id": "rw_17_lh_transit_recheck_drone_ban",
       "expected": "ban",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_18_af_120wh_drone_carry_approval",
+      "expected": "airline_approval",
       "actual": "VERIFY_OFFICIAL_PORTAL",
       "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
     },
@@ -489,9 +537,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "pre_approval_required",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -510,9 +558,9 @@
         "evidence_ok": false
       },
       "packsafe_graph": {
-        "action": "pre_approval_required",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -573,9 +621,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "pre_approval_required",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -615,8 +663,8 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "ban",
-        "pass": true,
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
         "evidence_ok": false
       }
     },
@@ -678,9 +726,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "ban",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -699,9 +747,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "pre_approval_required",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -720,9 +768,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "pre_approval_required",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -804,9 +852,9 @@
         "evidence_ok": false
       },
       "packsafe_graph": {
-        "action": "airline_approval",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {

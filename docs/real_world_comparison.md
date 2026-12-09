@@ -8,7 +8,7 @@
 | :--- | ---: | ---: | ---: |
 | **Arm 1: Flat Single-Leg Keyword Baseline** | 66.7% | 16/24 | 0.0% |
 | **Arm 2: Raw 1-Hop Cypher (No `IN_BLOC`/Transit/`SUB_UNIT_OF`)** | 83.3% | 20/24 | 87.5% |
-| **Arm 3: PackSafe + Relate Graph Engine** | **66.7%** | **16/24** | **58.3%** |
+| **Arm 3: PackSafe + Relate Graph Engine** | **33.3%** | **8/24** | **29.2%** |
 
 Evidence metrics are not comparable: raw Cypher counts a URL on any returned rule, while PackSafe counts cases with nonempty URL, quote and date fields on every returned decision. A field may contain `Unknown` or a policy summary. Neither metric checks that a source is correct, applicable, or an exact quotation.
 
@@ -16,19 +16,27 @@ Evidence metrics are not comparable: raw Cypher counts a URL on any returned rul
 
 | Metric | Flat Baseline (24) | Raw 1-Hop Cypher (24) | PackSafe Graph (24) | PackSafe Subset (12) |
 | :--- | ---: | ---: | ---: | ---: |
-| Exact Action Match | 16/24 (66.7%) | 20/24 (83.3%) | **16/24 (66.7%)** | **6/12 (50.0%)** |
+| Exact Action Match | 16/24 (66.7%) | 20/24 (83.3%) | **8/24 (33.3%)** | **3/12 (25.0%)** |
 | Unsafe Miss Rate (FN on hazards) | 7/19 (36.8%) | 3/19 (15.8%) | **0/19 (0.0%)** | **0/9 (0.0%)** |
 | Over-Refusal Rate (FP on allows) | 0/5 (0.0%) | 0/5 (0.0%) | **4/5 (80.0%)** | **3/3 (100.0%)** |
-| Evidence fields present (arm-specific) | 0/24 (0.0%) | 21/24 (87.5%) | **14/24 (58.3%)** | **5/12 (41.7%)** |
-| Abstention (`VERIFY_OFFICIAL_PORTAL`) | 0/24 (0.0%) | 0/24 (0.0%) | **8/24 (33.3%)** | **6/12 (50.0%)** |
+| Evidence fields present (arm-specific) | 0/24 (0.0%) | 21/24 (87.5%) | **7/24 (29.2%)** | **2/12 (16.7%)** |
+| Abstention (`VERIFY_OFFICIAL_PORTAL`) | 0/24 (0.0%) | 0/24 (0.0%) | **16/24 (66.7%)** | **9/12 (75.0%)** |
 | Exact match or abstention | 16/24 (66.7%) | 20/24 (83.3%) | **24/24 (100.0%)** | **12/12 (100.0%)** |
 
 ## Failure & Abstention Disclosure
 
+- **`rw_03_jp_mhlw_controlled_med`** (expected `pre_approval_required`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
+- **`rw_04_schengen_3hop_eu_customs`** (expected `pre_approval_required`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
+- **`rw_07_uae_mohap_transit_landside`** (expected `pre_approval_required`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
 - **`rw_08_us_faa_lag_300ml_carry`** (expected `ban`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
+- **`rw_09_au_casa_ecig_checked`** (expected `ban`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
 - **`rw_11_qa_qcaa_lag_checked_ok`** (expected `allow`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
+- **`rw_12_th_caat_pb_gt160_ban`** (expected `ban`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
+- **`rw_13_ca_health_canada_med`** (expected `pre_approval_required`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
+- **`rw_14_ch_swissmedic_med`** (expected `pre_approval_required`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
 - **`rw_15_eu_3hop_cdg_lag_carry`** (expected `ban`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
 - **`rw_17_lh_transit_recheck_drone_ban`** (expected `ban`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
+- **`rw_18_af_120wh_drone_carry_approval`** (expected `airline_approval`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
 - **`rw_20_personal_aerosol_and_pb_carryon_ok`** (expected `allow`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
 - **`rw_21_ca_catsa_lag_80ml_ok`** (expected `allow`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
 - **`rw_22_au_abf_med_checked`** (expected `pre_approval_required`, actual `VERIFY_OFFICIAL_PORTAL`): Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint.
@@ -40,22 +48,22 @@ Evidence metrics are not comparable: raw Cypher counts a URL on any returned rul
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `rw_01_caac_pb_checked_ban` | CAAC / IATA DGR Lithium Batteries | `ban` | PASS (ban) | PASS (ban) | **PASS (ban)** |
 | `rw_02_caac_pb_111wh_approval` | CAAC / Air China >100Wh-160Wh Airline Approval | `airline_approval` | PASS (airline_approval) | PASS (airline_approval) | **PASS (airline_approval)** |
-| `rw_03_jp_mhlw_controlled_med` | Japan MHLW Narcotics & Psychotropics Control Law | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **PASS (pre_approval_required)** |
-| `rw_04_schengen_3hop_eu_customs` | EU 2015/1998 & Schengen Customs Medication Controls | `pre_approval_required` | FAIL (allow) | FAIL (allow) | **PASS (pre_approval_required)** |
+| `rw_03_jp_mhlw_controlled_med` | Japan MHLW Narcotics & Psychotropics Control Law | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
+| `rw_04_schengen_3hop_eu_customs` | EU 2015/1998 & Schengen Customs Medication Controls | `pre_approval_required` | FAIL (allow) | FAIL (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_05_sin_recheck_drone_split` | IATA DGR Spare Lithium Batteries Prohibited in Checked Baggage | `ban` | PASS (ban) | PASS (ban) | **PASS (ban)** |
 | `rw_06_uk_home_office_med` | UK Home Office Travelling with Controlled Drugs | `ban` | FAIL (allow) | PASS (ban) | **PASS (ban)** |
-| `rw_07_uae_mohap_transit_landside` | UAE MOHAP Electronic Approval for Controlled Medicines | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **PASS (pre_approval_required)** |
+| `rw_07_uae_mohap_transit_landside` | UAE MOHAP Electronic Approval for Controlled Medicines | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_08_us_faa_lag_300ml_carry` | US TSA 3-1-1 Liquids Rule (>100ml ban in carry-on) | `ban` | PASS (ban) | PASS (ban) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
-| `rw_09_au_casa_ecig_checked` | IATA DGR / CASA E-Cigarettes Prohibited in Checked Baggage | `ban` | PASS (ban) | PASS (ban) | **PASS (ban)** |
+| `rw_09_au_casa_ecig_checked` | IATA DGR / CASA E-Cigarettes Prohibited in Checked Baggage | `ban` | PASS (ban) | PASS (ban) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_10_kr_molit_carry_pb_ok` | IATA / MOLIT Lithium Power Bank <=100Wh Carry-On Allowed | `allow` | PASS (allow) | PASS (allow) | **PASS (allow)** |
 | `rw_11_qa_qcaa_lag_checked_ok` | IATA LAGs >100ml Allowed in Checked Baggage | `allow` | PASS (allow) | PASS (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
-| `rw_12_th_caat_pb_gt160_ban` | IATA DGR / CAAT Lithium Batteries >160Wh Prohibited | `ban` | PASS (ban) | PASS (ban) | **PASS (ban)** |
-| `rw_13_ca_health_canada_med` | Health Canada Importing Controlled Substances | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **PASS (pre_approval_required)** |
-| `rw_14_ch_swissmedic_med` | Swissmedic Travellers Carrying Controlled Substances | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **PASS (pre_approval_required)** |
+| `rw_12_th_caat_pb_gt160_ban` | IATA DGR / CAAT Lithium Batteries >160Wh Prohibited | `ban` | PASS (ban) | PASS (ban) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
+| `rw_13_ca_health_canada_med` | Health Canada Importing Controlled Substances | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
+| `rw_14_ch_swissmedic_med` | Swissmedic Travellers Carrying Controlled Substances | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_15_eu_3hop_cdg_lag_carry` | EU Regulation 2015/1998 LAGs >100ml Carry-On Ban | `ban` | PASS (ban) | PASS (ban) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_16_sq_transit_secondary_111wh` | Singapore Airlines / Qantas 100-160Wh Airline Approval | `airline_approval` | PASS (airline_approval) | PASS (airline_approval) | **PASS (airline_approval)** |
 | `rw_17_lh_transit_recheck_drone_ban` | Lufthansa / IATA DGR Removable 77Wh Drone Battery in Checked Bag | `ban` | PASS (ban) | FAIL (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
-| `rw_18_af_120wh_drone_carry_approval` | Air France >100Wh-160Wh Battery Authorization | `airline_approval` | PASS (airline_approval) | FAIL (allow) | **PASS (airline_approval)** |
+| `rw_18_af_120wh_drone_carry_approval` | Air France >100Wh-160Wh Battery Authorization | `airline_approval` | PASS (airline_approval) | FAIL (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_19_cross_bag_3x111wh_ban` | IATA / ANA Max 2x 100-160Wh Batteries Per Person | `ban` | FAIL (airline_approval) | FAIL (airline_approval) | **PASS (ban)** |
 | `rw_20_personal_aerosol_and_pb_carryon_ok` | Synthetic co-pack regression: verifies no unbacked official ban on co-packing 80ml aerosol + 74Wh power bank (SQ power bank policy: singaporeair.com) | `allow` | PASS (allow) | PASS (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_21_ca_catsa_lag_80ml_ok` | CATSA Liquids <=100ml Allowed in Carry-On | `allow` | PASS (allow) | PASS (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |

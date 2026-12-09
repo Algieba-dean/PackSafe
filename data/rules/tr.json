@@ -22,12 +22,12 @@
       "evidence": {
         "id": "ev_tr_shgm_lag_allow",
         "source_url": "https://web.shgm.gov.tr/en",
-        "quote": "Liquids, aerosols and gels in cabin baggage on international flights must be in containers of 100ml or less inside one 1-litre resealable bag.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Liquids, aerosols and gels in cabin baggage on international flights must be in containers of 100ml or less inside one 1-litre resealable bag.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -51,12 +51,12 @@
       "evidence": {
         "id": "ev_tr_shgm_lag_ban",
         "source_url": "https://web.shgm.gov.tr/en",
-        "quote": "Containers larger than 100ml are prohibited in carry-on baggage on international departures.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Containers larger than 100ml are prohibited in carry-on baggage on international departures.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -74,19 +74,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "TR",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Turkey Ministry of Trade / TITCK: Controlled and narcotic prescription medicines entering Turkey require a valid medical prescription and customs declaration.",
       "evidence": {
         "id": "ev_tr_customs_med",
         "source_url": "https://ticaret.gov.tr/english",
-        "quote": "Travellers bringing controlled or psychotropic prescription medicines into Turkey must carry a valid medical prescription and declare them at Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers bringing controlled or psychotropic prescription medicines into Turkey must carry a valid medical prescription and declare them at Customs.",
         "exact_quote": null,
         "publisher": "TR",
@@ -108,19 +105,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "TR",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Turkey Ministry of Trade / TITCK: Controlled medications in checked baggage also require a valid medical prescription and customs declaration.",
       "evidence": {
         "id": "ev_tr_customs_med",
         "source_url": "https://ticaret.gov.tr/english",
-        "quote": "Travellers bringing controlled or psychotropic prescription medicines into Turkey must carry a valid medical prescription and declare them at Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers bringing controlled or psychotropic prescription medicines into Turkey must carry a valid medical prescription and declare them at Customs.",
         "exact_quote": null,
         "publisher": "TR",

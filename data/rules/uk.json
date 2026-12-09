@@ -22,13 +22,12 @@
       "evidence": {
         "id": "ev_uk_lags_carry_limit",
         "source_url": "https://www.gov.uk/hand-luggage-restrictions",
-        "quote": "Containers must hold no more than 100ml and fit in a single, transparent, resealable plastic bag up to 1 litre.",
+        "quote": null,
         "effective_date": "Unknown",
-        "last_checked_at": "2026-12-09",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Containers must hold no more than 100ml and fit in a single, transparent, resealable plastic bag up to 1 litre.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -52,13 +51,12 @@
       "evidence": {
         "id": "ev_uk_lags_carry_ban",
         "source_url": "https://www.gov.uk/hand-luggage-restrictions",
-        "quote": "Liquids in containers larger than 100ml generally cannot go through security.",
+        "quote": null,
         "effective_date": "Unknown",
-        "last_checked_at": "2026-12-09",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Liquids in containers larger than 100ml generally cannot go through security.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -86,10 +84,13 @@
         "exact_quote": "If you’re not a UK resident, you will need to carry a letter of proof that the medicine was prescribed for you.",
         "publisher": "UK Home Office",
         "quote_locator": "Bringing medicine to the UK",
-        "verification_status": "verbatim_checked",
+        "verification_status": "verbatim_verified",
         "effective_date": "Unknown",
         "last_checked_at": "2026-12-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "retrieved_at": "2026-12-10T04:05:14+00:00",
+        "snapshot_sha256": "fea443d671a2990ee0cd378fe5302864aed3bfb2e5b292d057bd05bbe49f5557",
+        "date_basis": "retrieved"
       }
     },
     {
@@ -117,10 +118,13 @@
         "exact_quote": "If you bring more than 3 months supply with you, or get more medicine posted to you, it will be taken away.",
         "publisher": "UK Home Office",
         "quote_locator": "If you need more than 3 months supply of your medicine",
-        "verification_status": "verbatim_checked",
+        "verification_status": "verbatim_verified",
         "effective_date": "Unknown",
         "last_checked_at": "2026-12-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "retrieved_at": "2026-12-10T04:05:14+00:00",
+        "snapshot_sha256": "fea443d671a2990ee0cd378fe5302864aed3bfb2e5b292d057bd05bbe49f5557",
+        "date_basis": "retrieved"
       }
     },
     {
@@ -148,10 +152,13 @@
         "exact_quote": "You must carry medicine containing a controlled drug with you in your hand luggage when entering or leaving the UK.",
         "publisher": "UK Home Office",
         "quote_locator": "Take medicine in or out of the UK",
-        "verification_status": "verbatim_checked",
+        "verification_status": "verbatim_verified",
         "effective_date": "Unknown",
         "last_checked_at": "2026-12-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "retrieved_at": "2026-12-10T04:05:14+00:00",
+        "snapshot_sha256": "fea443d671a2990ee0cd378fe5302864aed3bfb2e5b292d057bd05bbe49f5557",
+        "date_basis": "retrieved"
       }
     },
     {
@@ -180,10 +187,13 @@
         "exact_quote": "You cannot bring schedule 1 drugs into the UK without a licence.",
         "publisher": "UK Home Office",
         "quote_locator": "If it contains a drug listed as schedule 1",
-        "verification_status": "verbatim_checked",
+        "verification_status": "verbatim_verified",
         "effective_date": "Unknown",
         "last_checked_at": "2026-12-10",
-        "provenance_tier": "primary_excerpt"
+        "provenance_tier": "primary_excerpt",
+        "retrieved_at": "2026-12-10T04:05:14+00:00",
+        "snapshot_sha256": "fea443d671a2990ee0cd378fe5302864aed3bfb2e5b292d057bd05bbe49f5557",
+        "date_basis": "retrieved"
       }
     },
     {
@@ -223,8 +233,11 @@
         "provenance_tier": "primary_excerpt",
         "publisher": "Heathrow Airport",
         "quote_locator": "Liquids and special items",
-        "verification_status": "source_checked",
-        "interpretation": "Only airport liquid screening for explicitly declared ordinary nonhazardous shampoo in nonmetal, noninsulated containers of known capacity up to 2 L at terminals 2, 3 and 5."
+        "verification_status": "verbatim_verified",
+        "interpretation": "Only airport liquid screening for explicitly declared ordinary nonhazardous shampoo in nonmetal, noninsulated containers of known capacity up to 2 L at terminals 2, 3 and 5.",
+        "retrieved_at": "2026-12-10T04:05:14+00:00",
+        "snapshot_sha256": "f85abbd221d317395ea9e0e94fdf4f65555b2d06c3a8a958dbd151f0a86ff953",
+        "date_basis": "retrieved"
       },
       "liquid_item_id": "shampoo_120ml"
     }

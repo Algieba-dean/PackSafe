@@ -21,7 +21,6 @@ CREATE CONSTRAINT manifest_id IF NOT EXISTS FOR (n:StoreManifest) REQUIRE n.id I
 CREATE CONSTRAINT rule_action_nn IF NOT EXISTS FOR (n:RuleTier) REQUIRE n.action IS NOT NULL;
 CREATE CONSTRAINT rule_place_nn IF NOT EXISTS FOR (n:RuleTier) REQUIRE n.placement IS NOT NULL;
 CREATE CONSTRAINT ev_url_nn IF NOT EXISTS FOR (n:Evidence) REQUIRE n.source_url IS NOT NULL;
-CREATE CONSTRAINT ev_quote_nn IF NOT EXISTS FOR (n:Evidence) REQUIRE n.quote IS NOT NULL;
 CREATE CONSTRAINT ev_tier_nn IF NOT EXISTS FOR (n:Evidence) REQUIRE n.provenance_tier IS NOT NULL;
 CREATE CONSTRAINT transit_recheck_nn IF NOT EXISTS FOR (n:Transit) REQUIRE n.recheck_baggage IS NOT NULL;
 CREATE CONSTRAINT rel_enforces_scope_nn IF NOT EXISTS FOR ()-[r:ENFORCES]->() REQUIRE r.scope IS NOT NULL;

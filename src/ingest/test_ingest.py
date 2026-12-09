@@ -294,20 +294,21 @@ class TestIngestion:
             )
             assert iata_hits[0]["action"] == "allow"
 
-            # Verify Evidence quotes are distinct and not overwritten across LAG tiers
+            # Candidate summaries remain distinct and are not presented as quotations.
             ev_rows = list(
                 db.execute(
                     """
                     MATCH (r:RuleTier)-[:BACKED_BY]->(ev:Evidence)
                     WHERE r.id IN ['iata_lag_carry_0_100', 'iata_lag_carry_gt_100']
-                    RETURN r.id AS rule_id, ev.id AS ev_id, ev.quote AS quote
+                    RETURN r.id AS rule_id, ev.id AS ev_id, ev.quote AS quote, ev.policy_summary AS summary
                     ORDER BY r.id
                     """
                 )
             )
             assert len(ev_rows) == 2
             assert ev_rows[0]["ev_id"] != ev_rows[1]["ev_id"]
-            assert ev_rows[0]["quote"] != ev_rows[1]["quote"]
+            assert all(row["quote"] is None for row in ev_rows)
+            assert ev_rows[0]["summary"] != ev_rows[1]["summary"]
 
             # Verify all 7 jurisdictions are present in RuleTier.source
             sources = {
@@ -423,5 +424,4 @@ class TestIngestion:
                 assert vec_hits[0]["id"] == "drone_dji_mini"
             finally:
                 db.close()
-
 

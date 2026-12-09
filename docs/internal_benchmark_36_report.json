@@ -1,7 +1,7 @@
 {
   "benchmark_id": "packsafe_internal_36",
   "dataset_provenance": "internal_human_annotated",
-  "provenance_note": "Internal human-annotated benchmark written by the PackSafe team with independent, hand-derived expected outcomes from audited primary sources. Not an external independent holdout.",
+  "provenance_note": "Author-designed historical cases; labels and expected evidence are not independently validated. Some expected rules have since been quarantined. The frozen source retains its original provenance claim.",
   "frozen_at": "2026-12-10",
   "dataset_sha256": "9003b97e8fd8b30952cdbb8781105ec8d7ddb3dfbe16c25952b60620c30be366",
   "sha256_verified": true,
@@ -35,20 +35,20 @@
   },
   "packsafe_graph_engine": {
     "total": 36,
-    "exact_match": "36/36",
-    "exact_match_rate": 1.0,
+    "exact_match": "35/36",
+    "exact_match_rate": 0.9722,
     "false_allow": "0/36",
     "false_allow_rate": 0.0,
     "false_ban": "0/36",
     "false_ban_rate": 0.0,
     "proper_abstain": "15/15",
     "proper_abstain_rate": 1.0,
-    "unnecessary_abstain": "0/21",
-    "unnecessary_abstain_rate": 0.0,
-    "per_checkpoint_accuracy": "42/42",
-    "per_checkpoint_accuracy_rate": 1.0,
-    "source_support_ratio": "20/20",
-    "source_support_rate": 1.0,
+    "unnecessary_abstain": "1/21",
+    "unnecessary_abstain_rate": 0.0476,
+    "per_checkpoint_accuracy": "39/42",
+    "per_checkpoint_accuracy_rate": 0.9286,
+    "source_support_ratio": "17/20",
+    "source_support_rate": 0.85,
     "fix_resolved": "7/7",
     "fix_new_conflicts": "0/7",
     "fix_preserved_obligations": "2/2"
@@ -56,8 +56,8 @@
   "family_breakdown": {
     "spare_battery_and_transit": {
       "total": 7,
-      "passed": 7,
-      "rate": 1.0
+      "passed": 4,
+      "rate": 0.5714
     },
     "power_bank_and_sq_2026": {
       "total": 7,
@@ -90,7 +90,47 @@
       "rate": 1.0
     }
   },
-  "failed_cases": [],
+  "failed_cases": [
+    {
+      "case_id": "ib_04",
+      "family": "spare_battery_and_transit",
+      "title": "100.1Wh spare battery in carry-on requires airline approval",
+      "expected_overall_action": "airline_approval",
+      "observed_overall_action": "airline_approval",
+      "flat_baseline": "allow",
+      "raw_1hop_baseline": "allow",
+      "checkpoint_match": false,
+      "evidence_match": false,
+      "fix_match": true,
+      "passed": false
+    },
+    {
+      "case_id": "ib_05",
+      "family": "spare_battery_and_transit",
+      "title": "160.0Wh spare battery in carry-on requires airline approval (exact upper boundary)",
+      "expected_overall_action": "airline_approval",
+      "observed_overall_action": "airline_approval",
+      "flat_baseline": "allow",
+      "raw_1hop_baseline": "allow",
+      "checkpoint_match": false,
+      "evidence_match": false,
+      "fix_match": true,
+      "passed": false
+    },
+    {
+      "case_id": "ib_06",
+      "family": "spare_battery_and_transit",
+      "title": "160.1Wh spare battery in carry-on is banned (unfixable without dropping)",
+      "expected_overall_action": "ban",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "flat_baseline": "allow",
+      "raw_1hop_baseline": "allow",
+      "checkpoint_match": false,
+      "evidence_match": false,
+      "fix_match": true,
+      "passed": false
+    }
+  ],
   "case_results": [
     {
       "case_id": "ib_01",
@@ -139,10 +179,10 @@
       "observed_overall_action": "airline_approval",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
-      "checkpoint_match": true,
-      "evidence_match": true,
+      "checkpoint_match": false,
+      "evidence_match": false,
       "fix_match": true,
-      "passed": true
+      "passed": false
     },
     {
       "case_id": "ib_05",
@@ -152,23 +192,23 @@
       "observed_overall_action": "airline_approval",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
-      "checkpoint_match": true,
-      "evidence_match": true,
+      "checkpoint_match": false,
+      "evidence_match": false,
       "fix_match": true,
-      "passed": true
+      "passed": false
     },
     {
       "case_id": "ib_06",
       "family": "spare_battery_and_transit",
       "title": "160.1Wh spare battery in carry-on is banned (unfixable without dropping)",
       "expected_overall_action": "ban",
-      "observed_overall_action": "ban",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
-      "checkpoint_match": true,
-      "evidence_match": true,
+      "checkpoint_match": false,
+      "evidence_match": false,
       "fix_match": true,
-      "passed": true
+      "passed": false
     },
     {
       "case_id": "ib_07",

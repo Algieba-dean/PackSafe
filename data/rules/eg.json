@@ -22,12 +22,12 @@
       "evidence": {
         "id": "ev_eg_ecaa_lag_allow",
         "source_url": "https://www.civilaviation.gov.eg/",
-        "quote": "Liquids, aerosols and gels in carry-on baggage are restricted to 100ml containers inside a 1-litre transparent resealable bag.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Liquids, aerosols and gels in carry-on baggage are restricted to 100ml containers inside a 1-litre transparent resealable bag.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -51,12 +51,12 @@
       "evidence": {
         "id": "ev_eg_ecaa_lag_ban",
         "source_url": "https://www.civilaviation.gov.eg/",
-        "quote": "Containers exceeding 100ml are prohibited in cabin baggage at Egyptian airports.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Containers exceeding 100ml are prohibited in cabin baggage at Egyptian airports.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -74,19 +74,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "EG",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Egyptian Customs Authority / EDA: Controlled and narcotic medications (e.g. tramadol, codeine) require prior medical documentation and customs approval.",
       "evidence": {
         "id": "ev_eg_customs_med",
         "source_url": "https://www.customs.gov.eg/",
-        "quote": "Travellers carrying controlled or narcotic prescription medications into Egypt must present an authenticated medical prescription and declare them at Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers carrying controlled or narcotic prescription medications into Egypt must present an authenticated medical prescription and declare them at Customs.",
         "exact_quote": null,
         "publisher": "EG",
@@ -108,19 +105,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "EG",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Egyptian Customs Authority / EDA: Controlled medications in checked baggage also require prior medical documentation and customs declaration.",
       "evidence": {
         "id": "ev_eg_customs_med",
         "source_url": "https://www.customs.gov.eg/",
-        "quote": "Travellers carrying controlled or narcotic prescription medications into Egypt must present an authenticated medical prescription and declare them at Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers carrying controlled or narcotic prescription medications into Egypt must present an authenticated medical prescription and declare them at Customs.",
         "exact_quote": null,
         "publisher": "EG",

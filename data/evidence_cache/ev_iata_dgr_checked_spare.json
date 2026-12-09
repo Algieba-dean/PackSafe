@@ -1,0 +1,8 @@
+{
+  "evidence_id": "ev_iata_dgr_checked_spare",
+  "url": "https://www.iata.org/contentassets/6fea26dd84d24b26a7a1fd5788561d6e/dgr-67-en-2.3.a.pdf",
+  "retrieved_at": "2026-12-10T04:07:52+00:00",
+  "snapshot_sha256": "4ce1da6e7eb17816acbb89cee4911c59b63f5e30c3ff6e035dcc4c6f07f910d4",
+  "quote": "and dry batteries (see 2.3.5.8) for portable electronic devices must be carried in carry-on baggage only.",
+  "normalized_context": "baggage is to be checked in. removed batteries must be carried in the cabin. batteries, spare/loose, including lithium batteries, non-spillable batteries, nickel-metal hydride batteries no* no yes no and dry batteries (see 2.3.5.8) for portable electronic devices must be carried in carry-on baggage only. articles which have the primary purpose as a power source, e.g. power banks are considered as spare batteries. these batteries must be individually protected to prevent short circuits. lithium metal "
+}

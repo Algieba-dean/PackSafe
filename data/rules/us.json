@@ -30,7 +30,10 @@
         "provenance_tier": "primary_excerpt",
         "publisher": "Federal Aviation Administration",
         "quote_locator": "Lithium Batteries in Baggage",
-        "verification_status": "verbatim_checked"
+        "verification_status": "verbatim_verified",
+        "retrieved_at": "2026-12-10T04:05:14+00:00",
+        "snapshot_sha256": "8cb9f44e8d30b7c67a5304cd513650dab17cb2680de4e4e6ec64e1253b94e982",
+        "date_basis": "retrieved"
       }
     },
     {
@@ -48,19 +51,16 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "US",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "United Airlines (UA) / FAA: Spare lithium-ion batteries 100-160Wh require airline approval, max 2 per passenger in carry-on.",
       "evidence": {
         "id": "ev_us_ua_li_100_160",
         "source_url": "https://www.faa.gov/hazmat/packsafe/lithium-batteries",
-        "quote": "With airline approval, passengers may carry up to two spare larger lithium-ion batteries (101-160 Wh) in carry-on baggage.",
-        "effective_date": "2026-02-15",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "quote": null,
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "With airline approval, passengers may carry up to two spare larger lithium-ion batteries (101-160 Wh) in carry-on baggage.",
         "exact_quote": null,
         "publisher": "US",
@@ -88,12 +88,12 @@
       "evidence": {
         "id": "ev_us_tsa_lags_limit",
         "source_url": "https://www.tsa.gov/travel/security-screening/liquids-aerosols-gels-rule",
-        "quote": "Passengers may bring liquids, aerosols, gels, creams and pastes in travel-sized containers of 3.4 ounces (100 milliliters) or less per item.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Passengers may bring liquids, aerosols, gels, creams and pastes in travel-sized containers of 3.4 ounces (100 milliliters) or less per item.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -117,12 +117,12 @@
       "evidence": {
         "id": "ev_us_tsa_lags_ban",
         "source_url": "https://www.tsa.gov/travel/security-screening/liquids-aerosols-gels-rule",
-        "quote": "Containers larger than 3.4 ounces (100 milliliters) must be packed in checked baggage.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Containers larger than 3.4 ounces (100 milliliters) must be packed in checked baggage.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -140,19 +140,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "US",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "US CBP / DEA / FDA: Controlled prescription medications require original pharmacy labeling, valid prescription documentation, and declaration at entry.",
       "evidence": {
         "id": "ev_us_cbp_controlled_med",
         "source_url": "https://www.cbp.gov/travel/us-citizens/know-before-you-go/prohibited-and-restricted-items",
-        "quote": "Prescription medications containing controlled substances must be in original containers with a valid prescription or doctor letter and declared to CBP.",
-        "effective_date": "2026-02-15",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "quote": null,
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Prescription medications containing controlled substances must be in original containers with a valid prescription or doctor letter and declared to CBP.",
         "exact_quote": null,
         "publisher": "US",
@@ -174,19 +171,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "US",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "US CBP / DEA / FDA: Controlled prescription medications in checked baggage require original pharmacy labeling, valid prescription documentation, and declaration.",
       "evidence": {
         "id": "ev_us_cbp_controlled_med",
         "source_url": "https://www.cbp.gov/travel/us-citizens/know-before-you-go/prohibited-and-restricted-items",
-        "quote": "Prescription medications containing controlled substances must be in original containers with a valid prescription or doctor letter and declared to CBP.",
-        "effective_date": "2026-02-15",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "quote": null,
+        "effective_date": "Unknown",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Prescription medications containing controlled substances must be in original containers with a valid prescription or doctor letter and declared to CBP.",
         "exact_quote": null,
         "publisher": "US",

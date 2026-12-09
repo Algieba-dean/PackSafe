@@ -22,12 +22,12 @@
       "evidence": {
         "id": "ev_id_dgca_lag_allow",
         "source_url": "https://hubud.dephub.go.id/",
-        "quote": "Liquids, aerosols and gels in cabin baggage on international flights must be in containers of 100ml or less within a 1-litre transparent bag.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Liquids, aerosols and gels in cabin baggage on international flights must be in containers of 100ml or less within a 1-litre transparent bag.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -51,12 +51,12 @@
       "evidence": {
         "id": "ev_id_dgca_lag_ban",
         "source_url": "https://hubud.dephub.go.id/",
-        "quote": "Containers larger than 100ml are not permitted in carry-on baggage on international flights.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Containers larger than 100ml are not permitted in carry-on baggage on international flights.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -74,19 +74,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "ID",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Indonesia Customs (DJBC) / BPOM: Narcotic and psychotropic medications entering Indonesia require a valid medical prescription, doctor's letter, and customs declaration.",
       "evidence": {
         "id": "ev_id_djbc_med",
         "source_url": "https://www.beacukai.go.id/",
-        "quote": "Travellers carrying prescription narcotics or psychotropic medicines into Indonesia must declare them to Customs with a valid doctor's prescription.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers carrying prescription narcotics or psychotropic medicines into Indonesia must declare them to Customs with a valid doctor's prescription.",
         "exact_quote": null,
         "publisher": "ID",
@@ -108,19 +105,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "ID",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Indonesia Customs (DJBC) / BPOM: Controlled medications in checked baggage also require a valid medical prescription and customs declaration.",
       "evidence": {
         "id": "ev_id_djbc_med",
         "source_url": "https://www.beacukai.go.id/",
-        "quote": "Travellers carrying prescription narcotics or psychotropic medicines into Indonesia must declare them to Customs with a valid doctor's prescription.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers carrying prescription narcotics or psychotropic medicines into Indonesia must declare them to Customs with a valid doctor's prescription.",
         "exact_quote": null,
         "publisher": "ID",

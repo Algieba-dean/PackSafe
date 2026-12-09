@@ -443,6 +443,8 @@ if (sharedQueries) {
   if (!hasSqException) {
     throw new Error("Expected verified exception rule to take precedence in compliance decisions.");
   }
+  // Keep the synthetic exception from changing unrelated scenarios in this in-memory test graph.
+  execSeed("MATCH (r:RuleTier {id:$id}) SET r.verified = false", { id: verifiedRes.created_rule_id });
 
   // Custom trip builder + add catalog/unknown item checks
   const opts = getCatalogAndTopologyOptions(execSeed);
@@ -507,8 +509,24 @@ if (sharedQueries) {
     items: [{ item_id: "power_bank_20000", bag_type: "carry_on", qty: 3, unit_value: 74 }],
   });
   const powerBankReport = checkItineraryCompliance(execSeed, sharedQueries, powerBankTrip.itineraryId, powerBankTrip.travelerId, { tripDate: "2026-12-10" });
-  if (powerBankReport.overall_action !== "VERIFY_OFFICIAL_PORTAL" || !powerBankReport.decisions.some((d) => d.missing_facts?.missing_fields?.includes("power_bank_quantity_policy"))) {
+  if (powerBankReport.overall_action !== "VERIFY_OFFICIAL_PORTAL" || !powerBankReport.decisions.some((d) => d.reg_category === "lithium_battery" && d.action === "VERIFY_OFFICIAL_PORTAL")) {
     throw new Error("Three power banks without a verified carrier-specific cap must require verification.");
+  }
+  const spareLimitTrip = createCustomTrip(execSeed, sharedQueries, {
+    itineraryName: "IATA spare quantity", travelerName: "Spare quantity",
+    legs: [{ origin: "PEK", destination: "LHR", airline: "CA" }],
+    items: [
+      { item_id: "spare_drone_bat_77wh", bag_type: "carry_on", qty: 19, unit_value: 77 },
+      { item_id: "pb_30000mah_111wh", bag_type: "carry_on", qty: 2, unit_value: 111 },
+    ],
+  });
+  const spareLimitReport = checkItineraryCompliance(
+    execSeed, sharedQueries, spareLimitTrip.itineraryId, spareLimitTrip.travelerId, { tripDate: "2026-12-10" }
+  );
+  if (spareLimitReport.overall_action !== "airline_approval" ||
+      !spareLimitReport.aggregation_violations.some((v) =>
+        v.rule_id === "iata_li_carry_0_100" && v.total_qty === 21 && v.action === "airline_approval")) {
+    throw new Error("IATA spare quantity must count both watt-hour tiers and request approval.");
   }
   const mixedTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "Mixed power banks", travelerName: "Mixed PB review",
@@ -891,7 +909,7 @@ if (sharedQueries) {
   const d2DropTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "D2 NonDrop + Drop",
     travelerName: "D2 Drop Tester",
-    legs: [{ origin: "PEK", destination: "SIN", airline: "CA", flight_no: "CA975" }],
+    legs: [{ origin: "PEK", destination: "SIN", airline: "SQ", flight_no: "SQ801" }],
     items: [
       { item_id: "spare_drone_bat_77wh", bag_type: "checked", qty: 1, unit_value: 77.0 },
       { item_id: "pb_20000mah_65w", bag_type: "carry_on", qty: 1, unit_value: 200 },

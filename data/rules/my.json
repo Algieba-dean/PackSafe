@@ -22,12 +22,12 @@
       "evidence": {
         "id": "ev_my_caam_lag_allow",
         "source_url": "https://www.caam.gov.my/",
-        "quote": "Liquids, aerosols and gels in cabin baggage on international flights must be in containers of 100ml or less inside one 1-litre transparent bag.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Liquids, aerosols and gels in cabin baggage on international flights must be in containers of 100ml or less inside one 1-litre transparent bag.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -51,12 +51,12 @@
       "evidence": {
         "id": "ev_my_caam_lag_ban",
         "source_url": "https://www.caam.gov.my/",
-        "quote": "Containers exceeding 100ml are not allowed in carry-on baggage on international flights.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Containers exceeding 100ml are not allowed in carry-on baggage on international flights.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -74,19 +74,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "MY",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Malaysia NPRA / Royal Malaysian Customs (JKDM): Controlled and psychotropic medications entering Malaysia require a valid medical prescription and customs declaration.",
       "evidence": {
         "id": "ev_my_jkdm_med",
         "source_url": "https://www.customs.gov.my/",
-        "quote": "Travellers bringing controlled or psychotropic medicines into Malaysia must carry a valid prescription and declare them at Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers bringing controlled or psychotropic medicines into Malaysia must carry a valid prescription and declare them at Customs.",
         "exact_quote": null,
         "publisher": "MY",
@@ -108,19 +105,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "MY",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Malaysia NPRA / Royal Malaysian Customs (JKDM): Controlled medications in checked baggage also require a valid prescription and customs declaration.",
       "evidence": {
         "id": "ev_my_jkdm_med",
         "source_url": "https://www.customs.gov.my/",
-        "quote": "Travellers bringing controlled or psychotropic medicines into Malaysia must carry a valid prescription and declare them at Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers bringing controlled or psychotropic medicines into Malaysia must carry a valid prescription and declare them at Customs.",
         "exact_quote": null,
         "publisher": "MY",

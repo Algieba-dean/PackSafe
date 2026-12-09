@@ -438,7 +438,7 @@ def test_solver_skips_split_for_qty_gt_1_and_guardrail_all_countries(temp_conn) 
 
 
 def test_continental_customs_and_carrier_coverage(temp_conn) -> None:
-    """Verify all 16 newly added continental customs & 10 new carrier rules resolve with Evidence provenance."""
+    """Unreviewed customs leads remain visible but cannot produce a binding ruling."""
     scenarios = [
         ("NZ", "SYD", "AKL", "NZ", "controlled_painkiller", "pre_approval_required", "nz_med_carry"),
         ("IN", "SIN", "DEL", "AI", "vape_device", "ban", "in_ecig_carry"),
@@ -484,18 +484,15 @@ def test_continental_customs_and_carrier_coverage(temp_conn) -> None:
                     "substance_class": "controlled_psychotropic" if item_id == "controlled_painkiller" else None}],
         )
         rep = check_itinerary_compliance(temp_conn, itin_id, trav_id)
-        assert rep["overall_action"] == expected_action, f"{tag}: got {rep['overall_action']}"
+        assert rep["overall_action"] == "VERIFY_OFFICIAL_PORTAL", f"{tag}: got {rep['overall_action']}"
         rule_ids = {d["rule_id"] for d in rep["decisions"] if d.get("rule_id")}
-        assert expected_rule in rule_ids, f"{tag}: expected {expected_rule} in {rule_ids}"
-        for dec in rep["decisions"]:
-            if dec.get("rule_id") == expected_rule:
-                assert dec.get("evidence"), f"{tag}: missing evidence on {expected_rule}"
-                ev = dec["evidence"][0]
-                assert ev.get("source_url") and ev.get("quote") and ev.get("effective_date")
+        assert expected_rule not in rule_ids, f"{tag}: unreviewed rule governed a decision"
+        assert any(a["rule_id"] == expected_rule and a["advisory_kind"] == "candidate_pending"
+                   for a in rep["advisories"]), f"{tag}: missing candidate lead"
 
 
 def test_new_carrier_100_160wh_overrides_and_evidence(temp_conn) -> None:
-    """Verify each of the 10 newly added carriers in carriers.json enforces 100-160Wh airline_approval."""
+    """Unreviewed carrier claims do not override the retained IATA source."""
     carrier_routes = [
         ("BA", "LHR", "JFK", "ba_li_carry_100_160"),
         ("NH", "NRT", "LAX", "nh_li_carry_100_160"),
@@ -533,12 +530,13 @@ def test_new_carrier_100_160wh_overrides_and_evidence(temp_conn) -> None:
         rep = check_itinerary_compliance(temp_conn, itin_id, trav_id)
         assert rep["overall_action"] == "airline_approval", f"{airline}: got {rep['overall_action']}"
         rule_ids = {d["rule_id"] for d in rep["decisions"] if d.get("rule_id")}
-        assert expected_rule in rule_ids, f"{airline}: expected {expected_rule} in {rule_ids}"
+        assert expected_rule not in rule_ids, f"{airline}: candidate rule became binding"
+        assert "iata_li_carry_100_160" in rule_ids
         for dec in rep["decisions"]:
-            if dec.get("rule_id") == expected_rule:
-                assert dec.get("evidence"), f"{airline}: missing evidence on {expected_rule}"
+            if dec.get("rule_id") == "iata_li_carry_100_160":
+                assert dec.get("evidence"), f"{airline}: missing IATA evidence"
                 ev = dec["evidence"][0]
-                assert ev.get("source_url") and ev.get("quote") and ev.get("effective_date")
+                assert ev.get("source_url") and ev.get("exact_quote") and ev.get("effective_date")
 
 
 def test_multileg_transit_split_pack_and_carrier_conflict(temp_conn) -> None:
@@ -574,10 +572,12 @@ def test_multileg_transit_split_pack_and_carrier_conflict(temp_conn) -> None:
     before = check_itinerary_compliance(temp_conn, "itin_pek_hkg_del", "trav_pek_hkg_del")
     assert before["overall_action"] == "ban"
     before_rules = {d["rule_id"] for d in before["decisions"] if d.get("rule_id")}
-    assert "hk_med_carry" in before_rules or "in_med_carry" in before_rules
-    assert "ai_li_carry_100_160" in before_rules or "cx_li_carry_100_160" in before_rules
+    assert "hk_med_carry" not in before_rules and "in_med_carry" not in before_rules
+    assert "iata_li_carry_100_160" in before_rules
+    assert any(d["reg_category"] == "controlled_medication" and d["action"] == "VERIFY_OFFICIAL_PORTAL"
+               for d in before["decisions"])
 
-    # Move the spare drone battery from checked to carry-on; remaining strictest rule is customs pre_approval_required
+    # Moving the battery resolves its ban but cannot validate the customs leads.
     apply_split_pack(
         temp_conn,
         "move",
@@ -586,11 +586,11 @@ def test_multileg_transit_split_pack_and_carrier_conflict(temp_conn) -> None:
     )
 
     after = check_itinerary_compliance(temp_conn, "itin_pek_hkg_del", "trav_pek_hkg_del")
-    assert after["overall_action"] == "pre_approval_required"
+    assert after["overall_action"] == "VERIFY_OFFICIAL_PORTAL"
 
 
 def test_airside_vs_landside_transit_e_cigarette_hk(temp_conn) -> None:
-    """Airside transit without recheck at HKG avoids HK customs e-cig ban; landside transit triggers it."""
+    """A landside HK customs checkpoint must not promote an unreviewed e-cigarette lead."""
     setup_trip_baggage(
         temp_conn,
         itinerary={
@@ -638,6 +638,8 @@ def test_airside_vs_landside_transit_e_cigarette_hk(temp_conn) -> None:
         items=[{"item_id": "vape_device", "bag_id": "bag_co_shl_land", "qty": 1}],
     )
     rep_land = check_itinerary_compliance(temp_conn, "itin_syd_hkg_lhr_land", "trav_syd_hkg_lhr_land")
-    assert rep_land["overall_action"] == "ban"
+    assert rep_land["overall_action"] == "VERIFY_OFFICIAL_PORTAL"
     land_rules = {d["rule_id"] for d in rep_land["decisions"] if d.get("rule_id")}
-    assert "hk_ecig_carry" in land_rules
+    assert "hk_ecig_carry" not in land_rules
+    assert any(a["rule_id"] == "hk_ecig_carry" and a["advisory_kind"] == "candidate_pending"
+               for a in rep_land["advisories"])

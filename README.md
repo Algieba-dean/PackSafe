@@ -46,13 +46,9 @@ Only verified `primary_excerpt` / `verified_exception` rules with an attached `(
 
 ### Architecture & Evaluation Overview
 
-**Same-Evidence 8-Case Adversarial Regression Suite (`src.eval.same_evidence_eval`):**
-- **Single-Hop Ablation:** `6/8` exact match, `1/8` false allow, `0/2` proper abstain, `N/A` re-pack
-- **Strong Same-Evidence Baseline** (all legs + components + `primary_excerpt` tiers, no rollback solver / `SUB_UNIT_OF` state): `7/8` exact match, `0/8` false allow, `1/2` proper abstain, `N/A` re-pack
-- **36-Case Internal Human-Annotated Benchmark (`src.eval.internal_36 --strict`, SHA-256 locked):** **`36/36` exact match, `0/36` false allow, `0/36` false ban, `15/15` proper abstain, `42/42` per-checkpoint accuracy, `20/20` source support, `7/7` fix resolved, `0/7` new conflicts, `2/2` preserved obligations** vs. Flat Single-Leg (`4/36` exact, `32/36` false allow) and Raw 1-Hop Cypher (`4/36` exact, `32/36` false allow) ([JSON report](./docs/internal_benchmark_36_report.json))
-- **8-Case Adversarial Regression (`src.eval.same_evidence_eval --strict`):** **`8/8` exact match, `7/10` per-checkpoint accuracy, `0/8` false allow, `2/2` proper abstain, `1/2` fix executed cleanly, `1/1` proper stop (`no_reliable_plan`), `0/2` post-fix conflicts** ([docs/holdout_report.md](./docs/holdout_report.md))
+The current 36-case historical suite reports 35/36 action matches, 39/42 checkpoint matches and 17/20 expected source matches; three cases fail at least one criterion. Its frozen labels include quarantined evidence and `--strict` does not pass. The current 8-case suite reports 8/8 action matches but only 4/8 expected rule-ID matches. Neither suite is an independent holdout.
 
-**24-Case Internal Mixed Regression Suite (`src.eval.real_world_12`):** On the current author-designed suite: **`16/24` exact matches**, **`8/24` `VERIFY_OFFICIAL_PORTAL` abstentions**, **`14/24 (58.3%)` cases with non-empty evidence fields on all returned decisions**, **`0/19` unsafe misses under this suite's definition**, and **`24/24` exact match or abstention** ([report](./docs/real_world_comparison.md)). Verification is not evidence that a trip is safe; the labels are not independently validated.
+**24-Case Internal Mixed Regression Suite (`src.eval.real_world_12`):** On the current author-designed suite: **`8/24` exact matches**, **`16/24` `VERIFY_OFFICIAL_PORTAL` abstentions**, **`7/24` cases with non-empty evidence fields on all returned decisions**, and **`0/19` unsafe misses under this suite's definition** ([report](./docs/real_world_comparison.md)). Verification is not evidence that a trip is safe; the labels are not independently validated.
 
 ```mermaid
 flowchart LR
@@ -109,7 +105,7 @@ WHERE r.placement = b.bag_type
 
 ## Why Embedded Relate Instead of a Remote Neo4j Server
 
-- **Zero-Infrastructure Portability:** The entire 5,029-node / 5,298-edge knowledge graph (`5,044-node / 5,323-edge preloaded` demo cartridge) and fulltext index live inside a single portable `.rl` file. No Docker daemon, JVM heap, or Bolt credentials required.
+- **Zero-Infrastructure Portability:** The entire 5,030-node / 5,298-edge knowledge graph (`5,045-node / 5,323-edge preloaded` demo cartridge) and fulltext index live inside a single portable `.rl` file. No Docker daemon, JVM heap, or Bolt credentials required.
 - **Transactional Rollback Search:** `solve_minimal_packing_fix` tests candidate `split`/`move` mutations inside native Relate transactions (`conn.autocommit = False` + `conn.rollback()`) without mutating the user's store during preview; it reports remaining verification and approval obligations.
 - **Shared Cypher Traversal + Mirrored Host Orchestration:** Both Python (`relate-db==1.6.0`, [src/engine/engine.py](./src/engine/engine.py)) and Browser WASM (`@relate/relate-wasm@1.6.0`, [web/engine.js](./web/engine.js)) execute the exact same parameterized Cypher graph-traversal contract ([src/engine/queries.json](./src/engine/queries.json)) for multi-hop jurisdiction lookup, `SUB_UNIT_OF` detachment subtraction, `REQUIRES`/`INCOMPATIBLE_WITH`/`CONFLICTS_WITH` checks, temporal `trip_date` filtering, rule-tier arbitration `ORDER BY`, and `Evidence` provenance. Host-language orchestration handles 4-scope aggregation (`per_leg_bag`, `per_leg_person`, `per_customs_entry`, `per_trip`) and the native transactional rollback solver loop (`autocommit=False` + `ROLLBACK` in Python; `begin()` / `rollback()` / `commit()` in WASM 1.6.0).
 - **Retrieval Scope (Python vs. Browser WASM):** Python (`src.mcp_server` / CLI) runs 3-way hybrid retrieval (**Exact Alias + Fulltext + `fastembed` `BAAI/bge-small-en-v1.5` vector cosine**; pass `--no-hybrid` for 0s cold-start Fulltext-only mode). The browser WASM workbench runs **Exact Alias + Fulltext search** (`resolve_item_exact`, `resolve_item_fulltext`) with no in-browser neural embedding model.
@@ -296,8 +292,8 @@ On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fullt
 
 ## Where the data lives
 
-- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`5,044` nodes / `5,323` relationships) — includes 248 countries, 251 airlines, 3,500 airports, 179 seed `RuleTier`s, 640 catalog items, a multi-leg itinerary, and explicitly synthetic learned candidates. Rebuild via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl`.
-- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — rule and catalog data with evidence and candidate records (`5,029` nodes / `5,298` edges, `0` session nodes). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl`.
+- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`5,045` nodes / `5,323` relationships) — includes 248 countries, 251 airlines, 3,500 airports, 179 seed `RuleTier`s, 640 catalog items, a multi-leg itinerary, and explicitly synthetic learned candidates. Rebuild via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl`.
+- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — rule and catalog data with evidence and candidate records (`5,030` nodes / `5,298` edges, `0` session nodes). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl`.
 - **Mutable working store:** `store/packsafe.work.rl` (`.gitignore`d) — auto-initialized from `store/packsafe.seed.rl` by `make demo`, `make eval`, and `make reset` so `store/packsafe.rl` is never mutated during local runs.
 - **Rule & item sources:** [data/rules/](./data/rules/), [data/items_catalog.json](./data/items_catalog.json), [data/eval_cases.json](./data/eval_cases.json).
 
@@ -305,13 +301,12 @@ On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fullt
 
 ## Evaluation, Coverage Boundaries & Disclosures
 
-- **36-Case Internal Human-Annotated Benchmark (`python -m src.eval.internal_36 --db store/packsafe.seed.rl --strict` · [JSON](./docs/internal_benchmark_36_report.json)):** Explicitly labeled `internal_human_annotated` (not an external holdout), frozen with `data/internal_benchmark_36.sha256` across 7 journey/case families: PackSafe achieves **36/36** exact match (`0/36` false allow, `0/36` false ban, `15/15` proper abstain, `42/42` per-checkpoint, `20/20` source support, `7/7` fix resolved, `0/7` new conflicts, `2/2` preserved obligations) vs. **4/36** (`32/36` false allow) for both flat single-leg and raw 1-hop Cypher baselines on the same audited rules.
-- **Fixed-seed regression ([docs/eval_report.md](./docs/eval_report.md) | [JSON](./docs/eval_report.json)):** The current engine matches **5/20** legacy author-designed cases (`20/20` scope matches). Why CI keeps this as an informational baseline (`--no-gate`) while gating on `internal_36 --strict` and `same_evidence_eval --strict`: `CASE-01/02/08/13/14` abstain safely on 61 demoted LAG candidates, `CASE-06/15/16/20` abstain on SG HSA counterfactuals lacking `substance_class`/`medication_enters_country`, `CASE-17/19` abstain because `vape` is unmapped in the catalog, and `CASE-05/07/09/18` reflect `SQ` 2026 policy overrides. The old expectations and failures remain visible.
+- **Other internal reports:** The refreshed [36-case](./docs/internal_benchmark_36_report.json) and [8-case](./docs/holdout_report.md) results retain their original labels and expose mismatches. The older fixed-seed report predates evidence quarantine. None is an independently annotated holdout.
 - **60-scenario disagreement analysis ([report](./docs/benchmark_report.md)):** The reference labels were generated by PackSafe itself. Previous 60/60 accuracy and statistical superiority claims were invalid and have been withdrawn. The suite can show disagreement, but does not measure accuracy or safety.
 - **24-Case Internal Mixed Regression Comparison ([docs/real_world_comparison.md](./docs/real_world_comparison.md) · `python -m src.eval.real_world_12`):**
   - The 24-case suite includes a synthetic co-pack regression and is not an independent holdout. The keyword baseline uses different rule logic; evidence-field metrics use different definitions across arms and do not verify source applicability. See the report for the exact definitions.
-  - **24-Case Offline Regression:** PackSafe has **16/24** exact matches and **8/24** verification stops; the `rw_13`–`rw_24` subset is **6/12** exact. Baselines have different information and the cases were authored during development.
-  - **12-Case Historical Web-LLM Subset:** The current PackSafe version has **10/12** exact matches, 2 abstentions and 9/12 cases with evidence fields present. The LLM runs used an earlier snapshot and are not a controlled comparison with the current version.
+  - **24-Case Offline Regression:** PackSafe has **8/24** exact matches and **16/24** verification stops; the `rw_13`–`rw_24` subset is **3/12** exact. Baselines have different information and the cases were authored during development.
+  - **12-Case Historical Web-LLM Subset:** The current PackSafe version has **5/12** exact matches, 7 abstentions and 5/12 cases with evidence fields present. The LLM runs used an earlier snapshot and are not a controlled comparison with the current version.
 
 | Approach | Accuracy | Passed | False-Allow Hallucinations | Full Evidence Traceability (`source_url` + `quote` + `effective_date`) |
 | :--- | ---: | ---: | ---: | ---: |
@@ -320,11 +315,11 @@ On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fullt
 | **Gemini 4 Hydrogen (Low / Med / High + Search)** | 75.0%–91.7% | 9–11/12 | 0–3 (`rw_04`, `rw_05`, `rw_06`) | 16.7% |
 | **Flat Single-Leg Keyword Baseline (Offline)** | 66.7% | 8/12 | 4 | 0.0% |
 | **Raw 1-Hop Cypher (No `IN_BLOC`/Transit/`SUB_UNIT_OF`)** | 91.7% | 11/12 | 1 | 91.7% |
-| **PackSafe + Relate Graph Engine (Offline, current version)** | **83.3% (10/12 + 2 abstained)** | **10/12** | **0/10 under this suite's definition** | **75.0% (9/12 evidence fields present)** |
+| **PackSafe + Relate Graph Engine (Offline, current version)** | **41.7% (5/12 + 7 abstained)** | **5/12** | **0/10 under this suite's definition** | **41.7% (5/12 evidence fields present)** |
 
 *(Live web-LLM runs were evaluated blind on 2026-12-08 with zero repository context against the pre-`c85032e` rule snapshot before the `battery_state` and UK-medication scope updates; those historical Web-LLM scores are not re-scored head-to-head against the updated rule set. Full breakdown in [docs/real_world_comparison.md](./docs/real_world_comparison.md).)*
 
-- **Rule Coverage & Provenance Boundaries:** The store has **179 `RuleTier`s**: **118 `primary_excerpt`** and **61 unverified `candidate_submission`** rules awaiting review. Candidates cannot govern formal rulings; uncovered checkpoints require `VERIFY_OFFICIAL_PORTAL`. The audit checks fields and provenance labels, not legal validity or applicability; `Unknown` means the effective date is unknown. See [docs/EVIDENCE_REVIEW.md](./docs/EVIDENCE_REVIEW.md).
+- **Rule Coverage & Provenance Boundaries:** The store has **179 `RuleTier`s**: **20 `primary_excerpt`** rules with matched text and **159 unverified `candidate_submission`** rules awaiting review. Candidates cannot govern formal rulings; uncovered checkpoints require `VERIFY_OFFICIAL_PORTAL`. A quotation match does not establish legal validity or applicability; `Unknown` means the effective date is unknown. See [docs/EVIDENCE_REVIEW.md](./docs/EVIDENCE_REVIEW.md).
 - **Public data sources:** Each rule records its own source and review status. Source links and summaries are leads for verification, not evidence that every interpretation has been independently validated.
 - **Synthetic/demonstration notice & disclaimer:** Demo itineraries, sample packing instances, and `agent_learned` example rules are synthetic demonstration data. Always verify final baggage and customs requirements with official airline and government portals before travel.
 - **AI & Third-Party Disclosure:** Built with **Antigravity (Gemini)** for code generation, refactoring, and test authoring. Third-party libraries: `relate-db==1.6.0`, `@relate/relate-wasm@1.6.0`, `mcp==2.3.0`, and `fastembed`.

@@ -13,20 +13,20 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SEED_DB = REPO_ROOT / "store" / "packsafe.seed.rl"
 
 
-def test_internal_36_benchmark_strict_passes() -> None:
+def test_internal_36_reports_failures_and_unsafe_misses() -> None:
     rep = run_internal_36(SEED_DB)
     assert rep["sha256_verified"] is True
     assert rep["dataset_provenance"] == "internal_human_annotated"
     ps = rep["packsafe_graph_engine"]
-    assert ps["exact_match"] == "36/36"
     assert ps["false_allow"] == "0/36"
     assert ps["false_ban"] == "0/36"
     assert ps["proper_abstain"] == "15/15"
-    assert ps["per_checkpoint_accuracy"] == "42/42"
-    assert ps["source_support_ratio"] == "20/20"
-    assert ps["fix_resolved"] == "7/7"
-    assert ps["fix_new_conflicts"] == "0/7"
-    assert ps["fix_preserved_obligations"] == "2/2"
+    assert {case["case_id"] for case in rep["failed_cases"]} == {
+        case["case_id"] for case in rep["case_results"] if not case["passed"]
+    }
+    assert any(case["expected_overall_action"] != case["observed_overall_action"]
+               for case in rep["failed_cases"])
+    assert any(not case["evidence_match"] for case in rep["failed_cases"])
 
 
 def test_cli_replay_preserves_terminal_container_and_med_facts(tmp_path: Path) -> None:

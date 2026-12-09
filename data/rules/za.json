@@ -22,12 +22,12 @@
       "evidence": {
         "id": "ev_za_sacaa_lag_allow",
         "source_url": "https://www.caa.co.za/passengers/baggage-restrictions/",
-        "quote": "Liquids, aerosols and gels in hand luggage must be in individual containers not exceeding 100ml placed in a 1-litre transparent resealable bag.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Liquids, aerosols and gels in hand luggage must be in individual containers not exceeding 100ml placed in a 1-litre transparent resealable bag.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -51,12 +51,12 @@
       "evidence": {
         "id": "ev_za_sacaa_lag_ban",
         "source_url": "https://www.caa.co.za/passengers/baggage-restrictions/",
-        "quote": "Containers larger than 100ml are not allowed through security screening in carry-on baggage.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Containers larger than 100ml are not allowed through security screening in carry-on baggage.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -74,19 +74,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "ZA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "South Africa SARS / SAHPRA: Controlled prescription medicines entering South Africa require a valid medical prescription and customs declaration (max 30-day supply).",
       "evidence": {
         "id": "ev_za_sars_med",
         "source_url": "https://www.sars.gov.za/customs-and-excise/travellers/arrivals/",
-        "quote": "Travellers entering South Africa with scheduled or controlled medicines must carry a valid prescription and declare them to Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers entering South Africa with scheduled or controlled medicines must carry a valid prescription and declare them to Customs.",
         "exact_quote": null,
         "publisher": "ZA",
@@ -108,19 +105,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "ZA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "South Africa SARS / SAHPRA: Controlled medicines in checked baggage also require a valid prescription and customs declaration.",
       "evidence": {
         "id": "ev_za_sars_med",
         "source_url": "https://www.sars.gov.za/customs-and-excise/travellers/arrivals/",
-        "quote": "Travellers entering South Africa with scheduled or controlled medicines must carry a valid prescription and declare them to Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers entering South Africa with scheduled or controlled medicines must carry a valid prescription and declare them to Customs.",
         "exact_quote": null,
         "publisher": "ZA",

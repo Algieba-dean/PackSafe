@@ -22,12 +22,12 @@
       "evidence": {
         "id": "ev_ng_ncaa_lag_allow",
         "source_url": "https://ncaa.gov.ng/",
-        "quote": "Liquids, aerosols and gels in cabin baggage on international flights must not exceed 100ml per container within a 1-litre resealable bag.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Liquids, aerosols and gels in cabin baggage on international flights must not exceed 100ml per container within a 1-litre resealable bag.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -51,12 +51,12 @@
       "evidence": {
         "id": "ev_ng_ncaa_lag_ban",
         "source_url": "https://ncaa.gov.ng/",
-        "quote": "Containers exceeding 100ml are prohibited in carry-on baggage on international departures from Nigeria.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Containers exceeding 100ml are prohibited in carry-on baggage on international departures from Nigeria.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -74,19 +74,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "NG",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Nigeria Customs Service / NAFDAC: Controlled and narcotic prescription medications entering Nigeria require a valid medical prescription and customs declaration.",
       "evidence": {
         "id": "ev_ng_customs_med",
         "source_url": "https://customs.gov.ng/",
-        "quote": "Travellers bringing controlled or psychotropic medicines into Nigeria must carry a valid medical prescription and declare them to Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers bringing controlled or psychotropic medicines into Nigeria must carry a valid medical prescription and declare them to Customs.",
         "exact_quote": null,
         "publisher": "NG",
@@ -108,19 +105,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "NG",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Nigeria Customs Service / NAFDAC: Controlled medications in checked baggage also require a valid medical prescription and customs declaration.",
       "evidence": {
         "id": "ev_ng_customs_med",
         "source_url": "https://customs.gov.ng/",
-        "quote": "Travellers bringing controlled or psychotropic medicines into Nigeria must carry a valid medical prescription and declare them to Customs.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers bringing controlled or psychotropic medicines into Nigeria must carry a valid medical prescription and declare them to Customs.",
         "exact_quote": null,
         "publisher": "NG",

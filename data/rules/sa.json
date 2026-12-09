@@ -22,12 +22,12 @@
       "evidence": {
         "id": "ev_sa_gaca_lag_allow",
         "source_url": "https://gaca.gov.sa/",
-        "quote": "Liquids, aerosols and gels in carry-on baggage must be in containers of 100ml or less placed in a single 1-litre transparent resealable bag.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Liquids, aerosols and gels in carry-on baggage must be in containers of 100ml or less placed in a single 1-litre transparent resealable bag.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -51,12 +51,12 @@
       "evidence": {
         "id": "ev_sa_gaca_lag_ban",
         "source_url": "https://gaca.gov.sa/",
-        "quote": "Containers larger than 100ml are prohibited in cabin baggage and must be checked in.",
+        "quote": null,
         "effective_date": "Unknown",
         "provenance_tier": "candidate_submission",
         "exact_quote": null,
         "policy_summary": "Containers larger than 100ml are prohibited in cabin baggage and must be checked in.",
-        "verification_status": "pending_review"
+        "verification_status": "needs_verbatim_review"
       }
     },
     {
@@ -74,19 +74,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "SA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Saudi Arabia SFDA / ZATCA Customs: Controlled or narcotic medications entering Saudi Arabia require prior SFDA electronic clearance permit and a medical prescription.",
       "evidence": {
         "id": "ev_sa_sfda_med",
         "source_url": "https://www.sfda.gov.sa/en/drugs-list",
-        "quote": "Travellers entering Saudi Arabia with narcotic or controlled psychotropic medications must obtain prior SFDA clearance and carry a valid medical report.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers entering Saudi Arabia with narcotic or controlled psychotropic medications must obtain prior SFDA clearance and carry a valid medical report.",
         "exact_quote": null,
         "publisher": "SA",
@@ -108,19 +105,16 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "SA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "Saudi Arabia SFDA / ZATCA Customs: Controlled medications in checked baggage also require prior SFDA electronic clearance permit and medical documentation.",
       "evidence": {
         "id": "ev_sa_sfda_med",
         "source_url": "https://www.sfda.gov.sa/en/drugs-list",
-        "quote": "Travellers entering Saudi Arabia with narcotic or controlled psychotropic medications must obtain prior SFDA clearance and carry a valid medical report.",
+        "quote": null,
         "effective_date": "Unknown",
-        "provenance_tier": "primary_excerpt",
-        "last_checked_at": "2026-12-10",
-        "reviewed_at": "2026-12-10",
-        "reviewed_by": "PackSafe Evidence Audit",
-        "verification_status": "source_checked",
+        "provenance_tier": "candidate_submission",
+        "verification_status": "needs_verbatim_review",
         "policy_summary": "Travellers entering Saudi Arabia with narcotic or controlled psychotropic medications must obtain prior SFDA clearance and carry a valid medical report.",
         "exact_quote": null,
         "publisher": "SA",
