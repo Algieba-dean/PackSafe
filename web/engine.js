@@ -271,6 +271,11 @@ export function getTravelerInventory(execCypher, queries, travelerId) {
             b.bag_type AS bag_type,
             u.qty AS qty,
             u.unit_value AS unit_value,
+            u.liquid_capacity_ml AS liquid_capacity_ml,
+            u.liquid_profile AS liquid_profile,
+            u.liquid_container_type AS liquid_container_type,
+            u.substance_class AS substance_class,
+            u.drug_schedule AS drug_schedule,
             u.unresolved_query AS unresolved_query,
             target.id AS target_id,
             target.name AS target_name,
@@ -2616,7 +2621,8 @@ export function computeStateSnapshot(execCypher, itineraryId, travelerId) {
        OPTIONAL MATCH (fl)-[:CONNECTS_VIA]->(tr:Transit)
        RETURN fl.leg_order AS leg_order, fl.flight_no AS flight_no, fl.origin_terminal AS origin_terminal,
               orig.code AS origin, dest.code AS destination, al.code AS airline,
-              tr.mode AS transit_mode, tr.recheck_baggage AS recheck_baggage
+              tr.mode AS transit_mode, tr.recheck_baggage AS recheck_baggage,
+              tr.traveler_enters_country AS traveler_enters_country, tr.medication_enters_country AS medication_enters_country
        ORDER BY fl.leg_order`,
       { iid: itineraryId }
     ).rows || [];
@@ -2625,7 +2631,7 @@ export function computeStateSnapshot(execCypher, itineraryId, travelerId) {
       `MATCH (t:Traveler {id: $tid})-[:OWNS]->(b:TravelerBag)-[:HOLDS]->(u:PackedUnit)-[:INSTANCE_OF]->(target)
        OPTIONAL MATCH (u)-[:SUB_UNIT_OF]->(parent:PackedUnit)
        RETURN b.id AS bag_id, b.bag_type AS bag_type, u.id AS packed_unit_id,
-              target.id AS target_id, u.qty AS qty, u.unit_value AS unit_value, u.liquid_profile AS liquid_profile, u.liquid_container_type AS liquid_container_type, u.liquid_capacity_ml AS liquid_capacity_ml, parent.id AS parent_id
+              target.id AS target_id, u.qty AS qty, u.unit_value AS unit_value, u.liquid_profile AS liquid_profile, u.liquid_container_type AS liquid_container_type, u.liquid_capacity_ml AS liquid_capacity_ml, u.substance_class AS substance_class, u.drug_schedule AS drug_schedule, parent.id AS parent_id
        ORDER BY b.id, u.id`,
       { tid: travelerId }
     ).rows || [];

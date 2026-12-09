@@ -2235,7 +2235,24 @@ function renderInventoryAndSplitForm(inv) {
             ? ` · from ${parentLabel}`
             : " · detached component"
           : "";
-        sub.textContent = `Qty ${u.qty}${valStr}${parentStr}`;
+        const factParts = [];
+        if (u.liquid_capacity_ml !== null && u.liquid_capacity_ml !== undefined) {
+          factParts.push(`${u.liquid_capacity_ml} ml cap`);
+        }
+        if (u.liquid_profile) {
+          factParts.push(formatSnakeLabel(u.liquid_profile));
+        }
+        if (u.liquid_container_type) {
+          factParts.push(formatSnakeLabel(u.liquid_container_type));
+        }
+        if (u.substance_class) {
+          factParts.push(formatSnakeLabel(u.substance_class));
+        }
+        if (u.drug_schedule) {
+          factParts.push(formatSnakeLabel(u.drug_schedule));
+        }
+        const factsStr = factParts.length > 0 ? ` · ${factParts.join(" · ")}` : "";
+        sub.textContent = `Qty ${u.qty}${valStr}${factsStr}${parentStr}`;
         info.append(nameRow, sub);
 
         const actions = document.createElement("div");
@@ -2857,10 +2874,7 @@ function exportPrintableChecklist() {
   const travelerName =
     dom.selectTraveler?.selectedOptions?.[0]?.textContent || lastCompliance.traveler_id || "Traveler";
   const tripDate = getSelectedTripDate() || new Date().toISOString().slice(0, 10);
-  const overallLabel =
-    lastCompliance.overall_action === "allow"
-      ? "CLEARED"
-      : formatActionLabel(lastCompliance.overall_action);
+  const overallLabel = formatActionLabel(lastCompliance.overall_action);
 
   const bags = currentInventory?.bags || [];
   const units = currentInventory?.units || [];
@@ -2875,8 +2889,16 @@ function exportPrintableChecklist() {
               .map((u) => {
                 const name = u.target_name || u.unresolved_query || u.packed_unit_id;
                 const val = u.unit_value != null ? ` (${u.unit_value})` : "";
+                const facts = [
+                  u.liquid_capacity_ml != null ? `${u.liquid_capacity_ml} ml cap` : null,
+                  u.liquid_profile ? formatSnakeLabel(u.liquid_profile) : null,
+                  u.liquid_container_type ? formatSnakeLabel(u.liquid_container_type) : null,
+                  u.substance_class ? formatSnakeLabel(u.substance_class) : null,
+                  u.drug_schedule ? formatSnakeLabel(u.drug_schedule) : null,
+                ].filter(Boolean);
+                const factsTag = facts.length > 0 ? ` [${facts.join(", ")}]` : "";
                 const subTag = u.parent_unit_id ? " [Detached Component]" : "";
-                return `<li><label><input type="checkbox" /> <strong>${escapeHtml(name)}</strong> ×${escapeHtml(String(u.qty))}${escapeHtml(val)}${escapeHtml(subTag)}</label></li>`;
+                return `<li><label><input type="checkbox" /> <strong>${escapeHtml(name)}</strong> ×${escapeHtml(String(u.qty))}${escapeHtml(val)}${escapeHtml(factsTag)}${escapeHtml(subTag)}</label></li>`;
               })
               .join("");
       return `<section class="bag"><h2>${escapeHtml(bagTitle)}</h2><ul>${itemsHtml}</ul></section>`;

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import html as html_lib
 import http.server
 import os
 import socketserver
@@ -308,6 +309,84 @@ def test_browser_wasm_hydration_and_interactive_flows(web_base_url: str) -> None
                 "document.documentElement.scrollWidth > document.documentElement.innerWidth"
             )
             assert not overflow, "Mobile 390x844 horizontal overflow detected"
+
+            assert console_errors == [], f"Console errors: {console_errors}"
+            assert page_errors == [], f"Page errors: {page_errors}"
+            context.close()
+        finally:
+            browser.close()
+
+
+def test_browser_custom_trip_terminal_and_container_facts(web_base_url: str) -> None:
+    """Verify ordinary user can input origin_terminal, container_capacity_ml, and liquid facts and export them."""
+    with playwright.sync_playwright() as pw:
+        browser = _launch_chromium(pw)
+        try:
+            context = browser.new_context(viewport={"width": 1280, "height": 800})
+            page = context.new_page()
+            page.set_default_timeout(60000)
+            console_errors: list[str] = []
+            page_errors: list[str] = []
+            page.on(
+                "console",
+                lambda msg: console_errors.append(msg.text) if msg.type == "error" else None,
+            )
+            page.on("pageerror", lambda err: page_errors.append(str(err)))
+
+            page.goto(f"{web_base_url}/web/", wait_until="networkidle")
+            page.wait_for_function(
+                """() => {
+                    const el = document.getElementById('stat-nodes');
+                    return el && /^\\d+$/.test(el.textContent.trim()) && Number(el.textContent.trim()) > 6000;
+                }""",
+                timeout=30000,
+            )
+
+            # Open Custom Trip Builder and set Leg 1 to LHR T3 -> JFK (BA), removing extra leg if needed
+            page.click("#btn-toggle-trip-builder")
+            page.wait_for_selector("#custom-trip-panel:not([hidden])")
+            remove_btns = page.locator("#custom-legs-list button:has-text('Remove')")
+            while remove_btns.count() > 0:
+                remove_btns.first.click()
+                page.wait_for_timeout(100)
+            leg_row = page.locator("#custom-legs-list .custom-leg-row").first
+            selects = leg_row.locator("select")
+            selects.nth(0).select_option("LHR")
+            selects.nth(1).select_option("JFK")
+            selects.nth(2).select_option("BA")
+            leg_row.locator(".custom-leg-terminal").fill("3")
+            page.click("#btn-create-custom-trip")
+            page.wait_for_timeout(300)
+
+            # Go to Step 2 and add a shampoo item with explicit container capacity (120 ml) != content (100 ml)
+            page.click('button.stepper-step[data-step="2"]')
+            page.fill("#add-item-filter", "shampoo_120ml")
+            page.wait_for_timeout(150)
+            page.fill("#add-item-val", "100")
+            page.click("#add-item-facts-disclosure summary")
+            page.fill("#add-item-capacity-ml", "120")
+            page.select_option("#add-item-liquid-profile", "ordinary_shampoo_nonhazardous")
+            page.select_option("#add-item-liquid-container", "nonmetal_noninsulated")
+            page.click("#btn-add-item")
+            page.wait_for_timeout(300)
+
+            inv_text = page.locator("#bag-columns-wrap").inner_text()
+            assert "120 ml cap" in inv_text
+            assert "Ordinary Shampoo Nonhazardous" in inv_text
+            assert "Nonmetal Noninsulated" in inv_text
+
+            # Export Printable Checklist and inspect downloaded HTML & replayBundle
+            page.click('button.stepper-step[data-step="1"]')
+            with page.expect_download() as dl_info:
+                page.click("#btn-export-checklist")
+            dl_path = dl_info.value.path()
+            exported_html = html_lib.unescape(Path(dl_path).read_text(encoding="utf-8"))
+            assert '"origin_terminal": "3"' in exported_html
+            assert '"liquid_capacity_ml": 120' in exported_html
+            assert '"liquid_profile": "ordinary_shampoo_nonhazardous"' in exported_html
+            assert '"liquid_container_type": "nonmetal_noninsulated"' in exported_html
+            assert "120 ml cap" in exported_html
+            assert "CLEARED" not in exported_html
 
             assert console_errors == [], f"Console errors: {console_errors}"
             assert page_errors == [], f"Page errors: {page_errors}"
