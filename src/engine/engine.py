@@ -1784,7 +1784,7 @@ def check_itinerary_compliance(
                 if reason not in verification_reasons:
                     verification_reasons.append(reason)
 
-            if exp["reg_category"] == "liquid_aerosol_gel" and winner.get("rule_id") != "lhr_t235_shampoo_carry_2l":
+            if exp["reg_category"] == "liquid_aerosol_gel" and not winner.get("liquid_profile"):
                 require_verification(
                     "liquid_airport_policy_and_exemptions",
                     "Confirm this airport's current liquid limits and applicable exemptions, and check the item's composition and baggage rules; the catalog does not yet model these facts.",

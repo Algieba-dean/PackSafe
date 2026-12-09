@@ -676,8 +676,11 @@ function ruleMatches(row, enforcesScopes, val, batteryState = null, drugSchedule
   if (row.liquid_profile != null) {
     if (exp?.liquid_profile !== row.liquid_profile || exp?.item_id !== row.liquid_item_id || exp?.liquid_container_type !== row.liquid_container_type ||
         !Number.isFinite(Number(exp?.liquid_capacity_ml)) || exp?.liquid_capacity_ml == null || Number(exp.liquid_capacity_ml) <= 0 ||
-        Number(exp.liquid_capacity_ml) > Number(row.liquid_capacity_max_ml) || (exp.unit_value != null && Number(exp.unit_value) > Number(exp.liquid_capacity_ml)) || !Array.isArray(row.allowed_terminals) ||
-        !row.allowed_terminals.includes(String(cp?.origin_terminal ?? ""))) return false;
+        (row.liquid_capacity_min_ml != null && Number(exp.liquid_capacity_ml) <= Number(row.liquid_capacity_min_ml)) ||
+        (row.liquid_capacity_max_ml != null && Number(exp.liquid_capacity_ml) > Number(row.liquid_capacity_max_ml)) ||
+        (exp.unit_value != null && Number(exp.unit_value) > Number(exp.liquid_capacity_ml)) ||
+        (row.allowed_terminals != null && (!Array.isArray(row.allowed_terminals) ||
+          !row.allowed_terminals.includes(String(cp?.origin_terminal ?? ""))))) return false;
   }
   if (row.is_catch_all) return true;
   if (val === null || val === undefined) return false;
@@ -1381,7 +1384,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         if (!verificationFields.includes(field)) verificationFields.push(field);
         if (!verificationReasons.includes(reason)) verificationReasons.push(reason);
       };
-      if (exp.reg_category === "liquid_aerosol_gel" && winner.rule_id !== "lhr_t235_shampoo_carry_2l") {
+      if (exp.reg_category === "liquid_aerosol_gel" && !winner.liquid_profile) {
         requireVerification("liquid_airport_policy_and_exemptions", "Confirm this airport's current liquid limits and applicable exemptions, and check the item's composition and baggage rules; the catalog does not yet model these facts.");
       }
       if (carryPowerBankCount > 2 && cpPlacement === "carry_on" && isPowerBankExposure(exp) && actionStr !== ACTION_BAN && (!tripDate || String(tripDate).slice(0, 10) >= "2026-03-27")) {

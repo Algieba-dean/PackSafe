@@ -154,13 +154,22 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
                 errors.append(f"Rule {rid} has invalid cross-tier spare-battery aggregation")
 
         if rule.get("liquid_profile"):
-            capacity = rule.get("liquid_capacity_max_ml")
+            min_capacity = rule.get("liquid_capacity_min_ml")
+            max_capacity = rule.get("liquid_capacity_max_ml")
             terminals = rule.get("allowed_terminals")
-            if (rule.get("jurisdiction_label") != "Airport" or rule.get("reg_category") != "liquid_aerosol_gel"
-                or not rule.get("liquid_item_id") or not rule.get("liquid_container_type") or isinstance(capacity, bool)
-                or not isinstance(capacity, (int, float)) or not 0 < capacity < float("inf")
-                or not isinstance(terminals, list) or not terminals or not all(isinstance(t, str) and t for t in terminals)):
-                errors.append(f"Rule {rid} has incomplete airport liquid applicability constraints")
+            airport = rule.get("jurisdiction_label") == "Airport"
+            country = rule.get("jurisdiction_label") == "Country"
+            bounds_valid = all(
+                val is None or (not isinstance(val, bool) and isinstance(val, (int, float)) and 0 < val < float("inf"))
+                for val in (min_capacity, max_capacity)
+            )
+            if (not (airport or country) or rule.get("reg_category") != "liquid_aerosol_gel"
+                or not rule.get("liquid_item_id") or not rule.get("liquid_container_type")
+                or not bounds_valid or (min_capacity is None and max_capacity is None)
+                or (bounds_valid and min_capacity is not None and max_capacity is not None and min_capacity >= max_capacity)
+                or (airport and (not isinstance(terminals, list) or not terminals or not all(isinstance(t, str) and t for t in terminals)))
+                or (country and terminals is not None)):
+                errors.append(f"Rule {rid} has incomplete scoped liquid applicability constraints")
 
         is_catch_all = bool(rule.get("is_catch_all", False))
         min_val = rule.get("min_val")

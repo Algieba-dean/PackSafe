@@ -76,6 +76,44 @@ def test_iata_spare_limit_counts_across_bags_and_wattage_tiers(seed_conn) -> Non
                and v["action"] == "airline_approval" for v in mixed["aggregation_violations"])
 
 
+def test_country_liquid_capacity_rule_is_scoped_to_known_item_facts(seed_conn) -> None:
+    # This synthetic rule tests model boundaries, not an actual TSA policy.
+    seed_conn.execute(
+        "MATCH (j:Country {code:'US'}), (c:RegCategory {code:'liquid_aerosol_gel'}) "
+        "CREATE (j)-[:ENFORCES {scope:'security_airside'}]->(r:RuleTier {"
+        "id:'synthetic_liquid_capacity', placement:'carry_on', agg_scope:'per_leg_bag', "
+        "is_catch_all:true, action:'ban', source:'test', verified:true, "
+        "liquid_profile:'ordinary_shampoo_nonhazardous', liquid_item_id:'shampoo_120ml', "
+        "liquid_container_type:'nonmetal_noninsulated', liquid_capacity_min_ml:100, "
+        "effective_from:'2026-01-01'})-[:APPLIES_TO]->(c) "
+        "CREATE (r)-[:BACKED_BY]->(:Evidence {id:'synthetic_liquid_evidence', "
+        "source_url:'https://example.invalid/', quote:'Synthetic test', "
+        "effective_date:'2026-01-01', provenance_tier:'verified_exception'})"
+    )
+
+    def run(capacity: float, profile: str | None, content: float = 50) -> dict:
+        setup_trip_baggage(
+            seed_conn,
+            itinerary={"id": "liquid_cap_itin", "legs": [
+                {"leg_order": 1, "origin": "LAX", "destination": "LHR", "airline": "AA"}
+            ]},
+            traveler={"id": "liquid_cap_trav", "name": "Synthetic liquid test"},
+            bags=[{"id": "liquid_cap_bag", "bag_type": "carry_on"}],
+            items=[{"bag_id": "liquid_cap_bag", "item_id": "shampoo_120ml", "qty": 1,
+                    "unit_value": content, "liquid_profile": profile,
+                    "liquid_container_type": "nonmetal_noninsulated", "liquid_capacity_ml": capacity}],
+        )
+        return check_itinerary_compliance(seed_conn, "liquid_cap_itin", "liquid_cap_trav", trip_date="2026-12-10")
+
+    profile = "ordinary_shampoo_nonhazardous"
+    assert run(100, profile)["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    greater = run(100.1, profile)
+    assert greater["overall_action"] == ACTION_BAN
+    assert any(d["rule_id"] == "synthetic_liquid_capacity" for d in greater["decisions"])
+    assert run(200, None)["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert run(200, profile, content=201)["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+
+
 def test_learned_evidence_without_effective_date_remains_unknown(seed_conn) -> None:
     from src.engine import register_rule_with_evidence
 
