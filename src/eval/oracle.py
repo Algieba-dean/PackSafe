@@ -369,6 +369,10 @@ class PurePythonOracle:
                 winner = max(candidates, key=lambda r: ACTION_SEVERITY.get(str(r["action"]), 0))
                 if self._temporal_unknown(winner, trip_date):
                     actions.append("VERIFY_OFFICIAL_PORTAL")
+                elif ("security_airside" in cp["enforces_scopes"]
+                      and exp["reg_category"] in {"lithium_battery", "e_cigarette"}
+                      and av_win is None and winner["action"] not in {"ban", "VERIFY_OFFICIAL_PORTAL"}):
+                    actions.append("VERIFY_OFFICIAL_PORTAL")
                 elif carry_power_banks > 2 and exp["placement"] == "carry_on" and exp.get("is_power_bank") and winner["action"] != "ban":
                     actions.append("VERIFY_OFFICIAL_PORTAL")
                 else:

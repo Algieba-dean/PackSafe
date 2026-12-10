@@ -782,6 +782,23 @@ if (sharedQueries) {
       throw new Error(`Catalog battery state mismatch: ${itemId} ${report.overall_action}`);
     }
   }
+  execSeed(`MATCH (j:Country {code:'US'}), (c:RegCategory {code:'lithium_battery'})
+    CREATE (r:RuleTier {id:'wasm_geo_allow', placement:'carry_on', agg_scope:'per_leg_person',
+      is_catch_all:true, battery_state:'spare', action:'allow', verified:true, effective_from:'2026-01-01'}),
+    (e:Evidence {id:'wasm_geo_allow_ev', source_url:'https://example.invalid', quote:'synthetic test',
+      effective_date:'2026-01-01', provenance_tier:'primary_excerpt'}),
+    (j)-[:ENFORCES {scope:'security_airside'}]->(r), (r)-[:APPLIES_TO]->(c), (r)-[:BACKED_BY]->(e)`);
+  const geoAllowTrip = createCustomTrip(execSeed, sharedQueries, {
+    legs: [{ origin: "JFK", destination: "LHR", airline: "CA" }],
+    items: [{ item_id: "power_bank_20000", bag_type: "carry_on", qty: 1, unit_value: 74 }],
+  });
+  const geoAllowReport = checkItineraryCompliance(execSeed, sharedQueries, geoAllowTrip.itineraryId, geoAllowTrip.travelerId, { tripDate: "2026-12-10" });
+  if (geoAllowReport.overall_action !== "VERIFY_OFFICIAL_PORTAL" ||
+      !geoAllowReport.decisions.some((d) => d.missing_facts?.missing_fields?.includes("airline_specific_policy"))) {
+    throw new Error("Geographic permission cannot establish a carrier's battery policy");
+  }
+  execSeed("MATCH (r:RuleTier {id:'wasm_geo_allow'}) DETACH DELETE r");
+  execSeed("MATCH (e:Evidence {id:'wasm_geo_allow_ev'}) DETACH DELETE e");
   for (const item of [
     { item_id: "spare_drone_bat_77wh", battery_state: "invalid" },
     { item_id: "drone_dji_mavic_pro", battery_state: "spare" },

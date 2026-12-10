@@ -1817,6 +1817,16 @@ def check_itinerary_compliance(
             temporal_verification = _temporal_verification(winner, trip_date)
             if temporal_verification:
                 require_verification(*temporal_verification)
+            if (
+                "security_airside" in cp_scopes
+                and exp["reg_category"] in {"lithium_battery", "e_cigarette"}
+                and av_win is None
+                and action_str not in {ACTION_BAN, ACTION_VERIFY_OFFICIAL_PORTAL}
+            ):
+                require_verification(
+                    "airline_specific_policy",
+                    "The applicable geographic rule does not establish the operating airline's battery policy.",
+                )
             if exp["reg_category"] == "liquid_aerosol_gel" and not winner.get("liquid_profile"):
                 require_verification(
                     "liquid_airport_policy_and_exemptions",

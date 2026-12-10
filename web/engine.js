@@ -1412,6 +1412,11 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       };
       const temporalIssue = temporalVerification(winner, tripDate);
       if (temporalIssue) requireVerification(...temporalIssue);
+      if (cpScopes.includes("security_airside") &&
+          ["lithium_battery", "e_cigarette"].includes(exp.reg_category) &&
+          !avWin && ![ACTION_BAN, ACTION_VERIFY_OFFICIAL_PORTAL].includes(actionStr)) {
+        requireVerification("airline_specific_policy", "The applicable geographic rule does not establish the operating airline's battery policy.");
+      }
       if (exp.reg_category === "liquid_aerosol_gel" && !winner.liquid_profile) {
         requireVerification("liquid_airport_policy_and_exemptions", "Confirm this airport's current liquid limits and applicable exemptions, and check the item's composition and baggage rules; the catalog does not yet model these facts.");
       }

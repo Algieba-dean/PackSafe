@@ -155,6 +155,37 @@ def test_installed_device_does_not_match_spare_battery_rule(seed_conn) -> None:
     assert any(d["rule_id"] == "us_faa_spare_lithium_checked" for d in spare["decisions"])
 
 
+def test_geographic_allow_does_not_prove_carrier_battery_policy(seed_conn) -> None:
+    seed_conn.execute(
+        "MATCH (j:Country {code:'US'}), (c:RegCategory {code:'lithium_battery'}) "
+        "CREATE (r:RuleTier {id:'test_geo_allow', placement:'carry_on', agg_scope:'per_leg_person', "
+        "is_catch_all:true, battery_state:'spare', action:'allow', verified:true, effective_from:'2026-01-01'}), "
+        "(e:Evidence {id:'test_geo_allow_ev', source_url:'https://example.invalid', quote:'synthetic test', "
+        "effective_date:'2026-01-01', provenance_tier:'primary_excerpt'}), "
+        "(j)-[:ENFORCES {scope:'security_airside'}]->(r), (r)-[:APPLIES_TO]->(c), (r)-[:BACKED_BY]->(e)"
+    )
+    setup_trip_baggage(
+        seed_conn,
+        {"id": "geo_allow_itin", "legs": [{"leg_order": 1, "origin": "JFK", "destination": "LHR", "airline": "CA"}]},
+        {"id": "geo_allow_trav"},
+        [{"id": "geo_allow_bag", "bag_type": "carry_on"}],
+        [{"bag_id": "geo_allow_bag", "item_id": "power_bank_20000", "qty": 1, "unit_value": 74}],
+    )
+    report = check_itinerary_compliance(seed_conn, "geo_allow_itin", "geo_allow_trav", trip_date="2026-12-10")
+    assert report["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert any("airline_specific_policy" in (d.get("missing_facts") or {}).get("missing_fields", [])
+               for d in report["decisions"])
+    seed_conn.execute("MATCH (r:RuleTier {id:'test_geo_allow'}) SET r.action='ban'")
+    banned = check_itinerary_compliance(seed_conn, "geo_allow_itin", "geo_allow_trav", trip_date="2026-12-10")
+    assert banned["overall_action"] == ACTION_BAN
+    seed_conn.execute(
+        "MATCH (a:Airline {code:'CA'}), (r:RuleTier {id:'test_geo_allow'}) "
+        "SET r.action='allow' CREATE (a)-[:ENFORCES {scope:'security_airside'}]->(r)"
+    )
+    permitted = check_itinerary_compliance(seed_conn, "geo_allow_itin", "geo_allow_trav", trip_date="2026-12-10")
+    assert permitted["overall_action"] == ACTION_ALLOW
+
+
 def test_trip_setup_respects_caller_transaction_and_rollback(seed_conn) -> None:
     original = seed_conn.autocommit
     seed_conn.autocommit = False
