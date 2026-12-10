@@ -39,6 +39,7 @@ python -m src.cli verify --db store/packsafe.seed.rl; python -m src.engine.judge
 ```
 
 The `--quick` experiment executes two clearly separated showcases on a temporary copy of `store/packsafe.seed.rl`:
+
 1. **Default Real-Rule Case (`PEK -> SIN -> LHR` with `spare_drone_bat_77wh`):**
    - **Baseline (`airside, recheck=false`):** Prints checkpoint rulings, including carrier verification at PEK and the liquid verification stop.
    - **Toggle ONLY `recheck_baggage` (`false -> true`):** Shows `SIN transit_security checked` newly appearing while `PEK`, `LHR`, and bag inventory remain unchanged.
@@ -49,6 +50,7 @@ The `--quick` experiment executes two clearly separated showcases on a temporary
    - **Synthetic `Split-Pack` (`SUB_UNIT_OF` + Twin-Device Isolation):** Registers an explicitly labeled `SYNTHETIC_DEMO_RULE` for installed checked drone batteries, proves twin-drone `SUB_UNIT_OF` detachment isolates only the first drone while leaving the second flagged, and verifies rollback preview leaves `SUB_UNIT_OF = 0`.
 
 Full mode runs 4 checks end-to-end:
+
 1. **SHA-256 & Provenance Audit (`src.cli verify`):** Confirms `store/packsafe.seed.rl` matches `data/rules/*.json` + `data/items_catalog.json`, `data/benchmark_60.json` matches `data/benchmark_60.sha256`, `0` missing/invalid `Evidence` nodes (with `provenance_tier` counts), and `0` PII leaks.
 2. **36-Case, 24-Case and 8-Case Internal Regressions:** These are informational author-designed cases, not independent validation.
    - **36-Case Report:** 29/36 action matches, 30/42 checkpoint matches and 10/20 expected evidence matches; 12 cases fail at least one criterion. The frozen labels include unreviewed sources; the current SQ quantity source cannot establish the historical date. `python -m src.eval.internal_36 --strict` currently fails.
