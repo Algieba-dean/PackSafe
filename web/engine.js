@@ -341,10 +341,22 @@ function isAuthoritativeRuleRow(row, includeUnverified = false) {
   return Boolean(includeUnverified);
 }
 
-function futureRuleWithoutTripDate(row, tripDate) {
-  const effective = String(row.effective_from || row.effective_date || "").slice(0, 10);
-  return !tripDate && /^\d{4}-\d{2}-\d{2}$/.test(effective) &&
-    effective > new Date().toISOString().slice(0, 10);
+function temporalVerification(row, tripDate) {
+  const effective = String(row.effective_from || row.effective_date || "").trim();
+  if (!tripDate && /^\d{4}-\d{2}-\d{2}$/.test(effective.slice(0, 10)) &&
+      effective.slice(0, 10) > new Date().toISOString().slice(0, 10)) {
+    return ["trip_date", `This rule takes effect on ${effective.slice(0, 10)}; supply the trip date to establish applicability.`];
+  }
+  if (["", "Unknown", "None"].includes(effective)) {
+    const checked = String(row.last_checked_at || "").trim().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(checked)) {
+      return ["snapshot_checked_at", "The rule has no known effective date or verified snapshot date."];
+    }
+    if (tripDate && String(tripDate).slice(0, 10) < checked) {
+      return ["temporal_scope_unknown", `The policy snapshot checked on ${checked} cannot establish applicability on ${String(tripDate).slice(0, 10)}.`];
+    }
+  }
+  return null;
 }
 
 function isCategoryApplicableToScopes(regCategory, cpScopes) {
@@ -1390,7 +1402,6 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       let winMissingFacts = null;
       let winOfficialPortals = null;
       const isSched1 = isUkMed && String(exp.drug_schedule || "").toLowerCase() === "schedule_1";
-      const winEffRaw = String(winner.effective_from || winner.effective_date || "").trim();
       const checkedRaw = String(winner.last_checked_at || "").trim().slice(0, 10);
       const checkedAt = /^\d{4}-\d{2}-\d{2}$/.test(checkedRaw) ? checkedRaw : null;
       const verificationFields = [];
@@ -1399,9 +1410,8 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         if (!verificationFields.includes(field)) verificationFields.push(field);
         if (!verificationReasons.includes(reason)) verificationReasons.push(reason);
       };
-      if (futureRuleWithoutTripDate(winner, tripDate)) {
-        requireVerification("trip_date", `This rule takes effect on ${winEffRaw.slice(0, 10)}; supply the trip date to establish applicability.`);
-      }
+      const temporalIssue = temporalVerification(winner, tripDate);
+      if (temporalIssue) requireVerification(...temporalIssue);
       if (exp.reg_category === "liquid_aerosol_gel" && !winner.liquid_profile) {
         requireVerification("liquid_airport_policy_and_exemptions", "Confirm this airport's current liquid limits and applicable exemptions, and check the item's composition and baggage rules; the catalog does not yet model these facts.");
       }
@@ -1410,13 +1420,6 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       }
       if (carryPowerBankCount > 2 && cpPlacement === "carry_on" && isPowerBankExposure(exp) && actionStr !== ACTION_BAN && (!tripDate || String(tripDate).slice(0, 10) >= "2026-03-27")) {
         requireVerification("power_bank_quantity_policy", "More than two power banks are packed across carry-on bags. Confirm the operating airline's and relevant states' current limits; the 2026 ICAO addendum may apply.");
-      }
-      if (["", "Unknown", "None"].includes(winEffRaw)) {
-        if (!checkedAt) {
-          requireVerification("snapshot_checked_at", "The rule has no known effective date or verified snapshot date.");
-        } else if (tripDate && String(tripDate).slice(0, 10) < checkedAt) {
-          requireVerification("temporal_scope_unknown", `The policy snapshot checked on ${checkedAt} cannot establish applicability on ${String(tripDate).slice(0, 10)}.`);
-        }
       }
       if (isUkMed && cpPlacement === "carry_on" && !isSched1) {
         for (const field of ukMissingFields) requireVerification(field, ukMissingReasons.join("; "));
@@ -1706,7 +1709,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       }
 
       for (const domWin of candidates) {
-        if (futureRuleWithoutTripDate(domWin, tripDate)) continue;
+        if (temporalVerification(domWin, tripDate)) continue;
         // An unverified liquid limit cannot become a ban through aggregation.
         if (exp.reg_category === "liquid_aerosol_gel") continue;
         const maxAggVal = domWin.max_agg_val;

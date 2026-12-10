@@ -1832,6 +1832,18 @@ def test_future_rule_cannot_decide_or_aggregate_without_trip_date(seed_conn) -> 
     assert report["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
     assert not report["aggregation_violations"]
     assert any("trip_date" in (d.get("missing_facts") or {}).get("missing_fields", []) for d in report["decisions"])
+    seed_conn.execute(
+        "MATCH (r:RuleTier {id:'future_qty_test'})-[:BACKED_BY]->(e:Evidence) "
+        "SET r.effective_from='Unknown', e.effective_date='Unknown', e.last_checked_at='2026-12-10'"
+    )
+    historical = check_itinerary_compliance(seed_conn, "itin_future_qty", "trav_future_qty", trip_date="2026-12-09")
+    assert historical["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert not historical["aggregation_violations"]
+    assert any("temporal_scope_unknown" in (d.get("missing_facts") or {}).get("missing_fields", [])
+               for d in historical["decisions"])
+    current = check_itinerary_compliance(seed_conn, "itin_future_qty", "trav_future_qty", trip_date="2026-12-10")
+    assert current["overall_action"] == ACTION_BAN
+    assert current["aggregation_violations"]
 
 
 def test_unknown_effective_date_historical_abstention_and_shared_evidence_isolation(seed_conn) -> None:

@@ -739,6 +739,13 @@ if (sharedQueries) {
       !futureQtyReport.decisions.some((d) => d.missing_facts?.missing_fields?.includes("trip_date"))) {
     throw new Error("A future quantity rule requires an explicit trip date.");
   }
+  execSeed("MATCH (r:RuleTier {id:'wasm_future_qty'})-[:BACKED_BY]->(e:Evidence) SET r.effective_from='Unknown', e.effective_date='Unknown', e.last_checked_at='2026-12-10'");
+  for (const [tripDate, expected] of [["2026-12-09", "VERIFY_OFFICIAL_PORTAL"], ["2026-12-10", "ban"]]) {
+    const report = checkItineraryCompliance(execSeed, sharedQueries, futureQtyTrip.itineraryId, futureQtyTrip.travelerId, { tripDate });
+    if (report.overall_action !== expected || (tripDate === "2026-12-09" && report.aggregation_violations.length)) {
+      throw new Error(`Snapshot timing must also govern quantity aggregation: ${tripDate} ${report.overall_action}`);
+    }
+  }
   execSeed("MATCH (r:RuleTier {id:'wasm_future_qty'}) DETACH DELETE r");
   execSeed("MATCH (e:Evidence {id:'wasm_future_qty_ev'}) DETACH DELETE e");
   for (const [state, expected] of [[null, "ban"], ["spare", "ban"], ["installed", "VERIFY_OFFICIAL_PORTAL"], ["unknown", "VERIFY_OFFICIAL_PORTAL"]]) {

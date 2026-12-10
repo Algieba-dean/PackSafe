@@ -566,13 +566,18 @@ def _is_authoritative_rule_row(row: dict[str, Any]) -> bool:
     return isinstance(tier, str) and tier in _AUTHORITATIVE_TIERS
 
 
-def _future_rule_without_trip_date(row: dict[str, Any], trip_date: str | None) -> bool:
-    effective = str(row.get("effective_from") or row.get("effective_date") or "")[:10]
-    return (
-        trip_date is None
-        and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", effective))
-        and effective > datetime.now(timezone.utc).date().isoformat()
-    )
+def _temporal_verification(row: dict[str, Any], trip_date: str | None) -> tuple[str, str] | None:
+    effective = str(row.get("effective_from") or row.get("effective_date") or "").strip()
+    if (trip_date is None and re.fullmatch(r"\d{4}-\d{2}-\d{2}", effective[:10])
+            and effective[:10] > datetime.now(timezone.utc).date().isoformat()):
+        return "trip_date", f"This rule takes effect on {effective[:10]}; supply the trip date to establish applicability."
+    if effective in ("", "Unknown", "None"):
+        checked = str(row.get("last_checked_at") or "").strip()[:10]
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", checked):
+            return "snapshot_checked_at", "The rule has no known effective date or verified snapshot date."
+        if trip_date is not None and str(trip_date)[:10] < checked:
+            return "temporal_scope_unknown", f"The policy snapshot checked on {checked} cannot establish applicability on {str(trip_date)[:10]}."
+    return None
 
 
 def _is_category_applicable_to_scopes(reg_category: str, cp_scopes: list[str]) -> bool:
@@ -1798,7 +1803,6 @@ def check_itinerary_compliance(
             win_official_portals: list[dict[str, Any]] | None = None
 
             is_sched1 = is_uk_med and str(exp.get("drug_schedule") or "").lower() == "schedule_1"
-            win_eff_raw = str(winner.get("effective_from") or winner.get("effective_date") or "").strip()
             checked_raw = str(winner.get("last_checked_at") or "").strip()[:10]
             checked_at = checked_raw if re.fullmatch(r"\d{4}-\d{2}-\d{2}", checked_raw) else None
             verification_fields: list[str] = []
@@ -1810,11 +1814,9 @@ def check_itinerary_compliance(
                 if reason not in verification_reasons:
                     verification_reasons.append(reason)
 
-            if _future_rule_without_trip_date(winner, trip_date):
-                require_verification(
-                    "trip_date",
-                    f"This rule takes effect on {win_eff_raw[:10]}; supply the trip date to establish applicability.",
-                )
+            temporal_verification = _temporal_verification(winner, trip_date)
+            if temporal_verification:
+                require_verification(*temporal_verification)
             if exp["reg_category"] == "liquid_aerosol_gel" and not winner.get("liquid_profile"):
                 require_verification(
                     "liquid_airport_policy_and_exemptions",
@@ -1837,11 +1839,6 @@ def check_itinerary_compliance(
                     "power_bank_quantity_policy",
                     "More than two power banks are packed across carry-on bags. Confirm the operating airline's and relevant states' current limits; the 2026 ICAO addendum may apply.",
                 )
-            if win_eff_raw in ("", "Unknown", "None"):
-                if not checked_at:
-                    require_verification("snapshot_checked_at", "The rule has no known effective date or verified snapshot date.")
-                elif trip_date is not None and str(trip_date)[:10] < checked_at:
-                    require_verification("temporal_scope_unknown", f"The policy snapshot checked on {checked_at} cannot establish applicability on {str(trip_date)[:10]}.")
             if is_uk_med and cp_placement == "carry_on" and not is_sched1:
                 for field in uk_missing_fields:
                     require_verification(field, "; ".join(uk_missing_reasons))
@@ -2141,7 +2138,7 @@ def check_itinerary_compliance(
 
             # Register into aggregation buckets if max_agg_val or max_qty_per_person is set
             for dom_win in candidates:
-                if _future_rule_without_trip_date(dom_win, trip_date):
+                if _temporal_verification(dom_win, trip_date):
                     continue
                 # The liquid limits themselves are not yet verified for this
                 # checkpoint, so aggregation cannot turn them into a ban.
