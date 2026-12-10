@@ -212,6 +212,6 @@ different snapshot; they are not a fair head-to-head comparison. The historical
 - **Demo Video (< 2 min, no login required):** [https://youtu.be/Ad8IC8N-iDA](https://youtu.be/Ad8IC8N-iDA)
 - **Repository & Topics:** Public GitHub repository tagged with `relate` (required) and `relate-neo4j-hackathon` (recommended).
 - **Zero-Key Core Execution:** All core features (Python engine, Relate single-file `.rl` store, MCP server, and in-browser `@relate/relate-wasm` workbench) run offline without any paid API keys. Any optional external LLM benchmark scripts require judges/users to supply their own provider API key.
-- **Relate, Third-Party & AI Disclosures:** Built during the Relate by Neo4j Hackathon contest period (`Nov 11 – Dec 11, 2026`). Uses Relate (`relate-db` / `@relate/relate-wasm`), Python, Node.js, `mcp`, `pytest`, and `playwright`. AI coding assistants were used during development for implementation, refactoring, and review, with all graph queries, rule provenance, and test gates verified locally and in CI.
+- **Relate, Third-Party & AI Disclosures:** Built during the Relate by Neo4j Hackathon contest period (`Nov 11 – Dec 11, 2026`). Uses Relate (`relate-db` / `@relate/relate-wasm`), Python, Node.js, `mcp`, `pytest`, and `playwright`. **Antigravity** (AI coding assistant) was used during development for implementation, refactoring, and review, with all graph queries, rule provenance, and test gates verified locally and in CI.
 
 Licensed under the [MIT License](./LICENSE).
