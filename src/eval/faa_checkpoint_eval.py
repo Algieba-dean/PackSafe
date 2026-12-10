@@ -183,7 +183,7 @@ def write_reports(report: dict[str, Any]) -> None:
         "short-circuit protection; checked laptops are also powered off and protected from activation. "
         "The current engine does not model all these facts.",
         "",
-        f"Source: {source['url']} (retrieved {source['retrieved_at']}); "
+        f"Source: <{source['url']}> (retrieved {source['retrieved_at']}); "
         f"retained snapshot SHA-256: `{source['snapshot_sha256']}`. "
         "Quote matching checks text containment, not legal interpretation or source authenticity.",
         "",
@@ -203,7 +203,7 @@ def write_reports(report: dict[str, Any]) -> None:
         ) or "none") + ".",
         "",
         "| Group | Cases | Decided | Correct Decided | False Allow | False Ban |",
-        "|---|---:|---:|---:|---:|---:|",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
     ]
     for name, metrics in report["groups"].items():
         lines.append(
@@ -219,7 +219,7 @@ def write_reports(report: dict[str, Any]) -> None:
         "[the machine-readable report](./faa_checkpoint_report.json).",
         "",
         "| Case | FAA Label | PackSafe | Rule or Missing Reasons |",
-        "|---|---|---|---|",
+        "| --- | --- | --- | --- |",
     ])
     for case in report["cases"]:
         reason = case["rule_id"] or ", ".join(case["missing_reasons"] or case["missing_fields"]) or "not reported"

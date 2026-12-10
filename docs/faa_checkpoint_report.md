@@ -7,7 +7,7 @@ FAA hazardous-material guidance at a hypothetical US departure checkpoint only. 
 
 The 58 variants are 29 catalog items in two placements across five closely related battery groups, not 58 independent FAA questions. Vape Wh values are hypothetical case facts, not product specifications. All cases stipulate lithium-ion chemistry, personal use, an undamaged battery and short-circuit protection; checked laptops are also powered off and protected from activation. The current engine does not model all these facts.
 
-Source: https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries (retrieved 2026-12-10T07:29:25Z); retained snapshot SHA-256: `fa817217f92630b3fff8efb9765b1bf7cc9bf13b2edd0bbdaacc3ea72fa84f42`. Quote matching checks text containment, not legal interpretation or source authenticity.
+Source: <https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries> (retrieved 2026-12-10T07:29:25Z); retained snapshot SHA-256: `fa817217f92630b3fff8efb9765b1bf7cc9bf13b2edd0bbdaacc3ea72fa84f42`. Quote matching checks text containment, not legal interpretation or source authenticity.
 
 Frozen label file SHA-256 (LF-normalized): `b7e71ee238b0ed47e281160555888507197c9bba3099c96693c1b11726c9f6ae`. Seed SHA-256: `2a486acb10945ada79dbd7a103c92a8a30867662502ec4b05f6d161d5eb7433a`.
 
@@ -20,7 +20,7 @@ Frozen label file SHA-256 (LF-normalized): `b7e71ee238b0ed47e281160555888507197c
 - Abstention reasons can overlap: `missing_airline_specific_policy` 6, `missing_primary_excerpt_rule` 37.
 
 | Group | Cases | Decided | Correct Decided | False Allow | False Ban |
-|---|---:|---:|---:|---:|---:|
+| --- | ---: | ---: | ---: | ---: | ---: |
 | `spare_at_most_100wh` | 22 | 11 | 11/11 | 0 | 0 |
 | `spare_101_to_160wh` | 12 | 6 | 6/6 | 0 | 0 |
 | `spare_above_160wh` | 8 | 4 | 4/4 | 0 | 0 |
@@ -32,7 +32,7 @@ Frozen label file SHA-256 (LF-normalized): `b7e71ee238b0ed47e281160555888507197c
 The full source quote and missing-fact details for every variant are in [the machine-readable report](./faa_checkpoint_report.json).
 
 | Case | FAA Label | PackSafe | Rule or Missing Reasons |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `spare_at_most_100wh:power_bank_20000:carry_on` | `allow` | `VERIFY_OFFICIAL_PORTAL` | missing_primary_excerpt_rule |
 | `spare_at_most_100wh:power_bank_20000:checked` | `ban` | `ban` | us_faa_spare_lithium_checked |
 | `spare_at_most_100wh:power_bank_10000:carry_on` | `allow` | `VERIFY_OFFICIAL_PORTAL` | missing_primary_excerpt_rule |
