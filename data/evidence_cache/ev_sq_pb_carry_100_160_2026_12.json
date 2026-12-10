@@ -1,0 +1,8 @@
+{
+  "evidence_id": "ev_sq_pb_carry_100_160_2026_12",
+  "url": "https://www.singaporeair.com/en_UK/sg/travel-info/baggage/baggage-restrictions/",
+  "retrieved_at": "2026-12-10T05:15:43+00:00",
+  "snapshot_sha256": "eb6770d7ede4db965a0e1cdb36855754f93d629a39440fdb3b5b2a09434c3acd",
+  "quote": "Spare/Not in Equipment: Yes 1. Maximum of 2 pieces per passenger. 2. Must be protected from damage and short circuit. 3. Prior approval is required for power banks and spare batteries with capacity between 100Wh and 160Wh each.",
+  "normalized_context": "rtments. in equipment: yes 1. maximum of 15 devices per passenger (combined with cabin baggage) 2. must be completely switched off and protected from inadvertent activation spare/not in equipment: no watt-hours rating exceeding 100wh but not exceeding 160wh / lithium content exceeding 2g but not exceeding 8g for example: portable medical devices and rechargeable batteries. in equipment: yes 1. maximum of 2 devices per passenger spare/not in equipment: yes 1. maximum of 2 pieces per passenger. 2. must be protected from damage and short circuit. 3. prior approval is required for power banks and spare batteries with capacity between 100wh and 160wh each. please contact singapore airlines and submit either a picture of your power bank or battery, with the power and voltage rating and documentary proof that the power bank or battery meets all test requ"
+}

@@ -51,11 +51,11 @@ The `--quick` experiment executes two clearly separated showcases on a temporary
 Full mode runs 4 checks end-to-end:
 1. **SHA-256 & Provenance Audit (`src.cli verify`):** Confirms `store/packsafe.seed.rl` matches `data/rules/*.json` + `data/items_catalog.json`, `data/benchmark_60.json` matches `data/benchmark_60.sha256`, `0` missing/invalid `Evidence` nodes (with `provenance_tier` counts), and `0` PII leaks.
 2. **36-Case, 24-Case and 8-Case Internal Regressions:** These are informational author-designed cases, not independent validation.
-   - **36-Case Report:** 34/36 action matches, 37/42 checkpoint matches and 16/20 expected evidence matches; four cases fail at least one criterion. The frozen labels include unreviewed sources; the current SQ quantity source cannot establish the historical date. `python -m src.eval.internal_36 --strict` currently fails.
+   - **36-Case Report:** 34/36 action matches, 36/42 checkpoint matches and 15/20 expected evidence matches; six cases fail at least one criterion. The frozen labels include unreviewed sources; the current SQ quantity source cannot establish the historical date. `python -m src.eval.internal_36 --strict` currently fails.
    - **8-Case Report:** 8/8 action matches but only 4/8 expected rule-ID matches; see the [detailed report](./holdout_report.md).
    - **24-Case Offline (`rw_01`–`rw_24`):** PackSafe **9/24** exact, **15/24** verification stops and **7/24** cases with evidence fields present. These author-designed labels are not independent; a verification stop does not prove safety.
    - **12-Case Historical Web-LLM Subset (`rw_01`–`rw_12`):** Current PackSafe has **6/12** exact matches and six abstentions. Historical LLM runs used an earlier snapshot and are not a controlled comparison with this version ([report](./real_world_comparison.md)).
-3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.6.0` executes the same shared Cypher contract and transaction operations, with identical seed node/edge counts (`5,035 nodes / 5,304 edges`).
+3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.6.0` executes the same shared Cypher contract and transaction operations, with identical seed node/edge counts (`5,036 nodes / 5,304 edges`).
 4. **Full Pytest Suite (`pytest -q`):** Verifies [schema.cypher](../schema.cypher) ontology constraints, `REQUIRES` / `INCOMPATIBLE_WITH` multi-step rollback solving, cross-bag aggregation, boundary safety, Neo4j 5.x Cypher compatibility (`src/engine/test_neo4j_compat.py`), and MCP server tools.
 
 ---

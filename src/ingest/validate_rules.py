@@ -152,6 +152,19 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
                 or rule.get("item_subtype") is not None
                 or isinstance(qty, bool) or not isinstance(qty, int) or qty < 1):
                 errors.append(f"Rule {rid} has invalid cross-tier spare-battery aggregation")
+        if rule.get("aggregate_spares_in_tier"):
+            qty = rule.get("max_qty_per_person")
+            lo, hi = rule.get("min_val"), rule.get("max_val")
+            if (rule.get("reg_category") != "lithium_battery"
+                or rule.get("placement") != "carry_on"
+                or rule.get("agg_scope") != "per_leg_person"
+                or rule.get("aggregate_spares_across_tiers")
+                or rule.get("is_catch_all")
+                or isinstance(qty, bool) or not isinstance(qty, int) or qty < 1
+                or isinstance(lo, bool) or not isinstance(lo, (int, float))
+                or isinstance(hi, bool) or not isinstance(hi, (int, float))
+                or lo >= hi):
+                errors.append(f"Rule {rid} has invalid in-tier spare-battery aggregation")
 
         if rule.get("liquid_profile"):
             min_capacity = rule.get("liquid_capacity_min_ml")

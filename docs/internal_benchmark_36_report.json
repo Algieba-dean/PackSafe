@@ -45,10 +45,10 @@
     "proper_abstain_rate": 1.0,
     "unnecessary_abstain": "2/21",
     "unnecessary_abstain_rate": 0.0952,
-    "per_checkpoint_accuracy": "37/42",
-    "per_checkpoint_accuracy_rate": 0.881,
-    "source_support_ratio": "16/20",
-    "source_support_rate": 0.8,
+    "per_checkpoint_accuracy": "36/42",
+    "per_checkpoint_accuracy_rate": 0.8571,
+    "source_support_ratio": "15/20",
+    "source_support_rate": 0.75,
     "fix_resolved": "7/7",
     "fix_new_conflicts": "0/7",
     "fix_preserved_obligations": "2/2"
@@ -61,8 +61,8 @@
     },
     "power_bank_and_sq_2026": {
       "total": 7,
-      "passed": 5,
-      "rate": 0.7143
+      "passed": 4,
+      "rate": 0.5714
     },
     "sg_hsa_medication_counterfactual": {
       "total": 6,
@@ -153,6 +153,19 @@
       "raw_1hop_baseline": "allow",
       "checkpoint_match": false,
       "evidence_match": true,
+      "fix_match": true,
+      "passed": false
+    },
+    {
+      "case_id": "ib_11",
+      "family": "power_bank_and_sq_2026",
+      "title": "SQ 2026-05-15: 120Wh power bank in carry-on requires airline approval",
+      "expected_overall_action": "airline_approval",
+      "observed_overall_action": "airline_approval",
+      "flat_baseline": "allow",
+      "raw_1hop_baseline": "allow",
+      "checkpoint_match": false,
+      "evidence_match": false,
       "fix_match": true,
       "passed": false
     }
@@ -296,10 +309,10 @@
       "observed_overall_action": "airline_approval",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
-      "checkpoint_match": true,
-      "evidence_match": true,
+      "checkpoint_match": false,
+      "evidence_match": false,
       "fix_match": true,
-      "passed": true
+      "passed": false
     },
     {
       "case_id": "ib_12",

@@ -862,7 +862,7 @@ async function cachedFetchText(url) {
     if (!res.ok) throw new Error(`Failed to fetch ${url} (HTTP ${res.status}).`);
     if (typeof caches !== "undefined") {
       try {
-        const cache = await caches.open("packsafe-seed-v2");
+        const cache = await caches.open("packsafe-seed-v3");
         await cache.put(url, res.clone());
       } catch (_) {
         // A working network response is usable even when browser storage is unavailable.
@@ -872,7 +872,7 @@ async function cachedFetchText(url) {
   } catch (error) {
     if (typeof caches !== "undefined") {
       try {
-        const cache = await caches.open("packsafe-seed-v2");
+        const cache = await caches.open("packsafe-seed-v3");
         const hit = await cache.match(url);
         if (hit) return await hit.text();
       } catch (_) {

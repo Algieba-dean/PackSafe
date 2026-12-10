@@ -1612,6 +1612,33 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
     r_co_111 = _run_sq("SQ", "2026-04-15", [{"id": "b_co1", "bag_type": "carry_on"}], [{"bag_id": "b_co1", "item_id": "pb_30000mah_111wh", "qty": 1, "unit_value": 111.0}])
     assert r_co_111["overall_action"] == "airline_approval"
 
+    # The 100-160Wh quantity limit counts power banks together with other
+    # spare batteries in that tier, not smaller or installed batteries.
+    def mixed_spares(value: float, state: str, date: str):
+        return _run_sq(
+            "SQ", date, [{"id": "b_co1", "bag_type": "carry_on"}, {"id": "b_co2", "bag_type": "carry_on"}],
+            [{"bag_id": "b_co1", "item_id": "pb_30000mah_111wh", "qty": 1, "unit_value": 111.0},
+             {"bag_id": "b_co2", "item_id": "spare_drone_bat_77wh", "qty": 2,
+              "unit_value": value, "battery_state": state}],
+        )
+
+    for value in (100.01, 160.0):
+        result = mixed_spares(value, "spare", "2026-12-10")
+        violation = next(v for v in result["aggregation_violations"] if v["rule_id"] == "sq_pb_carry_100_160")
+        assert violation["action"] == ACTION_BAN and violation["total_qty"] == 3
+    for value, state in ((100.0, "spare"), (111.0, "installed")):
+        result = mixed_spares(value, state, "2026-12-10")
+        assert not any(v["rule_id"] == "sq_pb_carry_100_160" for v in result["aggregation_violations"])
+    earlier_mixed = mixed_spares(111.0, "spare", "2026-12-09")
+    assert not any(v["rule_id"] == "sq_pb_carry_100_160" for v in earlier_mixed["aggregation_violations"])
+    source = list(seed_conn.execute(
+        "MATCH (r:RuleTier {id:'sq_pb_carry_100_160'})-[:BACKED_BY]->(e:Evidence) "
+        "RETURN r.effective_from AS start, e.exact_quote AS quote, e.effective_date AS effective_date, e.source_url AS url"
+    ))[0]
+    assert source["start"] == "2026-12-10" and source["effective_date"] == "Unknown"
+    assert "Maximum of 2 pieces per passenger" in source["quote"] and "Prior approval" in source["quote"]
+    assert source["url"] == "https://www.singaporeair.com/en_UK/sg/travel-info/baggage/baggage-restrictions/"
+
     # 4. 3 power banks split across 2 carry-on bags -> BAN (per-person cap 2)
     r_3_across_2 = _run_sq(
         "SQ", "2026-12-10",

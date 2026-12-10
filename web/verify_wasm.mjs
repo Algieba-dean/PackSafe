@@ -304,6 +304,24 @@ if (sharedQueries) {
       execSeed("MATCH ()-[r:ILLUSTRATIVE_ROUTE]->() RETURN count(r) AS n").rows[0].n) {
     throw new Error("Existing-baggage discovery must be bounded and preserve the current graph.");
   }
+  const mixedSpareRoutes = (otherValue) => compareRoutes(execSeed, sharedQueries, {
+    traveler: { name: "Mixed spare batteries" },
+    bags: [{ id: "carry1", bag_type: "carry_on" }, { id: "carry2", bag_type: "carry_on" }],
+    items: [{ bag_id: "carry1", item_id: "pb_30000mah_111wh", qty: 1, unit_value: 111 },
+      { bag_id: "carry2", item_id: "spare_drone_bat_77wh", qty: 2, unit_value: otherValue, battery_state: "spare" }],
+    routes: [{ name: "SQ", legs: [{ leg_order: 1, origin: "SIN", destination: "SYD", airline: "SQ" }] },
+      { name: "BA", legs: [{ leg_order: 1, origin: "SIN", destination: "SYD", airline: "BA" }] }],
+    trip_date: "2026-12-10",
+  });
+  const mixedLarge = mixedSpareRoutes(111).routes[0].report;
+  const mixedSmall = mixedSpareRoutes(100).routes[0].report;
+  const mixedViolation = mixedLarge.aggregation_violations.find((v) => v.rule_id === "sq_pb_carry_100_160");
+  if (!mixedViolation || mixedViolation.total_qty !== 3 || mixedViolation.action !== "ban" ||
+      !mixedViolation.graph_path?.nodes.at(-1)?.properties.exact_quote.includes("Maximum of 2 pieces per passenger") ||
+      mixedSmall.aggregation_violations.some((v) => v.rule_id === "sq_pb_carry_100_160") ||
+      beforeRoutes.state_digest !== computeStateSnapshot(execSeed, itineraryId, travelerId).state_digest) {
+    throw new Error(`WASM same-tier spare mismatch: ${JSON.stringify({ mixedViolation, large: mixedLarge.decisions, small: mixedSmall.aggregation_violations })}`);
+  }
   let rejectedUnknownAirport = false;
   try {
     compareRoutes(execSeed, sharedQueries, {

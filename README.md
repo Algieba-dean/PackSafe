@@ -46,7 +46,7 @@ Only verified `primary_excerpt` / `verified_exception` rules with an attached `(
 
 ### Architecture & Evaluation Overview
 
-The current 36-case historical suite reports 34/36 action matches, 37/42 checkpoint matches and 16/20 expected source matches; four cases fail at least one criterion. Its frozen labels include quarantined evidence, and the current SQ quantity source does not establish historical applicability; `--strict` does not pass. The current 8-case suite reports 8/8 action matches but only 4/8 expected rule-ID matches. Neither suite is an independent holdout.
+The current 36-case historical suite reports 34/36 action matches, 36/42 checkpoint matches and 15/20 expected source matches; six cases fail at least one criterion. Its frozen labels include quarantined evidence, and the current SQ quantity source does not establish historical applicability; `--strict` does not pass. The current 8-case suite reports 8/8 action matches but only 4/8 expected rule-ID matches. Neither suite is an independent holdout.
 
 **24-Case Internal Mixed Regression Suite (`src.eval.real_world_12`):** On the current author-designed suite: **`9/24` exact matches**, **`15/24` `VERIFY_OFFICIAL_PORTAL` abstentions**, **`7/24` cases with non-empty evidence fields on all returned decisions**, and **`0/19` unsafe misses under this suite's definition** ([report](./docs/real_world_comparison.md)). Verification is not evidence that a trip is safe; the labels are not independently validated.
 
@@ -105,7 +105,7 @@ WHERE r.placement = b.bag_type
 
 ## Why Embedded Relate Instead of a Remote Neo4j Server
 
-- **Zero-Infrastructure Portability:** The entire 5,035-node / 5,304-edge knowledge graph (`5,050-node / 5,329-edge preloaded` demo cartridge) and fulltext index live inside a single portable `.rl` file. No Docker daemon, JVM heap, or Bolt credentials required.
+- **Zero-Infrastructure Portability:** The entire 5,036-node / 5,304-edge knowledge graph (`5,051-node / 5,329-edge preloaded` demo cartridge) and fulltext index live inside a single portable `.rl` file. No Docker daemon, JVM heap, or Bolt credentials required.
 - **Transactional Rollback Search:** `solve_minimal_packing_fix` tests candidate `split`/`move` mutations inside native Relate transactions (`conn.autocommit = False` + `conn.rollback()`) without mutating the user's store during preview; it reports remaining verification and approval obligations.
 - **Route Comparison:** Compare identical baggage across candidate itineraries, returning checkpoint differences and the actual matched `Airline → RuleTier → Evidence` or `Airport → Jurisdiction → RuleTier → Evidence` graph paths. Each candidate is rolled back; missing evidence remains a verification stop. The comparison does not establish that a flight is scheduled or a route is bookable.
 - **Example Route Discovery:** A QPP explores a manually invented 20-airport network, then the full engine evaluates each path in rolled-back transactions. Modeled bans are listed separately with evidence; other results are not clearance. The network is not flight data and is neither complete nor bookable.
@@ -329,8 +329,8 @@ The native server requires Relate CLI 1.6.0 and is read-only for graph explorati
 
 ## Where the data lives
 
-- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`5,050` nodes / `5,329` relationships) — includes 248 countries, 251 airlines, 3,500 airports, 181 seed `RuleTier`s, 640 catalog items, a multi-leg itinerary, and explicitly synthetic learned candidates. Rebuild via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl`.
-- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — rule and catalog data, a topology itinerary, and no traveler baggage (`5,035` nodes / `5,304` edges). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl`.
+- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`5,051` nodes / `5,329` relationships) — includes 248 countries, 251 airlines, 3,500 airports, 181 seed `RuleTier`s, 640 catalog items, a multi-leg itinerary, and explicitly synthetic learned candidates. Rebuild via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl`.
+- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — rule and catalog data, a topology itinerary, and no traveler baggage (`5,036` nodes / `5,304` edges). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl`.
 - **Mutable working store:** `store/packsafe.work.rl` (`.gitignore`d) — auto-initialized from `store/packsafe.seed.rl` by `make demo`, `make eval`, and `make reset` so `store/packsafe.rl` is never mutated during local runs.
 - **Rule & item sources:** [data/rules/](./data/rules/), [data/items_catalog.json](./data/items_catalog.json), [data/eval_cases.json](./data/eval_cases.json).
 

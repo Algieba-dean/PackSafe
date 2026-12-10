@@ -2153,6 +2153,9 @@ def check_itinerary_compliance(
                         "max_qty_per_person": max_qty,
                         "qty_exceed_action": dom_win.get("qty_exceed_action") or ACTION_BAN,
                         "aggregate_spares_across_tiers": bool(dom_win.get("aggregate_spares_across_tiers")),
+                        "aggregate_spares_in_tier": bool(dom_win.get("aggregate_spares_in_tier")),
+                        "min_val": dom_win.get("min_val"),
+                        "max_val": dom_win.get("max_val"),
                         "seen_units": set(),
                         "decision_indices": [],
                         "total_qty": 0,
@@ -2165,7 +2168,16 @@ def check_itinerary_compliance(
                 unit_sig = (exp["packed_unit_id"], exp["component_id"])
                 if unit_sig not in bucket["seen_units"]:
                     bucket["seen_units"].add(unit_sig)
-                    if bucket["aggregate_spares_across_tiers"]:
+                    if bucket["aggregate_spares_in_tier"]:
+                        bucket["total_qty"] = sum(
+                            other["qty"] for other in exposures
+                            if other["reg_category"] == exp["reg_category"]
+                            and other["placement"] == cp_placement
+                            and other.get("battery_state") in {"spare", "detached"}
+                            and other.get("unit_value") is not None
+                            and bucket["min_val"] < other["unit_value"] <= bucket["max_val"]
+                        )
+                    elif bucket["aggregate_spares_across_tiers"]:
                         bucket["total_qty"] = sum(
                             other["qty"] for other in exposures
                             if other["reg_category"] == exp["reg_category"]
