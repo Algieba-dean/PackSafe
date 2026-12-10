@@ -14,6 +14,7 @@ from src.engine import (
     apply_split_pack as engine_apply_split_pack,
     check_itinerary_compliance as engine_check_itinerary_compliance,
     compare_routes as engine_compare_routes,
+    discover_routes as engine_discover_routes,
     open_store,
     register_rule_with_evidence as engine_register_rule_with_evidence,
     resolve_items as engine_resolve_items,
@@ -252,6 +253,29 @@ def create_server(
             conn.close()
 
     if extended_tools:
+        @mcp.tool()
+        def discover_routes(
+            origin: str,
+            destination: str,
+            traveler: dict[str, Any],
+            bags: list[dict[str, Any]],
+            items: list[dict[str, Any]],
+            trip_date: str | None = None,
+            existing_traveler_id: str | None = None,
+            max_legs: int = 2,
+            max_candidates: int = 20,
+        ) -> dict[str, Any]:
+            """Evaluate invented example connections, not actual flights or clearance."""
+            conn = open_store(resolved_db)
+            try:
+                return engine_discover_routes(
+                    conn, origin=origin, destination=destination, traveler=traveler, bags=bags, items=items,
+                    trip_date=trip_date, existing_traveler_id=existing_traveler_id,
+                    max_legs=max_legs, max_candidates=max_candidates,
+                )
+            finally:
+                conn.close()
+
         @mcp.tool()
         def compare_routes(
             traveler: dict[str, Any],

@@ -23,6 +23,7 @@ import {
   verifyAgentClaims,
 } from "./engine.js";
 import { compareRoutes } from "./route_diff.js";
+import { discoverRoutes } from "./route_discovery.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const wasmBytes = fs.readFileSync(path.join(__dirname, "vendor/relate-wasm/relate_bg.wasm"));
@@ -266,6 +267,42 @@ if (sharedQueries) {
   if (JSON.stringify(beforeRouteCounts) !== JSON.stringify(afterRouteCounts) ||
       beforeRoutes.state_digest !== computeStateSnapshot(execSeed, itineraryId, travelerId).state_digest) {
     throw new Error("Route comparison changed the active graph after rollback.");
+  }
+  const routeNetwork = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/illustrative_routes.json"), "utf8"));
+  const discovery = discoverRoutes(execSeed, sharedQueries, routeNetwork, {
+    origin: "SIN", destination: "SYD", traveler: { name: "Route discovery" },
+    bags: [{ id: "carry", bag_type: "carry_on" }],
+    items: [{ bag_id: "carry", item_id: "power_bank_20000", qty: 3, unit_value: 74 }],
+    trip_date: "2026-12-10", max_legs: 1,
+  });
+  if (discovery.candidates.length || discovery.excluded.length !== 1 ||
+      discovery.excluded[0].route.name !== "SIN -> SYD" ||
+      !discovery.excluded[0].report.aggregation_violations.some((v) => v.rule_id === "sq_pb_carry_0_100") ||
+      !discovery.note.includes("not flight schedules")) {
+    throw new Error(`Illustrative route discovery mismatch: ${JSON.stringify(discovery)}`);
+  }
+  if (execSeed("MATCH ()-[r:ILLUSTRATIVE_ROUTE]->() RETURN count(r) AS n").rows[0].n ||
+      execSeed("MATCH (n) RETURN count(n) AS n").rows[0].n !== beforeRouteCounts.nodes ||
+      beforeRoutes.state_digest !== computeStateSnapshot(execSeed, itineraryId, travelerId).state_digest) {
+    throw new Error("Route discovery must roll back network and trip data.");
+  }
+  const earlierDiscovery = discoverRoutes(execSeed, sharedQueries, routeNetwork, {
+    origin: "SIN", destination: "SYD", traveler: { name: "Route discovery" },
+    bags: [{ id: "carry", bag_type: "carry_on" }],
+    items: [{ bag_id: "carry", item_id: "power_bank_20000", qty: 3, unit_value: 74 }],
+    trip_date: "2026-12-09", max_legs: 1,
+  });
+  if (earlierDiscovery.excluded.length || earlierDiscovery.candidates[0]?.report.overall_action !== "VERIFY_OFFICIAL_PORTAL") {
+    throw new Error("Earlier dates must not inherit the current SQ power-bank limit.");
+  }
+  const existingDiscovery = discoverRoutes(execSeed, sharedQueries, routeNetwork, {
+    origin: "PEK", destination: "LHR", traveler: {}, bags: [], items: [],
+    existing_traveler_id: travelerId, trip_date: "2026-12-10", max_legs: 2, max_candidates: 2,
+  });
+  if (!existingDiscovery.truncated || existingDiscovery.candidates.length + existingDiscovery.excluded.length !== 2 ||
+      beforeRoutes.state_digest !== computeStateSnapshot(execSeed, itineraryId, travelerId).state_digest ||
+      execSeed("MATCH ()-[r:ILLUSTRATIVE_ROUTE]->() RETURN count(r) AS n").rows[0].n) {
+    throw new Error("Existing-baggage discovery must be bounded and preserve the current graph.");
   }
   let rejectedUnknownAirport = false;
   try {

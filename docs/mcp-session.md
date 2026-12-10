@@ -42,8 +42,8 @@ for the domain server if you plan to call mutating tools.
 
 The native server exposes `read_cypher` and `get_schema` for graph
 exploration; `--read-only` prohibits writes. The domain server provides five
-core tools and, with `--extended`, six additional tools including
-`compare_routes` and `solve_minimal_packing_fix`. Other domain tools can mutate
+core tools and, with `--extended`, seven additional tools including
+`compare_routes`, `discover_routes` and `solve_minimal_packing_fix`. Other domain tools can mutate
 their selected database; use a copy unless those writes are intended.
 
 ## Actual Tool Calls
@@ -84,3 +84,9 @@ source-backed BA quantity rule for this scenario. These candidate flights are
 illustrative and the graph does not validate schedules or ticket availability.
 The current SQ page was retrieved on 2026-12-10 and does not state when the
 two-bank cap began; earlier travel dates must not be inferred from it.
+
+The same client also calls `discover_routes` with
+[`data/demo_discover_routes.json`](../data/demo_discover_routes.json). In this
+invented network, the example `SIN -> SYD` is excluded by the modeled SQ
+power-bank quantity rule. The synthetic connections and itineraries are rolled
+back; the graph does not establish that the airline operates this flight.

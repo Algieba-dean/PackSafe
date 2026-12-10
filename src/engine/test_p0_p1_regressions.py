@@ -214,6 +214,80 @@ def test_route_comparison_is_rolled_back_and_cites_real_rule_path(seed_conn) -> 
     assert counts() == before
 
 
+def test_illustrative_route_discovery_matches_full_engine_and_rolls_back(seed_conn, tmp_path, monkeypatch) -> None:
+    from src.engine.route_diff import compare_routes
+    from src.engine import route_discovery
+
+    def counts() -> tuple[int, int]:
+        return (
+            list(seed_conn.execute("MATCH (n) RETURN count(n) AS n"))[0]["n"],
+            list(seed_conn.execute("MATCH ()-[r]->() RETURN count(r) AS n"))[0]["n"],
+        )
+
+    before = counts()
+    baggage = {
+        "traveler": {"name": "Route discovery"},
+        "bags": [{"id": "carry", "bag_type": "carry_on"}],
+        "items": [{"bag_id": "carry", "item_id": "power_bank_20000", "qty": 3, "unit_value": 74}],
+        "trip_date": "2026-12-10",
+    }
+    report = route_discovery.discover_routes(
+        seed_conn, origin="sin", destination="syd", max_legs=1, **baggage,
+    )
+    assert report["candidates"] == [] and len(report["excluded"]) == 1
+    entry = report["excluded"][0]
+    assert entry["route"]["name"] == "SIN -> SYD" and entry["classification"] == "modeled_ban"
+    violation = entry["report"]["aggregation_violations"][0]
+    assert violation["rule_id"] == "sq_pb_carry_0_100"
+    assert "Maximum of 2 power banks per passenger" in violation["graph_path"]["nodes"][-1]["properties"]["exact_quote"]
+    oracle = compare_routes(seed_conn, routes=[entry["route"]], _allow_single=True, **baggage)["routes"][0]["report"]
+    assert oracle["overall_action"] == entry["report"]["overall_action"]
+    assert [(v["rule_id"], v["total_qty"]) for v in oracle["aggregation_violations"]] == [
+        (v["rule_id"], v["total_qty"]) for v in entry["report"]["aggregation_violations"]
+    ]
+    assert "not flight schedules" in report["note"] and "does not mean safe" in report["note"]
+    assert counts() == before
+
+    earlier = route_discovery.discover_routes(
+        seed_conn, origin="SIN", destination="SYD", max_legs=1,
+        **{**baggage, "trip_date": "2026-12-09"},
+    )
+    assert not earlier["excluded"]
+    assert earlier["candidates"][0]["report"]["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    absent = route_discovery.discover_routes(
+        seed_conn, origin="SYD", destination="SIN", max_legs=1, **baggage,
+    )
+    assert not absent["excluded"] and not absent["candidates"]
+    limited = route_discovery.discover_routes(
+        seed_conn, origin="PEK", destination="LHR", max_legs=2, max_candidates=2, **baggage,
+    )
+    assert limited["truncated"]
+    assert len(limited["candidates"]) + len(limited["excluded"]) == 2
+    with pytest.raises(ValueError, match="Failed to pack item"):
+        route_discovery.discover_routes(
+            seed_conn, origin="SIN", destination="SYD",
+            **{**baggage, "items": [{"bag_id": "carry", "item_id": "no_such_item", "qty": 1}]},
+        )
+    assert counts() == before
+
+    bad = tmp_path / "bad_routes.json"
+    bad.write_text('{"connections":[{"origin":"PEK","destination":"SIN","airline":"CA"},'
+                   '{"origin":"SIN","destination":"XXX","airline":"SQ"}]}', encoding="utf-8")
+    monkeypatch.setattr(route_discovery, "DATA_PATH", bad)
+    with pytest.raises(ValueError, match="unknown topology"):
+        route_discovery.discover_routes(seed_conn, origin="PEK", destination="LHR", **baggage)
+    assert counts() == before
+
+    seed_conn.autocommit = False
+    try:
+        with pytest.raises(ValueError, match="autocommit connection"):
+            route_discovery.discover_routes(seed_conn, origin="PEK", destination="LHR", **baggage)
+    finally:
+        seed_conn.rollback()
+        seed_conn.autocommit = True
+    assert counts() == before
+
+
 def test_medication_facts_invalidate_solver_preview(seed_conn) -> None:
     from src.engine.engine import _compute_state_snapshot
 

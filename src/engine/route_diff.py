@@ -34,6 +34,7 @@ def compare_routes(
     routes: list[dict[str, Any]],
     trip_date: str | None = None,
     existing_traveler_id: str | None = None,
+    _allow_single: bool = False,
 ) -> dict[str, Any]:
     """Evaluate candidate itineraries in isolated rolled-back transactions.
 
@@ -42,7 +43,7 @@ def compare_routes(
     """
     if not bool(getattr(conn, "autocommit", True)):
         raise ValueError("Route comparison requires an autocommit connection.")
-    if len(routes) < 2:
+    if not routes or (len(routes) < 2 and not _allow_single):
         raise ValueError("Route comparison requires at least two routes.")
     if existing_traveler_id:
         if bags or items:

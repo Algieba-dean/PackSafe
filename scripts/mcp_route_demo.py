@@ -34,6 +34,7 @@ def payload(result: Any) -> dict[str, Any]:
 
 async def run(relate_bin: str) -> dict[str, Any]:
     case = json.loads((ROOT / "data/demo_route_diff.json").read_text(encoding="utf-8"))
+    discovery_case = json.loads((ROOT / "data/demo_discover_routes.json").read_text(encoding="utf-8"))
     env = {**os.environ, "DO_NOT_TRACK": "1", "PYTHONUNBUFFERED": "1"}
     with tempfile.TemporaryDirectory(prefix="packsafe-mcp-") as tmp:
         db_path = Path(tmp) / "seed.rl"
@@ -60,6 +61,7 @@ async def run(relate_bin: str) -> dict[str, Any]:
             await session.initialize()
             domain_tools = [tool.name for tool in (await session.list_tools()).tools]
             report = payload(await session.call_tool("compare_routes", arguments=case))
+            discovery = payload(await session.call_tool("discover_routes", arguments=discovery_case))
             actions = [route["report"]["overall_action"] for route in report["routes"]]
             path = report["routes"][0]["report"]["aggregation_violations"][0]["graph_path"]
 
@@ -69,6 +71,12 @@ async def run(relate_bin: str) -> dict[str, Any]:
             "tools": domain_tools, "route_actions": actions,
             "checkpoint_differences": len(report["checkpoint_differences"]),
             "path_relationships": [edge["type"] for edge in path["relationships"]],
+            "discovery": {
+                "not_excluded": len(discovery["candidates"]),
+                "excluded": len(discovery["excluded"]),
+                "excluded_route": discovery["excluded"][0]["route"]["name"] if discovery["excluded"] else None,
+                "note": discovery["note"],
+            },
             "note": "VERIFY_OFFICIAL_PORTAL is not clearance; candidate flights are illustrative.",
         },
     }

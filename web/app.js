@@ -26,6 +26,7 @@ import {
 } from "./engine.js";
 import { GraphExplorer } from "./graph.js";
 import { compareRoutes } from "./route_diff.js";
+import { discoverRoutes } from "./route_discovery.js";
 
 // Binary .rl store path used only for HEAD size/reachability metadata in the UI;
 // in-browser Relate WASM hydrates the graph from DEFAULT_SEED_CYPHER_PATH (./seed/packsafe.demo.cypher).
@@ -144,6 +145,13 @@ const dom = {
   routeDiffDate: document.getElementById("route-diff-date"),
   routeDiffError: document.getElementById("route-diff-error"),
   routeDiffResult: document.getElementById("route-diff-result"),
+  routeDiscoveryForm: document.getElementById("route-discovery-form"),
+  routeDiscoveryRun: document.getElementById("route-discovery-run"),
+  routeDiscoveryOrigin: document.getElementById("route-discovery-origin"),
+  routeDiscoveryDestination: document.getElementById("route-discovery-destination"),
+  routeDiscoveryLegs: document.getElementById("route-discovery-legs"),
+  routeDiscoveryError: document.getElementById("route-discovery-error"),
+  routeDiscoveryResult: document.getElementById("route-discovery-result"),
 
   btnExportJson: document.getElementById("btn-export-json"),
   btnExportChecklist: document.getElementById("btn-export-checklist"),
@@ -750,6 +758,84 @@ async function compareSourcedExample() {
   }
 }
 
+function renderDiscoveredRoutes(discovery) {
+  const result = dom.routeDiscoveryResult;
+  result.replaceChildren();
+  const summary = document.createElement("h3");
+  summary.textContent = `${discovery.candidates.length} not excluded · ${discovery.excluded.length} with modeled bans`;
+  const caveat = document.createElement("p");
+  caveat.className = "section-desc route-discovery__caveat";
+  caveat.textContent = discovery.note + (discovery.truncated ? " Results are limited; more examples may exist." : "");
+  result.append(summary, caveat);
+  for (const [heading, entries] of [
+    ["Not excluded by modeled bans", discovery.candidates],
+    ["Excluded by modeled bans", discovery.excluded],
+  ]) {
+    if (!entries.length) continue;
+    const group = document.createElement("section");
+    group.className = "route-result";
+    const title = document.createElement("h3");
+    title.textContent = heading;
+    group.appendChild(title);
+    for (const entry of entries) {
+      const detail = document.createElement("details");
+      detail.className = "route-proof";
+      const label = document.createElement("summary");
+      const legs = entry.route.legs;
+      label.textContent = `${entry.route.name} · ${legs.map((leg) => leg.airline).join(" / ")} · ${entry.report.overall_action}`;
+      detail.appendChild(label);
+      const info = document.createElement("p");
+      info.className = "meta-text";
+      info.textContent = `${entry.report.pending_verifications.length} verification stops · ${entry.report.aggregation_violations.length} aggregate violations`;
+      detail.appendChild(info);
+      for (const decision of entry.report.decisions) {
+        const line = document.createElement("p");
+        line.className = "route-discovery__decision";
+        line.textContent = `${decision.airport || "Unknown"} · ${decision.checkpoint_type || "checkpoint"} · ${decision.action} · ${decision.rule_id || "no selected rule"}`;
+        detail.appendChild(line);
+        if (decision.graph_path) detail.appendChild(renderRoutePath(decision.graph_path));
+      }
+      for (const violation of entry.report.aggregation_violations) {
+        const line = document.createElement("p");
+        line.className = "route-discovery__decision";
+        line.textContent = `${violation.action} · ${violation.notes || "Aggregate rule"} · ${violation.rule_id || "no selected rule"}`;
+        detail.appendChild(line);
+        if (violation.graph_path) detail.appendChild(renderRoutePath(violation.graph_path));
+      }
+      group.appendChild(detail);
+    }
+    result.appendChild(group);
+  }
+  if (!discovery.candidates.length && !discovery.excluded.length) {
+    const empty = document.createElement("p");
+    empty.className = "route-compare__empty";
+    empty.textContent = "No connection appears in this example network. This says nothing about real flights.";
+    result.appendChild(empty);
+  }
+}
+
+async function discoverSelectedBaggage(event) {
+  event.preventDefault();
+  setAlert(dom.routeDiscoveryError, "");
+  dom.routeDiscoveryRun.disabled = true;
+  try {
+    if (!db || !sharedQueries) throw new Error("Wait for the graph to finish loading.");
+    const travelerId = dom.selectTraveler.value;
+    if (!travelerId) throw new Error("Select a traveler in Manifest & Split-Pack first.");
+    const data = JSON.parse(await cachedFetchText("../data/illustrative_routes.json"));
+    const discovery = discoverRoutes(executeCypher, sharedQueries, data, {
+      origin: dom.routeDiscoveryOrigin.value, destination: dom.routeDiscoveryDestination.value,
+      traveler: {}, bags: [], items: [], existing_traveler_id: travelerId,
+      trip_date: dom.routeDiffDate.value || null, max_legs: Number(dom.routeDiscoveryLegs.value),
+    });
+    renderDiscoveredRoutes(discovery);
+  } catch (err) {
+    setAlert(dom.routeDiscoveryError, err instanceof Error ? err.message : String(err));
+  } finally {
+    dom.routeDiscoveryRun.disabled = !db;
+  }
+}
+
 function setBootLoaderProgress(pct, statusText) {
   const loader = document.getElementById("boot-loader");
   const fill = document.getElementById("boot-loader-fill");
@@ -772,21 +858,29 @@ function hideBootLoader() {
 
 async function cachedFetchText(url) {
   try {
+    const res = await fetch(url, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`Failed to fetch ${url} (HTTP ${res.status}).`);
     if (typeof caches !== "undefined") {
-      const cache = await caches.open("packsafe-seed-v1");
-      const hit = await cache.match(url);
-      if (hit) return await hit.text();
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await cache.put(url, res.clone());
-      return await res.text();
+      try {
+        const cache = await caches.open("packsafe-seed-v2");
+        await cache.put(url, res.clone());
+      } catch (_) {
+        // A working network response is usable even when browser storage is unavailable.
+      }
     }
-  } catch (_) {
-    // Fall through to standard fetch when CacheStorage is unavailable
+    return await res.text();
+  } catch (error) {
+    if (typeof caches !== "undefined") {
+      try {
+        const cache = await caches.open("packsafe-seed-v2");
+        const hit = await cache.match(url);
+        if (hit) return await hit.text();
+      } catch (_) {
+        // Preserve the original network error when cache storage is unavailable.
+      }
+    }
+    throw error;
   }
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to fetch ${url} (HTTP ${res.status}).`);
-  return await res.text();
 }
 
 async function initStore() {
@@ -796,6 +890,7 @@ async function initStore() {
   dom.btnRunQuery.disabled = true;
   dom.routeDiffRun.disabled = true;
   dom.routeExample.disabled = true;
+  dom.routeDiscoveryRun.disabled = true;
   dom.btnResetWasm.disabled = true;
   dom.btnExportJson.disabled = true;
   if (dom.btnExportChecklist) dom.btnExportChecklist.disabled = true;
@@ -878,6 +973,7 @@ async function initStore() {
     dom.btnRunQuery.disabled = false;
     dom.routeDiffRun.disabled = false;
     dom.routeExample.disabled = false;
+    dom.routeDiscoveryRun.disabled = false;
     dom.btnResetWasm.disabled = false;
     dom.btnExportJson.disabled = false;
     if (dom.btnExportChecklist) dom.btnExportChecklist.disabled = false;
@@ -3754,6 +3850,7 @@ dom.navRouteDiff.addEventListener("click", () => setMainPane("route-diff"));
 dom.navGraph.addEventListener("click", () => setMainPane("graph"));
 dom.navConsole.addEventListener("click", () => setMainPane("console"));
 dom.routeDiffForm.addEventListener("submit", compareSelectedBaggage);
+dom.routeDiscoveryForm.addEventListener("submit", discoverSelectedBaggage);
 dom.routeExample.addEventListener("click", compareSourcedExample);
 dom.btnRunQuery.addEventListener("click", runCurrentQuery);
 bindTwoStepConfirm(dom.btnResetWasm, "Confirm Reload?", initStore);

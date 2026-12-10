@@ -89,6 +89,28 @@ def test_route_diff_cli_and_extended_mcp_agree(tmp_path: Path) -> None:
     assert [edge["type"] for edge in cli_path["relationships"]] == [edge["type"] for edge in mcp_path["relationships"]]
 
 
+def test_route_discovery_cli_and_extended_mcp_agree(tmp_path: Path) -> None:
+    db_path = tmp_path / "discovery.rl"
+    shutil.copyfile("store/packsafe.seed.rl", db_path)
+    payload = json.loads(Path("data/demo_discover_routes.json").read_text(encoding="utf-8"))
+    cli = subprocess.run(
+        [sys.executable, "-m", "src.cli", "discover-routes", "--db", str(db_path),
+         "--input", "data/demo_discover_routes.json"],
+        check=True, capture_output=True, text=True,
+    )
+    cli_report = json.loads(cli.stdout)
+    server = create_server(db_path=db_path, hybrid=False, extended_tools=True)
+
+    async def run() -> dict[str, Any]:
+        return _extract_json_payload(await server.call_tool("discover_routes", payload))
+
+    mcp_report = asyncio.run(run())
+    assert not cli_report["candidates"] and not mcp_report["candidates"]
+    assert cli_report["excluded"][0]["route"] == mcp_report["excluded"][0]["route"]
+    assert cli_report["excluded"][0]["report"]["overall_action"] == mcp_report["excluded"][0]["report"]["overall_action"] == "ban"
+    assert cli_report["note"] == mcp_report["note"] and "not flight schedules" in cli_report["note"]
+
+
 def test_native_and_domain_mcp_stdio() -> None:
     executable = os.environ.get("RELATE_BIN") or shutil.which("relate")
     if not executable:
@@ -107,6 +129,8 @@ def test_native_and_domain_mcp_stdio() -> None:
     assert "Maximum of 2 power banks per passenger" in report["native_mcp"]["rule"]["quote"]
     assert report["packsafe_mcp"]["route_actions"] == ["ban", "VERIFY_OFFICIAL_PORTAL"]
     assert report["packsafe_mcp"]["path_relationships"] == ["ENFORCES", "BACKED_BY"]
+    assert report["packsafe_mcp"]["discovery"]["excluded_route"] == "SIN -> SYD"
+    assert "not flight schedules" in report["packsafe_mcp"]["discovery"]["note"]
 
 
 class TestPackSafeMCPServer:
@@ -337,8 +361,9 @@ class TestPackSafeMCPServer:
 
         async def _run() -> None:
             tools = await ext_server.list_tools()
-            assert len(tools) == 11
+            assert len(tools) == 12
             assert "compare_routes" in {tool.name for tool in tools}
+            assert "discover_routes" in {tool.name for tool in tools}
 
             # Seed a reviewed future-dated rule (2027-06-01) directly in store and verify trip_date passthrough via MCP
             from src.engine import open_store, register_rule_with_evidence as engine_register_rule
@@ -613,4 +638,3 @@ class TestPackSafeMCPServer:
         bad_fields = bad_enum["decisions"][0]["missing_facts"]["missing_fields"]
         assert "invalid_residency_status" in bad_fields
         assert "invalid_drug_schedule" in bad_fields
-

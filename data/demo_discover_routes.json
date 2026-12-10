@@ -1,0 +1,10 @@
+{
+  "origin": "SIN",
+  "destination": "SYD",
+  "traveler": {"name": "Example traveler"},
+  "bags": [{"id": "carry", "bag_type": "carry_on"}],
+  "items": [{"bag_id": "carry", "item_id": "power_bank_20000", "qty": 3, "unit_value": 74}],
+  "trip_date": "2026-12-10",
+  "max_legs": 1,
+  "max_candidates": 20
+}

@@ -22,6 +22,7 @@ from src.engine.engine import (
     submit_traveler_feedback as _submit_traveler_feedback_conn,
 )
 from src.engine.route_diff import compare_routes as _compare_routes_conn
+from src.engine.route_discovery import discover_routes as _discover_routes_conn
 
 DEFAULT_DB_PATH = "store/packsafe.work.rl"
 
@@ -71,6 +72,11 @@ def check_itinerary_compliance(*args: Any, **kwargs: Any) -> Any:
 def compare_routes(*args: Any, **kwargs: Any) -> Any:
     """Compare routes in rolled-back transactions."""
     return _call_with_conn(_compare_routes_conn, args, kwargs)
+
+
+def discover_routes(*args: Any, **kwargs: Any) -> Any:
+    """Evaluate invented example connections, not actual flight schedules."""
+    return _call_with_conn(_discover_routes_conn, args, kwargs)
 
 
 def apply_split_pack(*args: Any, **kwargs: Any) -> Any:

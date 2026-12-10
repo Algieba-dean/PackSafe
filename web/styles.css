@@ -4226,6 +4226,20 @@ a:hover {
   border-top: 1px dashed var(--border-strong);
 }
 
+.route-compare + .route-compare {
+  margin-top: 16px;
+}
+
+.route-discovery__caveat {
+  margin-top: 8px;
+}
+
+.route-discovery__decision {
+  font-family: var(--font-mono);
+  font-size: var(--type-label);
+  overflow-wrap: anywhere;
+}
+
 .route-result {
   min-width: 0;
   padding: 14px 0;

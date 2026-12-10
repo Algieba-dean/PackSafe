@@ -756,6 +756,40 @@
           <p class="route-compare__empty">Run the sourced example, or compare the selected traveler's baggage on the routes above.</p>
         </div>
       </section>
+      <section class="ticket-sheet route-compare" aria-labelledby="discovery-title">
+        <div class="section-header">
+          <div>
+            <h2 id="discovery-title" class="section-title">Explore example connections</h2>
+            <p class="section-desc">Search a small invented network with the selected baggage. These connections are not real flight schedules or booking options.</p>
+          </div>
+        </div>
+        <form id="route-discovery-form">
+          <div class="route-compare__actions">
+            <div class="route-compare__date">
+              <label class="field-label" for="route-discovery-origin">Origin airport</label>
+              <input id="route-discovery-origin" class="text-input" value="SIN" maxlength="3" required />
+            </div>
+            <div class="route-compare__date">
+              <label class="field-label" for="route-discovery-destination">Destination airport</label>
+              <input id="route-discovery-destination" class="text-input" value="SYD" maxlength="3" required />
+            </div>
+            <div class="route-compare__date">
+              <label class="field-label" for="route-discovery-legs">Maximum legs</label>
+              <select id="route-discovery-legs" class="select-input">
+                <option value="1">1 leg</option>
+                <option value="2" selected>2 legs</option>
+                <option value="3">3 legs</option>
+              </select>
+            </div>
+            <button id="route-discovery-run" class="btn btn--secondary" type="submit" disabled>Search examples</button>
+          </div>
+          <p class="meta-text">Uses the trip date above. Connection facts are unknown. Results are not clearance; verify every leg with the airline and authorities.</p>
+        </form>
+        <div id="route-discovery-error" class="alert alert--error" hidden role="alert"></div>
+        <div id="route-discovery-result" class="route-compare__result" aria-live="polite">
+          <p class="route-compare__empty">Search example connections to inspect modeled bans and verification stops.</p>
+        </div>
+      </section>
     </div>
 
     <!-- Panel 2: Interactive Node-Link Graph Explorer -->

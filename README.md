@@ -108,6 +108,7 @@ WHERE r.placement = b.bag_type
 - **Zero-Infrastructure Portability:** The entire 5,035-node / 5,304-edge knowledge graph (`5,050-node / 5,329-edge preloaded` demo cartridge) and fulltext index live inside a single portable `.rl` file. No Docker daemon, JVM heap, or Bolt credentials required.
 - **Transactional Rollback Search:** `solve_minimal_packing_fix` tests candidate `split`/`move` mutations inside native Relate transactions (`conn.autocommit = False` + `conn.rollback()`) without mutating the user's store during preview; it reports remaining verification and approval obligations.
 - **Route Comparison:** Compare identical baggage across candidate itineraries, returning checkpoint differences and the actual matched `Airline → RuleTier → Evidence` or `Airport → Jurisdiction → RuleTier → Evidence` graph paths. Each candidate is rolled back; missing evidence remains a verification stop. The comparison does not establish that a flight is scheduled or a route is bookable.
+- **Example Route Discovery:** A QPP explores a manually invented 20-airport network, then the full engine evaluates each path in rolled-back transactions. Modeled bans are listed separately with evidence; other results are not clearance. The network is not flight data and is neither complete nor bookable.
 - **Shared Cypher Traversal + Mirrored Host Orchestration:** Both Python (`relate-db==1.6.0`, [src/engine/engine.py](./src/engine/engine.py)) and Browser WASM (`@relate/relate-wasm@1.6.0`, [web/engine.js](./web/engine.js)) execute the exact same parameterized Cypher graph-traversal contract ([src/engine/queries.json](./src/engine/queries.json)) for multi-hop jurisdiction lookup, `SUB_UNIT_OF` detachment subtraction, `REQUIRES`/`INCOMPATIBLE_WITH`/`CONFLICTS_WITH` checks, temporal `trip_date` filtering, rule-tier arbitration `ORDER BY`, and `Evidence` provenance. Host-language orchestration handles 4-scope aggregation (`per_leg_bag`, `per_leg_person`, `per_customs_entry`, `per_trip`) and the native transactional rollback solver loop (`autocommit=False` + `ROLLBACK` in Python; `begin()` / `rollback()` / `commit()` in WASM 1.6.0).
 - **Retrieval Scope (Python vs. Browser WASM):** Python (`src.mcp_server` / CLI) runs 3-way hybrid retrieval (**Exact Alias + Fulltext + `fastembed` `BAAI/bge-small-en-v1.5` vector cosine**; pass `--no-hybrid` for 0s cold-start Fulltext-only mode). The browser WASM workbench runs **Exact Alias + Fulltext search** (`resolve_item_exact`, `resolve_item_fulltext`) with no in-browser neural embedding model.
 
@@ -118,6 +119,14 @@ python -m src.cli route-diff --input data/demo_route_diff.json
 ```
 
 The example compares three 74 Wh power banks on Singapore Airlines and British Airways for 2026-12-10: PackSafe reports `ban` for Singapore Airlines and `VERIFY_OFFICIAL_PORTAL` for British Airways, not clearance. Open the evidence path to inspect the source or highlight its actual graph edges. To compare an existing traveler's current baggage, including split components, use the workbench or the `compare_routes` MCP tool with `--extended`; candidate itineraries are temporary.
+
+To explore the invented connection network with example baggage, use **Explore example connections** in the workbench, the `discover_routes` MCP tool, or:
+
+```bash
+python -m src.cli discover-routes --db store/packsafe.seed.rl --input data/demo_discover_routes.json
+```
+
+The sample `SIN -> SYD` connection and operating airline are hypothetical. Its modeled ban is source-backed, but the example does not establish a real service, availability, or clearance. Transit facts are left unknown. See [the QPP profile](./docs/route_discovery_profile.md) for scope and timing.
 
 ---
 
@@ -203,6 +212,19 @@ MATCH (r1:RuleTier {id: $rule_id})-[c:CONFLICTS_WITH]-(r2:RuleTier)
 RETURN r2.id AS conflicting_rule_id, r2.action AS action, c.reason AS reason;
 ```
 
+**3. Illustrative Route Paths (`discover_illustrative_routes`):**
+
+```cypher
+MATCH p=(o:Airport {code:$origin}) ((x)-[:ILLUSTRATIVE_ROUTE]->(y)){1,3} (d:Airport {code:$destination})
+WHERE all(r IN relationships(p) WHERE r.batch_id=$batch_id)
+  AND all(n IN nodes(p) WHERE single(m IN nodes(p) WHERE m=n))
+  AND length(p)<=$max_legs
+RETURN p, [n IN nodes(p) | n.code] AS codes, [r IN relationships(p) | r.airline] AS airlines
+ORDER BY length(p), codes, airlines LIMIT $limit
+```
+
+Edges are created only in a temporary transaction from the invented sample. This query discovers paths; it does not decide compliance. PackSafe evaluates each result with its complete engine afterward.
+
 | Capability | Relate Property Graph (PackSafe) | Relational Tables + Foreign Keys |
 | :--- | :--- | :--- |
 | **Multi-leg transit & jurisdiction** | Single Cypher query propagates `recheck_baggage`, `mode`, `Airport -> Country -> Bloc` | Multi-table self-joins + recursive CTEs |
@@ -280,7 +302,7 @@ Then open **http://localhost:8765/web/** in your browser:
 
 ### 5. Connect an External Agent via MCP (`src/mcp_server`)
 
-PackSafe exposes 5 core MCP tools (`resolve_items`, `setup_trip_baggage`, `check_itinerary_compliance`, `apply_split_pack`, `register_rule_with_evidence`). Enable `--extended` for six additional tools including `compare_routes` and the rollback solver. For a directly packed item, `battery_state` can be `installed`, `spare`, `detached`, or `unknown`; omission uses the catalog default. Devices with components use Split-Pack instead. Pass `compact: true` to reduce the compliance payload.
+PackSafe exposes 5 core MCP tools (`resolve_items`, `setup_trip_baggage`, `check_itinerary_compliance`, `apply_split_pack`, `register_rule_with_evidence`). Enable `--extended` for seven additional tools including `compare_routes`, `discover_routes` and the rollback solver. For a directly packed item, `battery_state` can be `installed`, `spare`, `detached`, or `unknown`; omission uses the catalog default. Devices with components use Split-Pack instead. Pass `compact: true` to reduce the compliance payload.
 
 **Claude Code / Cursor MCP config snippet** (adjust the workspace path to your local clone):
 

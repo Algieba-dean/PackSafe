@@ -64,12 +64,13 @@ function checkpointDifferences(results) {
  */
 export function compareRoutes(execCypher, queries, {
   traveler, bags, items, routes, trip_date: tripDate = null, existing_traveler_id: existingTravelerId = null,
+  _allow_single: allowSingle = false,
 }) {
   const db = execCypher.db;
   if (!db || typeof db.begin !== "function" || typeof db.rollback !== "function") {
     throw new Error("Route comparison requires a transactional Relate database.");
   }
-  if (!Array.isArray(routes) || routes.length < 2) throw new Error("Route comparison requires at least two routes.");
+  if (!Array.isArray(routes) || routes.length === 0 || (routes.length < 2 && !allowSingle)) throw new Error("Route comparison requires at least two routes.");
   if (!Array.isArray(bags) || !Array.isArray(items)) throw new Error("Bags and items must be arrays.");
   if (existingTravelerId) {
     if (bags.length || items.length) throw new Error("Use existing traveler baggage or a supplied baggage specification, not both.");

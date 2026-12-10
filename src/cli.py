@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from src.engine import compare_routes, open_store
+from src.engine import compare_routes, discover_routes, open_store
 from src.ingest.audit import audit_rules, check_sync_status
 
 
@@ -348,6 +348,22 @@ def cmd_route_diff(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_discover_routes(args: argparse.Namespace) -> int:
+    payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
+    conn = open_store(args.db)
+    try:
+        report = discover_routes(
+            conn, origin=payload["origin"], destination=payload["destination"],
+            traveler=payload["traveler"], bags=payload["bags"], items=payload["items"],
+            trip_date=payload.get("trip_date"), existing_traveler_id=payload.get("existing_traveler_id"),
+            max_legs=payload.get("max_legs", 2), max_candidates=payload.get("max_candidates", 20),
+        )
+    finally:
+        conn.close()
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="packsafe", description="PackSafe CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -392,6 +408,11 @@ def main() -> None:
     p_route.add_argument("--db", default="store/packsafe.seed.rl")
     p_route.add_argument("--input", required=True, help="JSON containing traveler, bags, items, routes and optional trip_date")
     p_route.set_defaults(func=cmd_route_diff)
+
+    p_discover = sub.add_parser("discover-routes", help="Evaluate invented example connections; not flight schedules")
+    p_discover.add_argument("--db", default="store/packsafe.seed.rl")
+    p_discover.add_argument("--input", required=True, help="JSON with origin, destination and baggage")
+    p_discover.set_defaults(func=cmd_discover_routes)
 
     args = parser.parse_args()
     raise SystemExit(args.func(args))
