@@ -276,6 +276,16 @@ def test_browser_wasm_hydration_and_interactive_flows(web_base_url: str) -> None
                     assert notice.get_by_role("link", name="Incident report").count() == 1
                     assert notice.get_by_role("link", name="11 May easyJet snapshot").count() == 1
                     assert notice.get_by_role("link", name="UK CAA policy context").count() == 1
+                    page.click('button.stepper-step[data-step="1"]')
+                    page.locator(".decision-row__top").first.click()
+                    assert "evidence effective date: unknown" in page.locator("#inline-mini-chain").inner_text().lower()
+                    page.locator("#stub-autofix-btn").click()
+                    assert "VERIFY PORTAL" in page.locator("#autofix-diff-banner").inner_text()
+                    preview = page.locator("#autofix-preview-note").inner_text()
+                    assert "Removing an item would clear the modeled flags" in preview
+                    assert "current result is VERIFY PORTAL" in preview
+                    assert "All flagged violations resolved" not in preview
+                    page.click('button.stepper-step[data-step="2"]')
                 if button == "#btn-scenario-hsa-transit":
                     entry = page.locator("#btn-toggle-medication-entry-1")
                     assert "No" in entry.inner_text()

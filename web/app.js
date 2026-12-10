@@ -4689,7 +4689,7 @@ function renderInlineMiniChain(compliance, targetDecision = null) {
     { text: apLabel, hi: false },
     { text: jurLabel, hi: false },
     { text: `${ruleLabel} → ${String(focus.action || "").toUpperCase()}`, hi: focus.action !== "allow" },
-    { text: `Evidence (${evId} · ${evDate})`, hi: false },
+    { text: `Evidence (${evId} · effective date: ${evDate})`, hi: false },
   ];
 
   const candidatesHtml =
@@ -4733,7 +4733,7 @@ function renderInlineMiniChain(compliance, targetDecision = null) {
     <div class="mini-chain__header">
       <span>How This Decision Was Reached · <code>${escapeHtml(focus.checkpoint_id || "checkpoint")}</code></span>
       <div style="display:flex;align-items:center;gap:6px;">
-        <span class="meta-chip">Evidence: ${escapeHtml(evDate)}</span>
+        <span class="meta-chip">${evId === "none" ? "No linked evidence" : `Evidence effective date: ${escapeHtml(evDate)}`}</span>
         ${hasTraceCypher ? `<button type="button" class="btn btn--secondary btn--compact" id="btn-copy-trace-cypher">Copy to Cypher Console</button>` : ""}
         <button type="button" class="mini-chain__close" aria-label="Close provenance chain">×</button>
       </div>
@@ -4832,8 +4832,11 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
     const residualItems = residuals
       .map((r) => `<li>${r.action ? `<code>${escapeHtml(r.action === "VERIFY_OFFICIAL_PORTAL" ? "VERIFY" : r.action)}</code> ` : ""}${escapeHtml(r.text)}</li>`)
       .join("");
+    const previewSummary = preview.selected_option === "allow_drop_items" && preview.after_overall_action === "allow"
+      ? `Removing an item would clear the modeled flags; the current result is ${formatActionLabel(compliance.overall_action)}.`
+      : (preview.plan_summary || "No bag-move steps");
     previewNote.innerHTML = `
-      <p class="solver-note__lead"><strong>Fix preview</strong> · rolled back, nothing changed · ${escapeHtml(preview.plan_summary || "No bag-move steps")} ${escapeHtml(scopeStr)}${digest ? ` <button type="button" class="btn btn--secondary btn--compact" id="btn-lock-preview" aria-describedby="solver-guard-note">${escapeHtml(lockLabel)}</button>` : ""}</p>
+      <p class="solver-note__lead"><strong>Fix preview</strong> · rolled back, nothing changed · ${escapeHtml(previewSummary)} ${escapeHtml(scopeStr)}${digest ? ` <button type="button" class="btn btn--secondary btn--compact" id="btn-lock-preview" aria-describedby="solver-guard-note">${escapeHtml(lockLabel)}</button>` : ""}</p>
       ${optLabels ? `<p class="solver-note__line"><strong>Options:</strong> ${escapeHtml(optLabels)}</p>` : ""}
       ${residuals.length ? `<details class="solver-note__details"><summary>${residuals.length} ${residuals.length === 1 ? "check remains" : "checks remain"} after this fix</summary><ul class="solver-note__list">${residualItems}</ul></details>` : ""}
       ${digest ? `<details class="solver-note__details"${lockedPlanPreview ? " open" : ""}><summary>Stale-plan guard</summary><p class="solver-note__line" id="solver-guard-note">Locking keeps this plan; Auto-Fix then refuses it if the trip changes. Current state digest <code>${escapeHtml(digest)}</code>.</p>${lockedPlanPreview && !isLocked ? `<p class="solver-note__line solver-note__line--warn">Locked digest <code>${escapeHtml(lockedPlanPreview.plan_precondition?.state_digest || "")}</code> differs from the current trip; Auto-Fix will refuse the stale plan.</p>` : ""}</details>` : ""}
