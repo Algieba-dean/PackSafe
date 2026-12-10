@@ -19,7 +19,7 @@
       "aggregate_spares_across_tiers": true,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "IATA DGR 67 Table 2.3.A: Spare lithium-ion batteries up to 100Wh in carry-on; operator approval may permit more than 20 spare batteries. Count other spare battery types separately and check airline variations.",
       "evidence": {
@@ -54,7 +54,7 @@
       "max_qty_per_person": 2,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "IATA DGR 2.3.5.9: Spare lithium-ion batteries 100-160Wh require airline approval, max 2 per person in carry-on.",
       "evidence": {
@@ -125,7 +125,7 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "IATA DGR 2.3.5.9: Spare lithium batteries and power banks are prohibited in checked baggage; remove and carry in cabin.",
       "evidence": {
@@ -163,7 +163,7 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "IATA DGR 2.3.5.9: Spare lithium batteries 100-160Wh are prohibited in checked baggage.",
       "evidence": {
@@ -351,7 +351,7 @@
       "max_qty_per_person": null,
       "max_agg_val": null,
       "source": "IATA",
-      "verified": true,
+      "verified": false,
       "override_mode": null,
       "notes": "IATA passenger guidance: battery-containing electronic cigarettes and personal vaporizers must be carried in cabin baggage. This rule requires a known installed battery and does not establish customs admissibility.",
       "evidence": {

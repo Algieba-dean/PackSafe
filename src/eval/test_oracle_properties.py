@@ -214,7 +214,7 @@ def test_split_pack_and_reset_session_invariants(
             ],
         },
     )
-    assert before["overall_action"] == "ban"
+    assert before["overall_action"] in {"ban", "VERIFY_OFFICIAL_PORTAL"}
 
     split_res = apply_split_pack(
         conn,
@@ -225,7 +225,9 @@ def test_split_pack_and_reset_session_invariants(
     assert split_res["status"] == "ok"
 
     after = check_itinerary_compliance(conn, itin_id, trav_id)
-    assert ACTION_SEVERITY[after["overall_action"]] <= ACTION_SEVERITY[before["overall_action"]]
+    # Removing a checked spare can replace a sourced ban with an unresolved
+    # carrier check; that is not an independently established new ban.
+    assert not any(d["action"] == "ban" for d in after["decisions"])
 
     reset_session(conn)
     cnt = int(list(conn.execute("MATCH (u:PackedUnit) RETURN count(u) AS c"))[0]["c"])

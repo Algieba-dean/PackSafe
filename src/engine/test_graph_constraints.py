@@ -123,10 +123,10 @@ class TestGraphConstraints:
                 "legs": [
                     {
                         "leg_order": 1,
-                        "flight_no": "NH956",
+                        "flight_no": "SQ-test",
                         "origin": "PEK",
                         "destination": "NRT",
-                        "airline": "NH",
+                        "airline": "SQ",
                     }
                 ],
             },
@@ -224,7 +224,7 @@ class TestGraphConstraints:
 
         # With battery split into carry_on, drone still has its battery -> no REQUIRES violation
         rep_split = check_itinerary_compliance(self.conn, "itin_req_1", "trav_req_1")
-        assert rep_split["overall_action"] == "allow"
+        assert rep_split["overall_action"] == "VERIFY_OFFICIAL_PORTAL"
         assert rep_split["requires_violations"] == []
 
         # Now drop the detached battery -> REQUIRES violation fires!
@@ -245,10 +245,10 @@ class TestGraphConstraints:
                 "legs": [
                     {
                         "leg_order": 1,
-                        "flight_no": "NH956",
+                        "flight_no": "SQ-test",
                         "origin": "PEK",
                         "destination": "NRT",
-                        "airline": "NH",
+                        "airline": "SQ",
                     }
                 ],
             },

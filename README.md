@@ -17,7 +17,7 @@ Travelers and AI agents packing **items with detachable components** (drones, li
 
 The same item produces different rulings depending on graph state—and every authoritative ruling traces to a `RuleTier` and `Evidence`:
 
-- **Transit Recheck (`PEK -> SIN -> LHR`):** The original checked spare-battery violation was already present at origin `PEK`; flipping `(:Transit {recheck_baggage: false -> true})` at `SIN` adds another checkpoint (`SIN transit_security checked`, `iata_li_checked_0_100` -> `ban`, `ev_iata_dgr_checked_spare`) where it must be addressed, while leaving origin `PEK` and destination `LHR` customs (`uk_med_carry_le_90d` -> `documentation_required` for <=90d personal supply, `ev_uk_controlled_drugs`) untouched. Installed batteries in checked devices without installed-PED evidence explicitly return `VERIFY_OFFICIAL_PORTAL`.
+- **Transit Recheck (`PEK -> SIN -> LHR`):** The checked spare battery requires verification at origin `PEK`; flipping `(:Transit {recheck_baggage: false -> true})` at `SIN` adds a checked-baggage checkpoint with SQ's sourced `sq_spare_lithium_checked` ban. Other checkpoints and inventory remain visible. Installed batteries in checked devices without installed-PED evidence return `VERIFY_OFFICIAL_PORTAL`.
 - **Transactional Re-Pack (`Split-Pack` & `Move`):** Moving the checked `77Wh` spare drone battery into `carry_on` resolves its evidenced ban. The liquid remains at `VERIFY_OFFICIAL_PORTAL`, and any medication obligations remain visible.
 
 ## 3. Prove It Hands-On (10 Seconds · 1 Minute · 5 Minutes)
@@ -55,9 +55,9 @@ Only verified `primary_excerpt` / `verified_exception` rules with an attached `(
 
 ## Architecture & Evaluation Overview
 
-The current 36-case historical suite reports 34/36 action matches, 36/42 checkpoint matches and 15/20 expected source matches; six cases fail at least one criterion. Its frozen labels include quarantined evidence, and the current SQ quantity source does not establish historical applicability; `--strict` does not pass. The current 8-case suite reports 8/8 action matches but only 4/8 expected rule-ID matches. Neither suite is an independent holdout.
+The current 36-case historical suite reports 29/36 action matches, 30/42 checkpoint matches and 10/20 expected source matches; 12 cases fail at least one criterion. Its frozen labels include quarantined evidence, and the current SQ quantity source does not establish historical applicability; `--strict` does not pass. The current 8-case suite reports 8/8 action matches but only 1/8 expected rule-ID matches. Neither suite is an independent holdout.
 
-**24-Case Internal Mixed Regression Suite (`src.eval.real_world_12`):** On the current author-designed suite: **`9/24` exact matches**, **`15/24` `VERIFY_OFFICIAL_PORTAL` abstentions**, **`7/24` cases with non-empty evidence fields on all returned decisions**, and **`0/19` unsafe misses under this suite's definition** ([report](./docs/real_world_comparison.md)). Verification is not evidence that a trip is safe; the labels are not independently validated. A [partial label audit](./docs/LABEL_AUDIT.md) identifies source-to-checkpoint mismatches and unsubstantiated expectations.
+**24-Case Internal Mixed Regression Suite (`src.eval.real_world_12`):** On the current author-designed suite: **`3/24` exact matches**, **`21/24` `VERIFY_OFFICIAL_PORTAL` abstentions**, **`3/24` cases with non-empty evidence fields on all returned decisions**, and **`0/19` unsafe misses under this suite's definition** ([report](./docs/real_world_comparison.md)). Verification is not evidence that a trip is safe; the labels are not independently validated. A [partial label audit](./docs/LABEL_AUDIT.md) identifies source-to-checkpoint mismatches and unsubstantiated expectations.
 
 ```mermaid
 flowchart LR
@@ -114,7 +114,7 @@ WHERE r.placement = b.bag_type
 
 ## Why Embedded Relate Instead of a Remote Neo4j Server
 
-- **Zero-Infrastructure Portability:** The entire 5,033-node / 5,301-edge knowledge graph (`5,048-node / 5,326-edge preloaded` demo cartridge) and fulltext index live inside a single portable `.rl` file. No Docker daemon, JVM heap, or Bolt credentials required.
+- **Zero-Infrastructure Portability:** The entire 5,035-node / 5,304-edge knowledge graph (`5,050-node / 5,329-edge preloaded` demo cartridge) and fulltext index live inside a single portable `.rl` file. No Docker daemon, JVM heap, or Bolt credentials required.
 - **Transactional Rollback Search:** `solve_minimal_packing_fix` tests candidate `split`/`move` mutations inside native Relate transactions (`conn.autocommit = False` + `conn.rollback()`) without mutating the user's store during preview; it reports remaining verification and approval obligations.
 - **Route Comparison:** Compare identical baggage across candidate itineraries, returning checkpoint differences and the actual matched `Airline → RuleTier → Evidence` or `Airport → Jurisdiction → RuleTier → Evidence` graph paths. Each candidate is rolled back; missing evidence remains a verification stop. The comparison does not establish that a flight is scheduled or a route is bookable.
 - **Example Route Discovery:** A QPP explores a manually invented 20-airport network, then the full engine evaluates each path in rolled-back transactions. Modeled bans are listed separately with evidence; other results are not clearance. The network is not flight data and is neither complete nor bookable.
@@ -161,7 +161,7 @@ International multi-leg trips create overlapping baggage and customs rules that 
 - **Mode:** `single file` (`store/packsafe.rl` and `store/packsafe.seed.rl`)
 - **Why this mode:**
   - **Local privacy:** Personal itineraries, prescription medications, and bag contents stay 100% on-device and are never uploaded to a remote database.
-  - **Portable graph cartridge:** A single `.rl` file bundles topology for 248 countries, 248 airlines, 3,500 airports, 181 `RuleTier`s, 640 catalog items, `(:Evidence)` nodes, and active packing state, running the same Cypher contract in Python `relate-db` and in-browser `@relate/relate-wasm`. Topology is not policy coverage or proof that a carrier currently operates; three suspect listings are quarantined outside the graph.
+  - **Portable graph cartridge:** A single `.rl` file bundles topology for 248 countries, 248 airlines, 3,500 airports, 182 `RuleTier`s, 640 catalog items, `(:Evidence)` nodes, and active packing state, running the same Cypher contract in Python `relate-db` and in-browser `@relate/relate-wasm`. Topology is not policy coverage or proof that a carrier currently operates; three suspect listings are quarantined outside the graph.
 - **Schema & Ontology Constraints ([schema.cypher](./schema.cypher)):** Explicit `IS UNIQUE` / `IS NODE KEY` constraints on all 14 core labels (`RegCategory`, `Airline`, `Country`, `Airport`, `RuleTier`, `Evidence`, `Item`, `Component`, etc.), `IS NOT NULL` ontology invariants (`RuleTier.action`, `RuleTier.placement`, `Evidence.source_url`, `Evidence.quote`, `Evidence.provenance_tier`, `Transit.recheck_baggage`, `ENFORCES.scope`), plus Fulltext (`item_ft`) and 384-dim Vector (`item_vec`) indexes—executed idempotently during `src/ingest/ingest.py` and verified by `src/engine/test_graph_constraints.py`.
 - **What the graph models:**
   - **Interval-first dual-domain depth override:** Evaluates Aviation Security and Geography/Customs independently, filters half-open `RuleTier` intervals `(min_val, max_val]` first, then resolves specificity by path depth (`Airport/Airline > Country > Bloc/RegBody`) so an airline tightening `100–160Wh` never shadows IATA's `0–100Wh` baseline.
@@ -338,8 +338,8 @@ The native server requires Relate CLI 1.6.0 and is read-only for graph explorati
 
 ## Where the data lives
 
-- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`5,048` nodes / `5,326` relationships) — includes 248 countries, 248 airlines, 3,500 airports, 181 seed `RuleTier`s, 640 catalog items, a multi-leg itinerary, and explicitly synthetic learned candidates. Rebuild via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl`.
-- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — rule and catalog data, a topology itinerary, and no traveler baggage (`5,033` nodes / `5,301` edges). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl`.
+- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`5,050` nodes / `5,329` relationships) — includes 248 countries, 248 airlines, 3,500 airports, 182 seed `RuleTier`s, 640 catalog items, a multi-leg itinerary, and explicitly synthetic learned candidates. Rebuild via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl`.
+- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — rule and catalog data, a topology itinerary, and no traveler baggage (`5,035` nodes / `5,304` edges). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl`.
 - **Mutable working store:** `store/packsafe.work.rl` (`.gitignore`d) — auto-initialized from `store/packsafe.seed.rl` by `make demo`, `make eval`, and `make reset` so `store/packsafe.rl` is never mutated during local runs.
 - **Rule & item sources:** [data/rules/](./data/rules/), [data/items_catalog.json](./data/items_catalog.json), [data/eval_cases.json](./data/eval_cases.json).
 
@@ -351,8 +351,8 @@ The native server requires Relate CLI 1.6.0 and is read-only for graph explorati
 - **60-scenario disagreement analysis ([report](./docs/benchmark_report.md)):** The reference labels were generated by PackSafe itself. Previous 60/60 accuracy and statistical superiority claims were invalid and have been withdrawn. The suite can show disagreement, but does not measure accuracy or safety.
 - **24-Case Internal Mixed Regression Comparison ([docs/real_world_comparison.md](./docs/real_world_comparison.md) · `python -m src.eval.real_world_12`):**
   - The 24-case suite includes a synthetic co-pack regression and is not an independent holdout. The keyword baseline uses different rule logic; evidence-field metrics use different definitions across arms and do not verify source applicability. See the report for the exact definitions.
-  - **24-Case Offline Regression:** PackSafe has **9/24** exact matches and **15/24** verification stops; the `rw_13`–`rw_24` subset is **3/12** exact. Baselines have different information and the cases were authored during development.
-  - **12-Case Historical Web-LLM Subset:** The current PackSafe version has **6/12** exact matches, 6 abstentions and 5/12 cases with evidence fields present. The LLM runs used an earlier snapshot and are not a controlled comparison with the current version.
+  - **24-Case Offline Regression:** PackSafe has **3/24** exact matches and **21/24** verification stops; the `rw_13`–`rw_24` subset is **1/12** exact. Baselines have different information and the cases were authored during development.
+  - **12-Case Historical Web-LLM Subset:** The current PackSafe version has **2/12** exact matches, 10 abstentions and 2/12 cases with evidence fields present. The LLM runs used an earlier snapshot and are not a controlled comparison with the current version.
 
 | Approach | Accuracy | Passed | False-Allow Hallucinations | Full Evidence Traceability (`source_url` + `quote` + `effective_date`) |
 | :--- | ---: | ---: | ---: | ---: |
@@ -361,11 +361,11 @@ The native server requires Relate CLI 1.6.0 and is read-only for graph explorati
 | **Gemini 4 Hydrogen (Low / Med / High + Search)** | 75.0%–91.7% | 9–11/12 | 0–3 (`rw_04`, `rw_05`, `rw_06`) | 16.7% |
 | **Flat Single-Leg Keyword Baseline (Offline)** | 66.7% | 8/12 | 4 | 0.0% |
 | **Raw 1-Hop Cypher (No `IN_BLOC`/Transit/`SUB_UNIT_OF`)** | 91.7% | 11/12 | 1 | 91.7% |
-| **PackSafe + Relate Graph Engine (Offline, current version)** | **50.0% (6/12 + 6 abstained)** | **6/12** | **0/10 under this suite's definition** | **41.7% (5/12 evidence fields present)** |
+| **PackSafe + Relate Graph Engine (Offline, current version)** | **16.7% (2/12 + 10 abstained)** | **2/12** | **0/10 under this suite's definition** | **16.7% (2/12 evidence fields present)** |
 
 *(Live web-LLM runs were evaluated blind on 2026-12-08 with zero repository context against the pre-`c85032e` rule snapshot before the `battery_state` and UK-medication scope updates; those historical Web-LLM scores are not re-scored head-to-head against the updated rule set. Full breakdown in [docs/real_world_comparison.md](./docs/real_world_comparison.md).)*
 
-- **Rule Coverage & Provenance Boundaries:** The store has **181 `RuleTier`s**: **23 `primary_excerpt`** rules with matched text and **158 unverified `candidate_submission`** rules awaiting review. Candidates cannot govern formal rulings; uncovered checkpoints require `VERIFY_OFFICIAL_PORTAL`. A quotation match does not establish legal validity or applicability; `Unknown` means the effective date is unknown. See [docs/EVIDENCE_REVIEW.md](./docs/EVIDENCE_REVIEW.md).
+- **Rule Coverage & Provenance Boundaries:** The store has **182 `RuleTier`s**: **24 `primary_excerpt`** records with matched text and **158 `candidate_submission`** records. Five of the matched IATA rules are also unverified for carrier applicability and cannot govern formal decisions. Uncovered checkpoints require `VERIFY_OFFICIAL_PORTAL`; a quotation match does not establish legal validity, applicability or currency. See [docs/EVIDENCE_REVIEW.md](./docs/EVIDENCE_REVIEW.md).
 - **Public data sources:** Each rule records its own source and review status. Source links and summaries are leads for verification, not evidence that every interpretation has been independently validated.
 - **Synthetic/demonstration notice & disclaimer:** Demo itineraries, sample packing instances, and `agent_learned` example rules are synthetic demonstration data. Always verify final baggage and customs requirements with official airline and government portals before travel.
 - **AI & Third-Party Disclosure:** Built with **Antigravity (Gemini)** for code generation, refactoring, and test authoring. Third-party libraries: `relate-db==1.6.0`, `@relate/relate-wasm@1.6.0`, `mcp==2.3.0`, and `fastembed`.

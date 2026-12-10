@@ -170,7 +170,6 @@ def ingest_topology(db: relate.connection.Connection, topology: dict[str, Any]) 
 
 def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) -> int:
     """Ingest RuleTier nodes, Evidence, freshness metadata, and CONFLICTS_WITH edges."""
-    fetched_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for rule in rules:
         j_label = rule["jurisdiction_label"]
         if j_label not in {"RegBody", "Airline", "Country", "Airport", "Bloc"}:
@@ -226,7 +225,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 r.allowed_terminals = $allowed_terminals,
                 r.interpretation = $interpretation,
                 r.source_url = $source_url,
-                r.fetched_at = CASE WHEN r.content_sha256 = $content_sha256 THEN r.fetched_at ELSE $fetched_at END,
+                r.fetched_at = $fetched_at,
                 r.content_sha256 = $content_sha256
             MERGE (j)-[e:ENFORCES]->(r)
             SET e.scope = $scope
@@ -266,7 +265,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 "allowed_terminals": rule.get("allowed_terminals"),
                 "interpretation": rule.get("interpretation") or ev.get("interpretation"),
                 "source_url": source_url,
-                "fetched_at": fetched_at,
+                "fetched_at": ev.get("retrieved_at"),
                 "content_sha256": content_sha256,
             },
         )

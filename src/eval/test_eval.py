@@ -469,7 +469,7 @@ class TestBaselineAndOracle:
         # predate conservative abstention on unknown Singapore drug classes.
         assert 0 <= res["packsafe_graph_engine"]["passed_cases"] <= res["total_cases"]
         # This legacy metric counts verification stops as mismatches for hazards.
-        assert res["packsafe_graph_engine"]["false_negatives"] == 5
+        assert res["packsafe_graph_engine"]["false_negatives"] == 6
         assert res["baseline_flat_keyword"]["false_negatives"] > 0
         assert res["baseline_flat_keyword"]["passed_cases"] < res["packsafe_graph_engine"]["passed_cases"]
 
@@ -479,5 +479,4 @@ class TestBaselineAndOracle:
         res = cross_check_oracle_vs_graph()
         assert res["total_scenarios"] >= 5
         assert res["all_matched"], f"Oracle mismatch: {res}"
-
 

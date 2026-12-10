@@ -70,6 +70,25 @@ selectable or routable airline nodes. This is not an assertion about current
 code ownership. The remaining topology listings have not all been independently
 reviewed and are not proof of an operating carrier or its IATA membership.
 
+**IATA applicability quarantine:** The `FOLLOWS_BASELINE` links are inherited
+topology assumptions, not evidence that each carrier adopted a particular
+IATA provision. The 67th-edition table itself says state or operator
+variations may limit its provisions and tells passengers to check their airline.
+The five previously formal IATA lithium and vaping rules are now unverified
+rules: their matched excerpts remain available as leads, but neither they nor
+their quantity limits govern a formal decision without carrier-specific or
+applicable state evidence. For example, an otherwise uncovered 74 Wh spare
+carried on JL now requires verification instead of receiving a generic `allow`.
+Rebuilding a graph does not fetch sources: `RuleTier.fetched_at` now copies a
+recorded evidence retrieval time, or stays empty when none is recorded.
+
+**Singapore Airlines spare batteries:** The current Singapore Airlines baggage
+page separately states that spare lithium batteries are not allowed in checked
+baggage. The new SQ-specific rule uses that matched excerpt, requires a known
+spare or detached battery, and leaves installed devices and local restrictions
+to separate checks. Its effective date is unknown; historical travel before the
+2026-12-10 source check requires verification.
+
 **Review finding, 2026-12-10:** The GOV.UK medicine page's prior 3-month and Schedule 1
 quotations were paraphrases. Four UK evidence records now contain text matched against the
 page, SHA-256 `47aa70d695edc5b9dc6bde7d40fc679253a824c204210aceb7a1d568878ebc13`

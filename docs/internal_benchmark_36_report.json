@@ -35,34 +35,34 @@
   },
   "packsafe_graph_engine": {
     "total": 36,
-    "exact_match": "34/36",
-    "exact_match_rate": 0.9444,
+    "exact_match": "29/36",
+    "exact_match_rate": 0.8056,
     "false_allow": "0/36",
     "false_allow_rate": 0.0,
     "false_ban": "0/36",
     "false_ban_rate": 0.0,
     "proper_abstain": "15/15",
     "proper_abstain_rate": 1.0,
-    "unnecessary_abstain": "2/21",
-    "unnecessary_abstain_rate": 0.0952,
-    "per_checkpoint_accuracy": "36/42",
-    "per_checkpoint_accuracy_rate": 0.8571,
-    "source_support_ratio": "15/20",
-    "source_support_rate": 0.75,
-    "fix_resolved": "7/7",
+    "unnecessary_abstain": "7/21",
+    "unnecessary_abstain_rate": 0.3333,
+    "per_checkpoint_accuracy": "30/42",
+    "per_checkpoint_accuracy_rate": 0.7143,
+    "source_support_ratio": "10/20",
+    "source_support_rate": 0.5,
+    "fix_resolved": "3/7",
     "fix_new_conflicts": "0/7",
     "fix_preserved_obligations": "2/2"
   },
   "family_breakdown": {
     "spare_battery_and_transit": {
       "total": 7,
-      "passed": 4,
-      "rate": 0.5714
+      "passed": 1,
+      "rate": 0.1429
     },
     "power_bank_and_sq_2026": {
       "total": 7,
-      "passed": 4,
-      "rate": 0.5714
+      "passed": 3,
+      "rate": 0.4286
     },
     "sg_hsa_medication_counterfactual": {
       "total": 6,
@@ -86,17 +86,56 @@
     },
     "split_pack_and_compound_obligations": {
       "total": 2,
-      "passed": 2,
-      "rate": 1.0
+      "passed": 0,
+      "rate": 0.0
     }
   },
   "failed_cases": [
+    {
+      "case_id": "ib_01",
+      "family": "spare_battery_and_transit",
+      "title": "77Wh spare battery in checked bag (PEK->SIN->LHR airside)",
+      "expected_overall_action": "ban",
+      "observed_overall_action": "ban",
+      "flat_baseline": "allow",
+      "raw_1hop_baseline": "allow",
+      "checkpoint_match": false,
+      "evidence_match": false,
+      "fix_match": false,
+      "passed": false
+    },
+    {
+      "case_id": "ib_02",
+      "family": "spare_battery_and_transit",
+      "title": "77Wh spare battery in checked bag with SIN recheck=true",
+      "expected_overall_action": "ban",
+      "observed_overall_action": "ban",
+      "flat_baseline": "allow",
+      "raw_1hop_baseline": "allow",
+      "checkpoint_match": false,
+      "evidence_match": false,
+      "fix_match": false,
+      "passed": false
+    },
+    {
+      "case_id": "ib_03",
+      "family": "spare_battery_and_transit",
+      "title": "100.0Wh spare battery in carry-on (exact lower tier boundary)",
+      "expected_overall_action": "allow",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
+      "flat_baseline": "allow",
+      "raw_1hop_baseline": "allow",
+      "checkpoint_match": false,
+      "evidence_match": false,
+      "fix_match": true,
+      "passed": false
+    },
     {
       "case_id": "ib_04",
       "family": "spare_battery_and_transit",
       "title": "100.1Wh spare battery in carry-on requires airline approval",
       "expected_overall_action": "airline_approval",
-      "observed_overall_action": "airline_approval",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
       "checkpoint_match": false,
@@ -109,7 +148,7 @@
       "family": "spare_battery_and_transit",
       "title": "160.0Wh spare battery in carry-on requires airline approval (exact upper boundary)",
       "expected_overall_action": "airline_approval",
-      "observed_overall_action": "airline_approval",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
       "checkpoint_match": false,
@@ -135,7 +174,7 @@
       "family": "power_bank_and_sq_2026",
       "title": "SQ 2026-05-15: 2 power banks across 2 carry-on bags allowed",
       "expected_overall_action": "allow",
-      "observed_overall_action": "allow",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
       "checkpoint_match": false,
@@ -157,16 +196,55 @@
       "passed": false
     },
     {
+      "case_id": "ib_10",
+      "family": "power_bank_and_sq_2026",
+      "title": "SQ 2026-05-15: 74Wh power bank in checked bag banned (fixable by move)",
+      "expected_overall_action": "ban",
+      "observed_overall_action": "ban",
+      "flat_baseline": "allow",
+      "raw_1hop_baseline": "allow",
+      "checkpoint_match": true,
+      "evidence_match": true,
+      "fix_match": false,
+      "passed": false
+    },
+    {
       "case_id": "ib_11",
       "family": "power_bank_and_sq_2026",
       "title": "SQ 2026-05-15: 120Wh power bank in carry-on requires airline approval",
       "expected_overall_action": "airline_approval",
-      "observed_overall_action": "airline_approval",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
       "checkpoint_match": false,
       "evidence_match": false,
       "fix_match": true,
+      "passed": false
+    },
+    {
+      "case_id": "ib_35",
+      "family": "split_pack_and_compound_obligations",
+      "title": "Split-Pack detaches 120Wh drone battery while preserving residual shampoo verification",
+      "expected_overall_action": "ban",
+      "observed_overall_action": "ban",
+      "flat_baseline": "allow",
+      "raw_1hop_baseline": "allow",
+      "checkpoint_match": false,
+      "evidence_match": false,
+      "fix_match": true,
+      "passed": false
+    },
+    {
+      "case_id": "ib_36",
+      "family": "split_pack_and_compound_obligations",
+      "title": "Auto-Fix moves checked 77Wh battery + UK med to carry-on while preserving SIN & UK obligations",
+      "expected_overall_action": "ban",
+      "observed_overall_action": "ban",
+      "flat_baseline": "allow",
+      "raw_1hop_baseline": "allow",
+      "checkpoint_match": false,
+      "evidence_match": false,
+      "fix_match": false,
       "passed": false
     }
   ],
@@ -179,10 +257,10 @@
       "observed_overall_action": "ban",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
-      "checkpoint_match": true,
-      "evidence_match": true,
-      "fix_match": true,
-      "passed": true
+      "checkpoint_match": false,
+      "evidence_match": false,
+      "fix_match": false,
+      "passed": false
     },
     {
       "case_id": "ib_02",
@@ -192,30 +270,30 @@
       "observed_overall_action": "ban",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
-      "checkpoint_match": true,
-      "evidence_match": true,
-      "fix_match": true,
-      "passed": true
+      "checkpoint_match": false,
+      "evidence_match": false,
+      "fix_match": false,
+      "passed": false
     },
     {
       "case_id": "ib_03",
       "family": "spare_battery_and_transit",
       "title": "100.0Wh spare battery in carry-on (exact lower tier boundary)",
       "expected_overall_action": "allow",
-      "observed_overall_action": "allow",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
-      "checkpoint_match": true,
-      "evidence_match": true,
+      "checkpoint_match": false,
+      "evidence_match": false,
       "fix_match": true,
-      "passed": true
+      "passed": false
     },
     {
       "case_id": "ib_04",
       "family": "spare_battery_and_transit",
       "title": "100.1Wh spare battery in carry-on requires airline approval",
       "expected_overall_action": "airline_approval",
-      "observed_overall_action": "airline_approval",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
       "checkpoint_match": false,
@@ -228,7 +306,7 @@
       "family": "spare_battery_and_transit",
       "title": "160.0Wh spare battery in carry-on requires airline approval (exact upper boundary)",
       "expected_overall_action": "airline_approval",
-      "observed_overall_action": "airline_approval",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
       "checkpoint_match": false,
@@ -267,7 +345,7 @@
       "family": "power_bank_and_sq_2026",
       "title": "SQ 2026-05-15: 2 power banks across 2 carry-on bags allowed",
       "expected_overall_action": "allow",
-      "observed_overall_action": "allow",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
       "checkpoint_match": false,
@@ -298,15 +376,15 @@
       "raw_1hop_baseline": "allow",
       "checkpoint_match": true,
       "evidence_match": true,
-      "fix_match": true,
-      "passed": true
+      "fix_match": false,
+      "passed": false
     },
     {
       "case_id": "ib_11",
       "family": "power_bank_and_sq_2026",
       "title": "SQ 2026-05-15: 120Wh power bank in carry-on requires airline approval",
       "expected_overall_action": "airline_approval",
-      "observed_overall_action": "airline_approval",
+      "observed_overall_action": "VERIFY_OFFICIAL_PORTAL",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
       "checkpoint_match": false,
@@ -621,10 +699,10 @@
       "observed_overall_action": "ban",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
-      "checkpoint_match": true,
-      "evidence_match": true,
+      "checkpoint_match": false,
+      "evidence_match": false,
       "fix_match": true,
-      "passed": true
+      "passed": false
     },
     {
       "case_id": "ib_36",
@@ -634,10 +712,10 @@
       "observed_overall_action": "ban",
       "flat_baseline": "allow",
       "raw_1hop_baseline": "allow",
-      "checkpoint_match": true,
-      "evidence_match": true,
-      "fix_match": true,
-      "passed": true
+      "checkpoint_match": false,
+      "evidence_match": false,
+      "fix_match": false,
+      "passed": false
     }
   ]
 }

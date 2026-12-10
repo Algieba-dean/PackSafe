@@ -10,11 +10,11 @@
 
 Open **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io/PackSafe/)**:
 
-1. **Default Multi-Leg Conflict (`PEK -> SIN (recheck=true) -> LHR`):** Hydrated from `web/seed/packsafe.demo.cypher` (an embedding-free Cypher mirror of `store/packsafe.rl` running 100% in-browser via `@relate/relate-wasm@1.6.0`). Note: the checked spare-battery violation is already present at `PEK`; enabling `recheck_baggage` at `SIN` adds another checkpoint where it must be addressed.
+1. **Default Multi-Leg Conflict (`PEK -> SIN (recheck=true) -> LHR`):** Hydrated from `web/seed/packsafe.demo.cypher` (an embedding-free Cypher mirror of `store/packsafe.rl` running 100% in-browser via `@relate/relate-wasm@1.6.0`). The checked spare battery needs verification at `PEK`; enabling `recheck_baggage` at `SIN` adds a checkpoint with a sourced SQ ban.
 2. **Click `Auto-Fix` (Relate Transactional Rollback Solver):**
    - **Default Real-Rule Showcase (`PEK -> SIN -> LHR`):** Native Relate transactions move the checked `77Wh` spare battery into carry-on, resolving that ban. The liquid still requires official verification and medication obligations remain visible.
    - **Component `Split-Pack` Showcase (`SUB_UNIT_OF`):** To inspect physical `(:PackedUnit)-[:SUB_UNIT_OF]->(:PackedUnit)` battery detachment (`18.9Wh` drone battery) without conflating spare vs. installed evidence, use Step 2 (**Baggage Trays & Split-Pack**) or `step_6_synthetic_split_pack_showcase` in `judge_experiment.py` (explicitly labeled `SYNTHETIC_DEMO_RULE`).
-   - Inspect the relationship chain and source fields on every decision. In **7/24** author-designed mixed regression cases, every returned decision has non-empty evidence fields. Field presence alone does not establish source applicability or exact quotation.
+   - Inspect the relationship chain and source fields on every decision. In **3/24** author-designed mixed regression cases, every returned decision has non-empty evidence fields. Field presence alone does not establish source applicability or exact quotation.
 3. **Compare Routes:** Open **Route Compare** and run the sourced example. Three 74 Wh power banks yield `ban` on SQ and `VERIFY_OFFICIAL_PORTAL` on BA; the latter is not clearance. Expand the evidence path and choose **View path in graph** to highlight the actual source-backed rule path. The candidate flights are illustrative, not a timetable.
 4. **Modify & Export:** Use **Remove** / **Add Item** / **New Custom Trip** and **Export** a printable packing checklist.
 
@@ -40,7 +40,7 @@ python -m src.cli verify --db store/packsafe.seed.rl; python -m src.engine.judge
 
 The `--quick` experiment executes two clearly separated showcases on a temporary copy of `store/packsafe.seed.rl`:
 1. **Default Real-Rule Case (`PEK -> SIN -> LHR` with `spare_drone_bat_77wh`):**
-   - **Baseline (`airside, recheck=false`):** Prints checkpoint rulings, including the checked spare-battery ban and the liquid verification stop.
+   - **Baseline (`airside, recheck=false`):** Prints checkpoint rulings, including carrier verification at PEK and the liquid verification stop.
    - **Toggle ONLY `recheck_baggage` (`false -> true`):** Shows `SIN transit_security checked` newly appearing while `PEK`, `LHR`, and bag inventory remain unchanged.
    - **Preview Re-Pack (`solve_minimal_packing_fix(..., apply=False)`):** Tests the battery move inside a Relate rollback transaction and verifies the graph is unchanged after preview.
    - **Confirm & Re-Verify (`apply=True`):** Commits the move (`ban -> VERIFY_OFFICIAL_PORTAL`), preserves liquid verification and medication requirements, and verifies the battery appears once in `carry_on`.
@@ -51,11 +51,11 @@ The `--quick` experiment executes two clearly separated showcases on a temporary
 Full mode runs 4 checks end-to-end:
 1. **SHA-256 & Provenance Audit (`src.cli verify`):** Confirms `store/packsafe.seed.rl` matches `data/rules/*.json` + `data/items_catalog.json`, `data/benchmark_60.json` matches `data/benchmark_60.sha256`, `0` missing/invalid `Evidence` nodes (with `provenance_tier` counts), and `0` PII leaks.
 2. **36-Case, 24-Case and 8-Case Internal Regressions:** These are informational author-designed cases, not independent validation.
-   - **36-Case Report:** 34/36 action matches, 36/42 checkpoint matches and 15/20 expected evidence matches; six cases fail at least one criterion. The frozen labels include unreviewed sources; the current SQ quantity source cannot establish the historical date. `python -m src.eval.internal_36 --strict` currently fails.
-   - **8-Case Report:** 8/8 action matches but only 4/8 expected rule-ID matches; see the [detailed report](./holdout_report.md).
-   - **24-Case Offline (`rw_01`–`rw_24`):** PackSafe **9/24** exact, **15/24** verification stops and **7/24** cases with evidence fields present. These author-designed labels are not independent; a verification stop does not prove safety.
-   - **12-Case Historical Web-LLM Subset (`rw_01`–`rw_12`):** Current PackSafe has **6/12** exact matches and six abstentions. Historical LLM runs used an earlier snapshot and are not a controlled comparison with this version ([report](./real_world_comparison.md)).
-3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.6.0` executes the same shared Cypher contract and transaction operations, with identical seed node/edge counts (`5,033 nodes / 5,301 edges`).
+   - **36-Case Report:** 29/36 action matches, 30/42 checkpoint matches and 10/20 expected evidence matches; 12 cases fail at least one criterion. The frozen labels include unreviewed sources; the current SQ quantity source cannot establish the historical date. `python -m src.eval.internal_36 --strict` currently fails.
+   - **8-Case Report:** 8/8 action matches but only 1/8 expected rule-ID matches; see the [detailed report](./holdout_report.md).
+   - **24-Case Offline (`rw_01`–`rw_24`):** PackSafe **3/24** exact, **21/24** verification stops and **3/24** cases with evidence fields present. These author-designed labels are not independent; a verification stop does not prove safety.
+   - **12-Case Historical Web-LLM Subset (`rw_01`–`rw_12`):** Current PackSafe has **2/12** exact matches and 10 abstentions. Historical LLM runs used an earlier snapshot and are not a controlled comparison with this version ([report](./real_world_comparison.md)).
+3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.6.0` executes the same shared Cypher contract and transaction operations, with identical seed node/edge counts (`5,035 nodes / 5,304 edges`).
 4. **Full Pytest Suite (`pytest -q`):** Verifies [schema.cypher](../schema.cypher) ontology constraints, `REQUIRES` / `INCOMPATIBLE_WITH` multi-step rollback solving, cross-bag aggregation, boundary safety, Neo4j 5.x Cypher compatibility (`src/engine/test_neo4j_compat.py`), and MCP server tools.
 
 ---

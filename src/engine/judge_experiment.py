@@ -387,12 +387,14 @@ def run_judge_experiment(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict
             snap_twin_after_one = _snapshot_bag_graph(conn, "trav_judge_twin")
             assert snap_twin_after_one["sub_unit_of_count"] == 1
 
-            # Solver completes the second drone split
+            # The second split reduces the synthetic risk but still leaves
+            # carrier verification outstanding.
             twin_plan = solve_minimal_packing_fix(
                 conn, "itin_judge_twin", "trav_judge_twin", max_depth=1, allow_drop=False, apply=True
             )
+            assert twin_plan["applied"] is True
+            assert twin_plan["after_overall_action"] == "VERIFY_OFFICIAL_PORTAL"
             snap_twin = _snapshot_bag_graph(conn, "trav_judge_twin")
-            assert twin_plan["applied"] is True and twin_plan["after_overall_action"] == "allow"
             assert snap_twin["sub_unit_of_count"] == 2
 
             # Step 7: Unsolvable >160Wh with allow_drop=False -> no_reliable_plan stop

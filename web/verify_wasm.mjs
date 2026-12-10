@@ -636,7 +636,7 @@ if (sharedQueries) {
     itineraryName: "EU Custom Test",
     travelerName: "Custom EU Traveler",
     legs: [
-      { origin: "PEK", destination: "FRA", airline: "LH", flight_no: "LH721", transit_mode: "landside", recheck_baggage: true },
+      { origin: "JFK", destination: "FRA", airline: "LH", flight_no: "LH401", transit_mode: "landside", recheck_baggage: true },
       { origin: "FRA", destination: "JFK", airline: "UA", flight_no: "UA961", transit_mode: "airside", recheck_baggage: false },
     ],
     items: [{ item_id: "shampoo_120ml", bag_type: "carry_on", qty: 1, unit_value: 120.0 }],
@@ -668,6 +668,18 @@ if (sharedQueries) {
   if (powerBankReport.overall_action !== "VERIFY_OFFICIAL_PORTAL" || !powerBankReport.decisions.some((d) => d.reg_category === "lithium_battery" && d.action === "VERIFY_OFFICIAL_PORTAL")) {
     throw new Error("Three power banks without a verified carrier-specific cap must require verification.");
   }
+  const unverifiedSpareTrip = createCustomTrip(execSeed, sharedQueries, {
+    legs: [{ origin: "PEK", destination: "LHR", airline: "CA" }],
+    items: [{ item_id: "spare_drone_bat_77wh", bag_type: "carry_on", qty: 1, unit_value: 77 }],
+  });
+  const unverifiedSpare = checkItineraryCompliance(execSeed, sharedQueries, unverifiedSpareTrip.itineraryId, unverifiedSpareTrip.travelerId, { tripDate: "2026-12-10" });
+  if (unverifiedSpare.overall_action !== "VERIFY_OFFICIAL_PORTAL" ||
+      !unverifiedSpare.decisions.some((d) => d.advisories.some((a) => a.rule_id === "iata_li_carry_0_100"))) {
+    throw new Error("A generic baseline does not establish carrier adoption.");
+  }
+  // Exercise aggregation under a synthetic adoption assumption in this in-memory graph.
+  execSeed("MATCH (r:RuleTier) WHERE r.id IN $ids SET r.verified = true",
+    { ids: ["iata_li_carry_0_100", "iata_li_carry_100_160"] });
   const spareLimitTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "IATA spare quantity", travelerName: "Spare quantity",
     legs: [{ origin: "PEK", destination: "LHR", airline: "CA" }],
@@ -689,10 +701,12 @@ if (sharedQueries) {
       spareEvidence.date_basis !== "stated_effective") {
     throw new Error("Evidence snapshot metadata must be available to the browser.");
   }
+  execSeed("MATCH (r:RuleTier) WHERE r.id IN $ids SET r.verified = false",
+    { ids: ["iata_li_carry_0_100", "iata_li_carry_100_160"] });
   for (const [state, expected] of [[null, "ban"], ["spare", "ban"], ["installed", "VERIFY_OFFICIAL_PORTAL"], ["unknown", "VERIFY_OFFICIAL_PORTAL"]]) {
     const trip = createCustomTrip(execSeed, sharedQueries, {
       itineraryName: "Direct battery state", travelerName: "Battery state test",
-      legs: [{ origin: "PEK", destination: "SIN", airline: "CA" }],
+      legs: [{ origin: "PEK", destination: "SIN", airline: "SQ" }],
       items: [{ item_id: "spare_drone_bat_77wh", bag_type: "checked", qty: 1, unit_value: 77, battery_state: state }],
     });
     const report = checkItineraryCompliance(execSeed, sharedQueries, trip.itineraryId, trip.travelerId, { tripDate: "2026-12-10" });
@@ -722,6 +736,8 @@ if (sharedQueries) {
     }
     if (!rejected) throw new Error(`Invalid battery state input was not rejected: ${JSON.stringify(item)}`);
   }
+  // Exercise state filtering under a synthetic adoption assumption only.
+  execSeed("MATCH (r:RuleTier {id:'iata_ecig_checked'}) SET r.verified = true");
   for (const [itemId, state, tripDate, expected] of [
     ["vape_device", null, "2026-12-10", "ban"],
     ["vape_device", "unknown", "2026-12-10", "VERIFY_OFFICIAL_PORTAL"],
@@ -740,6 +756,7 @@ if (sharedQueries) {
       throw new Error(`Vape battery scope mismatch: ${JSON.stringify({ itemId, state, tripDate, expected, actual: report.overall_action })}`);
     }
   }
+  execSeed("MATCH (r:RuleTier {id:'iata_ecig_checked'}) SET r.verified = false");
   const mixedTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "Mixed power banks", travelerName: "Mixed PB review",
     legs: [{ origin: "PEK", destination: "SIN", airline: "SQ" }],
@@ -860,10 +877,10 @@ if (sharedQueries) {
 
   // Verify solveMinimalPackingFix on a fresh custom trip with 20000mAh power bank in checked bag
   const fixTrip = createCustomTrip(execSeed, sharedQueries, {
-    name: "PEK -> LHR Fix Test",
+    name: "PEK -> SIN Fix Test",
     travelerName: "Fix Tester",
     legs: [
-      { leg_order: 1, origin: "PEK", destination: "LHR", airline: "BA", flight_no: "BA38" },
+      { leg_order: 1, origin: "PEK", destination: "SIN", airline: "SQ", flight_no: "SQ801" },
     ],
   });
   // Clear starter items and place power bank in checked bag
@@ -912,14 +929,18 @@ if (sharedQueries) {
       notes: "Unverified rumor for What-If test",
     },
   });
-  const normalComp = checkItineraryCompliance(execSeed, sharedQueries, fixTrip.itineraryId, fixTrip.travelerId, {
+  const rumorTrip = createCustomTrip(execSeed, sharedQueries, {
+    legs: [{ origin: "PEK", destination: "LHR", airline: "BA" }],
+    items: [{ item_id: "pb_20000mah_65w", bag_type: "carry_on", qty: 1, unit_value: 74 }],
+  });
+  const normalComp = checkItineraryCompliance(execSeed, sharedQueries, rumorTrip.itineraryId, rumorTrip.travelerId, {
     includeUnverified: false,
   });
-  const whatIfComp = checkItineraryCompliance(execSeed, sharedQueries, fixTrip.itineraryId, fixTrip.travelerId, {
+  const whatIfComp = checkItineraryCompliance(execSeed, sharedQueries, rumorTrip.itineraryId, rumorTrip.travelerId, {
     includeUnverified: true,
   });
   const hasUnverifiedInWhatIf =
-    normalComp.overall_action === "allow" &&
+    normalComp.overall_action === "VERIFY_OFFICIAL_PORTAL" &&
     whatIfComp.overall_action === "ban" &&
     (whatIfComp.decisions || []).some((d) => d.rule_id === unvWhatIf.created_rule_id);
   if (!hasUnverifiedInWhatIf) {
@@ -997,7 +1018,7 @@ if (sharedQueries) {
     itineraryName: "WASM Graph Constraint Depth-2 Test",
     travelerName: "Constraint WASM Traveler",
     legs: [
-      { origin: "PEK", destination: "NRT", airline: "NH", flight_no: "NH956" },
+      { origin: "PEK", destination: "NRT", airline: "SQ", flight_no: "SQ-test" },
     ],
     items: [
       { item_id: "spare_drone_bat_77wh", bag_type: "checked", qty: 1, unit_value: 77.0 },
@@ -1146,8 +1167,8 @@ if (sharedQueries) {
   const date2026 = checkItineraryCompliance(execSeed, sharedQueries, dateTrip.itineraryId, dateTrip.travelerId, {
     tripDate: "2026-12-15",
   });
-  if (date2026.overall_action !== "allow") {
-    throw new Error(`Expected tripDate=2026-12-15 to ignore 2027 rule, got ${date2026.overall_action}`);
+  if (date2026.overall_action !== "VERIFY_OFFICIAL_PORTAL") {
+    throw new Error(`Expected tripDate=2026-12-15 to ignore 2027 rule and verify the carrier, got ${date2026.overall_action}`);
   }
   const date2027 = checkItineraryCompliance(execSeed, sharedQueries, dateTrip.itineraryId, dateTrip.travelerId, {
     tripDate: "2027-07-01",
@@ -1158,8 +1179,8 @@ if (sharedQueries) {
   const dateFix2026 = solveMinimalPackingFix(execSeed, sharedQueries, dateTrip.itineraryId, dateTrip.travelerId, {
     trip_date: "2026-12-15",
   });
-  if (!dateFix2026.already_compliant) {
-    throw new Error("Expected solveMinimalPackingFix with trip_date=2026-12-15 to report already_compliant");
+  if (dateFix2026.already_compliant) {
+    throw new Error("Carrier verification remains outstanding before the future rule takes effect.");
   }
 
   // Verify Depth-2 non-drop + drop combination (split/move + drop) and dry-run rollback
@@ -1178,7 +1199,8 @@ if (sharedQueries) {
     maxDepth: 2,
     tripDate: "2026-12-15",
   });
-  if (!d2DropDry.found || d2DropDry.steps.length !== 2 || d2DropDry.steps[1].mode !== "drop") {
+  if (d2DropDry.found || d2DropDry.after_overall_action !== "VERIFY_OFFICIAL_PORTAL" ||
+      d2DropDry.steps.length !== 2 || d2DropDry.steps[1].mode !== "drop") {
     throw new Error(`Expected 2-step non-drop+drop fix, got ${JSON.stringify(d2DropDry.steps)}`);
   }
   const d2AfterDryUnits = execSeed(

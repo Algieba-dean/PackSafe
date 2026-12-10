@@ -492,7 +492,7 @@ def test_continental_customs_and_carrier_coverage(temp_conn) -> None:
 
 
 def test_new_carrier_100_160wh_overrides_and_evidence(temp_conn) -> None:
-    """Unreviewed carrier claims do not override the retained IATA source."""
+    """Neither an unreviewed carrier claim nor a generic baseline proves adoption."""
     carrier_routes = [
         ("BA", "LHR", "JFK", "ba_li_carry_100_160"),
         ("NH", "NRT", "LAX", "nh_li_carry_100_160"),
@@ -528,15 +528,12 @@ def test_new_carrier_100_160wh_overrides_and_evidence(temp_conn) -> None:
             items=[{"item_id": "pb_20000mah_65w", "bag_id": f"bag_co_car_{idx}", "qty": 1, "unit_value": 130.0}],
         )
         rep = check_itinerary_compliance(temp_conn, itin_id, trav_id)
-        assert rep["overall_action"] == "airline_approval", f"{airline}: got {rep['overall_action']}"
+        assert rep["overall_action"] == "VERIFY_OFFICIAL_PORTAL", f"{airline}: got {rep['overall_action']}"
         rule_ids = {d["rule_id"] for d in rep["decisions"] if d.get("rule_id")}
         assert expected_rule not in rule_ids, f"{airline}: candidate rule became binding"
-        assert "iata_li_carry_100_160" in rule_ids
-        for dec in rep["decisions"]:
-            if dec.get("rule_id") == "iata_li_carry_100_160":
-                assert dec.get("evidence"), f"{airline}: missing IATA evidence"
-                ev = dec["evidence"][0]
-                assert ev.get("source_url") and ev.get("exact_quote") and ev.get("effective_date")
+        assert "iata_li_carry_100_160" not in rule_ids
+        assert any(a["rule_id"] == "iata_li_carry_100_160"
+                   for d in rep["decisions"] for a in d["advisories"])
 
 
 def test_multileg_transit_split_pack_and_carrier_conflict(temp_conn) -> None:
@@ -549,10 +546,10 @@ def test_multileg_transit_split_pack_and_carrier_conflict(temp_conn) -> None:
             "legs": [
                 {
                     "leg_order": 1,
-                    "flight_no": "CX331",
+                    "flight_no": "SQ-test",
                     "origin": "PEK",
                     "destination": "HKG",
-                    "airline": "CX",
+                    "airline": "SQ",
                     "transit_to_next": {"mode": "landside", "recheck_baggage": True},
                 },
                 {"leg_order": 2, "flight_no": "AI315", "origin": "HKG", "destination": "DEL", "airline": "AI"},
@@ -573,7 +570,8 @@ def test_multileg_transit_split_pack_and_carrier_conflict(temp_conn) -> None:
     assert before["overall_action"] == "ban"
     before_rules = {d["rule_id"] for d in before["decisions"] if d.get("rule_id")}
     assert "hk_med_carry" not in before_rules and "in_med_carry" not in before_rules
-    assert "iata_li_carry_100_160" in before_rules
+    assert "sq_spare_lithium_checked" in before_rules
+    assert "iata_li_carry_100_160" not in before_rules
     assert any(d["reg_category"] == "controlled_medication" and d["action"] == "VERIFY_OFFICIAL_PORTAL"
                for d in before["decisions"])
 

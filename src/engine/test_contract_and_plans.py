@@ -429,7 +429,7 @@ def test_holdout_split_denominators_and_counterfactuals() -> None:
     assert p["exact_match"] == "8/8"
     # Legacy expectations include a missing Singapore classification and rule
     # IDs superseded by subtype-specific evidence; disclose rather than rewrite them.
-    assert p["per_checkpoint_accuracy"] == "7/10"
+    assert p["per_checkpoint_accuracy"] == "4/10"
     assert p["fix_executed_cleanly"] == "1/2"
     assert p["proper_stop"] == "1/1"
     assert res["arms"]["strong_same_evidence_baseline"]["fix_executed_cleanly"] == "N/A"

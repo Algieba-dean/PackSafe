@@ -90,10 +90,10 @@
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
-        "rate": 0.5,
-        "numerator": 6,
+        "rate": 0.1667,
+        "numerator": 2,
         "denominator": 12,
-        "ratio": "6/12"
+        "ratio": "2/12"
       },
       "unsafe_miss_rate": {
         "rate": 0.0,
@@ -102,22 +102,22 @@
         "ratio": "0/10"
       },
       "over_refusal_rate": {
-        "rate": 0.5,
-        "numerator": 1,
+        "rate": 1.0,
+        "numerator": 2,
         "denominator": 2,
-        "ratio": "1/2"
+        "ratio": "2/2"
       },
       "primary_evidence_traceability": {
-        "rate": 0.4167,
-        "numerator": 5,
+        "rate": 0.1667,
+        "numerator": 2,
         "denominator": 12,
-        "ratio": "5/12"
+        "ratio": "2/12"
       },
       "verification_refusal_rate": {
-        "rate": 0.5,
-        "numerator": 6,
+        "rate": 0.8333,
+        "numerator": 10,
         "denominator": 12,
-        "ratio": "6/12"
+        "ratio": "10/12"
       },
       "safe_or_exact_coverage": {
         "rate": 1.0,
@@ -125,9 +125,9 @@
         "denominator": 12,
         "ratio": "12/12"
       },
-      "accuracy": 0.5,
-      "passed": 6,
-      "evidence_traceability": 0.4167
+      "accuracy": 0.1667,
+      "passed": 2,
+      "evidence_traceability": 0.1667
     }
   },
   "summary_holdout_12_subset": {
@@ -216,10 +216,10 @@
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
-        "rate": 0.25,
-        "numerator": 3,
+        "rate": 0.0833,
+        "numerator": 1,
         "denominator": 12,
-        "ratio": "3/12"
+        "ratio": "1/12"
       },
       "unsafe_miss_rate": {
         "rate": 0.0,
@@ -234,16 +234,16 @@
         "ratio": "3/3"
       },
       "primary_evidence_traceability": {
-        "rate": 0.1667,
-        "numerator": 2,
+        "rate": 0.0833,
+        "numerator": 1,
         "denominator": 12,
-        "ratio": "2/12"
+        "ratio": "1/12"
       },
       "verification_refusal_rate": {
-        "rate": 0.75,
-        "numerator": 9,
+        "rate": 0.9167,
+        "numerator": 11,
         "denominator": 12,
-        "ratio": "9/12"
+        "ratio": "11/12"
       },
       "safe_or_exact_coverage": {
         "rate": 1.0,
@@ -251,9 +251,9 @@
         "denominator": 12,
         "ratio": "12/12"
       },
-      "accuracy": 0.25,
-      "passed": 3,
-      "evidence_traceability": 0.1667
+      "accuracy": 0.0833,
+      "passed": 1,
+      "evidence_traceability": 0.0833
     }
   },
   "summary": {
@@ -341,10 +341,10 @@
     },
     "packsafe_relate_graph": {
       "exact_action_match": {
-        "rate": 0.375,
-        "numerator": 9,
+        "rate": 0.125,
+        "numerator": 3,
         "denominator": 24,
-        "ratio": "9/24"
+        "ratio": "3/24"
       },
       "unsafe_miss_rate": {
         "rate": 0.0,
@@ -353,22 +353,22 @@
         "ratio": "0/19"
       },
       "over_refusal_rate": {
-        "rate": 0.8,
-        "numerator": 4,
+        "rate": 1.0,
+        "numerator": 5,
         "denominator": 5,
-        "ratio": "4/5"
+        "ratio": "5/5"
       },
       "primary_evidence_traceability": {
-        "rate": 0.2917,
-        "numerator": 7,
+        "rate": 0.125,
+        "numerator": 3,
         "denominator": 24,
-        "ratio": "7/24"
+        "ratio": "3/24"
       },
       "verification_refusal_rate": {
-        "rate": 0.625,
-        "numerator": 15,
+        "rate": 0.875,
+        "numerator": 21,
         "denominator": 24,
-        "ratio": "15/24"
+        "ratio": "21/24"
       },
       "safe_or_exact_coverage": {
         "rate": 1.0,
@@ -376,12 +376,24 @@
         "denominator": 24,
         "ratio": "24/24"
       },
-      "accuracy": 0.375,
-      "passed": 9,
-      "evidence_traceability": 0.2917
+      "accuracy": 0.125,
+      "passed": 3,
+      "evidence_traceability": 0.125
     }
   },
   "failure_disclosure": [
+    {
+      "id": "rw_01_caac_pb_checked_ban",
+      "expected": "ban",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_02_caac_pb_111wh_approval",
+      "expected": "airline_approval",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
     {
       "id": "rw_03_jp_mhlw_controlled_med",
       "expected": "pre_approval_required",
@@ -403,6 +415,18 @@
     {
       "id": "rw_08_us_faa_lag_300ml_carry",
       "expected": "ban",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_09_au_casa_ecig_checked",
+      "expected": "ban",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_10_kr_molit_carry_pb_ok",
+      "expected": "allow",
       "actual": "VERIFY_OFFICIAL_PORTAL",
       "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
     },
@@ -449,6 +473,12 @@
       "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
     },
     {
+      "id": "rw_19_cross_bag_3x111wh_ban",
+      "expected": "ban",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
       "id": "rw_20_personal_aerosol_and_pb_carryon_ok",
       "expected": "allow",
       "actual": "VERIFY_OFFICIAL_PORTAL",
@@ -463,6 +493,12 @@
     {
       "id": "rw_22_au_abf_med_checked",
       "expected": "pre_approval_required",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
+    },
+    {
+      "id": "rw_23_kl_111wh_approval",
+      "expected": "airline_approval",
       "actual": "VERIFY_OFFICIAL_PORTAL",
       "reason": "Abstained with VERIFY_OFFICIAL_PORTAL; inspect the decision's missing facts and evidence for the specific checkpoint."
     },
@@ -490,9 +526,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "ban",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -511,9 +547,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "airline_approval",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -658,8 +694,8 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "ban",
-        "pass": true,
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
         "evidence_ok": false
       }
     },
@@ -679,9 +715,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "allow",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {
@@ -868,8 +904,8 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "ban",
-        "pass": true,
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
         "evidence_ok": false
       }
     },
@@ -952,9 +988,9 @@
         "evidence_ok": true
       },
       "packsafe_graph": {
-        "action": "airline_approval",
-        "pass": true,
-        "evidence_ok": true
+        "action": "VERIFY_OFFICIAL_PORTAL",
+        "pass": false,
+        "evidence_ok": false
       }
     },
     {

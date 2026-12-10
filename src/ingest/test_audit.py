@@ -28,17 +28,32 @@ def _copy_seed(tmp_path: Path) -> Path:
     return dst
 
 
+def test_ingest_does_not_invent_source_fetch_times() -> None:
+    conn = relate.connect(str(SEED_DB))
+    try:
+        rows = list(conn.execute(
+            "MATCH (r:RuleTier)-[:BACKED_BY]->(e:Evidence) "
+            "RETURN r.fetched_at AS fetched_at, e.retrieved_at AS retrieved_at"
+        ))
+    finally:
+        conn.close()
+    assert rows
+    assert any(row["retrieved_at"] for row in rows)
+    assert any(not row["retrieved_at"] for row in rows)
+    assert all(row["fetched_at"] == row["retrieved_at"] for row in rows)
+
+
 def test_audit_formal_missing_evidence_fails_strict(tmp_path: Path) -> None:
     db = _copy_seed(tmp_path)
     conn = relate.connect(str(db))
     try:
-        conn.execute("MATCH (r:RuleTier {id: 'iata_li_checked_0_100'})-[b:BACKED_BY]->(:Evidence) DELETE b")
+        conn.execute("MATCH (r:RuleTier {id: 'sq_spare_lithium_checked'})-[b:BACKED_BY]->(:Evidence) DELETE b")
     finally:
         conn.close()
 
     res = audit_rules(db, reference_date="2026-12-10")
     assert res["formal_missing_evidence_count"] == 1
-    assert any(r["rule_id"] == "iata_li_checked_0_100" for r in res["formal_missing_evidence"])
+    assert any(r["rule_id"] == "sq_spare_lithium_checked" for r in res["formal_missing_evidence"])
 
     proc = subprocess.run(
         [sys.executable, "-m", "src.cli", "audit-rules", "--db", str(db), "--ref-date", "2026-12-10", "--strict"],
@@ -53,7 +68,7 @@ def test_audit_formal_missing_and_expired_last_checked_at(tmp_path: Path) -> Non
     db = _copy_seed(tmp_path)
     conn = relate.connect(str(db))
     try:
-        conn.execute("MATCH (e:Evidence {id: 'ev_iata_dgr_checked_spare'}) SET e.last_checked_at = null")
+        conn.execute("MATCH (e:Evidence {id: 'ev_sq_spare_lithium_checked_20261210'}) SET e.last_checked_at = null")
         conn.execute("MATCH (e:Evidence {id: 'ev_uk_controlled_drugs_le_90d'}) SET e.last_checked_at = '2024-01-01'")
     finally:
         conn.close()
@@ -61,7 +76,7 @@ def test_audit_formal_missing_and_expired_last_checked_at(tmp_path: Path) -> Non
     res = audit_rules(db, max_age_days=365, reference_date="2026-12-10")
     assert res["formal_missing_last_checked_at_count"] >= 1
     assert res["formal_stale_checked_at_count"] >= 1
-    assert any(r["evidence_id"] == "ev_iata_dgr_checked_spare" for r in res["formal_missing_last_checked_at"])
+    assert any(r["evidence_id"] == "ev_sq_spare_lithium_checked_20261210" for r in res["formal_missing_last_checked_at"])
     assert any(r["evidence_id"] == "ev_uk_controlled_drugs_le_90d" for r in res["formal_stale_checked_at"])
 
     proc = subprocess.run(

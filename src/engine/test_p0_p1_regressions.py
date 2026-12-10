@@ -58,6 +58,17 @@ def test_iata_spare_limit_counts_across_bags_and_wattage_tiers(seed_conn) -> Non
         )
         return check_itinerary_compliance(seed_conn, "iata_qty_itin", "iata_qty_trav", trip_date="2026-12-10")
 
+    unverified = run(1, 0)
+    assert unverified["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert any(a["rule_id"] == "iata_li_carry_0_100"
+               for d in unverified["decisions"] for a in d["advisories"])
+
+    # Exercise the aggregation algorithm under a synthetic adoption assumption
+    # in this disposable test graph; the production baseline remains unverified.
+    seed_conn.execute(
+        "MATCH (r:RuleTier) WHERE r.id IN $ids SET r.verified = true",
+        {"ids": ["iata_li_carry_0_100", "iata_li_carry_100_160"]},
+    )
     twenty = run(20, 0)
     assert twenty["overall_action"] == ACTION_ALLOW
     assert not twenty["aggregation_violations"]
@@ -83,7 +94,7 @@ def test_direct_battery_state_is_preserved_and_invalidates_preview(seed_conn) ->
         setup_trip_baggage(
             seed_conn,
             itinerary={"id": "battery_state_itin", "legs": [
-                {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "CA"}
+                {"leg_order": 1, "origin": "PEK", "destination": "SIN", "airline": "SQ"}
             ]},
             traveler={"id": "battery_state_trav", "name": "Battery state test"},
             bags=[{"id": "battery_state_bag", "bag_type": "checked"}],
@@ -443,6 +454,12 @@ def test_iata_vape_checked_rule_requires_installed_battery(seed_conn) -> None:
         )
         return check_itinerary_compliance(seed_conn, "vape_checked_itin", "vape_checked_trav", trip_date=trip_date)
 
+    unverified = run("vape_device", None, "2026-12-10")
+    assert unverified["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert any(a["rule_id"] == "iata_ecig_checked"
+               for d in unverified["decisions"] for a in d["advisories"])
+    # Test state filtering under a synthetic adoption assumption only.
+    seed_conn.execute("MATCH (r:RuleTier {id: 'iata_ecig_checked'}) SET r.verified = true")
     result = run("vape_device", None, "2026-12-10")
     assert result["overall_action"] == ACTION_BAN
     decision = next(d for d in result["decisions"] if d["rule_id"] == "iata_ecig_checked")
@@ -783,7 +800,7 @@ def test_confirmed_ban_plus_unverified_checkpoint_and_drop_keeps_unverified(seed
         itinerary={
             "id": "itin_ban_vop",
             "name": "PEK -> CMB",
-            "legs": [{"leg_order": 1, "flight_no": "CA425", "origin": "PEK", "destination": "CMB", "airline": "CA"}],
+            "legs": [{"leg_order": 1, "flight_no": "SQ-test", "origin": "PEK", "destination": "CMB", "airline": "SQ"}],
         },
         traveler={"id": "trav_ban_vop", "name": "Dual Risk"},
         bags=[
@@ -843,7 +860,7 @@ def test_solver_preview_idempotent_two_step_residual_and_twin_device_isolation(s
     units_after_preview = list(seed_conn.execute("MATCH (u:PackedUnit) RETURN count(u) AS c"))[0]["c"]
     assert units_before == units_after_preview
     assert p1["steps"] == p2["steps"]
-    assert p1["resolution_status"] == "ban_resolved_with_residual_steps"
+    assert p1["resolution_status"] == "improved_with_verification_or_residual"
     assert p1["search_bounds"]["max_depth"] == 2
     assert any("pre_approval_required" in r for r in p1["residual_requirements"])
 
@@ -1039,7 +1056,7 @@ def test_installed_vs_spare_vs_detached_battery_states(seed_conn) -> None:
     )
     assert rep_inst["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
 
-    # Spare battery in checked -> ban; detached battery in carry_on -> allow
+    # SQ explicitly bans checked spare batteries; installed devices remain separate.
     rep_spare = check_itinerary_compliance(
         seed_conn,
         "itin_spare_chk",
@@ -1048,7 +1065,7 @@ def test_installed_vs_spare_vs_detached_battery_states(seed_conn) -> None:
             "itinerary": {
                 "id": "itin_spare_chk",
                 "name": "PEK -> SIN (spare)",
-                "legs": [{"leg_order": 1, "flight_no": "CA975", "origin": "PEK", "destination": "SIN", "airline": "CA"}],
+                "legs": [{"leg_order": 1, "flight_no": "SQ801", "origin": "PEK", "destination": "SIN", "airline": "SQ"}],
             },
             "traveler": {"id": "trav_spare_chk", "name": "Spare Tester"},
             "bags": [{"id": "bag_chk_sp", "bag_type": "checked"}],
@@ -1391,7 +1408,7 @@ def test_heathrow_transit_permission_does_not_clear_other_airports(seed_conn) ->
 
 def test_solver_prefers_battery_move_over_dropping_liquid_with_residual_verification(seed_conn) -> None:
     setup_trip_baggage(seed_conn,
-        itinerary={"id": "itin_residual", "legs": [{"leg_order": 1, "origin": "PEK", "destination": "NRT", "airline": "NH"}]},
+        itinerary={"id": "itin_residual", "legs": [{"leg_order": 1, "origin": "PEK", "destination": "NRT", "airline": "SQ"}]},
         traveler={"id": "trav_residual"},
         bags=[{"id": "bag_residual_co", "bag_type": "carry_on"}, {"id": "bag_residual_ch", "bag_type": "checked"}],
         items=[{"packed_unit_id": "pu_residual_liquid", "bag_id": "bag_residual_co", "item_id": "shampoo_120ml", "qty": 1, "unit_value": 80},
@@ -1615,17 +1632,17 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
     r_chk = _run_sq("SQ", "2026-04-15", [{"id": "b_chk", "bag_type": "checked"}], [{"bag_id": "b_chk", "item_id": "power_bank_20000", "qty": 1, "unit_value": 74.0}])
     assert r_chk["overall_action"] == ACTION_BAN
 
-    # 2. Carry-on 74Wh -> allow
+    # 2. The present quantity source does not establish its historical start.
     r_co_74 = _run_sq("SQ", "2026-04-15", [{"id": "b_co1", "bag_type": "carry_on"}], [{"bag_id": "b_co1", "item_id": "power_bank_20000", "qty": 1, "unit_value": 74.0}])
-    assert r_co_74["overall_action"] == ACTION_ALLOW
+    assert r_co_74["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
 
     r_current = _run_sq("SQ", "2026-12-10", [{"id": "b_co1", "bag_type": "carry_on"}], [{"bag_id": "b_co1", "item_id": "power_bank_20000", "qty": 1, "unit_value": 74.0}])
     current_decision = next(d for d in r_current["decisions"] if d["rule_id"] == "sq_pb_carry_0_100")
     assert "effective_from unknown" in current_decision["evidence"][0]["temporal_basis"]
 
-    # 3. Carry-on 111Wh -> airline_approval
+    # 3. Historical applicability of the current quantity source is unknown.
     r_co_111 = _run_sq("SQ", "2026-04-15", [{"id": "b_co1", "bag_type": "carry_on"}], [{"bag_id": "b_co1", "item_id": "pb_30000mah_111wh", "qty": 1, "unit_value": 111.0}])
-    assert r_co_111["overall_action"] == "airline_approval"
+    assert r_co_111["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
 
     # The 100-160Wh quantity limit counts power banks together with other
     # spare batteries in that tier, not smaller or installed batteries.
@@ -1686,7 +1703,7 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
     )
     assert r_before_current_snapshot["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
 
-    # 5. 2 power banks + 1 spare camera battery -> ALLOW (spare camera battery is NOT counted as 3rd power bank)
+    # 5. The older date and the separate camera battery remain unverified.
     r_2pb_1cam = _run_sq(
         "SQ", "2026-04-15",
         [{"id": "b_co1", "bag_type": "carry_on"}],
@@ -1695,7 +1712,7 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
             {"bag_id": "b_co1", "item_id": "spare_drone_bat_77wh", "qty": 1, "unit_value": 77.0},
         ],
     )
-    assert r_2pb_1cam["overall_action"] == ACTION_ALLOW
+    assert r_2pb_1cam["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
 
     # 6. Before SQ's rule but after the ICAO addendum, adoption needs verification.
     r_pre_date = _run_sq(
@@ -1718,7 +1735,7 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
         ],
     )
     assert r_ca["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
-    assert any("power_bank_quantity_policy" in (d.get("missing_facts") or {}).get("missing_fields", []) for d in r_ca["decisions"])
+    assert any(d["action"] == ACTION_VERIFY_OFFICIAL_PORTAL for d in r_ca["decisions"])
 
     # Count mixed capacity tiers together; an SQ 2+1 split must not silently pass.
     r_mixed = _run_sq("SQ", "2026-04-15",
@@ -1737,7 +1754,7 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
 
 
 def test_incident_inspired_easyjet_may_2026_scenario(seed_conn) -> None:
-    """Incident-inspired May 2026 HRG->LTN checked 74Wh power bank -> ban, fixed by moving to carry_on."""
+    """The incident-inspired route does not establish easyJet's historical policy."""
     setup_trip_baggage(
         seed_conn,
         itinerary={"id": "itin_inc", "name": "HRG->LTN", "legs": [{"leg_order": 1, "origin": "HRG", "destination": "LTN", "airline": "U2"}]},
@@ -1746,10 +1763,10 @@ def test_incident_inspired_easyjet_may_2026_scenario(seed_conn) -> None:
         items=[{"packed_unit_id": "pu_inc_pb", "bag_id": "bag_inc_chk", "item_id": "power_bank_20000", "qty": 1, "unit_value": 74.0}],
     )
     rep = check_itinerary_compliance(seed_conn, "itin_inc", "trav_inc", trip_date="2026-05-15")
-    assert rep["overall_action"] == ACTION_BAN
+    assert rep["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
     fix = solve_minimal_packing_fix(seed_conn, "itin_inc", "trav_inc", max_depth=2, allow_drop=False, trip_date="2026-05-15")
-    assert fix["found"] is True
-    assert fix["after_overall_action"] == ACTION_ALLOW
+    assert fix["found"] is False
+    assert fix["applied"] is False
 
 
 def test_unknown_effective_date_historical_abstention_and_shared_evidence_isolation(seed_conn) -> None:
