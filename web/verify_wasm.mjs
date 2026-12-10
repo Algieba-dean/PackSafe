@@ -680,6 +680,14 @@ if (sharedQueries) {
   // Exercise aggregation under a synthetic adoption assumption in this in-memory graph.
   execSeed("MATCH (r:RuleTier) WHERE r.id IN $ids SET r.verified = true",
     { ids: ["iata_li_carry_0_100", "iata_li_carry_100_160"] });
+  const verifiedButInherited = checkItineraryCompliance(execSeed, sharedQueries, unverifiedSpareTrip.itineraryId, unverifiedSpareTrip.travelerId, { tripDate: "2026-12-10" });
+  if (verifiedButInherited.overall_action !== "VERIFY_OFFICIAL_PORTAL" ||
+      !verifiedButInherited.decisions.some((d) => d.advisories.some((a) =>
+        a.rule_id === "iata_li_carry_0_100" && a.advisory_kind === "carrier_adoption_unverified"))) {
+    throw new Error("Verified source text still does not prove airline adoption.");
+  }
+  execSeed("MATCH (a:Airline {code:'CA'}), (r:RuleTier) WHERE r.id IN $ids CREATE (a)-[:ENFORCES {scope:'security_airside'}]->(r)",
+    { ids: ["iata_li_carry_0_100", "iata_li_carry_100_160"] });
   const spareLimitTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "IATA spare quantity", travelerName: "Spare quantity",
     legs: [{ origin: "PEK", destination: "LHR", airline: "CA" }],
@@ -702,6 +710,8 @@ if (sharedQueries) {
     throw new Error("Evidence snapshot metadata must be available to the browser.");
   }
   execSeed("MATCH (r:RuleTier) WHERE r.id IN $ids SET r.verified = false",
+    { ids: ["iata_li_carry_0_100", "iata_li_carry_100_160"] });
+  execSeed("MATCH (:Airline {code:'CA'})-[e:ENFORCES]->(r:RuleTier) WHERE r.id IN $ids DELETE e",
     { ids: ["iata_li_carry_0_100", "iata_li_carry_100_160"] });
   for (const [state, expected] of [[null, "ban"], ["spare", "ban"], ["installed", "VERIFY_OFFICIAL_PORTAL"], ["unknown", "VERIFY_OFFICIAL_PORTAL"]]) {
     const trip = createCustomTrip(execSeed, sharedQueries, {
@@ -738,6 +748,7 @@ if (sharedQueries) {
   }
   // Exercise state filtering under a synthetic adoption assumption only.
   execSeed("MATCH (r:RuleTier {id:'iata_ecig_checked'}) SET r.verified = true");
+  execSeed("MATCH (a:Airline {code:'QF'}), (r:RuleTier {id:'iata_ecig_checked'}) CREATE (a)-[:ENFORCES {scope:'security_airside'}]->(r)");
   for (const [itemId, state, tripDate, expected] of [
     ["vape_device", null, "2026-12-10", "ban"],
     ["vape_device", "unknown", "2026-12-10", "VERIFY_OFFICIAL_PORTAL"],
@@ -757,6 +768,7 @@ if (sharedQueries) {
     }
   }
   execSeed("MATCH (r:RuleTier {id:'iata_ecig_checked'}) SET r.verified = false");
+  execSeed("MATCH (:Airline {code:'QF'})-[e:ENFORCES]->(:RuleTier {id:'iata_ecig_checked'}) DELETE e");
   const mixedTrip = createCustomTrip(execSeed, sharedQueries, {
     itineraryName: "Mixed power banks", travelerName: "Mixed PB review",
     legs: [{ origin: "PEK", destination: "SIN", airline: "SQ" }],

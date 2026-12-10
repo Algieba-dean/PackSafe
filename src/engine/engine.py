@@ -555,7 +555,9 @@ _CUSTOMS_ONLY_CATEGORIES = frozenset({"controlled_medication", "controlled_med"}
 
 
 def _is_authoritative_rule_row(row: dict[str, Any]) -> bool:
-    """Only verified rules with an actual Evidence node and approved provenance_tier govern rulings."""
+    """Require verified evidence and a direct airline rule, not assumed inheritance."""
+    if row.get("_aviation_inherited"):
+        return False
     if not row.get("verified"):
         return False
     if not row.get("evidence_id"):
@@ -598,9 +600,10 @@ def _pick_domain_winner(
         else:
             tier = row.get("provenance_tier")
             advisory_kind = (
-                "template_lead"
-                if tier == "baseline_template"
-                else ("candidate_pending" if tier == "candidate_submission" else "unverified_advisory")
+                "carrier_adoption_unverified" if row.get("_aviation_inherited")
+                else "template_lead" if tier == "baseline_template"
+                else "candidate_pending" if tier == "candidate_submission"
+                else "unverified_advisory"
             )
             advisories.append(
                 {
@@ -1422,7 +1425,7 @@ def check_itinerary_compliance(
             pu_id = str(row["packed_unit_id"])
             subj_id = str(row["subject_id"])
             if row.get("av_depth") is not None and row["enforces_scope"] in ("security_airside", "all"):
-                av_row = {**row, "depth": int(row["av_depth"])}
+                av_row = {**row, "depth": int(row["av_depth"]), "_aviation_inherited": int(row["av_depth"]) > 0}
                 av_by_key.setdefault(
                     (leg_ord, str(row["airline"]), rc_code, pl, pu_id, subj_id), []
                 ).append(av_row)
@@ -1431,7 +1434,7 @@ def check_itinerary_compliance(
                 and row.get("next_airline")
                 and row["enforces_scope"] in ("security_airside", "all")
             ):
-                av_next_row = {**row, "depth": int(row["av_next_depth"])}
+                av_next_row = {**row, "depth": int(row["av_next_depth"]), "_aviation_inherited": int(row["av_next_depth"]) > 0}
                 av_by_key.setdefault(
                     (leg_ord, str(row["next_airline"]), rc_code, pl, pu_id, subj_id), []
                 ).append(av_next_row)

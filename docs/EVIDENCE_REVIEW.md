@@ -79,6 +79,12 @@ rules: their matched excerpts remain available as leads, but neither they nor
 their quantity limits govern a formal decision without carrier-specific or
 applicable state evidence. For example, an otherwise uncovered 74 Wh spare
 carried on JL now requires verification instead of receiving a generic `allow`.
+The Python and browser decision paths also treat every inherited airline
+baseline as an advisory, even when its rule is marked verified. A formal
+airline rule must be attached directly to the airline and backed by evidence
+that actually supports that airline's policy; geography rules use their own
+airport, country and bloc paths. Browser what-if mode can explore unverified
+rules but is not a formal decision.
 Rebuilding a graph does not fetch sources: `RuleTier.fetched_at` now copies a
 recorded evidence retrieval time, or stays empty when none is recorded.
 

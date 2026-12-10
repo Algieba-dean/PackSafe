@@ -42,11 +42,11 @@ def test_subtype_preference_does_not_hide_conflicting_actions() -> None:
 
 
 def test_iata_spare_limit_counts_across_bags_and_wattage_tiers(seed_conn) -> None:
-    def run(small_qty: int, large_qty: int) -> dict:
+    def run(small_qty: int, large_qty: int, airline: str = "CA") -> dict:
         setup_trip_baggage(
             seed_conn,
             itinerary={"id": "iata_qty_itin", "name": "PEK to LHR", "legs": [
-                {"leg_order": 1, "origin": "PEK", "destination": "LHR", "airline": "CA"}
+                {"leg_order": 1, "origin": "PEK", "destination": "LHR", "airline": airline}
             ]},
             traveler={"id": "iata_qty_trav", "name": "Count test"},
             bags=[{"id": "iata_qty_bag1", "bag_type": "carry_on"},
@@ -69,6 +69,16 @@ def test_iata_spare_limit_counts_across_bags_and_wattage_tiers(seed_conn) -> Non
         "MATCH (r:RuleTier) WHERE r.id IN $ids SET r.verified = true",
         {"ids": ["iata_li_carry_0_100", "iata_li_carry_100_160"]},
     )
+    still_inherited = run(1, 0)
+    assert still_inherited["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert any(a["rule_id"] == "iata_li_carry_0_100"
+               and a["advisory_kind"] == "carrier_adoption_unverified"
+               for d in still_inherited["decisions"] for a in d["advisories"])
+    seed_conn.execute(
+        "MATCH (a:Airline {code:'CA'}), (r:RuleTier) WHERE r.id IN $ids "
+        "CREATE (a)-[:ENFORCES {scope:'security_airside'}]->(r)",
+        {"ids": ["iata_li_carry_0_100", "iata_li_carry_100_160"]},
+    )
     twenty = run(20, 0)
     assert twenty["overall_action"] == ACTION_ALLOW
     assert not twenty["aggregation_violations"]
@@ -85,6 +95,7 @@ def test_iata_spare_limit_counts_across_bags_and_wattage_tiers(seed_conn) -> Non
     assert mixed["overall_action"] == "airline_approval"
     assert any(v["rule_id"] == "iata_li_carry_0_100" and v["total_qty"] == 21
                and v["action"] == "airline_approval" for v in mixed["aggregation_violations"])
+    assert run(1, 0, airline="JL")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
 
 
 def test_direct_battery_state_is_preserved_and_invalidates_preview(seed_conn) -> None:
@@ -460,6 +471,11 @@ def test_iata_vape_checked_rule_requires_installed_battery(seed_conn) -> None:
                for d in unverified["decisions"] for a in d["advisories"])
     # Test state filtering under a synthetic adoption assumption only.
     seed_conn.execute("MATCH (r:RuleTier {id: 'iata_ecig_checked'}) SET r.verified = true")
+    assert run("vape_device", None, "2026-12-10")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    seed_conn.execute(
+        "MATCH (a:Airline {code:'QF'}), (r:RuleTier {id:'iata_ecig_checked'}) "
+        "CREATE (a)-[:ENFORCES {scope:'security_airside'}]->(r)"
+    )
     result = run("vape_device", None, "2026-12-10")
     assert result["overall_action"] == ACTION_BAN
     decision = next(d for d in result["decisions"] if d["rule_id"] == "iata_ecig_checked")

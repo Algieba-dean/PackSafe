@@ -334,6 +334,7 @@ const CUSTOMS_ONLY_CATEGORIES = new Set(["controlled_medication", "controlled_me
 function isAuthoritativeRuleRow(row, includeUnverified = false) {
   const tier = row.provenance_tier;
   if (tier === "baseline_template") return false;
+  if (row._aviation_inherited && !includeUnverified) return false;
   if (row.verified && row.evidence_id && typeof tier === "string" && AUTHORITATIVE_TIERS.has(tier)) {
     return true;
   }
@@ -384,7 +385,9 @@ function pickDomainWinner(rows, includeUnverified = false) {
     } else {
       const tier = row.provenance_tier ?? null;
       const advisoryKind =
-        tier === "baseline_template"
+        row._aviation_inherited
+          ? "carrier_adoption_unverified"
+          : tier === "baseline_template"
           ? "template_lead"
           : tier === "candidate_submission"
             ? "candidate_pending"
@@ -1071,7 +1074,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         })) {
           const key = `${row.airline_code}|${row.reg_category}|${row.placement}`;
           if (!avIndex.has(key)) avIndex.set(key, []);
-          avIndex.get(key).push(row);
+          avIndex.get(key).push({ ...row, _aviation_inherited: Number(row.depth) > 0 });
         }
       }
       if (airportCodes.length > 0) {

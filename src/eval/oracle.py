@@ -309,7 +309,9 @@ class PurePythonOracle:
                             and r["reg_category"] == exp["reg_category"]
                             and self._rule_matches(r, cp["enforces_scopes"], cp["placement"], val, exp.get("battery_state"))
                         ):
-                            av_matches.append((depth, r))
+                            # A generic baseline link does not establish airline adoption.
+                            if depth == 0:
+                                av_matches.append((depth, r))
 
                 geo_matches = []
                 for lbl, code, depth in geo_chain:

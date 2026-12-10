@@ -230,6 +230,16 @@ def _seed_test_graph(conn: relate.Connection) -> None:
         """
     )
     conn.execute(
+        """
+        MATCH (a:Airline), (:RegBody {code:'IATA'})-[:ENFORCES]->(r:RuleTier)
+        WHERE a.code IN ['CA', 'SQ', 'BA']
+          AND NOT (a.code = 'SQ' AND r.id = 'iata_li_co_100_160')
+        CREATE (a)-[:ENFORCES {scope:'security_airside'}]->(r)
+        """
+    )
+    # The test-only direct links above simulate carrier-specific policies.
+    # They are not evidence of real carrier adoption.
+    conn.execute(
         "CREATE FULLTEXT INDEX item_ft IF NOT EXISTS FOR (i:Item) ON EACH [i.name, i.description]"
     )
     conn.commit()
@@ -317,8 +327,8 @@ class TestPackSafeEngine:
         count_units = list(self.conn.execute("MATCH (u:PackedUnit) RETURN count(u) AS c"))[0]["c"]
         assert count_units == 1
 
-    def test_dual_domain_depth_override_and_interval_fallback(self) -> None:
-        # SQ overrides 100-160Wh to ban, but 80Wh must still fall back to IATA 0-100Wh (allow)
+    def test_airline_specific_interval_variations(self) -> None:
+        # Synthetic CA and SQ rules allow 80Wh; SQ has a different 100-160Wh rule.
         report = check_itinerary_compliance(
             self.conn,
             itinerary_id="trip_pek_sin_lhr",
@@ -335,7 +345,7 @@ class TestPackSafeEngine:
         assert report["overall_action"] == ACTION_ALLOW
         assert report["elapsed_ms"] < 2000.0
 
-        # Now test 120Wh on CA (IATA: airline_approval) vs SQ (SQ: ban)
+        # Synthetic CA requires approval at 120Wh while SQ bans it.
         report_120 = check_itinerary_compliance(
             self.conn,
             itinerary_id="trip_pek_sin_lhr",
@@ -771,4 +781,3 @@ class TestPackSafeEngine:
             assert code in AIRPORT_PORTAL_MAP, f"Missing {code} in AIRPORT_PORTAL_MAP"
             portal_key = AIRPORT_PORTAL_MAP[code]
             assert portal_key in OFFICIAL_PORTAL_LINKS, f"Missing {portal_key} in OFFICIAL_PORTAL_LINKS"
-
