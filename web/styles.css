@@ -4303,3 +4303,161 @@ a:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* --- Judge-path refinements: verdict hierarchy, fix preview, examples --- */
+.decision-row--refusal {
+  background: var(--bg-inset);
+  border-color: var(--status-warn-border);
+}
+
+.decision-row--refusal:hover {
+  background: var(--bg-subtle);
+  border-color: var(--status-warn);
+}
+
+.decision-row--ban {
+  background: var(--status-err-bg);
+  border-color: var(--status-err-border);
+}
+
+.decision-row--ban:hover {
+  background: var(--status-err-bg);
+  border-color: var(--status-err);
+}
+
+.decision-row--refusal .refusal-card {
+  border-color: var(--status-warn-border);
+}
+
+.decision-row--refusal .refusal-card__title {
+  color: var(--status-warn);
+}
+
+.decision-row--refusal .refusal-chip {
+  background: var(--status-warn-bg);
+  color: var(--status-warn);
+  border-color: var(--status-warn-border);
+}
+
+.refusal-card__portals summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--text-secondary);
+}
+
+.refusal-card__portals summary:hover {
+  color: var(--text-primary);
+}
+
+.refusal-card__portals p {
+  margin: 6px 0 0;
+  line-height: 1.6;
+}
+
+#autofix-preview-note {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  background: var(--bg-inset);
+  border-color: var(--border-subtle);
+  padding: 10px 12px;
+}
+
+#autofix-preview-note[hidden] {
+  display: none;
+}
+
+.solver-note__lead,
+.solver-note__line {
+  margin: 0;
+  line-height: 1.5;
+  max-width: 100ch;
+}
+
+.solver-note__line--warn {
+  color: var(--status-warn);
+}
+
+.solver-note__details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-secondary);
+  width: fit-content;
+}
+
+.solver-note__details summary:hover {
+  color: var(--text-primary);
+}
+
+.solver-note__details[open] summary {
+  margin-bottom: 6px;
+}
+
+.solver-note__list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.solver-note__list code {
+  font-size: var(--type-micro);
+  color: var(--status-warn);
+}
+
+.route-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+
+.route-examples__label {
+  width: 100%;
+  margin: 0;
+  font-size: var(--type-label);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.rule-impact__example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.rule-impact__example p {
+  margin: 0;
+  font-size: var(--type-label);
+  color: var(--text-secondary);
+  max-width: 68ch;
+}
+
+.impact-delta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 4px 0 8px;
+}
+
+.impact-delta__arrow {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 720px) {
+  .view-tabs--header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .route-examples .btn,
+  .rule-impact__example .btn {
+    width: 100%;
+  }
+}

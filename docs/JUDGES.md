@@ -15,8 +15,9 @@ Open **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io
    - **Default Real-Rule Showcase (`PEK -> SIN -> LHR`):** Native Relate transactions move the checked `77Wh` spare battery into carry-on, resolving that ban. The liquid still requires official verification and medication obligations remain visible.
    - **Component `Split-Pack` Showcase (`SUB_UNIT_OF`):** To inspect physical `(:PackedUnit)-[:SUB_UNIT_OF]->(:PackedUnit)` battery detachment (`18.9Wh` drone battery) without conflating spare vs. installed evidence, use Step 2 (**Baggage Trays & Split-Pack**) or `step_6_synthetic_split_pack_showcase` in `judge_experiment.py` (explicitly labeled `SYNTHETIC_DEMO_RULE`).
    - Inspect the relationship chain and source fields on every decision. In **3/24** author-designed mixed regression cases, every returned decision has non-empty evidence fields. Field presence alone does not establish source applicability or exact quotation.
-3. **Compare Routes:** Open **Route Compare** and run the sourced example. Three 74 Wh power banks yield `ban` on SQ and `VERIFY_OFFICIAL_PORTAL` on BA; the latter is not clearance. Expand the evidence path and choose **View path in graph** to highlight the actual source-backed rule path. The candidate flights are illustrative, not a timetable.
-4. **Modify & Export:** Use **Remove** / **Add Item** / **New Custom Trip** and **Export** a printable packing checklist.
+3. **Compare Routes:** Open **Route Compare** and choose an example. **120 Wh power bank · Qantas vs Singapore Airlines, 2027** yields `ban` on QF and `airline_approval` on SQ; **Three 74 Wh power banks** yields `ban` on SQ and `VERIFY_OFFICIAL_PORTAL` on BA, which is not clearance. Expand an evidence path to see the source-backed rule. The candidate flights are illustrative, not a timetable.
+4. **Policy start date:** In the same tab, click **Add a Qantas 120 Wh trip and analyze**. It adds one hypothetical trip to the browser session and shows it changing from `VERIFY_OFFICIAL_PORTAL` on 2026-12-31 to `ban` on 2027-01-01, with the trip-to-evidence path.
+5. **Modify & Export:** Use **Remove** / **Add Item** / **New Custom Trip** and **Export** a printable packing checklist.
 
 ---
 

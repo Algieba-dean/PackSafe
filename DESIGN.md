@@ -21,7 +21,8 @@
 | Muted Ink | `--text-muted` | `#525866` | Metadata & timestamps (≥4.5:1 on Ticket Stock) |
 | Primary Accent | `--accent` / `--accent-hover` | `#D95D1E` / `#B84A13` | IATA Alert Orange |
 | Customs Cleared | `--emerald` / `--emerald-text` | `#0E7C5B` / `#0A6147` | Customs Cleared Emerald |
-| Prohibited / Ban | `--status-err` / `--status-err-text` | `#B91C1C` / `#991B1B` | Ban & `VERIFY_OFFICIAL_PORTAL` stamps |
+| Prohibited / Ban | `--status-err` / `--status-err-text` | `#B91C1C` / `#991B1B` | Ban stamps and ban decision rows |
+| Hold / Verify | `--status-warn` / `--status-warn-bg` | `#B34510` / `#FDECE3` | `VERIFY_OFFICIAL_PORTAL` rows: neutral inset with orange hold outline, never ban red |
 
 ### Dark Mode (Night Tarmac, `[data-theme="dark"]`)
 
@@ -43,6 +44,7 @@
 - **Boarding Pass Ticket (`.boarding-pass`)**: Full-width ticket silhouette with a `12px` thermal-ticket paper margin (`8px` on mobile), rounded inner ticket body (`overflow: hidden`), Jet Ink / IATA Orange band (`min-height: 44px`), SVG flight-path arc (`#route-map-wrap`) with `AIRSIDE` / `LANDSIDE` checkpoint strip, semicircular tear-off notches (`top: -9px` / `bottom: -9px`) aligned to the vertical dashed perforation, and `264px` tear-off Customs Stub (`PAX`, `ROUTE`, `RISKS`, and Code128-style SVG barcode `#manifest-barcode-svg`).
 - **2-Column Operate Grid (`.manifest-grid`, `1.12fr : 1fr`)**:
   - **Left Column**: Interactive `Carry-On` / `Checked` baggage trays (`#section-split-pack`, container-aware `repeat(auto-fit, minmax(230px, 1fr))`) with `SUB_UNIT_OF` `Split →` and `Move →` actions.
-  - **Right Column**: Customs Clearance Slip (`#compliance-hero-banner` with tilted SVG rubber-stamp seals `BAN` / `HOLD · VERIFY` / `PRE-APPROVAL` / `CLEARED`), Aggregation Violations, `UNVERIFIED ADVISORIES`, scannable Decisions list (`#decisions-list-wrap`) with progressive-disclosure `<details class="decision-proof">` for causal edges/evidence/graph paths, and Evidence Guardrails (`#section-evidence`).
+  - **Right Column**: Customs Clearance Slip (`#compliance-hero-banner` with tilted SVG rubber-stamp seals `BAN` / `HOLD · VERIFY` / `PRE-APPROVAL` / `CLEARED`), Aggregation Violations, `UNVERIFIED ADVISORIES`, scannable Decisions list (`#decisions-list-wrap`; official sources and residual fix checks collapsed behind `<details>`) with progressive-disclosure `<details class="decision-proof">` for causal edges/evidence/graph paths, and Evidence Guardrails (`#section-evidence`).
 - **Responsive**: Wraps the 3-Act tour strip cleanly and collapses `.manifest-grid` / `.graph-stage` / `.schema-drawer__body` to single-column at `≤1080px`; stacks the Customs Stub below the ticket at `≤900px`; compacts the top status strip, stacks trays/forms, and enforces `32px` minimum button heights at `≤720px` with zero horizontal overflow at `390×844`.
 - **Accessibility**: `.skip-link`, `#main-content` landmark, `role="tablist"`/`tabpanel`, `aria-live="polite"`, keyboard SVG pan/zoom, and `prefers-reduced-motion` support.
+- **Route Compare tab**: sourced example buttons lead (`120 Wh · QF vs SQ, 2027` primary, `3 × 74 Wh · SQ vs BA` secondary) and fill the Route A/B form; the policy-start-date panel offers a one-click example trip. Own-route comparison is a secondary action.

@@ -74,8 +74,8 @@ python -m src.cli rule-impact --db store/packsafe.work.rl \
 
 The extended MCP tool `rule_impact` and the browser's **Check a policy start
 date** panel use the same approach. The browser analyzes trips in its current
-in-memory graph; create a Qantas trip with a carry-on power bank over 100 Wh
-first. Scans are limited to 50 trip/traveler pairs by default and disclose
+in-memory graph; its **Add a Qantas 120 Wh trip and analyze** button adds one
+hypothetical trip first. Scans are limited to 50 trip/traveler pairs by default and disclose
 truncation. A rule must have exactly one direct airline and one evidence record
 with an explicitly stated effective date. Other date-sensitive rules may also change an overall
 outcome. The supplied dates are scenarios, not stored travel dates. This is

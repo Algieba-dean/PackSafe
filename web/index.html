@@ -702,9 +702,13 @@
             <h2 class="section-title">Compare routes, keep the same baggage</h2>
             <p class="section-desc">See which checkpoint or airline changes the outcome. Each candidate is evaluated in a temporary Relate transaction and rolled back.</p>
           </div>
-          <button id="route-example" class="btn btn--secondary btn--sm" type="button" disabled>Run sourced example</button>
         </div>
-        <p class="route-compare__context">The example compares three 74 Wh power banks on Singapore Airlines and British Airways. The alternative is a verification stop, not clearance.</p>
+        <div class="route-examples" role="group" aria-label="Sourced examples">
+          <p class="route-examples__label">Start with a sourced example</p>
+          <button id="route-example-2027" class="btn btn--primary btn--sm" type="button" disabled>120 Wh power bank · Qantas vs Singapore Airlines, 2027</button>
+          <button id="route-example" class="btn btn--secondary btn--sm" type="button" disabled>Three 74 Wh power banks · Singapore Airlines vs British Airways</button>
+        </div>
+        <p class="route-compare__context">Example routes are hypothetical. A verification stop is not clearance, and approval is not guaranteed.</p>
         <form id="route-diff-form">
           <div class="route-compare__fields">
             <fieldset class="route-compare__route">
@@ -747,21 +751,25 @@
               <label class="field-label" for="route-diff-date">Trip date</label>
               <input id="route-diff-date" class="text-input" type="date" value="2026-12-10" />
             </div>
-            <button id="route-diff-run" class="btn btn--primary" type="submit" disabled>Compare selected baggage</button>
+            <button id="route-diff-run" class="btn btn--secondary" type="submit" disabled>Compare selected baggage</button>
           </div>
-          <p class="meta-text">Separate airport codes with commas. Give one airline code for all legs, or one per leg. Connection terminal details are not supplied here. Select the current traveler in Manifest &amp; Split-Pack.</p>
+          <p class="meta-text">Separate airport codes with commas. Give one airline code for all legs, or one per leg. Connection terminal details are not supplied here. “Compare selected baggage” uses the traveler chosen in Manifest &amp; Split-Pack, not the example baggage.</p>
         </form>
         <div id="route-diff-error" class="alert alert--error" hidden role="alert"></div>
         <div id="route-diff-result" class="route-compare__result" aria-live="polite">
-          <p class="route-compare__empty">Run the sourced example, or compare the selected traveler's baggage on the routes above.</p>
+          <p class="route-compare__empty">Choose an example above, or compare the selected traveler’s baggage on your own routes.</p>
         </div>
       </section>
       <section class="ticket-sheet route-compare" aria-labelledby="impact-title">
         <div class="section-header">
           <div>
             <h2 id="impact-title" class="section-title">Check a policy start date</h2>
-            <p class="section-desc">Compare trips currently in this browser graph before and after a sourced airline rule takes effect. Add a Qantas trip in Manifest &amp; Split-Pack to try the example.</p>
+            <p class="section-desc">Find trips in this browser graph that a sourced airline rule affects, and compare each one before and after the rule’s start date.</p>
           </div>
+        </div>
+        <div class="rule-impact__example">
+          <button id="rule-impact-example" class="btn btn--primary btn--sm" type="button" disabled>Add a Qantas 120 Wh trip and analyze</button>
+          <p>Adds one hypothetical SYD → SIN trip to this browser session, then checks Qantas’s 1 January 2027 power bank rule.</p>
         </div>
         <form id="rule-impact-form">
           <div class="route-compare__actions">
@@ -783,7 +791,7 @@
         </form>
         <div id="rule-impact-error" class="alert alert--error" hidden role="alert"></div>
         <div id="rule-impact-result" class="route-compare__result" aria-live="polite">
-          <p class="route-compare__empty">Analyze trips in the current browser graph. This does not alter them.</p>
+          <p class="route-compare__empty">Analysis reads the trips in this browser graph and does not change them.</p>
         </div>
       </section>
       <section class="ticket-sheet route-compare" aria-labelledby="discovery-title">

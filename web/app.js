@@ -143,6 +143,8 @@ const dom = {
   routeDiffForm: document.getElementById("route-diff-form"),
   routeDiffRun: document.getElementById("route-diff-run"),
   routeExample: document.getElementById("route-example"),
+  routeExample2027: document.getElementById("route-example-2027"),
+  ruleImpactExample: document.getElementById("rule-impact-example"),
   routeDiffDate: document.getElementById("route-diff-date"),
   routeDiffError: document.getElementById("route-diff-error"),
   routeDiffResult: document.getElementById("route-diff-result"),
@@ -596,6 +598,17 @@ function readRouteForm(prefix, name) {
   return { name, legs, transits };
 }
 
+function fillRouteForm(prefix, route) {
+  const legs = [...(route.legs || [])].sort((x, y) => x.leg_order - y.leg_order);
+  if (!legs.length) return;
+  const set = (suffix, value) => { document.getElementById(`route-${prefix}-${suffix}`).value = value; };
+  set("airports", [legs[0].origin, ...legs.map((leg) => leg.destination)].join(", "));
+  const airlines = [...new Set(legs.map((leg) => leg.airline))];
+  set("airlines", (airlines.length === 1 ? airlines : legs.map((leg) => leg.airline)).join(", "));
+  set("terminal", legs[0].origin_terminal || "");
+  set("transit", "unknown");
+}
+
 function renderRoutePath(path, label = "Evidence path") {
   const details = document.createElement("details");
   details.className = "route-proof";
@@ -751,18 +764,60 @@ function compareSelectedBaggage(event) {
   }
 }
 
-async function compareSourcedExample() {
+const ROUTE_EXAMPLES = {
+  sq_ba: { path: "../data/demo_route_diff.json", label: "Example baggage: three 74 Wh power banks" },
+  qf_sq_2027: { path: "../data/demo_power_bank_2027.json", label: "Example baggage: one 120 Wh power bank in carry-on, 2 January 2027" },
+};
+
+async function compareSourcedExample(key = "sq_ba") {
+  const example = ROUTE_EXAMPLES[key];
+  const buttons = [dom.routeExample, dom.routeExample2027];
   setAlert(dom.routeDiffError, "");
-  dom.routeExample.disabled = true;
+  buttons.forEach((b) => { b.disabled = true; });
   try {
     if (!db || !sharedQueries) throw new Error("Wait for the graph to finish loading.");
-    const payload = JSON.parse(await cachedFetchText("../data/demo_route_diff.json"));
+    const payload = JSON.parse(await cachedFetchText(example.path));
     const report = compareRoutes(executeCypher, sharedQueries, payload);
-    renderRouteDiff(report, payload.routes, "Example baggage: three 74 Wh power banks");
+    if (payload.trip_date) dom.routeDiffDate.value = payload.trip_date;
+    payload.routes.slice(0, 2).forEach((route, index) => fillRouteForm(index ? "b" : "a", route));
+    renderRouteDiff(report, payload.routes, example.label);
+    dom.routeDiffResult.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   } catch (err) {
     setAlert(dom.routeDiffError, err instanceof Error ? err.message : String(err));
   } finally {
-    dom.routeExample.disabled = !db;
+    buttons.forEach((b) => { b.disabled = !db; });
+  }
+}
+
+let ruleImpactExampleTrip = null;
+
+function addRuleImpactExample() {
+  setAlert(dom.ruleImpactError, "");
+  try {
+    if (!db || !sharedQueries) throw new Error("Wait for the graph to finish loading.");
+    const exampleExists = ruleImpactExampleTrip && executeCypher(
+      "MATCH (i:Itinerary {id: $id}) RETURN i.id AS id", { id: ruleImpactExampleTrip.itineraryId }
+    ).rows.length > 0;
+    if (!exampleExists) {
+      ruleImpactExampleTrip = createCustomTrip(executeCypher, sharedQueries, {
+        itineraryName: "Example: SYD → SIN on Qantas",
+        travelerName: "Example traveler",
+        legs: [{ origin: "SYD", destination: "SIN", airline: "QF", flight_no: "QF-DEMO" }],
+        items: [{ item_id: "power_bank_120wh", bag_type: "carry_on", qty: 1, unit_value: 120.0 }],
+      });
+      refreshGraphStats();
+      refreshComplianceAndInventory();
+      if (graphLoadedOnce) graphExplorer.loadPreset(graphExplorer.currentPreset);
+    }
+    dom.ruleImpactRule.value = "qf_power_bank_carry_gt100_2027";
+    dom.ruleImpactBefore.value = "2026-12-31";
+    dom.ruleImpactAfter.value = "2027-01-01";
+    dom.ruleImpactExample.textContent = "Example trip added · analyze again";
+    dom.ruleImpactExample.classList.replace("btn--primary", "btn--secondary");
+    analyzeRuleImpact(new Event("submit"));
+    dom.ruleImpactResult.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+  } catch (err) {
+    setAlert(dom.ruleImpactError, err instanceof Error ? err.message : String(err));
   }
 }
 
@@ -798,8 +853,12 @@ function analyzeRuleImpact(event) {
       const title = document.createElement("h3");
       title.textContent = `${impact.itinerary_name || impact.itinerary_id} · ${impact.traveler_name || impact.traveler_id}`;
       const line = document.createElement("p");
-      line.className = "route-discovery__decision";
-      line.textContent = `${impact.before_overall} → ${impact.after_overall}`;
+      line.className = "impact-delta";
+      const arrow = document.createElement("span");
+      arrow.className = "impact-delta__arrow";
+      arrow.textContent = "→";
+      line.append(`${dom.ruleImpactBefore.value}: `, makeBadge(impact.before_overall), arrow,
+        `${dom.ruleImpactAfter.value}: `, makeBadge(impact.after_overall));
       section.append(title, line);
       for (const observation of impact.rule_observations) {
         const detail = document.createElement("p");
@@ -948,6 +1007,8 @@ async function initStore() {
   dom.btnRunQuery.disabled = true;
   dom.routeDiffRun.disabled = true;
   dom.routeExample.disabled = true;
+  dom.routeExample2027.disabled = true;
+  dom.ruleImpactExample.disabled = true;
   dom.ruleImpactRun.disabled = true;
   dom.routeDiscoveryRun.disabled = true;
   dom.btnResetWasm.disabled = true;
@@ -1032,6 +1093,8 @@ async function initStore() {
     dom.btnRunQuery.disabled = false;
     dom.routeDiffRun.disabled = false;
     dom.routeExample.disabled = false;
+    dom.routeExample2027.disabled = false;
+    dom.ruleImpactExample.disabled = false;
     dom.ruleImpactRun.disabled = false;
     dom.routeDiscoveryRun.disabled = false;
     dom.btnResetWasm.disabled = false;
@@ -1910,7 +1973,7 @@ function renderDecisionsList(compliance) {
   for (const d of visibleRows) {
     const row = document.createElement("div");
     const isRefusal = d.action === "VERIFY_OFFICIAL_PORTAL";
-    row.className = isRefusal ? "decision-row decision-row--refusal" : "decision-row";
+    row.className = `decision-row${isRefusal ? " decision-row--refusal" : ""}${d.action === "ban" ? " decision-row--ban" : ""}`;
     row.style.cursor = "pointer";
     row.title = "Inspect multi-hop provenance chain above";
 
@@ -1992,7 +2055,7 @@ function renderDecisionsList(compliance) {
 
       const refusalTitle = document.createElement("div");
       refusalTitle.className = "refusal-card__title";
-      refusalTitle.textContent = "Verification Hold — Official Portal Check Required";
+      refusalTitle.textContent = "Not decided — check the official source";
       refusalCard.appendChild(refusalTitle);
 
       const mfChips = document.createElement("div");
@@ -2000,8 +2063,7 @@ function renderDecisionsList(compliance) {
       const mf = d.missing_facts;
       const factEntries = [
         ["Missing", (mf.missing_fields || []).map(formatSnakeLabel).join(", ") || "unknown"],
-        ["Category", mf.reg_category ? formatSnakeLabel(mf.reg_category) : "Unresolved"],
-        ["Airports", (mf.airports || []).join(" → ") || "None"],
+        ["At", (mf.airports || []).join(" → ") || "None"],
       ];
       for (const [k, v] of factEntries) {
         const chip = document.createElement("span");
@@ -2012,20 +2074,22 @@ function renderDecisionsList(compliance) {
       refusalCard.appendChild(mfChips);
 
       if (d.official_portals && d.official_portals.length > 0) {
-        const portalsWrap = document.createElement("div");
+        const portalsWrap = document.createElement("details");
         portalsWrap.className = "refusal-card__portals";
-        const pLabel = document.createElement("span");
+        const pLabel = document.createElement("summary");
         pLabel.className = "refusal-card__portals-label";
-        pLabel.textContent = "Official Portals: ";
+        pLabel.textContent = `Official sources to check (${d.official_portals.length})`;
         portalsWrap.appendChild(pLabel);
+        const portalList = document.createElement("p");
+        portalsWrap.appendChild(portalList);
         d.official_portals.forEach((p, idx) => {
-          if (idx > 0) portalsWrap.appendChild(document.createTextNode(" · "));
+          if (idx > 0) portalList.appendChild(document.createTextNode(" · "));
           const a = document.createElement("a");
           a.href = p.url;
           a.target = "_blank";
           a.rel = "noopener noreferrer";
           a.textContent = p.label;
-          portalsWrap.appendChild(a);
+          portalList.appendChild(a);
         });
         refusalCard.appendChild(portalsWrap);
       }
@@ -3912,7 +3976,9 @@ dom.navConsole.addEventListener("click", () => setMainPane("console"));
 dom.routeDiffForm.addEventListener("submit", compareSelectedBaggage);
 dom.ruleImpactForm.addEventListener("submit", analyzeRuleImpact);
 dom.routeDiscoveryForm.addEventListener("submit", discoverSelectedBaggage);
-dom.routeExample.addEventListener("click", compareSourcedExample);
+dom.routeExample.addEventListener("click", () => compareSourcedExample("sq_ba"));
+dom.routeExample2027.addEventListener("click", () => compareSourcedExample("qf_sq_2027"));
+dom.ruleImpactExample.addEventListener("click", addRuleImpactExample);
 dom.btnRunQuery.addEventListener("click", runCurrentQuery);
 bindTwoStepConfirm(dom.btnResetWasm, "Confirm Reload?", initStore);
 dom.btnExportJson.addEventListener("click", exportSnapshotJson);
@@ -4690,26 +4756,29 @@ function updateAutoFixButton(itineraryId, travelerId, compliance, includeUnverif
   });
   lastPlanPreview = preview;
   if (previewNote && (preview.plan_summary || (preview.residual_requirements && preview.residual_requirements.length > 0))) {
-    const resText = (preview.residual_requirements || [])
-      .map((r) => (typeof r === "string" ? r : `${r.name}: ${r.action} @ ${r.airport}`))
-      .join("; ");
+    const residuals = (preview.residual_requirements || []).map((r) => {
+      if (typeof r !== "string") return { action: r.action, text: `${r.name} at ${r.airport}` };
+      const idx = r.indexOf(": ");
+      return idx > 0 ? { action: r.slice(0, idx), text: r.slice(idx + 2) } : { action: "", text: r };
+    });
     const simScope = preview.simulation_verification?.search_scope;
     const scopeStr = simScope
-      ? ` · Tested ${simScope.candidates_explored} plans (depth≤${simScope.max_depth}${simScope.exhaustive_within_bound ? ", exhaustive" : ", capped"})`
+      ? `Tested ${simScope.candidates_explored} plans (up to ${simScope.max_depth} steps${simScope.exhaustive_within_bound ? ", exhaustive" : ", capped"}).`
       : "";
     const optLabels = (preview.plan_options || [])
-      .map((o) => `${o.label}: ${o.steps.length} step(s) → ${o.after_overall_action}`)
-      .join(" | ");
-    const digestStr = preview.plan_precondition?.state_digest
-      ? ` · Digest: <code>${escapeHtml(preview.plan_precondition.state_digest)}</code>`
-      : "";
-    const isLocked = Boolean(lockedPlanPreview && lockedPlanPreview.plan_precondition?.state_digest === preview.plan_precondition?.state_digest);
-    const lockLabel = lockedPlanPreview ? "Preview Locked (Click to Unlock)" : "Lock Preview (Test Stale Guard)";
+      .map((o) => `${o.label}: ${o.steps.length} step${o.steps.length === 1 ? "" : "s"} → ${formatActionLabel(o.after_overall_action)}`)
+      .join(" · ");
+    const digest = preview.plan_precondition?.state_digest || "";
+    const isLocked = Boolean(lockedPlanPreview && lockedPlanPreview.plan_precondition?.state_digest === digest);
+    const lockLabel = lockedPlanPreview ? "Unlock preview" : "Lock this preview";
+    const residualItems = residuals
+      .map((r) => `<li>${r.action ? `<code>${escapeHtml(r.action === "VERIFY_OFFICIAL_PORTAL" ? "VERIFY" : r.action)}</code> ` : ""}${escapeHtml(r.text)}</li>`)
+      .join("");
     previewNote.innerHTML = `
-      <span><strong>Solver Preview (rollback, no mutation):</strong> <code>${escapeHtml(preview.resolution_status || "unknown")}</code> — ${escapeHtml(preview.plan_summary || "No bag-move steps")}${escapeHtml(scopeStr)}${digestStr} <button type="button" class="btn btn--secondary btn--compact" id="btn-lock-preview" style="margin-left:6px;">${escapeHtml(lockLabel)}</button></span>
-      ${lockedPlanPreview && !isLocked ? `<span><strong>Locked Precondition:</strong> <code>${escapeHtml(lockedPlanPreview.plan_precondition?.state_digest || "")}</code> (differs from current state — clicking Auto-Fix will refuse stale plan)</span>` : ""}
-      ${optLabels ? `<span><strong>Options:</strong> ${escapeHtml(optLabels)}</span>` : ""}
-      ${resText ? `<span><strong>Residual:</strong> ${escapeHtml(resText)}</span>` : ""}
+      <p class="solver-note__lead"><strong>Fix preview</strong> · rolled back, nothing changed · ${escapeHtml(preview.plan_summary || "No bag-move steps")} ${escapeHtml(scopeStr)}${digest ? ` <button type="button" class="btn btn--secondary btn--compact" id="btn-lock-preview" aria-describedby="solver-guard-note">${escapeHtml(lockLabel)}</button>` : ""}</p>
+      ${optLabels ? `<p class="solver-note__line"><strong>Options:</strong> ${escapeHtml(optLabels)}</p>` : ""}
+      ${residuals.length ? `<details class="solver-note__details"><summary>${residuals.length} ${residuals.length === 1 ? "check remains" : "checks remain"} after this fix</summary><ul class="solver-note__list">${residualItems}</ul></details>` : ""}
+      ${digest ? `<details class="solver-note__details"${lockedPlanPreview ? " open" : ""}><summary>Stale-plan guard</summary><p class="solver-note__line" id="solver-guard-note">Locking keeps this plan; Auto-Fix then refuses it if the trip changes. Current state digest <code>${escapeHtml(digest)}</code>.</p>${lockedPlanPreview && !isLocked ? `<p class="solver-note__line solver-note__line--warn">Locked digest <code>${escapeHtml(lockedPlanPreview.plan_precondition?.state_digest || "")}</code> differs from the current trip; Auto-Fix will refuse the stale plan.</p>` : ""}</details>` : ""}
     `;
     const lockBtn = previewNote.querySelector("#btn-lock-preview");
     if (lockBtn) {

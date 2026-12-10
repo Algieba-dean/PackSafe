@@ -28,6 +28,8 @@ jobs:
           cp -r web _site/web
           cp store/packsafe.rl _site/store/packsafe.rl
           cp src/engine/queries.json _site/src/engine/queries.json
+          mkdir -p _site/data
+          cp data/demo_route_diff.json data/demo_power_bank_2027.json data/illustrative_routes.json _site/data/
           touch _site/.nojekyll
 
       - name: Setup Pages
