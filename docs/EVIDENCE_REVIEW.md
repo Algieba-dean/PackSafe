@@ -95,6 +95,14 @@ spare or detached battery, and leaves installed devices and local restrictions
 to separate checks. Its effective date is unknown; historical travel before the
 2026-12-10 source check requires verification.
 
+**Qantas power banks:** The observed dangerous-goods page prohibits power banks
+in checked baggage and announces a prohibition on power banks above 100Wh
+effective 2027-01-01. The checked-baggage notice has no stated start date;
+earlier travel remains unverified. The future restriction applies only when the
+trip date establishes it is in force; without a date, a not-yet-effective rule
+cannot decide the case or produce a quantity violation. These Qantas-specific
+rules do not establish policies for other carriers or non-power-bank batteries.
+
 **Review finding, 2026-12-10:** The GOV.UK medicine page's prior 3-month and Schedule 1
 quotations were paraphrases. Four UK evidence records now contain text matched against the
 page, SHA-256 `47aa70d695edc5b9dc6bde7d40fc679253a824c204210aceb7a1d568878ebc13`

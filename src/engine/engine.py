@@ -566,6 +566,15 @@ def _is_authoritative_rule_row(row: dict[str, Any]) -> bool:
     return isinstance(tier, str) and tier in _AUTHORITATIVE_TIERS
 
 
+def _future_rule_without_trip_date(row: dict[str, Any], trip_date: str | None) -> bool:
+    effective = str(row.get("effective_from") or row.get("effective_date") or "")[:10]
+    return (
+        trip_date is None
+        and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", effective))
+        and effective > datetime.now(timezone.utc).date().isoformat()
+    )
+
+
 def _is_category_applicable_to_scopes(reg_category: str, cp_scopes: list[str]) -> bool:
     """Return True if reg_category is regulated under any of the checkpoint's enforces_scopes."""
     cat = str(reg_category or "").strip().lower()
@@ -1801,6 +1810,11 @@ def check_itinerary_compliance(
                 if reason not in verification_reasons:
                     verification_reasons.append(reason)
 
+            if _future_rule_without_trip_date(winner, trip_date):
+                require_verification(
+                    "trip_date",
+                    f"This rule takes effect on {win_eff_raw[:10]}; supply the trip date to establish applicability.",
+                )
             if exp["reg_category"] == "liquid_aerosol_gel" and not winner.get("liquid_profile"):
                 require_verification(
                     "liquid_airport_policy_and_exemptions",
@@ -2127,6 +2141,8 @@ def check_itinerary_compliance(
 
             # Register into aggregation buckets if max_agg_val or max_qty_per_person is set
             for dom_win in candidates:
+                if _future_rule_without_trip_date(dom_win, trip_date):
+                    continue
                 # The liquid limits themselves are not yet verified for this
                 # checkpoint, so aggregation cannot turn them into a ban.
                 if exp["reg_category"] == "liquid_aerosol_gel":

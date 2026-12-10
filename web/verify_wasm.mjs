@@ -713,6 +713,34 @@ if (sharedQueries) {
     { ids: ["iata_li_carry_0_100", "iata_li_carry_100_160"] });
   execSeed("MATCH (:Airline {code:'CA'})-[e:ENFORCES]->(r:RuleTier) WHERE r.id IN $ids DELETE e",
     { ids: ["iata_li_carry_0_100", "iata_li_carry_100_160"] });
+  const qfPolicyTrip = createCustomTrip(execSeed, sharedQueries, {
+    legs: [{ origin: "SIN", destination: "SYD", airline: "QF" }],
+    items: [{ item_id: "pb_30000mah_111wh", bag_type: "carry_on", qty: 1, unit_value: 111, battery_state: "spare" }],
+  });
+  for (const [tripDate, expected] of [
+    ["2026-12-31", "VERIFY_OFFICIAL_PORTAL"], ["2027-01-01", "ban"],
+  ]) {
+    const report = checkItineraryCompliance(execSeed, sharedQueries, qfPolicyTrip.itineraryId, qfPolicyTrip.travelerId, { tripDate });
+    if (report.overall_action !== expected) throw new Error(`Qantas policy date mismatch: ${tripDate} ${report.overall_action}`);
+  }
+  // A far-future rule with a quantity limit must not aggregate without a date.
+  execSeed(`MATCH (a:Airline {code:'BA'}), (c:RegCategory {code:'lithium_battery'})
+    CREATE (r:RuleTier {id:'wasm_future_qty', placement:'carry_on', agg_scope:'per_leg_person',
+      is_catch_all:true, action:'allow', max_qty_per_person:1, verified:true, effective_from:'2999-01-01'}),
+    (e:Evidence {id:'wasm_future_qty_ev', source_url:'https://example.invalid/future',
+      quote:'Synthetic future policy', provenance_tier:'primary_excerpt', effective_date:'2999-01-01'}),
+    (a)-[:ENFORCES {scope:'security_airside'}]->(r), (r)-[:APPLIES_TO]->(c), (r)-[:BACKED_BY]->(e)`);
+  const futureQtyTrip = createCustomTrip(execSeed, sharedQueries, {
+    legs: [{ origin: "PEK", destination: "LHR", airline: "BA" }],
+    items: [{ item_id: "spare_drone_bat_77wh", bag_type: "carry_on", qty: 2, unit_value: 77, battery_state: "spare" }],
+  });
+  const futureQtyReport = checkItineraryCompliance(execSeed, sharedQueries, futureQtyTrip.itineraryId, futureQtyTrip.travelerId);
+  if (futureQtyReport.overall_action !== "VERIFY_OFFICIAL_PORTAL" || futureQtyReport.aggregation_violations.length ||
+      !futureQtyReport.decisions.some((d) => d.missing_facts?.missing_fields?.includes("trip_date"))) {
+    throw new Error("A future quantity rule requires an explicit trip date.");
+  }
+  execSeed("MATCH (r:RuleTier {id:'wasm_future_qty'}) DETACH DELETE r");
+  execSeed("MATCH (e:Evidence {id:'wasm_future_qty_ev'}) DETACH DELETE e");
   for (const [state, expected] of [[null, "ban"], ["spare", "ban"], ["installed", "VERIFY_OFFICIAL_PORTAL"], ["unknown", "VERIFY_OFFICIAL_PORTAL"]]) {
     const trip = createCustomTrip(execSeed, sharedQueries, {
       itineraryName: "Direct battery state", travelerName: "Battery state test",

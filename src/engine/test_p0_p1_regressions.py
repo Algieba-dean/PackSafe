@@ -1785,6 +1785,55 @@ def test_incident_inspired_easyjet_may_2026_scenario(seed_conn) -> None:
     assert fix["applied"] is False
 
 
+def test_qantas_power_bank_policy_scope_and_dates(seed_conn) -> None:
+    def check(item: str, placement: str, value: float, trip_date: str, state: str = "spare", airline: str = "QF") -> dict:
+        setup_trip_baggage(
+            seed_conn,
+            {"id": "itin_qf_policy", "legs": [{"leg_order": 1, "origin": "SIN", "destination": "SYD", "airline": airline}]},
+            {"id": "trav_qf_policy"},
+            [{"id": "bag_qf_policy", "bag_type": placement}],
+            [{"bag_id": "bag_qf_policy", "item_id": item, "qty": 1, "unit_value": value, "battery_state": state}],
+        )
+        return check_itinerary_compliance(seed_conn, "itin_qf_policy", "trav_qf_policy", trip_date=trip_date)
+
+    checked = check("power_bank_20000", "checked", 74, "2026-12-10")
+    assert checked["overall_action"] == ACTION_BAN
+    assert any(d["rule_id"] == "qf_power_bank_checked" for d in checked["decisions"])
+    assert check("power_bank_20000", "checked", 74, "2026-12-09")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert check("power_bank_20000", "checked", 74, "2026-12-10", airline="CA")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert check("spare_drone_bat_77wh", "checked", 77, "2026-12-10")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+
+    assert check("pb_30000mah_111wh", "carry_on", 111, "2026-12-31")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    future = check("pb_30000mah_111wh", "carry_on", 111, "2027-01-01")
+    assert future["overall_action"] == ACTION_BAN
+    assert any(d["rule_id"] == "qf_power_bank_carry_gt100_2027" for d in future["decisions"])
+    assert check("pb_30000mah_111wh", "carry_on", 100, "2027-01-01")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert check("pb_30000mah_111wh", "carry_on", 111, "2027-01-01", state="unknown")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert check("spare_drone_bat_77wh", "carry_on", 111, "2027-01-01")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+
+
+def test_future_rule_cannot_decide_or_aggregate_without_trip_date(seed_conn) -> None:
+    seed_conn.execute(
+        "MATCH (a:Airline {code:'BA'}), (c:RegCategory {code:'lithium_battery'}) "
+        "CREATE (r:RuleTier {id:'future_qty_test', placement:'carry_on', agg_scope:'per_leg_person', "
+        "is_catch_all:true, action:'allow', max_qty_per_person:1, verified:true, effective_from:'2999-01-01'}), "
+        "(e:Evidence {id:'future_qty_ev', source_url:'https://example.invalid/future', "
+        "quote:'Synthetic future policy', provenance_tier:'primary_excerpt', effective_date:'2999-01-01'}), "
+        "(a)-[:ENFORCES {scope:'security_airside'}]->(r), (r)-[:APPLIES_TO]->(c), (r)-[:BACKED_BY]->(e)"
+    )
+    setup_trip_baggage(
+        seed_conn,
+        {"id": "itin_future_qty", "legs": [{"leg_order": 1, "origin": "PEK", "destination": "LHR", "airline": "BA"}]},
+        {"id": "trav_future_qty"},
+        [{"id": "bag_future_qty", "bag_type": "carry_on"}],
+        [{"bag_id": "bag_future_qty", "item_id": "spare_drone_bat_77wh", "qty": 2, "unit_value": 77, "battery_state": "spare"}],
+    )
+    report = check_itinerary_compliance(seed_conn, "itin_future_qty", "trav_future_qty")
+    assert report["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert not report["aggregation_violations"]
+    assert any("trip_date" in (d.get("missing_facts") or {}).get("missing_fields", []) for d in report["decisions"])
+
+
 def test_unknown_effective_date_historical_abstention_and_shared_evidence_isolation(seed_conn) -> None:
     """Unknown effective_date must abstain on historical trip_date (2001-01-01) and shared Evidence.id must not overwrite per-rule interpretation."""
     setup_trip_baggage(

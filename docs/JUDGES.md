@@ -55,7 +55,7 @@ Full mode runs 4 checks end-to-end:
    - **8-Case Report:** 8/8 action matches but only 1/8 expected rule-ID matches; see the [detailed report](./holdout_report.md).
    - **24-Case Offline (`rw_01`–`rw_24`):** PackSafe **3/24** exact, **21/24** verification stops and **3/24** cases with evidence fields present. These author-designed labels are not independent; a verification stop does not prove safety.
    - **12-Case Historical Web-LLM Subset (`rw_01`–`rw_12`):** Current PackSafe has **2/12** exact matches and 10 abstentions. Historical LLM runs used an earlier snapshot and are not a controlled comparison with this version ([report](./real_world_comparison.md)).
-3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.6.0` executes the same shared Cypher contract and transaction operations, with identical seed node/edge counts (`5,035 nodes / 5,304 edges`).
+3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.6.0` executes the same shared Cypher contract and transaction operations, with identical seed node/edge counts (`5,039 nodes / 5,337 edges`).
 4. **Full Pytest Suite (`pytest -q`):** Verifies [schema.cypher](../schema.cypher) ontology constraints, `REQUIRES` / `INCOMPATIBLE_WITH` multi-step rollback solving, cross-bag aggregation, boundary safety, Neo4j 5.x Cypher compatibility (`src/engine/test_neo4j_compat.py`), and MCP server tools.
 
 ---

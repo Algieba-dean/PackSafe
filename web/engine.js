@@ -341,6 +341,12 @@ function isAuthoritativeRuleRow(row, includeUnverified = false) {
   return Boolean(includeUnverified);
 }
 
+function futureRuleWithoutTripDate(row, tripDate) {
+  const effective = String(row.effective_from || row.effective_date || "").slice(0, 10);
+  return !tripDate && /^\d{4}-\d{2}-\d{2}$/.test(effective) &&
+    effective > new Date().toISOString().slice(0, 10);
+}
+
 function isCategoryApplicableToScopes(regCategory, cpScopes) {
   const cat = String(regCategory || "").trim().toLowerCase();
   if (cpScopes.includes("security_airside") && !CUSTOMS_ONLY_CATEGORIES.has(cat)) {
@@ -1393,6 +1399,9 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
         if (!verificationFields.includes(field)) verificationFields.push(field);
         if (!verificationReasons.includes(reason)) verificationReasons.push(reason);
       };
+      if (futureRuleWithoutTripDate(winner, tripDate)) {
+        requireVerification("trip_date", `This rule takes effect on ${winEffRaw.slice(0, 10)}; supply the trip date to establish applicability.`);
+      }
       if (exp.reg_category === "liquid_aerosol_gel" && !winner.liquid_profile) {
         requireVerification("liquid_airport_policy_and_exemptions", "Confirm this airport's current liquid limits and applicable exemptions, and check the item's composition and baggage rules; the catalog does not yet model these facts.");
       }
@@ -1697,6 +1706,7 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       }
 
       for (const domWin of candidates) {
+        if (futureRuleWithoutTripDate(domWin, tripDate)) continue;
         // An unverified liquid limit cannot become a ban through aggregation.
         if (exp.reg_category === "liquid_aerosol_gel") continue;
         const maxAggVal = domWin.max_agg_val;
