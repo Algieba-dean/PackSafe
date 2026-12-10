@@ -2,6 +2,8 @@
 
 > **Scope:** Author-designed cases include a synthetic regression. These cases are not an independent holdout. The keyword baseline uses its own rules; the graph arms have different access to the store, so this is not a controlled same-evidence comparison. Historical live-LLM results used an earlier snapshot and are not head-to-head results for this version.
 
+A [partial label audit](./LABEL_AUDIT.md) identifies unsubstantiated expectations and source-to-checkpoint mismatches. Labels and counts remain unchanged.
+
 ## Summary Table
 
 | Approach | Exact action match | Passed | Evidence fields present (arm-specific; see below) |

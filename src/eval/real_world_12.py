@@ -218,6 +218,7 @@ def evaluate_real_world(
             "uses its own rule logic; the graph arms have different graph access. This is not a controlled "
             "same-evidence comparison or an independent holdout. Evidence field metrics are not a source audit."
         ),
+        "label_audit": "docs/LABEL_AUDIT.md",
         "summary_live_12_subset": {
             "n_cases": len(sub12),
             "flat_single_leg_baseline": _compute_6_metrics(sub12, "flat_baseline"),
@@ -250,6 +251,8 @@ def write_reports(report: dict[str, Any]) -> None:
         f"# PackSafe {n}-Case Internal Mixed Regression Comparison",
         "",
         "> **Scope:** Author-designed cases include a synthetic regression. These cases are not an independent holdout. The keyword baseline uses its own rules; the graph arms have different access to the store, so this is not a controlled same-evidence comparison. Historical live-LLM results used an earlier snapshot and are not head-to-head results for this version.",
+        "",
+        "A [partial label audit](./LABEL_AUDIT.md) identifies unsubstantiated expectations and source-to-checkpoint mismatches. Labels and counts remain unchanged.",
         "",
         "## Summary Table",
         "",

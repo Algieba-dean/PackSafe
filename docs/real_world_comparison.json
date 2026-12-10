@@ -3,6 +3,7 @@
   "live_llm_executed": false,
   "same_evidence_scope": false,
   "note": "Author-designed mixed regression suite, including a synthetic scenario. The flat keyword baseline uses its own rule logic; the graph arms have different graph access. This is not a controlled same-evidence comparison or an independent holdout. Evidence field metrics are not a source audit.",
+  "label_audit": "docs/LABEL_AUDIT.md",
   "summary_live_12_subset": {
     "n_cases": 12,
     "flat_single_leg_baseline": {

@@ -1,0 +1,16 @@
+{
+  "evidence_id": "label_rw22_abf_20261210",
+  "url": "https://www.abf.gov.au/entering-and-leaving-australia/can-you-bring-it-in/categories/medicines-and-substances",
+  "retrieved_at": "2026-12-10T06:23:52+00:00",
+  "snapshot_sha256": "f031e199431b651e379d62d68677066fb2b079ced05662c549f51cfb0581e558",
+  "quote": "You do not need a permit to bring in most prescription medicines even if they contain a controlled substance",
+  "normalized_context": "es\"},{\"title\":\"medicine for personal use\",\"indicator\":\"\\u003cimg alt=\\u0027maybe\\u0027 src=\\u0027/style%20library/dist/assets/images/circle-questionmark.png\\u0027 /\\u003e\",\"description\":\"\\u003cp\\u003eyou do not need a permit to bring in most prescription medicines even if they contain a controlled substance because such imports are generally covered by a\\u0026#160;traveller exemption scheme.\\u003c/p\\u003e\\u003cp\\u003eprescription medication can be imported under a traveller exemption, provided that\\u002",
+  "snapshot_url": "https://www.abf.gov.au/_layouts/15/api/Data.aspx/GetBringBackData",
+  "request_method": "POST",
+  "request_parameters": {
+    "webUrl": "/entering-leaving-australia",
+    "bbListName": "BringBackItems",
+    "category": "Medicine;Substances"
+  },
+  "scope": "Text containment in the dynamically loaded API response, not proof of source authenticity, applicability, or currency."
+}

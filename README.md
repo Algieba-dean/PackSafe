@@ -1,7 +1,7 @@
 # PackSafe
 
 > **Known evidence limitation:** Liquid checkpoints generally require official verification. Narrow rules cover declared ordinary nonhazardous shampoo with known container details: Heathrow screening up to 2 L at terminals 2, 3 or 5, and TSA or CATSA carry-on containers over 100 ml. These do not establish other restrictions or exemptions; see [the evidence review](./docs/EVIDENCE_REVIEW.md).
-
+>
 > **Source audit:** Current `primary_excerpt` records have quotation fields matched against retained text. Run `python -m src.cli audit-rules --require-exact-quotes` to check field presence, or `python -m src.ingest.verify_evidence --cache --strict` for retained-text matches. Neither proves source authenticity, applicability, or currency.
 
 [![Live Relate WASM Workbench](https://img.shields.io/badge/Live%20Demo-Relate%20WASM%20Workbench-0ea5e9?style=for-the-badge)](https://algieba-dean.github.io/PackSafe/)
@@ -9,31 +9,40 @@
 > **Core Principle:** *"Search proposes, relationships prove."*
 > **Live Browser Workbench (`@relate/relate-wasm@1.6.0`):** **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io/PackSafe/)**
 
-### 1. Who It Is For
+## 1. Who It Is For
+
 Travelers and AI agents packing **items with detachable components** (drones, lithium batteries, liquids, controlled medications) across **multi-leg international itineraries** with transit baggage rechecks and destination customs.
 
-### 2. What Relationships Change
+## 2. What Relationships Change
+
 The same item produces different rulings depending on graph state—and every authoritative ruling traces to a `RuleTier` and `Evidence`:
+
 - **Transit Recheck (`PEK -> SIN -> LHR`):** The original checked spare-battery violation was already present at origin `PEK`; flipping `(:Transit {recheck_baggage: false -> true})` at `SIN` adds another checkpoint (`SIN transit_security checked`, `iata_li_checked_0_100` -> `ban`, `ev_iata_dgr_checked_spare`) where it must be addressed, while leaving origin `PEK` and destination `LHR` customs (`uk_med_carry_le_90d` -> `documentation_required` for <=90d personal supply, `ev_uk_controlled_drugs`) untouched. Installed batteries in checked devices without installed-PED evidence explicitly return `VERIFY_OFFICIAL_PORTAL`.
 - **Transactional Re-Pack (`Split-Pack` & `Move`):** Moving the checked `77Wh` spare drone battery into `carry_on` resolves its evidenced ban. The liquid remains at `VERIFY_OFFICIAL_PORTAL`, and any medication obligations remain visible.
 
-### 3. Prove It Hands-On (10 Seconds · 1 Minute · 5 Minutes)
+## 3. Prove It Hands-On (10 Seconds · 1 Minute · 5 Minutes)
+
 - **10 Seconds (Browser):** Open **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io/PackSafe/)** — lands directly on `PEK -> SIN -> LHR` with items, checkpoints, and a one-click **Recheck Baggage** toggle.
 - **1 Minute (Interactive Trace + Re-Pack):** Toggle `recheck_baggage` to see the exact checkpoint delta, inspect a decision trace, preview & apply the battery move with **Auto-Fix**, and review remaining verification and approval obligations.
 - **5 Minutes (Local `.rl` + Holdout + Failure Disclosure):**
+
   ```bash
   bash scripts/judge-demo.sh --quick
   ```
+
   Prints: (1) default real-rule `spare_drone_bat_77wh` rulings + `rule_id`/`evidence_id`, (2) `recheck_baggage` diff, (3) bounded rollback preview (`HOLDS`/`SUB_UNIT_OF` unchanged), (3b) stale-plan refusal after bag edit, (4) confirmed battery move (`ban -> VERIFY_OFFICIAL_PORTAL` with residual checks), (5) per-checkpoint `VERIFY_OFFICIAL_PORTAL` stop (`PEK -> SIN -> CMB`), (6) explicitly labeled `SYNTHETIC_DEMO_RULE` `Split-Pack` (`SUB_UNIT_OF` + twin-drone isolation), and (7) `no_reliable_plan` stop (`>160Wh`).
 - **Full Verification:** `bash scripts/judge-demo.sh` (or PowerShell: `python -m src.cli verify --db store/packsafe.seed.rl; node web/verify_wasm.mjs; pytest -q`) · [30-Second Judge Guide](./docs/JUDGES.md) · [8-Case Regression Report](./docs/holdout_report.md)
 
-### 4. When PackSafe Stops (Honest Abstention)
+## 4. When PackSafe Stops (Honest Abstention)
+
 Only verified `primary_excerpt` / `verified_exception` rules with an attached `(:Evidence)` node govern formal rulings. If a downstream checkpoint lacks a captured rule or evidence (e.g. `CMB` customs on `PEK -> SIN -> CMB`), has an unresolved priority tie, or has `recheck_baggage: null`, PackSafe outputs `VERIFY_OFFICIAL_PORTAL` with the exact checkpoint and portal link—without hiding any independently supported `ban` on another checkpoint.
 
-### 5. Where Relate Does the Core Work
+## 5. Where Relate Does the Core Work
+
 - **Parameterized Multi-Hop Traversal:** [evaluate_itinerary_compliance_graph](./src/engine/queries.json) traverses `FlightLeg -> Transit`, `Airline -> RegBody`, `Airport -> Country -> Bloc`, and subtracts detached `SUB_UNIT_OF` quantities in Cypher.
 - **Transactional Rollback Search & Re-Check:** [solve_minimal_packing_fix](./src/engine/engine.py) (`conn.autocommit = False` + `ROLLBACK`; `db.begin()` / `rollback()` in [web/engine.js](./web/engine.js)) tests `split`/`move`/`drop` plans inside real transactions before committing.
 - **Inspect the Persisted Store Directly (Read-Only Cypher):**
+
   ```cypher
   MATCH (j:Jurisdiction)-[:ENFORCES]->(r:RuleTier)-[:BACKED_BY]->(ev:Evidence)
   WHERE r.id IN ['iata_li_checked_0_100', 'sg_med_carry', 'uk_med_carry_le_90d']
@@ -44,11 +53,11 @@ Only verified `primary_excerpt` / `verified_exception` rules with an attached `(
 
 ---
 
-### Architecture & Evaluation Overview
+## Architecture & Evaluation Overview
 
 The current 36-case historical suite reports 34/36 action matches, 36/42 checkpoint matches and 15/20 expected source matches; six cases fail at least one criterion. Its frozen labels include quarantined evidence, and the current SQ quantity source does not establish historical applicability; `--strict` does not pass. The current 8-case suite reports 8/8 action matches but only 4/8 expected rule-ID matches. Neither suite is an independent holdout.
 
-**24-Case Internal Mixed Regression Suite (`src.eval.real_world_12`):** On the current author-designed suite: **`9/24` exact matches**, **`15/24` `VERIFY_OFFICIAL_PORTAL` abstentions**, **`7/24` cases with non-empty evidence fields on all returned decisions**, and **`0/19` unsafe misses under this suite's definition** ([report](./docs/real_world_comparison.md)). Verification is not evidence that a trip is safe; the labels are not independently validated.
+**24-Case Internal Mixed Regression Suite (`src.eval.real_world_12`):** On the current author-designed suite: **`9/24` exact matches**, **`15/24` `VERIFY_OFFICIAL_PORTAL` abstentions**, **`7/24` cases with non-empty evidence fields on all returned decisions**, and **`0/19` unsafe misses under this suite's definition** ([report](./docs/real_world_comparison.md)). Verification is not evidence that a trip is safe; the labels are not independently validated. A [partial label audit](./docs/LABEL_AUDIT.md) identifies source-to-checkpoint mismatches and unsubstantiated expectations.
 
 ```mermaid
 flowchart LR
@@ -75,7 +84,7 @@ flowchart LR
   RL --- Graph
 ```
 
-### Core Multi-Hop Relate Cypher (`evaluate_itinerary_compliance_graph`)
+## Core Multi-Hop Relate Cypher (`evaluate_itinerary_compliance_graph`)
 
 All three runtimes execute this single parameterized Cypher pattern from [src/engine/queries.json](./src/engine/queries.json) to traverse transit recheck boundaries, subtract detached `SUB_UNIT_OF` components without ghost double-counting, and match half-open `(min_val, max_val]` rule intervals across dual-domain hierarchies:
 
@@ -94,7 +103,7 @@ WHERE r.placement = b.bag_type
   AND (r.is_catch_all = true OR (eff_val IS NOT NULL AND (r.min_val IS NULL OR eff_val > r.min_val) AND (r.max_val IS NULL OR eff_val <= r.max_val)))
 ```
 
-### Known Limits & Honest Misses
+## Known Limits & Honest Misses
 
 - **Evidence over coverage:** Generated country and airline rule stubs have been retired. Airport and airline nodes indicate topology, not verified policy coverage. Where no authoritative rule is captured, PackSafe requires official verification instead of inventing one.
 - **English-Only Catalog & Manual Rule Sync:** The 640-item catalog ([data/items_catalog.json](./data/items_catalog.json)) is currently English-only (`SKILL.md`), and real-world airline/customs changes require running `packsafe sync` / `audit-rules` rather than live web scraping at query time.
@@ -294,7 +303,7 @@ Always launch the HTTP server from the **repository root** so `/store/packsafe.r
 python -m http.server 8765
 ```
 
-Then open **http://localhost:8765/web/** in your browser:
+Then open **[http://localhost:8765/web/](http://localhost:8765/web/)** in your browser:
 
 - Follow the in-place **3-Step Guided Stepper** (`1. Inspect Risks -> 2. Pack & Fix -> 3. Guardrails`, or **Show All**) directly under the Boarding Pass: click airport checkpoints (`PEK` / `SIN` / `LHR`) to filter leg risks, or click **New Custom Trip** to assemble any multi-leg itinerary (including EU 3-hop `FRA -> DE -> EU`);
 - Drag & drop items between **Carry-on Bag** and **Checked Bag**, use one-click **Quick-Add** chips, or trigger **Auto-Fix** / **Split-Pack** (`split` / `move`) and **Evidence Guardrails** (`verify=false` advisory vs. `verify=true` exception) on the in-browser WASM copy;
