@@ -1,4 +1,4 @@
-> **[ARCHIVED / SUPERSEDED DRAFT]** — This script was drafted for an earlier snapshot and contains outdated claims (`100% evidence traceability`, `pre-registered`, `zero missed hazards`). For current verified numbers and the two-case showcase (`spare_drone_bat_77wh` real-rule move vs. `SYNTHETIC_DEMO_RULE` `SUB_UNIT_OF` split-pack), see [README.md](../README.md) and [docs/JUDGES.md](./JUDGES.md).
+> **Working draft:** Verify the current results and browser deployment before recording. This is an illustrative demonstration, not travel clearance; see [README.md](../README.md) and [docs/JUDGES.md](./JUDGES.md).
 
 # PackSafe — 1:50 Hackathon Demo Video Script
 
@@ -12,52 +12,49 @@
 ### Beat 1 — The Multi-Hop Hook (0:00 – 0:20)
 - **Visual:**
   - Clean title card: **PackSafe — Offline Travel Compliance Graph for AI Agents** (`Built on Relate by Neo4j · Zero Paid API Keys`).
-  - Quick animated route comparison: `PEK -> SIN (recheck_baggage: true) -> LHR` with a Drone (detachable 130Wh battery) and Controlled Painkiller.
+  - Show `PEK -> SIN (recheck_baggage: true) -> LHR` with a checked 77Wh spare drone battery.
   - Side-by-side callout:
-    - *Flat Single-Leg Checklist / Keyword Search*: Misses transit `recheck_baggage`, component detachment, and destination customs (`8/15` hazards missed).
-    - *PackSafe + Relate Graph*: Propagates state across every leg, transit border, and `SUB_UNIT_OF` component (`0/15` missed).
+    - *Route facts*: A baggage re-check creates an additional screening checkpoint.
+    - *PackSafe + Relate Graph*: Shows the checkpoint, rule, evidence and unresolved checks separately.
 - **Voiceover (VO):**
-  > "Checklists check one flight at a time. International trips don't work that way. Pack a drone with a detachable battery or prescription medication on `PEK -> SIN -> LHR`, and a flat lookup misses transit re-check rules and destination customs. Meet PackSafe: an offline-first compliance graph built on Relate by Neo4j."
+  > "A multi-leg trip can introduce extra checks. PackSafe models the itinerary, baggage and evidence as a graph, and tells you when it cannot establish a rule."
 
 ---
 
 ### Beat 2 — Live Relate WASM: Red Flag to Green Fix (0:20 – 0:48)
 - **Visual:**
   - Screen recording of the live Browser Workbench (`https://algieba-dean.github.io/PackSafe/` or repo-root `python -m http.server`).
-  - Show `PEK -> SIN -> LHR` loaded in **`Manifest & Split-Pack`**. Highlight the red violation badges (checked drone battery + `pre_approval_required` on controlled medication) and the sub-millisecond Relate WASM evaluation time.
-  - Click **`Split-Pack`** (or **`Auto-Fix`**, calling out transactional rollback search) to detach the battery into `carry_on`.
-  - Show the status flip from **RED (`BLOCKED` / Violation)** to **GREEN (`COMPLIANT`)** for the luggage, and briefly switch to **`Graph Explorer`** to show the new `(:PackedUnit)-[:SUB_UNIT_OF]->(:PackedUnit)` edge preventing ghost double-counting.
+  - Show `PEK -> SIN -> LHR` and the additional Singapore checkpoint when re-check is enabled.
+  - Preview **`Auto-Fix`**, explaining that Relate rolls back the candidate move, then confirm the move to carry-on.
+  - Show the change from `ban` to `VERIFY_OFFICIAL_PORTAL`: other checks remain unresolved. Show the synthetic `SUB_UNIT_OF` split separately and label it synthetic.
 - **VO:**
-  > "Watch PackSafe run live in the browser via Relate WASM—no backend server required. On `PEK -> SIN` with baggage re-check, the drone battery in checked luggage triggers a violation. One click on Split-Pack detaches the battery into carry-on via a `SUB_UNIT_OF` relationship. Relate recomputes in milliseconds, clears the bag, and never double-counts the detached cell."
+  > "At the Singapore re-check, the sourced carrier rule prohibits this checked spare battery. A transaction previews moving it to carry-on. The ban is removed, but remaining uncertainties still require official verification."
 
 ---
 
 ### Beat 3 — Safety Guardrails & Evidence Provenance (0:48 – 1:12)
 - **Visual:**
-  - Toggle **`What-If (unverified)`** on the toolbar. Show an unverified rule (`verify=false`) surfacing as an **`ADVISORY`** notice—and explicitly show that it **never overrides** an official `ban` or `pre_approval_required`.
-  - Then show a verified exception (`verify=true`, `override_mode: "exception"`) backed by an immutable `(:Evidence {source_url, quote, learned_at})` node.
+  - Show an unverified rule as an advisory in the formal decision.
+  - Explain that **`What-If (unverified)`** is hypothetical and may use unverified rules; it is not a formal decision.
   - Switch briefly to **`Cypher Console`** to show the shared parameterized Cypher query (`src/engine/queries.json`) executing live.
 - **VO:**
-  > "Agents can learn new rules, but never silently rewrite safety law. Toggle What-If mode, and unverified rules appear only as advisories—never overriding an official ban or permit requirement. Only a verified exception backed by an Evidence node takes effect, using the exact same Cypher query shared across Python and WASM."
+  > "Unverified rules are leads, not formal evidence. What-if mode is a simulation. Source text, its applicability, and the trip date still need review."
 
 ---
 
-### Beat 4 — Hard Benchmarks & Ground-Truth Eval (1:12 – 1:32)
+### Beat 4 — Evaluation Limits (1:12 – 1:32)
 - **Visual:**
-  - Crisp, high-contrast benchmark card (using verified numbers from `docs/eval_report.md` and `README.md`):
-    - **Regression Eval (`20/20`, 0.51s):** `100%` pass, `0%` false negatives vs. `53.33%` false negatives on Flat Keyword Baseline (`0/20` pass).
-    - **Pre-Registered 60-Scenario Benchmark:** `60/60` (`100%`, Wilson 95% CI `[0.9398, 1.0]`, McNemar `p = 1.2e-07`).
-    - **Live-LLM Subset (`12/12`):** `100%` accuracy & `100%` evidence traceability vs. `66.7%–91.7%` accuracy and `0%–33.3%` traceability across 9 blind runs (Gemini 4 Neon, Gemini 4 Hydrogen, ChatGPT).
-    - **Pure-Python Oracle Cross-Check:** `10/10` scenarios matched.
+  - Show the current author-designed 24-case regression: `3/24` exact matches and `21/24` verification stops.
+  - Show the independent Python reference's `10/10` scenario agreement: nine are verification stops, not independently validated successes.
 - **VO:**
-  > "Across 20 multi-leg regression cases, PackSafe hits 100% accuracy with zero missed hazards, compared to 53% missed by flat keyword lookup. On a pre-registered 60-scenario benchmark it scores 60 out of 60, and on live-LLM comparisons it delivers 100% evidence traceability where standalone frontier models drop as low as zero."
+  > "Coverage is limited: most of the current author-designed cases stop for verification. These labels are not an independent benchmark, and an abstention is not proof of safety."
 
 ---
 
 ### Beat 5 — Single-File `.rl`, Three Runtimes & One-Command Repro (1:32 – 1:50)
 - **Visual:**
   - Split screen:
-    1. Terminal running `bash scripts/judge-demo.sh` (showing `relate-db`, MCP server, and `store/packsafe.rl` single-file graph with 6,035+ nodes / 640 items / 384-dim `item_vec` index).
+    1. Terminal running `bash scripts/judge-demo.sh`, showing the portable Relate store and verification results.
     2. `SKILL.md` / MCP client snippet for Claude Code & Cursor.
   - Closing card:
     - **PackSafe** — *"Search proposes, relationships prove."*
