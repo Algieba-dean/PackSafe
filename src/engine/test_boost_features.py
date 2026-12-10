@@ -528,8 +528,11 @@ def test_new_carrier_100_160wh_overrides_and_evidence(temp_conn) -> None:
             items=[{"item_id": "pb_20000mah_65w", "bag_id": f"bag_co_car_{idx}", "qty": 1, "unit_value": 130.0}],
         )
         rep = check_itinerary_compliance(temp_conn, itin_id, trav_id)
-        assert rep["overall_action"] == "VERIFY_OFFICIAL_PORTAL", f"{airline}: got {rep['overall_action']}"
+        expected_action = "ban" if airline == "NZ" else "VERIFY_OFFICIAL_PORTAL"
+        assert rep["overall_action"] == expected_action, f"{airline}: got {rep['overall_action']}"
         rule_ids = {d["rule_id"] for d in rep["decisions"] if d.get("rule_id")}
+        if airline == "NZ":
+            assert "nz_power_bank_carry_gt100" in rule_ids
         assert expected_rule not in rule_ids, f"{airline}: candidate rule became binding"
         assert "iata_li_carry_100_160" not in rule_ids
         assert any(a["rule_id"] == "iata_li_carry_100_160"

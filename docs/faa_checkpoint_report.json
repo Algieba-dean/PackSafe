@@ -1,6 +1,6 @@
 {
   "label_sha256": "b7e71ee238b0ed47e281160555888507197c9bba3099c96693c1b11726c9f6ae",
-  "seed_sha256": "2b4e68e49c62bd62e3863839b648ddfb9753f3f35be666350b07888b44244fcb",
+  "seed_sha256": "2a486acb10945ada79dbd7a103c92a8a30867662502ec4b05f6d161d5eb7433a",
   "source": {
     "url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
     "snapshot": "data/evidence_cache/label_faa_battery_faq_20261210.html.gz",

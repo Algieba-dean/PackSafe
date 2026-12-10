@@ -807,6 +807,11 @@ if (sharedQueries) {
     ["AA", "carry_on", "power_bank_120wh", 100.01, "2026-12-10", "ban", "aa_power_bank_carry_gt100"],
     ["AA", "carry_on", "power_bank_120wh", 100, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", null],
     ["AA", "carry_on", "spare_drone_bat_77wh", 120, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", null],
+    ["NZ", "checked", "power_bank_20000", 74, "2026-12-10", "ban", "nz_power_bank_checked"],
+    ["NZ", "carry_on", "power_bank_120wh", 100.01, "2026-12-10", "ban", "nz_power_bank_carry_gt100"],
+    ["NZ", "carry_on", "power_bank_120wh", 100, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", null],
+    ["NZ", "carry_on", "power_bank_120wh", 120, "2026-12-09", "VERIFY_OFFICIAL_PORTAL", null],
+    ["NZ", "carry_on", "spare_drone_bat_77wh", 120, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", null],
     ["BA", "carry_on", "power_bank_120wh", 120, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", null],
   ]) {
     const trip = createCustomTrip(execSeed, sharedQueries, {

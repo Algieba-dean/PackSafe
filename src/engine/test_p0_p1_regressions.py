@@ -196,6 +196,11 @@ def test_geographic_allow_does_not_prove_carrier_battery_policy(seed_conn) -> No
         ("AA", "carry_on", "power_bank_120wh", 100.01, "2026-12-10", "ban", "aa_power_bank_carry_gt100"),
         ("AA", "carry_on", "power_bank_120wh", 100, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", None),
         ("AA", "carry_on", "spare_drone_bat_77wh", 120, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", None),
+        ("NZ", "checked", "power_bank_20000", 74, "2026-12-10", "ban", "nz_power_bank_checked"),
+        ("NZ", "carry_on", "power_bank_120wh", 100.01, "2026-12-10", "ban", "nz_power_bank_carry_gt100"),
+        ("NZ", "carry_on", "power_bank_120wh", 100, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", None),
+        ("NZ", "carry_on", "power_bank_120wh", 120, "2026-12-09", "VERIFY_OFFICIAL_PORTAL", None),
+        ("NZ", "carry_on", "spare_drone_bat_77wh", 120, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", None),
         ("BA", "carry_on", "power_bank_120wh", 120, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", None),
     ],
 )
@@ -217,7 +222,8 @@ def test_verified_carrier_battery_scope(
     if rule_id:
         assert any(d["rule_id"] == rule_id for d in report["decisions"])
     else:
-        assert all(d["rule_id"] not in {"cx_spare_lithium_checked", "aa_power_bank_checked", "aa_power_bank_carry_gt100"}
+        assert all(d["rule_id"] not in {"cx_spare_lithium_checked", "aa_power_bank_checked", "aa_power_bank_carry_gt100",
+                                       "nz_power_bank_checked", "nz_power_bank_carry_gt100"}
                    for d in report["decisions"])
 
 

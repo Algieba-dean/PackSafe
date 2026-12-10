@@ -121,6 +121,13 @@ not establish an effective date, so trips before the 2026-12-10 source check
 require verification. Full compressed source snapshots and their hashes are
 retained alongside the matching excerpt records.
 
+**Air New Zealand power banks:** The airline's battery guidance limits power
+banks to 100 Wh each and directs batteries to cabin baggage with protected
+terminals. Two rules cover spare power banks in checked baggage and those
+above 100 Wh in carry-on baggage. Installed devices and other batteries are
+outside these rules. The page does not state when the policy began, so trips
+before the 2026-12-10 source check require verification.
+
 **Airline applicability:** For batteries and electronic smoking devices at
 airside checkpoints, a geographic permission or conditional approval alone
 does not prove the operating airline permits the item. In that situation the

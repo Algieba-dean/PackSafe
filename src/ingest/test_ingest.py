@@ -50,6 +50,8 @@ class TestRuleValidation:
         cases = {
             "ev_cx_spare_checked_20261210": "source_cx_20261210.html.gz",
             "ev_aa_power_banks_20261210": "source_aa_20261210.html.gz",
+            "ev_nz_power_bank_checked_20261210": "source_nz_20261210.html.gz",
+            "ev_nz_power_bank_carry_20261210": "source_nz_20261210.html.gz",
         }
         for evidence_id, snapshot in cases.items():
             evidence = next(r["evidence"] for r in rules if r["evidence"]["id"] == evidence_id)
