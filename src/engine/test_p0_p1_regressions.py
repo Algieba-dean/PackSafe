@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -344,6 +345,39 @@ def test_route_comparison_is_rolled_back_and_cites_real_rule_path(seed_conn) -> 
         seed_conn.rollback()
         seed_conn.autocommit = True
     assert counts() == before
+
+
+def test_2027_battery_comparison_respects_effective_date_and_rolls_back(seed_conn) -> None:
+    from src.engine.route_diff import compare_routes
+
+    payload = json.loads(Path("data/demo_power_bank_2027.json").read_text(encoding="utf-8"))
+    before = (
+        list(seed_conn.execute("MATCH (n) RETURN count(n) AS n"))[0]["n"],
+        list(seed_conn.execute("MATCH ()-[r]->() RETURN count(r) AS n"))[0]["n"],
+    )
+    report = compare_routes(seed_conn, **payload)
+    assert [r["report"]["overall_action"] for r in report["routes"]] == [
+        ACTION_BAN, "airline_approval",
+    ]
+    for route, expected_rule in zip(
+        report["routes"], ["qf_power_bank_carry_gt100_2027", "sq_pb_carry_100_160"],
+    ):
+        decision = next(d for d in route["report"]["decisions"] if d["rule_id"] == expected_rule)
+        assert len(decision["graph_path"]["relationships"]) >= 2
+        assert decision["graph_path"]["nodes"][-1]["properties"]["exact_quote"]
+    payload["trip_date"] = "2026-12-31"
+    previous = compare_routes(seed_conn, **payload)
+    assert [r["report"]["overall_action"] for r in previous["routes"]] == [
+        ACTION_VERIFY_OFFICIAL_PORTAL, "airline_approval",
+    ]
+    payload["trip_date"] = "2027-01-01"
+    assert compare_routes(seed_conn, **payload)["routes"][0]["report"]["overall_action"] == ACTION_BAN
+    payload["items"][0]["unit_value"] = 100
+    assert compare_routes(seed_conn, **payload)["routes"][0]["report"]["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert before == (
+        list(seed_conn.execute("MATCH (n) RETURN count(n) AS n"))[0]["n"],
+        list(seed_conn.execute("MATCH ()-[r]->() RETURN count(r) AS n"))[0]["n"],
+    )
 
 
 def test_illustrative_route_discovery_matches_full_engine_and_rolls_back(seed_conn, tmp_path, monkeypatch) -> None:

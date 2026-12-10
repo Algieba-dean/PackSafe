@@ -263,6 +263,32 @@ if (sharedQueries) {
       aggregate.routes[1].observations.length) {
     throw new Error("Route comparison is missing the source-backed aggregation path.");
   }
+  const futurePayload = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/demo_power_bank_2027.json"), "utf8"));
+  const futureRoutes = compareRoutes(execSeed, sharedQueries, futurePayload);
+  const futureActions = futureRoutes.routes.map((route) => route.report.overall_action);
+  if (JSON.stringify(futureActions) !== JSON.stringify(["ban", "airline_approval"])) {
+    throw new Error(`2027 battery comparison mismatch: ${JSON.stringify(futureActions)}`);
+  }
+  for (const [index, ruleId] of ["qf_power_bank_carry_gt100_2027", "sq_pb_carry_100_160"].entries()) {
+    const decision = futureRoutes.routes[index].report.decisions.find((d) => d.rule_id === ruleId);
+    if (!decision?.graph_path || decision.graph_path.relationships.length < 2 ||
+        !decision.graph_path.nodes.at(-1).properties.exact_quote) {
+      throw new Error(`2027 battery comparison is missing the source path for ${ruleId}`);
+    }
+  }
+  futurePayload.trip_date = "2026-12-31";
+  const previousActions = compareRoutes(execSeed, sharedQueries, futurePayload).routes.map((r) => r.report.overall_action);
+  if (JSON.stringify(previousActions) !== JSON.stringify(["VERIFY_OFFICIAL_PORTAL", "airline_approval"])) {
+    throw new Error(`Pre-2027 battery comparison mismatch: ${JSON.stringify(previousActions)}`);
+  }
+  futurePayload.trip_date = "2027-01-01";
+  if (compareRoutes(execSeed, sharedQueries, futurePayload).routes[0].report.overall_action !== "ban") {
+    throw new Error("The Qantas power-bank restriction must apply from 2027-01-01.");
+  }
+  futurePayload.items[0].unit_value = 100;
+  if (compareRoutes(execSeed, sharedQueries, futurePayload).routes[0].report.overall_action !== "VERIFY_OFFICIAL_PORTAL") {
+    throw new Error("The Qantas over-100-Wh restriction must not prohibit 100 Wh.");
+  }
   const afterRouteCounts = {
     nodes: execSeed("MATCH (n) RETURN count(n) AS n").rows[0].n,
     edges: execSeed("MATCH ()-[r]->() RETURN count(r) AS n").rows[0].n,

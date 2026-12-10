@@ -29,9 +29,18 @@ bash scripts/judge-demo.sh --quick
 # Compare two routes without persisting either candidate
 python -m src.cli route-diff --input data/demo_route_diff.json
 
+# Compare a 120 Wh power bank under QF and SQ policies in 2027
+python -m src.cli route-diff --input data/demo_power_bank_2027.json
+
 # Full Verification Suite (24-case + 8-case adversarial regression + WASM 1.6.0 + full pytest)
 bash scripts/judge-demo.sh
 ```
+
+The 2027 example returns `ban` for Qantas and `airline_approval` for
+Singapore Airlines, with a source path for each. The flights are hypothetical.
+Qantas explicitly gives the 2027-01-01 effective date; the SQ page was checked
+in 2026 and does not guarantee its policy will remain unchanged in 2027.
+Qantas's pre-2027 policy for this item is not established by its future notice.
 
 ```powershell
 # Windows PowerShell

@@ -1,0 +1,16 @@
+{
+  "traveler": {"id": "battery_demo_traveler", "name": "Demo traveler"},
+  "bags": [{"id": "carry", "bag_type": "carry_on"}],
+  "items": [{"bag_id": "carry", "item_id": "power_bank_120wh", "qty": 1, "unit_value": 120}],
+  "trip_date": "2027-01-02",
+  "routes": [
+    {
+      "name": "Qantas, 2027 policy",
+      "legs": [{"leg_order": 1, "origin": "SYD", "destination": "SIN", "airline": "QF"}]
+    },
+    {
+      "name": "Singapore Airlines",
+      "legs": [{"leg_order": 1, "origin": "SYD", "destination": "SIN", "airline": "SQ"}]
+    }
+  ]
+}
