@@ -1,0 +1,8 @@
+{
+  "evidence_id": "ev_aa_power_banks_20261210",
+  "url": "https://www.aa.com/web/i18n/travel-info/baggage/restricted-items.html",
+  "retrieved_at": "2026-12-10T07:48:17+00:00",
+  "snapshot_sha256": "99c5fdd1e07631de9aceaacebf554b4ae821067df2aa81c3ec0e8f9f924b61f2",
+  "quote": "NEW: Portable chargers (power banks) Example Portable chargers (power banks) Allowed for travel? Carry-on – Yes Checked bags – No Notes Limit 2 portable chargers per passenger while onboard Each charger must not exceed 100 watt hours (Wh)",
+  "normalized_context": "ed for travel? no notes large portable power banks or lithium ion generators are not allowed, including (but not limited to): 4patriots bluetti daran ecoflow jackery power queen solar recharged vevor new: portable chargers (power banks) example portable chargers (power banks) allowed for travel? carry-on - yes checked bags - no notes limit 2 portable chargers per passenger while onboard each charger must not exceed 100 watt hours (wh) the wh rating is usually printed on the back or base of the charger if only mah is listed, use this formula to calculate watt hours (wh): wh = mah × 3.7 / 1,000 example: a 10,000 mah portable charger"
+}

@@ -799,6 +799,25 @@ if (sharedQueries) {
   }
   execSeed("MATCH (r:RuleTier {id:'wasm_geo_allow'}) DETACH DELETE r");
   execSeed("MATCH (e:Evidence {id:'wasm_geo_allow_ev'}) DETACH DELETE e");
+  for (const [airline, placement, itemId, wh, date, expected, ruleId] of [
+    ["CX", "checked", "spare_drone_bat_77wh", 77, "2026-12-10", "ban", "cx_spare_lithium_checked"],
+    ["CX", "checked", "laptop_ultrabook_55wh", 55, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", null],
+    ["CX", "checked", "spare_drone_bat_77wh", 77, "2026-12-09", "VERIFY_OFFICIAL_PORTAL", null],
+    ["AA", "checked", "power_bank_20000", 74, "2026-12-10", "ban", "aa_power_bank_checked"],
+    ["AA", "carry_on", "power_bank_120wh", 100.01, "2026-12-10", "ban", "aa_power_bank_carry_gt100"],
+    ["AA", "carry_on", "power_bank_120wh", 100, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", null],
+    ["AA", "carry_on", "spare_drone_bat_77wh", 120, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", null],
+    ["BA", "carry_on", "power_bank_120wh", 120, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", null],
+  ]) {
+    const trip = createCustomTrip(execSeed, sharedQueries, {
+      legs: [{ origin: "LHR", destination: "JFK", airline }],
+      items: [{ item_id: itemId, bag_type: placement, qty: 1, unit_value: wh }],
+    });
+    const report = checkItineraryCompliance(execSeed, sharedQueries, trip.itineraryId, trip.travelerId, { tripDate: date });
+    if (report.overall_action !== expected || (ruleId && !report.decisions.some((d) => d.rule_id === ruleId))) {
+      throw new Error(`Carrier battery scope mismatch: ${airline} ${itemId} ${placement} ${date} ${report.overall_action}`);
+    }
+  }
   for (const item of [
     { item_id: "spare_drone_bat_77wh", battery_state: "invalid" },
     { item_id: "drone_dji_mavic_pro", battery_state: "spare" },

@@ -110,6 +110,17 @@ new item without a state remains unknown and does not match a spare-only rule.
 The catalog classification describes the modeled item, not proof of a
 traveler's actual packing; explicit traveler-provided state can override it.
 
+**Cathay Pacific and American Airlines:** Cathay's published policy prohibits
+spare batteries in checked baggage. American's portable-charger section says
+power banks are not allowed in checked baggage and must not exceed 100 Wh.
+The American excerpt preserves the order of its heading, column labels and
+list items; it is not a single sentence. The rules are limited respectively to
+spare lithium batteries and spare power banks; neither establishes permission
+for installed devices, other battery types, or other airlines. The pages did
+not establish an effective date, so trips before the 2026-12-10 source check
+require verification. Full compressed source snapshots and their hashes are
+retained alongside the matching excerpt records.
+
 **Airline applicability:** For batteries and electronic smoking devices at
 airside checkpoints, a geographic permission or conditional approval alone
 does not prove the operating airline permits the item. In that situation the

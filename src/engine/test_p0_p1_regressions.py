@@ -186,6 +186,41 @@ def test_geographic_allow_does_not_prove_carrier_battery_policy(seed_conn) -> No
     assert permitted["overall_action"] == ACTION_ALLOW
 
 
+@pytest.mark.parametrize(
+    ("airline", "placement", "item_id", "wh", "date", "expected", "rule_id"),
+    [
+        ("CX", "checked", "spare_drone_bat_77wh", 77, "2026-12-10", "ban", "cx_spare_lithium_checked"),
+        ("CX", "checked", "laptop_ultrabook_55wh", 55, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", None),
+        ("CX", "checked", "spare_drone_bat_77wh", 77, "2026-12-09", "VERIFY_OFFICIAL_PORTAL", None),
+        ("AA", "checked", "power_bank_20000", 74, "2026-12-10", "ban", "aa_power_bank_checked"),
+        ("AA", "carry_on", "power_bank_120wh", 100.01, "2026-12-10", "ban", "aa_power_bank_carry_gt100"),
+        ("AA", "carry_on", "power_bank_120wh", 100, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", None),
+        ("AA", "carry_on", "spare_drone_bat_77wh", 120, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", None),
+        ("BA", "carry_on", "power_bank_120wh", 120, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", None),
+    ],
+)
+def test_verified_carrier_battery_scope(
+    seed_conn, airline: str, placement: str, item_id: str, wh: float,
+    date: str, expected: str, rule_id: str | None,
+) -> None:
+    setup_trip_baggage(
+        seed_conn,
+        {"id": "carrier_battery_itin", "legs": [
+            {"leg_order": 1, "origin": "LHR", "destination": "JFK", "airline": airline}
+        ]},
+        {"id": "carrier_battery_trav"},
+        [{"id": "carrier_battery_bag", "bag_type": placement}],
+        [{"bag_id": "carrier_battery_bag", "item_id": item_id, "qty": 1, "unit_value": wh}],
+    )
+    report = check_itinerary_compliance(seed_conn, "carrier_battery_itin", "carrier_battery_trav", trip_date=date)
+    assert report["overall_action"] == expected
+    if rule_id:
+        assert any(d["rule_id"] == rule_id for d in report["decisions"])
+    else:
+        assert all(d["rule_id"] not in {"cx_spare_lithium_checked", "aa_power_bank_checked", "aa_power_bank_carry_gt100"}
+                   for d in report["decisions"])
+
+
 def test_trip_setup_respects_caller_transaction_and_rollback(seed_conn) -> None:
     original = seed_conn.autocommit
     seed_conn.autocommit = False

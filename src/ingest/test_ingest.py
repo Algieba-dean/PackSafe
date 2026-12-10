@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import gzip
+import hashlib
 import shutil
 import tempfile
 import pytest
@@ -41,6 +43,20 @@ def test_liquid_candidates_are_unverified_in_both_stores() -> None:
 
 
 class TestRuleValidation:
+    def test_new_carrier_source_snapshots_match_quotes(self) -> None:
+        from src.ingest.verify_evidence import compare_snapshot
+
+        rules = json.loads((RULES_DIR / "carriers.json").read_text(encoding="utf-8"))["rules"]
+        cases = {
+            "ev_cx_spare_checked_20261210": "source_cx_20261210.html.gz",
+            "ev_aa_power_banks_20261210": "source_aa_20261210.html.gz",
+        }
+        for evidence_id, snapshot in cases.items():
+            evidence = next(r["evidence"] for r in rules if r["evidence"]["id"] == evidence_id)
+            source = gzip.decompress((REPO_ROOT / "data" / "evidence_cache" / snapshot).read_bytes())
+            assert hashlib.sha256(source).hexdigest() == evidence["snapshot_sha256"]
+            assert compare_snapshot(evidence, source, html=True)["quote_status"] == "match"
+
     def test_unspecified_battery_state_stays_unknown(self, tmp_path: Path) -> None:
         from src.ingest.ingest import ingest_items
 
