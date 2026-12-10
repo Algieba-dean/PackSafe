@@ -1631,6 +1631,17 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
         assert not any(v["rule_id"] == "sq_pb_carry_100_160" for v in result["aggregation_violations"])
     earlier_mixed = mixed_spares(111.0, "spare", "2026-12-09")
     assert not any(v["rule_id"] == "sq_pb_carry_100_160" for v in earlier_mixed["aggregation_violations"])
+    for state in ("unknown", "installed"):
+        uncertain = _run_sq(
+            "SQ", "2026-12-10", [{"id": "b_co1", "bag_type": "carry_on"}],
+            [{"bag_id": "b_co1", "item_id": "pb_30000mah_111wh", "qty": 1,
+              "unit_value": 111.0, "battery_state": state},
+             {"bag_id": "b_co1", "item_id": "spare_drone_bat_77wh", "qty": 2, "unit_value": 111.0}],
+        )
+        assert uncertain["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+        assert any(d["item_id"] == "pb_30000mah_111wh" and
+                   "battery_state" in (d.get("missing_facts") or {}).get("missing_fields", [])
+                   for d in uncertain["decisions"])
     source = list(seed_conn.execute(
         "MATCH (r:RuleTier {id:'sq_pb_carry_100_160'})-[:BACKED_BY]->(e:Evidence) "
         "RETURN r.effective_from AS start, e.exact_quote AS quote, e.effective_date AS effective_date, e.source_url AS url"

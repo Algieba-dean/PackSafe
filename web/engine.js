@@ -1393,6 +1393,9 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
       if (exp.reg_category === "liquid_aerosol_gel" && !winner.liquid_profile) {
         requireVerification("liquid_airport_policy_and_exemptions", "Confirm this airport's current liquid limits and applicable exemptions, and check the item's composition and baggage rules; the catalog does not yet model these facts.");
       }
+      if (isPowerBankExposure(exp) && !["spare", "detached"].includes(exp.battery_state) && actionStr !== ACTION_BAN) {
+        requireVerification("battery_state", "Confirm the power bank's battery state; an unknown or installed state cannot establish the spare-battery quantity.");
+      }
       if (carryPowerBankCount > 2 && cpPlacement === "carry_on" && isPowerBankExposure(exp) && actionStr !== ACTION_BAN && (!tripDate || String(tripDate).slice(0, 10) >= "2026-03-27")) {
         requireVerification("power_bank_quantity_policy", "More than two power banks are packed across carry-on bags. Confirm the operating airline's and relevant states' current limits; the 2026 ICAO addendum may apply.");
       }

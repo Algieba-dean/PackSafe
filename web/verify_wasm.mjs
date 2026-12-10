@@ -322,6 +322,18 @@ if (sharedQueries) {
       beforeRoutes.state_digest !== computeStateSnapshot(execSeed, itineraryId, travelerId).state_digest) {
     throw new Error(`WASM same-tier spare mismatch: ${JSON.stringify({ mixedViolation, large: mixedLarge.decisions, small: mixedSmall.aggregation_violations })}`);
   }
+  const unknownBank = compareRoutes(execSeed, sharedQueries, {
+    traveler: { name: "Uncertain power bank" },
+    bags: [{ id: "carry", bag_type: "carry_on" }],
+    items: [{ bag_id: "carry", item_id: "pb_30000mah_111wh", qty: 1, unit_value: 111, battery_state: "unknown" },
+      { bag_id: "carry", item_id: "spare_drone_bat_77wh", qty: 2, unit_value: 111, battery_state: "spare" }],
+    routes: [{ name: "SQ", legs: [{ leg_order: 1, origin: "SIN", destination: "SYD", airline: "SQ" }] }],
+    trip_date: "2026-12-10", _allow_single: true,
+  }).routes[0].report;
+  if (unknownBank.overall_action !== "VERIFY_OFFICIAL_PORTAL" ||
+      !unknownBank.decisions.some((d) => d.item_id === "pb_30000mah_111wh" && d.missing_facts?.missing_fields.includes("battery_state"))) {
+    throw new Error("An unknown power-bank state cannot bypass spare-battery verification.");
+  }
   let rejectedUnknownAirport = false;
   try {
     compareRoutes(execSeed, sharedQueries, {

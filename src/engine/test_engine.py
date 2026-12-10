@@ -328,7 +328,7 @@ class TestPackSafeEngine:
                 "traveler": {"id": "tr_1", "name": "Alice"},
                 "bags": [{"id": "bag_co", "bag_type": "carry_on"}],
                 "items": [
-                    {"bag_id": "bag_co", "item_id": "item_powerbank", "qty": 1, "unit_value": 80.0}
+                    {"bag_id": "bag_co", "item_id": "item_powerbank", "qty": 1, "unit_value": 80.0, "battery_state": "spare"}
                 ],
             },
         )
@@ -345,7 +345,7 @@ class TestPackSafeEngine:
                 "traveler": {"id": "tr_1", "name": "Alice"},
                 "bags": [{"id": "bag_co", "bag_type": "carry_on"}],
                 "items": [
-                    {"bag_id": "bag_co", "item_id": "item_powerbank", "qty": 1, "unit_value": 120.0}
+                    {"bag_id": "bag_co", "item_id": "item_powerbank", "qty": 1, "unit_value": 120.0, "battery_state": "spare"}
                 ],
             },
         )
@@ -771,5 +771,4 @@ class TestPackSafeEngine:
             assert code in AIRPORT_PORTAL_MAP, f"Missing {code} in AIRPORT_PORTAL_MAP"
             portal_key = AIRPORT_PORTAL_MAP[code]
             assert portal_key in OFFICIAL_PORTAL_LINKS, f"Missing {portal_key} in OFFICIAL_PORTAL_LINKS"
-
 

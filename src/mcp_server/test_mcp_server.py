@@ -412,6 +412,7 @@ class TestPackSafeMCPServer:
                             "item_id": "item_powerbank",
                             "qty": 1,
                             "unit_value": 74.0,
+                            "battery_state": "spare",
                         }
                     ],
                 },

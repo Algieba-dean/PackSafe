@@ -302,7 +302,7 @@ Then open **http://localhost:8765/web/** in your browser:
 
 ### 5. Connect an External Agent via MCP (`src/mcp_server`)
 
-PackSafe exposes 5 core MCP tools (`resolve_items`, `setup_trip_baggage`, `check_itinerary_compliance`, `apply_split_pack`, `register_rule_with_evidence`). Enable `--extended` for seven additional tools including `compare_routes`, `discover_routes` and the rollback solver. For a directly packed item, `battery_state` can be `installed`, `spare`, `detached`, or `unknown`; omission uses the catalog default. Devices with components use Split-Pack instead. Pass `compact: true` to reduce the compliance payload.
+PackSafe exposes 5 core MCP tools (`resolve_items`, `setup_trip_baggage`, `check_itinerary_compliance`, `apply_split_pack`, `register_rule_with_evidence`). Enable `--extended` for seven additional tools including `compare_routes`, `discover_routes` and the rollback solver. For a directly packed item, `battery_state` can be `installed`, `spare`, `detached`, or `unknown`; omission uses the catalog default. For power banks, an unknown or installed state requires verification unless an independent ban applies. Devices with components use Split-Pack instead. Pass `compact: true` to reduce the compliance payload.
 
 **Claude Code / Cursor MCP config snippet** (adjust the workspace path to your local clone):
 

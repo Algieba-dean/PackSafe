@@ -1803,6 +1803,12 @@ def check_itinerary_compliance(
                     "liquid_airport_policy_and_exemptions",
                     "Confirm this airport's current liquid limits and applicable exemptions, and check the item's composition and baggage rules; the catalog does not yet model these facts.",
                 )
+            if (_is_power_bank_exposure(exp) and exp.get("battery_state") not in {"spare", "detached"}
+                and action_str != ACTION_BAN):
+                require_verification(
+                    "battery_state",
+                    "Confirm the power bank's battery state; an unknown or installed state cannot establish the spare-battery quantity.",
+                )
             if (
                 carry_power_bank_count > 2
                 and cp_placement == "carry_on"
