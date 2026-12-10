@@ -143,7 +143,7 @@
       "verified": true,
       "override_mode": null,
       "liquid_profile": "ordinary_shampoo_nonhazardous",
-      "liquid_item_id": "shampoo_120ml",
+      "liquid_item_group": "ordinary_shampoo",
       "liquid_container_type": "nonmetal_noninsulated",
       "liquid_capacity_min_ml": 100,
       "notes": "TSA directs travelers to pack containers larger than 100 ml in checked baggage. This rule covers only confirmed ordinary non-hazardous shampoo; it does not resolve exemptions or whether checked carriage is permitted.",

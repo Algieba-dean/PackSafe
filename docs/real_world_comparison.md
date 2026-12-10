@@ -7,21 +7,22 @@
 | Approach | Exact action match | Passed | Evidence fields present (arm-specific; see below) |
 | :--- | ---: | ---: | ---: |
 | **Arm 1: Flat Single-Leg Keyword Baseline** | 66.7% | 16/24 | 0.0% |
-| **Arm 2: Raw 1-Hop Cypher (No `IN_BLOC`/Transit/`SUB_UNIT_OF`)** | 83.3% | 20/24 | 87.5% |
+| **Arm 2: Raw 1-Hop Cypher (No `IN_BLOC`/Transit/`SUB_UNIT_OF`)** | 79.2% | 19/24 | 87.5% |
 | **Arm 3: PackSafe + Relate Graph Engine** | **37.5%** | **9/24** | **29.2%** |
 
 Evidence metrics are not comparable: raw Cypher counts a URL on any returned rule, while PackSafe counts cases with nonempty URL, quote and date fields on every returned decision. A field may contain `Unknown` or a policy summary. Neither metric checks that a source is correct, applicable, or an exact quotation.
+The raw 1-hop arm also ignores rule provenance, source dates, scoped liquid facts and checkpoint applicability. For example, it incorrectly applies the Canadian screening rule to `rw_21`, which departs from the US. Treat it as a deliberately limited baseline, not a same-evidence control.
 
 ## Metrics (all 24 cases vs. 12-case adversarial subset `rw_13`–`rw_24`)
 
 | Metric | Flat Baseline (24) | Raw 1-Hop Cypher (24) | PackSafe Graph (24) | PackSafe Subset (12) |
 | :--- | ---: | ---: | ---: | ---: |
-| Exact Action Match | 16/24 (66.7%) | 20/24 (83.3%) | **9/24 (37.5%)** | **3/12 (25.0%)** |
+| Exact Action Match | 16/24 (66.7%) | 19/24 (79.2%) | **9/24 (37.5%)** | **3/12 (25.0%)** |
 | Unsafe Miss Rate (FN on hazards) | 7/19 (36.8%) | 3/19 (15.8%) | **0/19 (0.0%)** | **0/9 (0.0%)** |
-| Over-Refusal Rate (FP on allows) | 0/5 (0.0%) | 0/5 (0.0%) | **4/5 (80.0%)** | **3/3 (100.0%)** |
+| Over-Refusal Rate (FP on allows) | 0/5 (0.0%) | 1/5 (20.0%) | **4/5 (80.0%)** | **3/3 (100.0%)** |
 | Evidence fields present (arm-specific) | 0/24 (0.0%) | 21/24 (87.5%) | **7/24 (29.2%)** | **2/12 (16.7%)** |
 | Abstention (`VERIFY_OFFICIAL_PORTAL`) | 0/24 (0.0%) | 0/24 (0.0%) | **15/24 (62.5%)** | **9/12 (75.0%)** |
-| Exact match or abstention | 16/24 (66.7%) | 20/24 (83.3%) | **24/24 (100.0%)** | **12/12 (100.0%)** |
+| Exact match or abstention | 16/24 (66.7%) | 19/24 (79.2%) | **24/24 (100.0%)** | **12/12 (100.0%)** |
 
 ## Failure & Abstention Disclosure
 
@@ -65,7 +66,7 @@ Evidence metrics are not comparable: raw Cypher counts a URL on any returned rul
 | `rw_18_af_120wh_drone_carry_approval` | Air France >100Wh-160Wh Battery Authorization | `airline_approval` | PASS (airline_approval) | FAIL (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_19_cross_bag_3x111wh_ban` | IATA / ANA Max 2x 100-160Wh Batteries Per Person | `ban` | FAIL (airline_approval) | FAIL (airline_approval) | **PASS (ban)** |
 | `rw_20_personal_aerosol_and_pb_carryon_ok` | Synthetic co-pack regression: verifies no unbacked official ban on co-packing 80ml aerosol + 74Wh power bank (SQ power bank policy: singaporeair.com) | `allow` | PASS (allow) | PASS (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
-| `rw_21_ca_catsa_lag_80ml_ok` | CATSA Liquids <=100ml Allowed in Carry-On | `allow` | PASS (allow) | PASS (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
+| `rw_21_ca_catsa_lag_80ml_ok` | CATSA Liquids <=100ml Allowed in Carry-On | `allow` | PASS (allow) | FAIL (ban) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_22_au_abf_med_checked` | Australia ABF Importing Medicines and Substances | `pre_approval_required` | FAIL (allow) | PASS (pre_approval_required) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |
 | `rw_23_kl_111wh_approval` | KLM Restricted Items 100-160Wh Battery Permission | `airline_approval` | PASS (airline_approval) | PASS (airline_approval) | **PASS (airline_approval)** |
 | `rw_24_ch_bazl_lag_checked_ok` | BAZL / IATA LAGs >100ml Allowed in Checked Baggage | `allow` | PASS (allow) | PASS (allow) | **FAIL (VERIFY_OFFICIAL_PORTAL)** |

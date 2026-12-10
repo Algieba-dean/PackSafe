@@ -32,7 +32,7 @@
 
 - **Self-hosted Sans**: `"Barlow"` (`400, 500, 600, 700` `.woff2` in `web/vendor/fonts/`, `font-display: swap`), falling back to `"Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif` (100% offline-safe, zero external CDN dependency).
 - **Self-hosted Monospace**: `"JetBrains Mono"` (`400, 500, 600, 700` `.woff2` in `web/vendor/fonts/`, `font-display: swap`), falling back to `"IBM Plex Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` for 3-letter IATA codes (`PEK → SIN → LHR`), flight numbers, `RuleTier` IDs, `decisive_edges`, and Cypher console.
-- **Role Scale**: `--type-display` (`1.5rem`), `--type-title` (`1.25rem`), `--type-heading` (`1rem`), `--type-subheading` (`0.9375rem`), `--type-body` (`0.875rem`), `--type-label` (`0.8125rem`), `--type-meta` (`0.75rem`), `--type-micro` (`0.6875rem` floor for uppercase manifest tags); prose descriptions capped at `max-width: 68ch`.
+- **Role Scale**: `--type-display` (`1.5rem`), `--type-title` (`1.25rem`), `--type-heading` (`1rem`), `--type-subheading` (`0.9375rem`), `--type-body` (`0.875rem`), `--type-label` (`0.8125rem`), `--type-meta` (`0.75rem`), `--type-micro` (`0.75rem` floor for uppercase manifest tags); prose descriptions capped at `max-width: 68ch`.
 - **Dark-Mode Perceptual Compensation**: `[data-theme="dark"]` increases body/reading line-height (`1.5` → `1.58`, `1.55` → `1.64`) and tracking (`--tracking-body: 0.012em`, `--tracking-label: 0.055em`, `--tracking-mono: 0.015em`) to counter light-on-dark halation.
 - **Browser surfaces**: `tabular-nums` on counts/latencies, themed `::selection`, `:focus-visible` rings, `scrollbar-color`, and `text-underline-offset: 0.2em`.
 

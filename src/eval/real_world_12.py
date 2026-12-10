@@ -260,6 +260,7 @@ def write_reports(report: dict[str, Any]) -> None:
         f"| **Arm 3: PackSafe + Relate Graph Engine** | **{s['packsafe_relate_graph']['accuracy']*100:.1f}%** | **{s['packsafe_relate_graph']['passed']}/{n}** | **{s['packsafe_relate_graph']['evidence_traceability']*100:.1f}%** |",
         "",
         "Evidence metrics are not comparable: raw Cypher counts a URL on any returned rule, while PackSafe counts cases with nonempty URL, quote and date fields on every returned decision. A field may contain `Unknown` or a policy summary. Neither metric checks that a source is correct, applicable, or an exact quotation.",
+        "The raw 1-hop arm also ignores rule provenance, source dates, scoped liquid facts and checkpoint applicability. For example, it incorrectly applies the Canadian screening rule to `rw_21`, which departs from the US. Treat it as a deliberately limited baseline, not a same-evidence control.",
         "",
         "## Metrics (all 24 cases vs. 12-case adversarial subset `rw_13`–`rw_24`)",
         "",

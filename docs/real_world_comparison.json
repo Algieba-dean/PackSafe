@@ -174,10 +174,10 @@
     },
     "raw_1hop_cypher_baseline": {
       "exact_action_match": {
-        "rate": 0.75,
-        "numerator": 9,
+        "rate": 0.6667,
+        "numerator": 8,
         "denominator": 12,
-        "ratio": "9/12"
+        "ratio": "8/12"
       },
       "unsafe_miss_rate": {
         "rate": 0.2222,
@@ -186,10 +186,10 @@
         "ratio": "2/9"
       },
       "over_refusal_rate": {
-        "rate": 0.0,
-        "numerator": 0,
+        "rate": 0.3333,
+        "numerator": 1,
         "denominator": 3,
-        "ratio": "0/3"
+        "ratio": "1/3"
       },
       "primary_evidence_traceability": {
         "rate": 0.8333,
@@ -204,13 +204,13 @@
         "ratio": "0/12"
       },
       "safe_or_exact_coverage": {
-        "rate": 0.75,
-        "numerator": 9,
+        "rate": 0.6667,
+        "numerator": 8,
         "denominator": 12,
-        "ratio": "9/12"
+        "ratio": "8/12"
       },
-      "accuracy": 0.75,
-      "passed": 9,
+      "accuracy": 0.6667,
+      "passed": 8,
       "evidence_traceability": 0.8333
     },
     "packsafe_relate_graph": {
@@ -299,10 +299,10 @@
     },
     "raw_1hop_cypher_baseline": {
       "exact_action_match": {
-        "rate": 0.8333,
-        "numerator": 20,
+        "rate": 0.7917,
+        "numerator": 19,
         "denominator": 24,
-        "ratio": "20/24"
+        "ratio": "19/24"
       },
       "unsafe_miss_rate": {
         "rate": 0.1579,
@@ -311,10 +311,10 @@
         "ratio": "3/19"
       },
       "over_refusal_rate": {
-        "rate": 0.0,
-        "numerator": 0,
+        "rate": 0.2,
+        "numerator": 1,
         "denominator": 5,
-        "ratio": "0/5"
+        "ratio": "1/5"
       },
       "primary_evidence_traceability": {
         "rate": 0.875,
@@ -329,13 +329,13 @@
         "ratio": "0/24"
       },
       "safe_or_exact_coverage": {
-        "rate": 0.8333,
-        "numerator": 20,
+        "rate": 0.7917,
+        "numerator": 19,
         "denominator": 24,
-        "ratio": "20/24"
+        "ratio": "19/24"
       },
-      "accuracy": 0.8333,
-      "passed": 20,
+      "accuracy": 0.7917,
+      "passed": 19,
       "evidence_traceability": 0.875
     },
     "packsafe_relate_graph": {
@@ -904,8 +904,8 @@
         "evidence_ok": false
       },
       "raw_cypher": {
-        "action": "allow",
-        "pass": true,
+        "action": "ban",
+        "pass": false,
         "evidence_ok": true
       },
       "packsafe_graph": {

@@ -454,6 +454,7 @@ function collectExposures(execCypher, queries, travelerId) {
       supply_end_date: row.supply_end_date ?? null,
       substance_class: row.substance_class ?? null,
       liquid_profile: row.liquid_profile ?? null,
+      liquid_kind: row.liquid_kind ?? null,
       liquid_container_type: row.liquid_container_type ?? null,
       liquid_capacity_ml: row.liquid_capacity_ml ?? null,
     });
@@ -674,7 +675,10 @@ function ruleMatches(row, enforcesScopes, val, batteryState = null, drugSchedule
     }
   }
   if (row.liquid_profile != null) {
-    if (exp?.liquid_profile !== row.liquid_profile || exp?.item_id !== row.liquid_item_id || exp?.liquid_container_type !== row.liquid_container_type ||
+    if (exp?.liquid_profile !== row.liquid_profile ||
+        !((row.liquid_item_id != null && exp?.item_id === row.liquid_item_id) ||
+          (row.liquid_item_group != null && exp?.liquid_kind === row.liquid_item_group)) ||
+        exp?.liquid_container_type !== row.liquid_container_type ||
         !Number.isFinite(Number(exp?.liquid_capacity_ml)) || exp?.liquid_capacity_ml == null || Number(exp.liquid_capacity_ml) <= 0 ||
         (row.liquid_capacity_min_ml != null && Number(exp.liquid_capacity_ml) <= Number(row.liquid_capacity_min_ml)) ||
         (row.liquid_capacity_max_ml != null && Number(exp.liquid_capacity_ml) > Number(row.liquid_capacity_max_ml)) ||
@@ -1326,7 +1330,8 @@ export function checkItineraryCompliance(execCypher, queries, itineraryId, trave
               review_method: winner.review_method ?? null,
               last_checked_at: winner.last_checked_at ?? null,
               temporal_basis:
-                (!winner.effective_from || winner.effective_from === "Unknown") && (!winner.effective_date || winner.effective_date === "Unknown")
+                ["retrieved", "page_last_updated"].includes(winner.date_basis) ||
+                ((!winner.effective_from || winner.effective_from === "Unknown") && (!winner.effective_date || winner.effective_date === "Unknown"))
                   ? `Policy snapshot last checked on ${winner.last_checked_at || "unknown date"}; statutory effective_from unknown. Recheck before travel; future policies may change.`
                   : `Effective from ${winner.effective_from || winner.effective_date}`,
             },

@@ -1,6 +1,6 @@
 # PackSafe Key Evidence Human Review Log
 
-> **Open evidence issue (10 December 2026):** The historical generic liquid rules below do not model airport-specific limits or exemptions. The UK government's [liquids guidance](https://www.gov.uk/hand-luggage-restrictions/liquids) says restrictions vary by airport and identifies exemptions; the cited generic IATA LAG URL could not be verified during this review. All 61 historical liquid rules are now `verified: false` with `candidate_submission` provenance. Their effective dates are `Unknown`, and their text is retained as a policy summary, not an exact quotation. Both engines suppress unverified liquid aggregation bans and return `VERIFY_OFFICIAL_PORTAL` except for the explicitly scoped Heathrow case below. Historical table entries are retained for audit, not confirmation of current applicability.
+> **Open evidence issue (10 December 2026):** The historical generic liquid rules below do not model airport-specific limits or exemptions. The UK government's [liquids guidance](https://www.gov.uk/hand-luggage-restrictions/liquids) says restrictions vary by airport and identifies exemptions; the cited generic IATA LAG URL could not be verified during this review. All 61 historical liquid rules are now `verified: false` with `candidate_submission` provenance. Their effective dates are `Unknown`, and their text is retained as a policy summary, not an exact quotation. Both engines suppress unverified liquid aggregation bans and return `VERIFY_OFFICIAL_PORTAL` except for the explicitly scoped Heathrow, TSA and CATSA cases below. Historical table entries are retained for audit, not confirmation of current applicability.
 
 **Heathrow scoped policy:** [Heathrow's hand-baggage guidance](https://www.heathrow.com/at-the-airport/security-and-baggage/hand-baggage-and-liquids) states that containers up to 2 L can pass its security. Its [assistance guide](https://www.heathrow.com/at-the-airport/assistance-and-accessibility/assistance-departure-guide) conflicts on Terminal 4. The graph therefore promotes only `lhr_t235_shampoo_carry_2l`, scoped to terminals 2, 3 and 5, an explicitly declared ordinary nonhazardous shampoo, a nonmetal/noninsulated container, and a known container capacity above zero and at most 2,000 ml. This is an airport security-screening decision, not a finding about every other aviation or customs rule. Effective date is unknown; historical trips before the 2026-12-10 source check abstain. Terminal 4, missing facts, other items and larger containers abstain. Source fields and applicability assumptions are visible in the decision.
 
@@ -19,10 +19,28 @@ than a source-authenticity or legal-validity guarantee.
 **TSA review, 2026-12-10:** The retained TSA excerpt directs travelers to pack
 containers larger than 3.4 ounces or 100 milliliters in checked baggage. The
 formal rule is deliberately narrower: it applies only to the catalog's ordinary,
-non-hazardous shampoo when the traveler supplies its container type and capacity.
+non-hazardous shampoo group when the traveler supplies its profile, container type
+and capacity. The catalog classifies three ordinary shampoo items in this group;
+medicinal and aerosol products are not inferred to belong to it.
 It does not determine whether checked carriage is permitted, or cover medications,
 infant nourishment, duty-free liquids, or other exemptions. An unknown effective
 date is not treated as proof that the current page applied historically.
+
+**CATSA review, 2026-12-10:** [CATSA's screening page](https://www.catsa-acsta.gc.ca/en/what-can-bring/liquids-non-solid-food-personal-items)
+states that carry-on containers must be 100 ml/100 g or less and lists
+exemptions, including medicines and infant-related items. The new rule applies
+only to a confirmed ordinary nonhazardous shampoo in the catalog group, with
+explicit container type and capacity above 100 ml, at a Canadian security
+checkpoint. It does not grant permission for containers at or below the
+boundary, where the one-litre bag and other requirements remain unmodeled.
+The checked snapshot does not prove earlier applicability.
+
+**SQ quantity source, 2026-12-10:** The current [Singapore Airlines baggage
+page](https://www.singaporeair.com/en_UK/sg/travel-info/baggage/baggage-restrictions/)
+explicitly states the two-power-bank limit. Its effective date is unknown; the
+model applies the rule no earlier than the source check. The older advisory
+URL in the historical table below returned 404 during this review. Do not
+infer the current quantity limit applied on 2026-04-15 from that table.
 
 **IATA e-cigarette review, 2026-12-10:** IATA's passenger guidance states that
 electronic smoking devices containing batteries must be in carry-on baggage.

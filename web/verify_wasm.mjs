@@ -234,7 +234,7 @@ let engineParityChecks = null;
 if (sharedQueries) {
   const execSeed = (q, p = null) => runOn(seedDb, q, p);
   execSeed.db = seedDb;
-  const liquidCandidates = execSeed("MATCH (r:RuleTier)-[:APPLIES_TO]->(:RegCategory {code:'liquid_aerosol_gel'}), (r)-[:BACKED_BY]->(e:Evidence) WHERE r.id <> 'lhr_t235_shampoo_carry_2l' AND r.id <> 'us_tsa_shampoo_carry_gt100' RETURN r.verified AS verified, e.provenance_tier AS tier, e.effective_date AS effective_date, e.exact_quote AS exact_quote").rows;
+  const liquidCandidates = execSeed("MATCH (r:RuleTier)-[:APPLIES_TO]->(:RegCategory {code:'liquid_aerosol_gel'}), (r)-[:BACKED_BY]->(e:Evidence) WHERE r.id <> 'lhr_t235_shampoo_carry_2l' AND r.id <> 'us_tsa_shampoo_carry_gt100' AND r.id <> 'ca_catsa_shampoo_carry_gt100' RETURN r.verified AS verified, e.provenance_tier AS tier, e.effective_date AS effective_date, e.exact_quote AS exact_quote").rows;
   if (liquidCandidates.length !== 61 || liquidCandidates.some((r) => r.verified !== false || r.tier !== "candidate_submission" || r.effective_date !== "Unknown" || r.exact_quote != null)) {
     throw new Error("The browser seed exposes liquid rules as verified evidence.");
   }
@@ -682,6 +682,15 @@ if (sharedQueries) {
   if (!["VERIFY_OFFICIAL_PORTAL", "ban"].includes(mixedReport.overall_action)) {
     throw new Error("Mixed-capacity power banks in separate carry-on bags must not silently pass.");
   }
+  const sqSingle = createCustomTrip(execSeed, sharedQueries, {
+    legs: [{ origin: "SIN", destination: "LHR", airline: "SQ" }],
+    items: [{ item_id: "power_bank_20000", bag_type: "carry_on", qty: 1, unit_value: 74 }],
+  });
+  const sqSingleReport = checkItineraryCompliance(execSeed, sharedQueries, sqSingle.itineraryId, sqSingle.travelerId, { tripDate: "2026-12-10" });
+  const sqEvidence = sqSingleReport.decisions.find((d) => d.rule_id === "sq_pb_carry_0_100")?.evidence?.[0];
+  if (!sqEvidence?.temporal_basis?.includes("effective_from unknown")) {
+    throw new Error("A source retrieval date must not be represented as a legal effective date.");
+  }
   for (const [terminal, capacity, profile, expected] of [
     ["T2", 2000, "ordinary_shampoo_nonhazardous", "allow"],
     ["3", 120, "ordinary_shampoo_nonhazardous", "allow"],
@@ -709,16 +718,20 @@ if (sharedQueries) {
       if (beforeFacts.state_digest === afterTerminal.state_digest) throw new Error("Terminal changes must invalidate solver previews.");
     }
   }
-  for (const [capacity, profile, tripDate, expected] of [
-    [100, "ordinary_shampoo_nonhazardous", "2026-12-10", "VERIFY_OFFICIAL_PORTAL"],
-    [100.1, "ordinary_shampoo_nonhazardous", "2026-12-10", "ban"],
-    [200, null, "2026-12-10", "VERIFY_OFFICIAL_PORTAL"],
-    [200, "ordinary_shampoo_nonhazardous", "2026-12-09", "VERIFY_OFFICIAL_PORTAL"],
+  for (const [capacity, profile, tripDate, expected, itemId] of [
+    [100, "ordinary_shampoo_nonhazardous", "2026-12-10", "VERIFY_OFFICIAL_PORTAL", "shampoo_120ml"],
+    [100.1, "ordinary_shampoo_nonhazardous", "2026-12-10", "ban", "shampoo_120ml"],
+    [200, null, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", "shampoo_120ml"],
+    [200, "ordinary_shampoo_nonhazardous", "2026-12-09", "VERIFY_OFFICIAL_PORTAL", "shampoo_120ml"],
+    [300, "ordinary_shampoo_nonhazardous", "2026-12-10", "ban", "lag_shampoo_300"],
+    [125, "ordinary_shampoo_nonhazardous", "2026-12-10", "ban", "travel_shampoo_60ml"],
+    [300, "ordinary_shampoo_nonhazardous", "2026-12-10", "VERIFY_OFFICIAL_PORTAL", "lag_dry_shampoo_200"],
+    [300, null, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", "lag_shampoo_300"],
   ]) {
     const trip = createCustomTrip(execSeed, sharedQueries, {
       itineraryName: "TSA scoped shampoo", travelerName: "TSA test",
       legs: [{ origin: "LAX", destination: "LHR", airline: "AA" }],
-      items: [{ item_id: "shampoo_120ml", bag_type: "carry_on", qty: 1, unit_value: 50,
+      items: [{ item_id: itemId, bag_type: "carry_on", qty: 1, unit_value: 50,
         liquid_profile: profile, liquid_container_type: "nonmetal_noninsulated", liquid_capacity_ml: capacity }],
     });
     const report = checkItineraryCompliance(execSeed, sharedQueries, trip.itineraryId, trip.travelerId, { tripDate });
@@ -726,6 +739,26 @@ if (sharedQueries) {
         (expected === "ban" && !report.decisions.some((d) =>
           d.rule_id === "us_tsa_shampoo_carry_gt100" && d.evidence?.[0]?.source_url?.includes("tsa.gov")))) {
       throw new Error(`TSA shampoo scope mismatch: ${JSON.stringify({ capacity, profile, tripDate, expected, actual: report.overall_action })}`);
+    }
+  }
+  for (const [origin, destination, capacity, profile, tripDate, expected, itemId] of [
+    ["YYZ", "LHR", 300, "ordinary_shampoo_nonhazardous", "2026-12-10", "ban", "lag_shampoo_300"],
+    ["YYZ", "LHR", 100, "ordinary_shampoo_nonhazardous", "2026-12-10", "VERIFY_OFFICIAL_PORTAL", "lag_shampoo_300"],
+    ["YYZ", "LHR", 300, null, "2026-12-10", "VERIFY_OFFICIAL_PORTAL", "lag_shampoo_300"],
+    ["YYZ", "LHR", 300, "ordinary_shampoo_nonhazardous", "2026-12-09", "VERIFY_OFFICIAL_PORTAL", "lag_shampoo_300"],
+    ["YYZ", "LHR", 300, "ordinary_shampoo_nonhazardous", "2026-12-10", "VERIFY_OFFICIAL_PORTAL", "lag_dry_shampoo_200"],
+  ]) {
+    const trip = createCustomTrip(execSeed, sharedQueries, {
+      itineraryName: "CATSA scoped shampoo", travelerName: "CATSA test",
+      legs: [{ origin, destination, airline: "AC" }],
+      items: [{ item_id: itemId, bag_type: "carry_on", qty: 1, unit_value: 50,
+        liquid_profile: profile, liquid_container_type: "nonmetal_noninsulated", liquid_capacity_ml: capacity }],
+    });
+    const report = checkItineraryCompliance(execSeed, sharedQueries, trip.itineraryId, trip.travelerId, { tripDate });
+    if (report.overall_action !== expected ||
+        (expected === "ban" && !report.decisions.some((d) =>
+          d.rule_id === "ca_catsa_shampoo_carry_gt100" && d.evidence?.[0]?.source_url?.includes("catsa-acsta.gc.ca")))) {
+      throw new Error(`CATSA shampoo scope mismatch: ${JSON.stringify({ origin, destination, capacity, profile, tripDate, expected, actual: report.overall_action })}`);
     }
   }
   if (!Array.isArray(before.decisive_edges) || before.decisive_edges.length === 0) {
@@ -1301,7 +1334,7 @@ const demoLearned = runOn(
   demoDb,
   "MATCH (r:RuleTier {source: 'agent_learned'}) RETURN count(r) AS cnt"
 ).rows[0].cnt;
-const demoLiquidCandidates = runOn(demoDb, "MATCH (r:RuleTier)-[:APPLIES_TO]->(:RegCategory {code:'liquid_aerosol_gel'}), (r)-[:BACKED_BY]->(e:Evidence) WHERE r.id <> 'lhr_t235_shampoo_carry_2l' AND r.id <> 'us_tsa_shampoo_carry_gt100' RETURN r.verified AS verified, e.provenance_tier AS tier, e.effective_date AS effective_date").rows;
+const demoLiquidCandidates = runOn(demoDb, "MATCH (r:RuleTier)-[:APPLIES_TO]->(:RegCategory {code:'liquid_aerosol_gel'}), (r)-[:BACKED_BY]->(e:Evidence) WHERE r.id <> 'lhr_t235_shampoo_carry_2l' AND r.id <> 'us_tsa_shampoo_carry_gt100' AND r.id <> 'ca_catsa_shampoo_carry_gt100' RETURN r.verified AS verified, e.provenance_tier AS tier, e.effective_date AS effective_date").rows;
 if (demoLiquidCandidates.length !== 62 || demoLiquidCandidates.some((r) => r.verified !== false || r.tier !== "candidate_submission" || r.effective_date !== "Unknown")) {
   throw new Error("The browser demo exposes a liquid candidate as a verified rule.");
 }

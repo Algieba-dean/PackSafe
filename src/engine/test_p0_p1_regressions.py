@@ -275,7 +275,10 @@ def test_country_liquid_capacity_rule_is_scoped_to_known_item_facts(seed_conn) -
 
 
 def test_tsa_shampoo_requires_capacity_profile_and_current_source(seed_conn) -> None:
-    def run(capacity: float, profile: str | None, trip_date: str) -> dict:
+    def run(
+        capacity: float | None, profile: str | None, trip_date: str, *,
+        item_id: str = "shampoo_120ml", container: str = "nonmetal_noninsulated",
+    ) -> dict:
         setup_trip_baggage(
             seed_conn,
             itinerary={"id": "tsa_shampoo_itin", "legs": [
@@ -283,9 +286,9 @@ def test_tsa_shampoo_requires_capacity_profile_and_current_source(seed_conn) -> 
             ]},
             traveler={"id": "tsa_shampoo_trav", "name": "Shampoo test"},
             bags=[{"id": "tsa_shampoo_bag", "bag_type": "carry_on"}],
-            items=[{"bag_id": "tsa_shampoo_bag", "item_id": "shampoo_120ml", "qty": 1,
+            items=[{"bag_id": "tsa_shampoo_bag", "item_id": item_id, "qty": 1,
                     "unit_value": 50, "liquid_profile": profile,
-                    "liquid_container_type": "nonmetal_noninsulated", "liquid_capacity_ml": capacity}],
+                    "liquid_container_type": container, "liquid_capacity_ml": capacity}],
         )
         return check_itinerary_compliance(seed_conn, "tsa_shampoo_itin", "tsa_shampoo_trav", trip_date=trip_date)
 
@@ -298,6 +301,44 @@ def test_tsa_shampoo_requires_capacity_profile_and_current_source(seed_conn) -> 
     assert decision["evidence"][0]["exact_quote"]
     assert run(200, None, "2026-12-10")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
     assert run(200, profile, "2026-12-09")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert run(300, profile, "2026-12-10", item_id="lag_shampoo_300")["overall_action"] == ACTION_BAN
+    assert run(125, profile, "2026-12-10", item_id="travel_shampoo_60ml")["overall_action"] == ACTION_BAN
+    assert run(None, profile, "2026-12-10", item_id="lag_shampoo_300")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert run(300, None, "2026-12-10", item_id="lag_shampoo_300")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert run(300, profile, "2026-12-10", item_id="lag_shampoo_300", container="aerosol")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert run(300, profile, "2026-12-10", item_id="lag_dry_shampoo_200")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert run(300, profile, "2026-12-10", item_id="sunscreen_150ml")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+
+
+def test_catsa_shampoo_requires_canadian_screening_and_confirmed_facts(seed_conn) -> None:
+    def run(origin: str, destination: str, capacity: float | None, profile: str | None,
+            trip_date: str, item_id: str = "lag_shampoo_300") -> dict:
+        setup_trip_baggage(
+            seed_conn,
+            itinerary={"id": "catsa_shampoo_itin", "legs": [
+                {"leg_order": 1, "origin": origin, "destination": destination, "airline": "AC"}
+            ]},
+            traveler={"id": "catsa_shampoo_trav"},
+            bags=[{"id": "catsa_shampoo_bag", "bag_type": "carry_on"}],
+            items=[{"bag_id": "catsa_shampoo_bag", "item_id": item_id, "qty": 1,
+                    "unit_value": 50, "liquid_profile": profile,
+                    "liquid_container_type": "nonmetal_noninsulated", "liquid_capacity_ml": capacity}],
+        )
+        return check_itinerary_compliance(seed_conn, "catsa_shampoo_itin", "catsa_shampoo_trav", trip_date=trip_date)
+
+    profile = "ordinary_shampoo_nonhazardous"
+    current = run("YYZ", "LHR", 300, profile, "2026-12-10")
+    assert current["overall_action"] == ACTION_BAN
+    decision = next(d for d in current["decisions"] if d["rule_id"] == "ca_catsa_shampoo_carry_gt100")
+    assert decision["airport"] == "YYZ" and decision["checkpoint_type"] == "origin_security"
+    assert decision["evidence"][0]["exact_quote"].startswith("Containers of liquids")
+    assert run("YYZ", "LHR", 100, profile, "2026-12-10")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert run("YYZ", "LHR", 300, None, "2026-12-10")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert run("YYZ", "LHR", None, profile, "2026-12-10")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert run("YYZ", "LHR", 300, profile, "2026-12-09")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert run("YYZ", "LHR", 300, profile, "2026-12-10", item_id="lag_dry_shampoo_200")["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    arrival = run("JFK", "YYZ", 300, profile, "2026-12-10")
+    assert not any(d["rule_id"] == "ca_catsa_shampoo_carry_gt100" for d in arrival["decisions"])
 
 
 def test_iata_vape_checked_rule_requires_installed_battery(seed_conn) -> None:
@@ -1488,6 +1529,10 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
     # 2. Carry-on 74Wh -> allow
     r_co_74 = _run_sq("SQ", "2026-04-15", [{"id": "b_co1", "bag_type": "carry_on"}], [{"bag_id": "b_co1", "item_id": "power_bank_20000", "qty": 1, "unit_value": 74.0}])
     assert r_co_74["overall_action"] == ACTION_ALLOW
+
+    r_current = _run_sq("SQ", "2026-12-10", [{"id": "b_co1", "bag_type": "carry_on"}], [{"bag_id": "b_co1", "item_id": "power_bank_20000", "qty": 1, "unit_value": 74.0}])
+    current_decision = next(d for d in r_current["decisions"] if d["rule_id"] == "sq_pb_carry_0_100")
+    assert "effective_from unknown" in current_decision["evidence"][0]["temporal_basis"]
 
     # 3. Carry-on 111Wh -> airline_approval
     r_co_111 = _run_sq("SQ", "2026-04-15", [{"id": "b_co1", "bag_type": "carry_on"}], [{"bag_id": "b_co1", "item_id": "pb_30000mah_111wh", "qty": 1, "unit_value": 111.0}])

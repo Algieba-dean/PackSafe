@@ -218,6 +218,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 r.substance_class = $substance_class,
                 r.liquid_profile = $liquid_profile,
                 r.liquid_item_id = $liquid_item_id,
+                r.liquid_item_group = $liquid_item_group,
                 r.liquid_container_type = $liquid_container_type,
                 r.liquid_capacity_min_ml = $liquid_capacity_min_ml,
                 r.liquid_capacity_max_ml = $liquid_capacity_max_ml,
@@ -256,6 +257,7 @@ def ingest_rules(db: relate.connection.Connection, rules: list[dict[str, Any]]) 
                 "substance_class": rule.get("substance_class"),
                 "liquid_profile": rule.get("liquid_profile"),
                 "liquid_item_id": rule.get("liquid_item_id"),
+                "liquid_item_group": rule.get("liquid_item_group"),
                 "liquid_container_type": rule.get("liquid_container_type"),
                 "liquid_capacity_min_ml": rule.get("liquid_capacity_min_ml"),
                 "liquid_capacity_max_ml": rule.get("liquid_capacity_max_ml"),
@@ -373,6 +375,7 @@ def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) 
                 i.source = $source,
                 i.verified = $verified,
                 i.battery_state = $battery_state,
+                i.liquid_kind = $liquid_kind,
                 i.drug_schedule = $drug_schedule
             """,
             {
@@ -386,6 +389,7 @@ def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) 
                 "source": item.get("source", "catalog_baseline"),
                 "verified": bool(item.get("verified", True)),
                 "battery_state": item.get("battery_state") or ("spare" if item.get("reg_category") == "lithium_battery" else None),
+                "liquid_kind": item.get("liquid_kind"),
                 "drug_schedule": item.get("drug_schedule"),
             },
         )

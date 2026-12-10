@@ -777,6 +777,7 @@ def _collect_exposures(conn: relate.Connection, traveler_id: str) -> list[dict[s
                 "supply_end_date": row.get("supply_end_date"),
                 "substance_class": row.get("substance_class"),
                 "liquid_profile": row.get("liquid_profile"),
+                "liquid_kind": row.get("liquid_kind"),
                 "liquid_container_type": row.get("liquid_container_type"),
                 "liquid_capacity_ml": row.get("liquid_capacity_ml"),
             }
@@ -1722,7 +1723,8 @@ def check_itinerary_compliance(
                         "last_checked_at": winner.get("last_checked_at"),
                         "temporal_basis": (
                             f"Policy snapshot last checked on {winner.get('last_checked_at') or 'unknown date'}; statutory effective_from unknown. Recheck before travel; future policies may change."
-                            if str(winner.get("effective_from") or winner.get("effective_date") or "Unknown") in ("", "Unknown", "None")
+                            if winner.get("date_basis") in {"retrieved", "page_last_updated"}
+                            or str(winner.get("effective_from") or winner.get("effective_date") or "Unknown") in ("", "Unknown", "None")
                             else f"Effective from {winner.get('effective_from') or winner.get('effective_date')}"
                         ),
                     }

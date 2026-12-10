@@ -3889,7 +3889,7 @@ if (dom.btnScenarioSqPb) {
     clearAutofixDiffBanner();
     try {
       const created = createCustomTrip(executeCypher, sharedQueries, {
-        itineraryName: "Official Rule: SQ 2026-04-15 Power Bank Cap (PEK → SIN → SYD)",
+        itineraryName: "SQ Power Bank Snapshot (PEK → SIN → SYD)",
         travelerName: "SQ Power Bank Traveler",
         legs: [
           { origin: "PEK", destination: "SIN", airline: "SQ", flight_no: "SQ801", transit_mode: "airside", recheck_baggage: false },
@@ -3903,13 +3903,13 @@ if (dom.btnScenarioSqPb) {
       refreshComplianceAndInventory();
       dom.selectItinerary.value = created.itineraryId;
       dom.selectTraveler.value = created.travelerId;
-      if (dom.inputTripDate) dom.inputTripDate.value = "2026-04-15";
+      if (dom.inputTripDate) dom.inputTripDate.value = "2026-12-10";
       refreshGraphStats();
       evaluateSelectedTrip();
       if (dom.scenarioNoticeBanner) {
         dom.scenarioNoticeBanner.hidden = false;
         dom.scenarioNoticeBanner.textContent =
-          "Official Rule Scenario (Singapore Airlines Advisory on Power Banks, effective 2026-04-15): 3 power banks <=100Wh exceed the 2-per-passenger cap -> BAN. Try changing Trip Date to 2026-04-14 to observe pre-effective-date behavior.";
+          "Singapore Airlines' baggage page checked on 2026-12-10 states a two-power-bank limit. Three exceed that cap. The page does not establish when the cap began, so earlier travel dates require verification.";
       }
       markTourStepDone(2);
     } catch (err) {

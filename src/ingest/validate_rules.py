@@ -164,7 +164,10 @@ def validate_rules(rules_dir: Path) -> dict[str, Any]:
                 for val in (min_capacity, max_capacity)
             )
             if (not (airport or country) or rule.get("reg_category") != "liquid_aerosol_gel"
-                or not rule.get("liquid_item_id") or not rule.get("liquid_container_type")
+                or bool(rule.get("liquid_item_id")) == bool(rule.get("liquid_item_group"))
+                or (rule.get("liquid_item_group") is not None
+                    and not re.fullmatch(r"[a-z][a-z0-9_]*", str(rule["liquid_item_group"])))
+                or not rule.get("liquid_container_type")
                 or not bounds_valid or (min_capacity is None and max_capacity is None)
                 or (bounds_valid and min_capacity is not None and max_capacity is not None and min_capacity >= max_capacity)
                 or (airport and (not isinstance(terminals, list) or not terminals or not all(isinstance(t, str) and t for t in terminals)))
@@ -316,6 +319,13 @@ def validate_items_catalog(catalog_path: Path, rules_dir: Path) -> dict[str, Any
 
         _check_english_text(item.get("name"), f"Item {iid} name", errors)
         _check_english_text(item.get("description"), f"Item {iid} description", errors)
+
+        kind = item.get("liquid_kind")
+        if kind is not None and (
+            not isinstance(kind, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", kind)
+            or item.get("reg_category") != "liquid_aerosol_gel" or item.get("components")
+        ):
+            errors.append(f"Item {iid} has invalid liquid kind")
 
         aliases = item.get("aliases", [])
         for idx, alias in enumerate(aliases):

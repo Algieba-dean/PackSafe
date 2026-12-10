@@ -21,7 +21,7 @@ Unlike flat single-leg keyword checklists, PackSafe models dual-domain rules (Ai
 
 ## Operating Context
 
-- Runs client-side in the browser on an in-memory WASM copy (`web/seed/packsafe.demo.cypher`, an embedding-free mirror of `store/packsafe.rl`): 5,033 seed nodes / 5,301 relationships, and 5,048 nodes / 5,326 relationships in the demo cartridge. No paid API key is required.
+- Runs client-side in the browser on an in-memory WASM copy (`web/seed/packsafe.demo.cypher`, an embedding-free mirror of `store/packsafe.rl`): 5,035 seed nodes / 5,304 relationships, and 5,050 nodes / 5,329 relationships in the demo cartridge. No paid API key is required.
 - Core user tasks: (1) inspect multi-leg itinerary verdicts, (2) move/split removable components (`Split-Pack`) or build a 1–8 leg custom trip, (3) test verified vs. unverified evidence guardrails, (4) inspect minimal causal graph paths and Cypher console output.
 
 ## Capabilities and Constraints
