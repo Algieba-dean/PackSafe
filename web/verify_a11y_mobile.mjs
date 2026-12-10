@@ -107,6 +107,59 @@ async function checkViewport(browser, baseUrl, { name, viewport, urlPath }) {
   const axeResults = await new AxeBuilder({ page }).analyze();
   const blocking = axeResults.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
 
+  if (name === "desktop-home" || name === "mobile-390x844") {
+    const advisories = page.locator("#advisories-wrap");
+    if (await advisories.isVisible()) {
+      if (await advisories.evaluate((el) => el.open)) {
+        throw new Error(`[${name}] Unverified advisories should be collapsed initially`);
+      }
+      await advisories.locator("summary").first().click();
+      if (!(await advisories.evaluate((el) => el.open)) || !(await page.locator("#advisories-list details").count())) {
+        throw new Error(`[${name}] Unverified advisory details did not open`);
+      }
+      if (!(await page.locator(".decision-row--refusal .badge--verify").count())) {
+        throw new Error(`[${name}] Verification stops must be visually distinct from bans`);
+      }
+    }
+
+    await page.click("#nav-route-diff");
+    await page.locator("#route-example-2027").click();
+    await page.waitForSelector("#route-diff-result .route-result");
+    const comparison = await page.locator("#route-diff-result").innerText();
+    if (!comparison.includes("BAN") || !comparison.includes("AIRLINE APPROVAL")) {
+      throw new Error(`[${name}] Sourced airline comparison did not show the expected results`);
+    }
+    const evidencePath = page.locator("#route-diff-result details").first();
+    await evidencePath.locator("summary").click();
+    if (!(await evidencePath.locator("blockquote").count()) || !(await evidencePath.locator("a").count())) {
+      throw new Error(`[${name}] The evidence path did not expose its quote and source`);
+    }
+    const routeAxe = await new AxeBuilder({ page }).analyze();
+    blocking.push(...routeAxe.violations.filter((v) => v.impact === "critical" || v.impact === "serious"));
+
+    await page.fill("#route-a-airlines", "BA");
+    if (!(await page.locator("#route-diff-result").innerText()).includes("Route inputs changed")) {
+      throw new Error(`[${name}] Editing route inputs left the previous result visible`);
+    }
+
+    await page.locator("#rule-impact-example").click();
+    const impact = await page.locator("#rule-impact-result").innerText();
+    if (!impact.includes("VERIFY PORTAL") || !impact.includes("BAN")) {
+      throw new Error(`[${name}] Policy date example did not show the expected change`);
+    }
+    await page.fill("#rule-impact-after", "2028-01-01");
+    if (!(await page.locator("#rule-impact-result").innerText()).includes("rule or dates changed")) {
+      throw new Error(`[${name}] Editing policy dates left the previous result visible`);
+    }
+
+    await page.locator("#route-discovery-run").click();
+    await page.waitForSelector("#route-discovery-result h3");
+    await page.fill("#route-discovery-origin", "PEK");
+    if (!(await page.locator("#route-discovery-result").innerText()).includes("Search inputs changed")) {
+      throw new Error(`[${name}] Editing connection search inputs left the previous result visible`);
+    }
+  }
+
   await context.close();
 
   if (consoleErrors.length > 0 || pageErrors.length > 0) {

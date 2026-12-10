@@ -438,9 +438,20 @@ function setAlert(el, message) {
   }
 }
 
+function invalidateResult(result, message) {
+  if (result.dataset.hasResult !== "true") return;
+  delete result.dataset.hasResult;
+  delete result.dataset.selectedBaggage;
+  const notice = document.createElement("p");
+  notice.className = "route-compare__empty";
+  notice.textContent = message;
+  result.replaceChildren(notice);
+}
+
 function actionBadgeClass(action) {
   if (action === "allow") return "badge--allow";
-  if (action === "ban" || action === "VERIFY_OFFICIAL_PORTAL") return "badge--ban";
+  if (action === "ban") return "badge--ban";
+  if (action === "VERIFY_OFFICIAL_PORTAL") return "badge--verify";
   if (action === "ADVISORY") return "badge--advisory";
   return "badge--approval";
 }
@@ -672,14 +683,16 @@ function renderRoutePath(path, label = "Evidence path") {
   return details;
 }
 
-function renderRouteDiff(report, routes, baggageLabel) {
+function renderRouteDiff(report, routes, baggageLabel, selectedBaggage = false) {
   const result = dom.routeDiffResult;
   result.replaceChildren();
+  result.dataset.hasResult = "true";
+  result.dataset.selectedBaggage = String(selectedBaggage);
   const title = document.createElement("h3");
   title.textContent = report.overall_actions_differ ? "These routes have different outcomes" : "These routes have the same overall outcome";
   const explanation = document.createElement("p");
   explanation.className = "meta-text";
-  explanation.textContent = `${baggageLabel} · Temporary comparisons rolled back. A verification stop does not mean the route is permitted.`;
+  explanation.textContent = `${baggageLabel} · Temporary comparisons rolled back. Rerun after changing baggage or rules. A verification stop does not mean the route is permitted.`;
   result.append(title, explanation);
   const grid = document.createElement("div");
   grid.className = "route-compare__results";
@@ -758,8 +771,11 @@ function compareSelectedBaggage(event) {
       traveler: {}, bags: [], items: [], routes, existing_traveler_id: travelerId,
       trip_date: dom.routeDiffDate.value || null,
     });
-    renderRouteDiff(report, routes, "Selected traveler’s baggage");
+    const travelerName = dom.selectTraveler.selectedOptions[0]?.textContent || "Selected traveler";
+    const tripDate = dom.routeDiffDate.value || "date not specified";
+    renderRouteDiff(report, routes, `${travelerName}’s baggage · ${tripDate}`, true);
   } catch (err) {
+    invalidateResult(dom.routeDiffResult, "The comparison could not be completed. Correct the inputs and try again.");
     setAlert(dom.routeDiffError, err instanceof Error ? err.message : String(err));
   }
 }
@@ -778,11 +794,15 @@ async function compareSourcedExample(key = "sq_ba") {
     if (!db || !sharedQueries) throw new Error("Wait for the graph to finish loading.");
     const payload = JSON.parse(await cachedFetchText(example.path));
     const report = compareRoutes(executeCypher, sharedQueries, payload);
-    if (payload.trip_date) dom.routeDiffDate.value = payload.trip_date;
+    if (payload.trip_date && dom.routeDiffDate.value !== payload.trip_date) {
+      dom.routeDiffDate.value = payload.trip_date;
+      invalidateResult(dom.routeDiscoveryResult, "The trip date changed. Search examples again to update the results.");
+    }
     payload.routes.slice(0, 2).forEach((route, index) => fillRouteForm(index ? "b" : "a", route));
     renderRouteDiff(report, payload.routes, example.label);
     dom.routeDiffResult.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   } catch (err) {
+    invalidateResult(dom.routeDiffResult, "The example could not be loaded. Try again.");
     setAlert(dom.routeDiffError, err instanceof Error ? err.message : String(err));
   } finally {
     buttons.forEach((b) => { b.disabled = !db; });
@@ -825,6 +845,7 @@ function analyzeRuleImpact(event) {
   event.preventDefault();
   setAlert(dom.ruleImpactError, "");
   dom.ruleImpactResult.replaceChildren();
+  delete dom.ruleImpactResult.dataset.hasResult;
   try {
     if (!db || !sharedQueries) throw new Error("Wait for the graph to finish loading.");
     const report = ruleDateImpact(executeCypher, sharedQueries, {
@@ -834,6 +855,7 @@ function analyzeRuleImpact(event) {
     });
     const result = dom.ruleImpactResult;
     result.replaceChildren();
+    result.dataset.hasResult = "true";
     const heading = document.createElement("h3");
     heading.textContent = `${report.impacts.length} ${report.impacts.length === 1 ? "trip selects" : "trips select"} this rule after its start`;
     const caveat = document.createElement("p");
@@ -878,6 +900,7 @@ function analyzeRuleImpact(event) {
 function renderDiscoveredRoutes(discovery) {
   const result = dom.routeDiscoveryResult;
   result.replaceChildren();
+  result.dataset.hasResult = "true";
   const summary = document.createElement("h3");
   summary.textContent = `${discovery.candidates.length} not excluded · ${discovery.excluded.length} with modeled bans`;
   const caveat = document.createElement("p");
@@ -947,6 +970,7 @@ async function discoverSelectedBaggage(event) {
     });
     renderDiscoveredRoutes(discovery);
   } catch (err) {
+    invalidateResult(dom.routeDiscoveryResult, "The search could not be completed. Correct the inputs and try again.");
     setAlert(dom.routeDiscoveryError, err instanceof Error ? err.message : String(err));
   } finally {
     dom.routeDiscoveryRun.disabled = !db;
@@ -1335,6 +1359,11 @@ function evaluateSelectedTrip() {
   const travelerId = dom.selectTraveler.value;
   if (!itineraryId || !travelerId) return;
 
+  if (dom.routeDiffResult.dataset.selectedBaggage === "true") {
+    invalidateResult(dom.routeDiffResult, "The selected trip or baggage may have changed. Compare again to update the result.");
+  }
+  invalidateResult(dom.routeDiscoveryResult, "The selected trip or baggage may have changed. Search examples again.");
+  invalidateResult(dom.ruleImpactResult, "The trips in this session may have changed. Analyze again to update the result.");
   setAlert(dom.complianceError, "");
   try {
     const whatIfEl = document.getElementById("toggle-whatif-unverified");
@@ -2324,14 +2353,14 @@ function renderComplianceView(compliance) {
   }
   if (uniqueAdv.size > 0) {
     dom.advisoriesWrap.hidden = false;
+    document.getElementById("advisories-count").textContent = uniqueAdv.size;
     dom.advisoriesList.innerHTML = "";
     for (const a of uniqueAdv.values()) {
       const details = document.createElement("details");
-      details.className = "alert alert--warn advisory-compact";
+      details.className = "advisory-compact";
       const summary = document.createElement("summary");
       const rawNote = String(a.notes || "Unverified claim");
-      const shortNote = rawNote.length > 68 ? `${rawNote.slice(0, 65)}…` : rawNote;
-      summary.textContent = `${a.jurisdiction_code} Advisory (Unverified): ${shortNote}`;
+      summary.textContent = `${a.jurisdiction_code} · ${rawNote}`;
       details.appendChild(summary);
 
       const body = document.createElement("div");
@@ -3973,6 +4002,23 @@ dom.navCompliance.addEventListener("click", () => setMainPane("compliance"));
 dom.navRouteDiff.addEventListener("click", () => setMainPane("route-diff"));
 dom.navGraph.addEventListener("click", () => setMainPane("graph"));
 dom.navConsole.addEventListener("click", () => setMainPane("console"));
+for (const eventName of ["input", "change"]) {
+  dom.routeDiffForm.addEventListener(eventName, (event) => {
+    invalidateResult(dom.routeDiffResult, "Route inputs changed. Compare selected baggage again to update the result.");
+    if (event.target === dom.routeDiffDate) {
+      invalidateResult(dom.routeDiscoveryResult, "The trip date changed. Search examples again to update the results.");
+    }
+    setAlert(dom.routeDiffError, "");
+  });
+  dom.ruleImpactForm.addEventListener(eventName, () => {
+    invalidateResult(dom.ruleImpactResult, "The rule or dates changed. Analyze trips again to update the result.");
+    setAlert(dom.ruleImpactError, "");
+  });
+  dom.routeDiscoveryForm.addEventListener(eventName, () => {
+    invalidateResult(dom.routeDiscoveryResult, "Search inputs changed. Search examples again to update the results.");
+    setAlert(dom.routeDiscoveryError, "");
+  });
+}
 dom.routeDiffForm.addEventListener("submit", compareSelectedBaggage);
 dom.ruleImpactForm.addEventListener("submit", analyzeRuleImpact);
 dom.routeDiscoveryForm.addEventListener("submit", discoverSelectedBaggage);

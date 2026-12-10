@@ -504,10 +504,20 @@
               <div id="agg-violations-list" class="alert-list"></div>
             </div>
 
-            <div id="advisories-wrap" class="manifest-subblock advisories-wrap" hidden>
-              <h2 class="sub-heading">Unverified Advisories (Ignored by Engine)</h2>
-              <div id="advisories-list" class="alert-list"></div>
-            </div>
+            <details id="advisories-wrap" class="manifest-subblock advisories-wrap" hidden>
+              <summary class="advisories-summary">
+                <span class="advisories-summary__text">
+                  <span class="advisories-summary__heading">Unverified advisories <span id="advisories-count" class="advisories-summary__count"></span></span>
+                  <span class="advisories-summary__note">Not used in this verdict</span>
+                </span>
+                <span class="advisories-summary__action">
+                  <span class="advisories-summary__show">View details</span>
+                  <span class="advisories-summary__hide">Hide details</span>
+                  <svg class="advisories-summary__chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </summary>
+              <div id="advisories-list" class="advisories-list"></div>
+            </details>
 
             <div class="decisions-header">
               <div class="decisions-header__left">
