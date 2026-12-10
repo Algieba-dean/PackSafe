@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "purpose": "Source-derived FAA checkpoint labels frozen before running PackSafe. Product variants share a few FAA answers; they are not independent annotations or a representative travel benchmark.",
+  "source": {
+    "url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+    "snapshot": "data/evidence_cache/label_faa_battery_faq_20261210.html.gz",
+    "snapshot_sha256": "fa817217f92630b3fff8efb9765b1bf7cc9bf13b2edd0bbdaacc3ea72fa84f42",
+    "retrieved_at": "2026-12-10T07:29:25Z",
+    "label_date": "2026-12-10"
+  },
+  "scope": "FAA hazardous-material guidance at a hypothetical US departure checkpoint only. TSA, airline, foreign customs, travel advisories, and operating flights are not established. Allow means allowed by this FAA source under the stipulated facts, not clearance for the trip.",
+  "common_facts": {
+    "personal_use": true,
+    "protected_from_damage_and_short_circuit": true,
+    "quantity": 1,
+    "battery_is_not_damaged_or_recalled": true,
+    "installed_device_powered_off_if_checked": true
+  },
+  "quotes": {
+    "capacity": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+    "spare_checked": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+    "vape": "Electronic Cigarettes and Vaping Devices Lithium-ion battery powered: E-cigarettes (e-cigs), vaporizers, vape pens, atomizers, electronic nicotine delivery systems Must be protected from damage and short circuit, carry-on only. YES NO",
+    "portable_device": "Portable Electronic Devices Lithium-ion powered: cell phone, laptop, tablets, gaming systems, watches, cameras, etc... The same watt hour (Wh) restrictions for spare batteries apply to these devices. They can only be checked when powered off and protected from short circuit and unintentional activation. YES YES (see info)"
+  },
+  "groups": [
+    {
+      "id": "spare_at_most_100wh",
+      "battery_state": "spare",
+      "labels": {"carry_on": "allow", "checked": "ban"},
+      "quote_keys": {"carry_on": "capacity", "checked": "spare_checked"},
+      "items": [
+        {"id": "power_bank_20000", "wh": 74.0},
+        {"id": "power_bank_10000", "wh": 37.0},
+        {"id": "power_bank_5000", "wh": 18.5},
+        {"id": "power_bank_magsafe_37wh", "wh": 37.0},
+        {"id": "power_bank_26800", "wh": 99.2},
+        {"id": "pb_5000mah_magsafe", "wh": 18.5},
+        {"id": "pb_10000mah_pd", "wh": 37.0},
+        {"id": "pb_15000mah_travel", "wh": 55.5},
+        {"id": "pb_20000mah_65w", "wh": 74.0},
+        {"id": "pb_24000mah_140w", "wh": 88.8},
+        {"id": "pb_27000mah_99wh", "wh": 99.9}
+      ]
+    },
+    {
+      "id": "spare_101_to_160wh",
+      "battery_state": "spare",
+      "labels": {"carry_on": "airline_approval", "checked": "ban"},
+      "quote_keys": {"carry_on": "capacity", "checked": "spare_checked"},
+      "items": [
+        {"id": "power_bank_120wh", "wh": 120.0},
+        {"id": "power_bank_140wh", "wh": 140.0},
+        {"id": "pb_30000mah_111wh", "wh": 111.0},
+        {"id": "pb_32000mah_118wh", "wh": 118.4},
+        {"id": "pb_36000mah_133wh", "wh": 133.2},
+        {"id": "pb_40000mah_148wh", "wh": 148.0}
+      ]
+    },
+    {
+      "id": "spare_above_160wh",
+      "battery_state": "spare",
+      "labels": {"carry_on": "ban", "checked": "ban"},
+      "quote_keys": {"carry_on": "capacity", "checked": "capacity"},
+      "items": [
+        {"id": "power_bank_200wh", "wh": 200.0},
+        {"id": "pb_50000mah_185wh", "wh": 185.0},
+        {"id": "pb_60000mah_222wh", "wh": 222.0},
+        {"id": "pb_80000mah_296wh", "wh": 296.0}
+      ]
+    },
+    {
+      "id": "electronic_smoking_device",
+      "battery_state": "installed",
+      "labels": {"carry_on": "allow", "checked": "ban"},
+      "quote_keys": {"carry_on": "vape", "checked": "vape"},
+      "items": [
+        {"id": "vape_device", "wh": 20.0},
+        {"id": "vape_pod_kit", "wh": 20.0},
+        {"id": "vape_pod_system", "wh": 20.0},
+        {"id": "vape_disposable", "wh": 20.0},
+        {"id": "vape_box_mod", "wh": 20.0}
+      ]
+    },
+    {
+      "id": "installed_laptop",
+      "battery_state": "installed",
+      "labels": {"carry_on": "allow", "checked": "allow"},
+      "quote_keys": {"carry_on": "portable_device", "checked": "portable_device"},
+      "items": [
+        {"id": "laptop_ultrabook_55wh", "wh": 55.0},
+        {"id": "laptop_macbook_70wh", "wh": 70.0},
+        {"id": "laptop_gaming_99wh", "wh": 99.9}
+      ]
+    }
+  ]
+}
