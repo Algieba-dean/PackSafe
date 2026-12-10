@@ -110,6 +110,8 @@ describes the graph trace, not proof of legal applicability.
 
 Requires a stable Python 3.11+ release (not a pre-release), Node.js for the
 WASM parity check, and network access for initial dependency installation.
+The full suite's hybrid ingestion test also downloads its embedding model on
+first use unless it is already cached.
 Check `python3 --version` and select a stable interpreter if needed. From the
 repository root:
 

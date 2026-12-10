@@ -70,6 +70,9 @@ The `--quick` experiment executes two clearly separated showcases on a temporary
 
 Full mode runs 4 checks end-to-end:
 
+The hybrid ingestion test downloads its embedding model on first use unless
+it is already cached; the browser demo itself does not use embeddings.
+
 1. **SHA-256 & Provenance Audit (`src.cli verify`):** Confirms `store/packsafe.seed.rl` matches `data/rules/*.json` + `data/items_catalog.json`, `data/benchmark_60.json` matches `data/benchmark_60.sha256`, `0` missing/invalid `Evidence` nodes (with `provenance_tier` counts), and `0` PII leaks.
 2. **36-Case, 24-Case and 8-Case Internal Regressions:** These are informational author-designed cases, not independent validation.
    - **36-Case Report:** 29/36 action matches, 30/42 checkpoint matches and 10/20 expected evidence matches; 12 cases fail at least one criterion. The frozen labels include unreviewed sources; the current SQ quantity source cannot establish the historical date. `python -m src.eval.internal_36 --strict` currently fails.
