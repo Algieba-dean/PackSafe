@@ -9654,6 +9654,17 @@
       "source": "catalog_baseline",
       "verified": true,
       "default_unit_value": 300.0
+    },
+    {
+      "id": "power_bank_unknown_capacity",
+      "battery_state": "spare",
+      "name": "Power Bank (capacity unknown)",
+      "aliases": ["power bank capacity unknown"],
+      "category": "electronics",
+      "description": "A power bank whose capacity is not known or has not been reported.",
+      "source": "catalog_baseline",
+      "verified": true,
+      "reg_category": "lithium_battery"
     }
   ]
 }

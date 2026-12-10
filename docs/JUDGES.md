@@ -23,6 +23,8 @@ Open **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io
 
 ## 2. One-Command Local Verification (`scripts/judge-demo.sh`)
 
+For a reported real flight, open the baggage scenarios and select **[Incident-Inspired] May 2026 Checked Power Bank**. The preset uses easyJet U22618 on 19 May 2026, the reported checked power bank, and an unknown capacity. The result links to the retained 11 May easyJet check-in snapshot; applying that snapshot to 19 May assumes the policy remained unchanged. The reported charging and diversion are incident context, not behaviors predicted by PackSafe. The traveler identity and interaction are illustrative. See [the evidence review](./EVIDENCE_REVIEW.md#incident-inspired-scenario-reference-not-a-legal-rule).
+
 ```bash
 # 5-second Judge Experiment (temp copy of store/packsafe.seed.rl, relate-db==1.6.0)
 bash scripts/judge-demo.sh --quick
@@ -44,6 +46,8 @@ The 2027 example returns `ban` for Qantas and `airline_approval` for
 Singapore Airlines, with a source path for each. The flights are hypothetical.
 Qantas explicitly gives the 2027-01-01 effective date; the SQ page was checked
 in 2026 and does not guarantee its policy will remain unchanged in 2027.
+The SQ approval process also requires documentary proof of UN 38.3 testing;
+the result does not establish that this or any other requirement has been met.
 Qantas's pre-2027 policy for this item is not established by its future notice.
 The impact demonstration creates trips in a temporary seed copy and scans it
 read-only. It finds a 120 Wh Qantas trip changing from verification to a ban;
@@ -81,7 +85,7 @@ it is already cached; the browser demo itself does not use embeddings.
    - **24-Case Offline (`rw_01`–`rw_24`):** PackSafe **3/24** exact, **21/24** verification stops and **3/24** cases with evidence fields present. These author-designed labels are not independent; a verification stop does not prove safety.
    - **12-Case Historical Web-LLM Subset (`rw_01`–`rw_12`):** Current PackSafe has **2/12** exact matches and 10 abstentions. Historical LLM runs used an earlier snapshot and are not a controlled comparison with this version ([report](./real_world_comparison.md)).
    - **FAA-source checkpoint variants:** This set yields 21/58 coverage, 21/21 selective accuracy and 0/36 false allows. Its 58 variants reuse one FAA FAQ, overlap sources used in development, and had a chemistry assumption clarified after initial evaluation; they are neither independent annotations nor a representative benchmark ([report](./faa_checkpoint_report.md)).
-3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.6.0` executes the same shared Cypher contract and transaction operations, with identical seed node/edge counts (`5,048 nodes / 5,406 edges`).
+3. **Relate WASM Parity (`node web/verify_wasm.mjs`):** Verifies `@relate/relate-wasm@1.6.0` executes the same shared Cypher contract and transaction operations, with identical seed node/edge counts (`5,051 nodes / 5,410 edges`).
 4. **Full Pytest Suite (`pytest -q`):** Verifies [schema.cypher](../schema.cypher) ontology constraints, `REQUIRES` / `INCOMPATIBLE_WITH` multi-step rollback solving, cross-bag aggregation, boundary safety, Neo4j 5.x Cypher compatibility (`src/engine/test_neo4j_compat.py`), and MCP server tools.
 
 ---

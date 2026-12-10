@@ -741,6 +741,18 @@ if (sharedQueries) {
   if (powerBankReport.overall_action !== "VERIFY_OFFICIAL_PORTAL" || !powerBankReport.decisions.some((d) => d.reg_category === "lithium_battery" && d.action === "VERIFY_OFFICIAL_PORTAL")) {
     throw new Error("Three power banks without a verified carrier-specific cap must require verification.");
   }
+  const incidentTrip = createCustomTrip(execSeed, sharedQueries, {
+    legs: [{ origin: "HRG", destination: "LTN", airline: "U2", flight_no: "U22618" }],
+    items: [{ item_id: "power_bank_unknown_capacity", bag_type: "checked", qty: 1, unit_value: null }],
+  });
+  const incident = checkItineraryCompliance(execSeed, sharedQueries, incidentTrip.itineraryId, incidentTrip.travelerId, { tripDate: "2026-05-19" });
+  if (incident.overall_action !== "ban" || !incident.decisions.some((d) => d.rule_id === "u2_checked_power_bank_snapshot_20260511")) {
+    throw new Error("The easyJet snapshot must cover checked power banks with unknown capacity.");
+  }
+  const incidentBefore = checkItineraryCompliance(execSeed, sharedQueries, incidentTrip.itineraryId, incidentTrip.travelerId, { tripDate: "2026-05-10" });
+  if (incidentBefore.overall_action !== "VERIFY_OFFICIAL_PORTAL") {
+    throw new Error("The easyJet snapshot must not establish policy before its observation date.");
+  }
   const unverifiedSpareTrip = createCustomTrip(execSeed, sharedQueries, {
     legs: [{ origin: "PEK", destination: "LHR", airline: "CA" }],
     items: [{ item_id: "spare_drone_bat_77wh", bag_type: "carry_on", qty: 1, unit_value: 77 }],

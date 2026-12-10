@@ -1959,18 +1959,35 @@ def test_sq_power_bank_2026_counterfactual_suite(seed_conn) -> None:
 
 
 def test_incident_inspired_easyjet_may_2026_scenario(seed_conn) -> None:
-    """The incident-inspired route does not establish easyJet's historical policy."""
+    """The checked power-bank rule uses a dated policy snapshot, even without Wh."""
     setup_trip_baggage(
         seed_conn,
         itinerary={"id": "itin_inc", "name": "HRG->LTN", "legs": [{"leg_order": 1, "origin": "HRG", "destination": "LTN", "airline": "U2"}]},
         traveler={"id": "trav_inc", "name": "Illustrative Traveler"},
         bags=[{"id": "bag_inc_co", "bag_type": "carry_on"}, {"id": "bag_inc_chk", "bag_type": "checked"}],
-        items=[{"packed_unit_id": "pu_inc_pb", "bag_id": "bag_inc_chk", "item_id": "power_bank_20000", "qty": 1, "unit_value": 74.0}],
+        items=[{"packed_unit_id": "pu_inc_pb", "bag_id": "bag_inc_chk", "item_id": "power_bank_unknown_capacity", "qty": 1, "unit_value": None}],
     )
-    rep = check_itinerary_compliance(seed_conn, "itin_inc", "trav_inc", trip_date="2026-05-15")
-    assert rep["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
-    fix = solve_minimal_packing_fix(seed_conn, "itin_inc", "trav_inc", max_depth=2, allow_drop=False, trip_date="2026-05-15")
-    assert fix["found"] is False
+    rep = check_itinerary_compliance(seed_conn, "itin_inc", "trav_inc", trip_date="2026-05-19")
+    assert rep["overall_action"] == ACTION_BAN
+    assert any(d.get("rule_id") == "u2_checked_power_bank_snapshot_20260511" for d in rep["decisions"])
+    before = check_itinerary_compliance(seed_conn, "itin_inc", "trav_inc", trip_date="2026-05-10")
+    assert before["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    setup_trip_baggage(
+        seed_conn,
+        itinerary={"id": "itin_inc_other", "legs": [{"leg_order": 1, "origin": "HRG", "destination": "LTN", "airline": "CA"}]},
+        traveler={"id": "trav_inc_other"},
+        bags=[{"id": "bag_inc_other", "bag_type": "checked"}],
+        items=[{"bag_id": "bag_inc_other", "item_id": "power_bank_unknown_capacity", "qty": 1, "unit_value": None}],
+    )
+    other = check_itinerary_compliance(seed_conn, "itin_inc_other", "trav_inc_other", trip_date="2026-05-19")
+    assert other["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+    assert not any(d.get("rule_id") == "u2_checked_power_bank_snapshot_20260511" for d in other["decisions"])
+    stored = list(seed_conn.execute(
+        "MATCH (u:PackedUnit {id:'pu_inc_pb'})-[:INSTANCE_OF]->(i:Item) "
+        "RETURN u.unit_value AS capacity, i.id AS item_id"
+    ))
+    assert stored == [{"capacity": None, "item_id": "power_bank_unknown_capacity"}]
+    fix = solve_minimal_packing_fix(seed_conn, "itin_inc", "trav_inc", max_depth=2, allow_drop=False, trip_date="2026-05-19")
     assert fix["applied"] is False
 
 

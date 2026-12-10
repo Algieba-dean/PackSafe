@@ -4052,18 +4052,30 @@ if (dom.btnScenarioIncident) {
         itineraryName: "Incident-Inspired: May 2026 Checked Power Bank (HRG → LTN)",
         travelerName: "Illustrative Traveler",
         legs: [{ origin: "HRG", destination: "LTN", airline: "U2", flight_no: "U22618", transit_mode: null, recheck_baggage: false }],
-        items: [{ item_id: "power_bank_20000", bag_type: "checked", qty: 1, unit_value: 74.0 }],
+        items: [{ item_id: "power_bank_unknown_capacity", bag_type: "checked", qty: 1, unit_value: null }],
       });
       refreshComplianceAndInventory();
       dom.selectItinerary.value = created.itineraryId;
       dom.selectTraveler.value = created.travelerId;
-      if (dom.inputTripDate) dom.inputTripDate.value = "2026-05-15";
+      if (dom.inputTripDate) dom.inputTripDate.value = "2026-05-19";
       refreshGraphStats();
       evaluateSelectedTrip();
       if (dom.scenarioNoticeBanner) {
         dom.scenarioNoticeBanner.hidden = false;
         dom.scenarioNoticeBanner.textContent =
-          "Incident-Inspired Scenario (May 2026 easyJet EZY2618 Rome diversion): Confirmed facts — power bank in checked luggage, flight diverted to Rome. Illustrative assumptions — 74Wh capacity, 1 checked bag, pre-departure PackSafe check. Inspired by a reported incident. The traveler, packing list, battery capacity, and PackSafe interaction are illustrative.";
+          "Reported incident, 19 May 2026: easyJet EZY2618 from Hurghada to London Luton diverted to Rome after a passenger reported a power bank charging a device in checked baggage. Capacity was not reported. The checked-bag decision assumes the 11 May policy snapshot remained unchanged on 19 May; the policy's actual effective date is unknown. The traveler identity and PackSafe interaction are illustrative; this model does not assess charging or predict diversions.";
+        for (const [label, href] of [
+          ["Incident report", "https://news.sky.com/story/easyjet-diverts-flight-after-passenger-alerts-crew-to-power-bank-in-luggage-13547286"],
+          ["11 May easyJet snapshot", "https://web.archive.org/web/20260511075841/https://www.easyjet.com/en/checkin/dangerousgoods"],
+          ["UK CAA policy context", "https://www.caa.co.uk/commercial-industry/airlines/dangerous-goods/changes-to-rules-on-the-carriage-of-lithium-cellsbatteries-and-power-banks/"],
+        ]) {
+          const link = document.createElement("a");
+          link.href = href;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = label;
+          dom.scenarioNoticeBanner.append(" ", link);
+        }
       }
       markTourStepDone(2);
     } catch (err) {

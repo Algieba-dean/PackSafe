@@ -32,6 +32,11 @@ if ! "$PY" -c 'from importlib.metadata import version; import sys; sys.exit(vers
   echo "Or set PACKSAFE_PYTHON to the Python executable of an existing compatible environment." >&2
   exit 1
 fi
+if ! "$PY" -c 'import pypdf' 2>/dev/null; then
+  echo "ERROR: Missing pypdf in $PY; the evidence audit needs the project dependencies." >&2
+  echo "Install them with: $PY -m pip install -r requirements.txt" >&2
+  exit 1
+fi
 
 echo "============================================================"
 echo " PackSafe — Judge Verification & Demo (mode=$MODE)"
@@ -49,7 +54,7 @@ echo "[1b] Verifying benchmark_60.json SHA-256..."
 
 if [ "$MODE" = "quick" ]; then
   echo ""
-  echo "[2/2] Quick 5-Step Judge Experiment (Recheck Toggle -> Solver Preview -> Apply -> Missing-Evidence Checkpoint)..."
+  echo "[2/2] Quick Judge Experiment (Recheck -> Preview -> Apply -> Missing Evidence -> Synthetic Split -> Safe Stop)..."
   "$PY" -m src.engine.judge_experiment --db store/packsafe.seed.rl
   END_TS=$(date +%s)
   ELAPSED=$((END_TS - START_TS))

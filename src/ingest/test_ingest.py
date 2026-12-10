@@ -48,6 +48,7 @@ class TestRuleValidation:
 
         rules = json.loads((RULES_DIR / "carriers.json").read_text(encoding="utf-8"))["rules"]
         cases = {
+            "ev_u2_checked_powerbank_20260511": "source_u2_checkin_20260511.html.gz",
             "ev_cx_spare_checked_20261210": "source_cx_20261210.html.gz",
             "ev_aa_power_banks_20261210": "source_aa_20261210.html.gz",
             "ev_nz_power_bank_checked_20261210": "source_nz_20261210.html.gz",

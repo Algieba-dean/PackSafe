@@ -260,7 +260,7 @@ def test_browser_wasm_hydration_and_interactive_flows(web_base_url: str) -> None
 
             # The judge-facing presets must actually select the newly created trip.
             for button, expected, date in (
-                ("#btn-scenario-incident", "Incident-Inspired", "2026-05-15"),
+                ("#btn-scenario-incident", "Incident-Inspired", "2026-05-19"),
                 ("#btn-scenario-hsa-transit", "SG HSA", "2026-12-09"),
                 ("#btn-scenario-sq-pb", "Power Bank Snapshot", "2026-12-10"),
             ):
@@ -269,6 +269,13 @@ def test_browser_wasm_hydration_and_interactive_flows(web_base_url: str) -> None
                 assert expected in page.locator("#select-itinerary option:checked").inner_text()
                 assert page.locator("#input-trip-date").input_value() == date
                 assert not page.locator("#scenario-notice-banner").is_hidden()
+                if button == "#btn-scenario-incident":
+                    notice = page.locator("#scenario-notice-banner")
+                    assert "Capacity was not reported" in notice.inner_text()
+                    assert "assumes the 11 May policy snapshot remained unchanged" in notice.inner_text()
+                    assert notice.get_by_role("link", name="Incident report").count() == 1
+                    assert notice.get_by_role("link", name="11 May easyJet snapshot").count() == 1
+                    assert notice.get_by_role("link", name="UK CAA policy context").count() == 1
                 if button == "#btn-scenario-hsa-transit":
                     entry = page.locator("#btn-toggle-medication-entry-1")
                     assert "No" in entry.inner_text()

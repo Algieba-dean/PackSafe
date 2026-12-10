@@ -45,6 +45,9 @@ is rolled back. These are **hypothetical routes, not flight schedules or
 bookable options**. Singapore Airlines' source does not guarantee its policy
 will remain unchanged in 2027; check it again before travel. The Qantas source
 also does not establish that the same power bank was allowed before 2027.
+The recorded SQ approval process also requires documentary proof of UN 38.3
+testing; an `airline_approval` result does not mean that this or any other
+carrier requirement has been satisfied.
 
 The browser's **Route Compare** tab has a separate example with three 74 Wh
 power banks. It produces an SQ quantity ban versus a British Airways
@@ -99,10 +102,10 @@ not a complete version history or causal change attribution.
   uses `@relate/relate-wasm@1.6.0`. The browser uses exact/fulltext search;
   Python additionally supports optional hybrid embeddings.
 
-The seed is a **5,048-node / 5,406-edge** graph. The
-**5,063-node / 5,431-edge preloaded** demo includes an example trip. These
+The seed is a **5,051-node / 5,410-edge** graph. The
+**5,066-node / 5,435-edge preloaded** demo includes an example trip. These
 figures include topology for 248 countries, 248 airlines, 3,500 airports,
-189 `RuleTier`s, and 640 catalog items. Topology is **not** verified policy
+190 `RuleTier`s, and 641 catalog items. Topology is **not** verified policy
 coverage or proof of an operating carrier. “Search proposes, relationships prove”
 describes the graph trace, not proof of legal applicability.
 
