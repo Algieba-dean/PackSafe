@@ -10,7 +10,7 @@
 
 Open **[https://algieba-dean.github.io/PackSafe/](https://algieba-dean.github.io/PackSafe/)**:
 
-1. **Default Multi-Leg Conflict (`PEK -> SIN (recheck=true) -> LHR`):** Hydrated from `web/seed/packsafe.demo.cypher` (an embedding-free Cypher mirror of `store/packsafe.rl` running 100% in-browser via `@relate/relate-wasm@1.6.0`). The checked spare battery needs verification at `PEK`; enabling `recheck_baggage` at `SIN` adds a checkpoint with a sourced SQ ban.
+1. **Default Multi-Leg Conflict (`PEK -> SIN (recheck=true) -> LHR`):** Hydrated from `web/seed/packsafe.demo.cypher` (an embedding-free Cypher mirror of `store/packsafe.rl` running 100% in-browser via `@relate/relate-wasm@1.6.0`). Set the trip date to `2026-12-10`, the date the SQ source was checked. The checked spare battery needs verification at `PEK`; toggle `recheck_baggage` off and back on to inspect the additional `SIN` checkpoint with a sourced SQ ban.
 2. **Click `Auto-Fix` (Relate Transactional Rollback Solver):**
    - **Default Real-Rule Showcase (`PEK -> SIN -> LHR`):** Native Relate transactions move the checked `77Wh` spare battery into carry-on, resolving that ban. The liquid still requires official verification and medication obligations remain visible.
    - **Component `Split-Pack` Showcase (`SUB_UNIT_OF`):** To inspect physical `(:PackedUnit)-[:SUB_UNIT_OF]->(:PackedUnit)` battery detachment (`18.9Wh` drone battery) without conflating spare vs. installed evidence, use Step 2 (**Baggage Trays & Split-Pack**) or `step_6_synthetic_split_pack_showcase` in `judge_experiment.py` (explicitly labeled `SYNTHETIC_DEMO_RULE`).
@@ -32,6 +32,9 @@ python -m src.cli route-diff --input data/demo_route_diff.json
 # Compare a 120 Wh power bank under QF and SQ policies in 2027
 python -m src.cli route-diff --input data/demo_power_bank_2027.json
 
+# Scan hypothetical saved trips across Qantas's 2027 rule start
+python -m src.engine.impact_demo
+
 # Full Verification Suite (24-case + 8-case adversarial regression + WASM 1.6.0 + full pytest)
 bash scripts/judge-demo.sh
 ```
@@ -41,6 +44,13 @@ Singapore Airlines, with a source path for each. The flights are hypothetical.
 Qantas explicitly gives the 2027-01-01 effective date; the SQ page was checked
 in 2026 and does not guarantee its policy will remain unchanged in 2027.
 Qantas's pre-2027 policy for this item is not established by its future notice.
+The impact demonstration creates trips in a temporary seed copy and scans it
+read-only. It finds a 120 Wh Qantas trip changing from verification to a ban;
+it does not show or imply a prior permission. The browser's Route Compare tab
+can scan trips in its in-memory graph, and `rule-impact` and the extended
+`rule_impact` MCP tool can scan a saved local graph. Scans are bounded and
+limited to direct airline rules with a stated effective date; other date-sensitive
+rules may also influence a trip's overall outcome.
 
 ```powershell
 # Windows PowerShell

@@ -24,6 +24,7 @@ import {
 } from "./engine.js";
 import { compareRoutes } from "./route_diff.js";
 import { discoverRoutes } from "./route_discovery.js";
+import { ruleDateImpact } from "./rule_impact.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const wasmBytes = fs.readFileSync(path.join(__dirname, "vendor/relate-wasm/relate_bg.wasm"));
@@ -296,6 +297,52 @@ if (sharedQueries) {
   if (JSON.stringify(beforeRouteCounts) !== JSON.stringify(afterRouteCounts) ||
       beforeRoutes.state_digest !== computeStateSnapshot(execSeed, itineraryId, travelerId).state_digest) {
     throw new Error("Route comparison changed the active graph after rollback.");
+  }
+  seedDb.begin();
+  try {
+    const impactTrip = createCustomTrip(execSeed, sharedQueries, {
+      legs: [{ origin: "SYD", destination: "SIN", airline: "QF" }],
+      items: [{ item_id: "power_bank_120wh", bag_type: "carry_on", qty: 1, unit_value: 120 }],
+    });
+    createCustomTrip(execSeed, sharedQueries, {
+      legs: [{ origin: "SYD", destination: "SIN", airline: "QF" }],
+      items: [{ item_id: "power_bank_120wh", bag_type: "carry_on", qty: 1, unit_value: 74 }],
+    });
+    createCustomTrip(execSeed, sharedQueries, {
+      legs: [{ origin: "SYD", destination: "SIN", airline: "SQ" }],
+      items: [{ item_id: "power_bank_120wh", bag_type: "carry_on", qty: 1, unit_value: 120 }],
+    });
+    const impactArgs = {
+      rule_id: "qf_power_bank_carry_gt100_2027", before_date: "2026-12-31", after_date: "2027-01-01",
+    };
+    const beforeImpact = computeStateSnapshot(execSeed, impactTrip.itineraryId, impactTrip.travelerId);
+    const impact = ruleDateImpact(execSeed, sharedQueries, impactArgs);
+    if (impact.evaluated_candidates !== 2 || impact.truncated || impact.impacts.length !== 1 ||
+        impact.impacts[0].itinerary_id !== impactTrip.itineraryId ||
+        impact.impacts[0].before_overall !== "VERIFY_OFFICIAL_PORTAL" ||
+        impact.impacts[0].after_overall !== "ban" ||
+        impact.impacts[0].rule_observations[0].before_action !== "VERIFY_OFFICIAL_PORTAL" ||
+        impact.impacts[0].candidate_paths[0].graph_path.relationships.length !== 5) {
+      throw new Error(`Saved-trip rule impact mismatch: ${JSON.stringify(impact)}`);
+    }
+    if (beforeImpact.state_digest !== computeStateSnapshot(execSeed, impactTrip.itineraryId, impactTrip.travelerId).state_digest ||
+        !ruleDateImpact(execSeed, sharedQueries, { ...impactArgs, max_candidates: 1 }).truncated) {
+      throw new Error("Rule impact changed the saved trip or failed to disclose a truncated scan.");
+    }
+    for (const invalid of [
+      { ...impactArgs, before_date: "2027-01-01" },
+      { ...impactArgs, before_date: "2026-02-30" },
+      { ...impactArgs, before_date: "0000-12-31" },
+      { ...impactArgs, rule_id: "aa_power_bank_carry_gt100" },
+      { ...impactArgs, rule_id: "us_faa_spare_lithium_checked" },
+      { ...impactArgs, max_candidates: 0 },
+    ]) {
+      let rejected = false;
+      try { ruleDateImpact(execSeed, sharedQueries, invalid); } catch { rejected = true; }
+      if (!rejected) throw new Error(`Rule impact must reject invalid input: ${JSON.stringify(invalid)}`);
+    }
+  } finally {
+    seedDb.rollback();
   }
   const routeNetwork = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/illustrative_routes.json"), "utf8"));
   const discovery = discoverRoutes(execSeed, sharedQueries, routeNetwork, {

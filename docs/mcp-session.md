@@ -42,9 +42,16 @@ for the domain server if you plan to call mutating tools.
 
 The native server exposes `read_cypher` and `get_schema` for graph
 exploration; `--read-only` prohibits writes. The domain server provides five
-core tools and, with `--extended`, seven additional tools including
-`compare_routes`, `discover_routes` and `solve_minimal_packing_fix`. Other domain tools can mutate
+core tools and, with `--extended`, eight additional tools including
+`compare_routes`, `discover_routes`, `rule_impact` and `solve_minimal_packing_fix`. Other domain tools can mutate
 their selected database; use a copy unless those writes are intended.
+
+`rule_impact` is read-only. It accepts `rule_id`, `before_date`, `after_date`
+and an optional `max_candidates`; it evaluates saved trip/traveler pairs around
+a directly sourced airline rule's stated start. For a reproducible temporary
+example, run `python -m src.engine.impact_demo`. Verification before the
+start is not evidence of prior permission, and other date-sensitive rules may
+also affect the overall result. It is not a complete rule-version history.
 
 ## Actual Tool Calls
 

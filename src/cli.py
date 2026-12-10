@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from src.engine import compare_routes, discover_routes, open_store
+from src.engine import compare_routes, discover_routes, open_store, rule_date_impact
 from src.ingest.audit import audit_rules, check_sync_status
 
 
@@ -348,6 +348,19 @@ def cmd_route_diff(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rule_impact(args: argparse.Namespace) -> int:
+    conn = open_store(args.db, read_only=True)
+    try:
+        report = rule_date_impact(
+            conn, rule_id=args.rule_id, before_date=args.before,
+            after_date=args.after, max_candidates=args.max_candidates,
+        )
+    finally:
+        conn.close()
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0
+
+
 def cmd_discover_routes(args: argparse.Namespace) -> int:
     payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
     conn = open_store(args.db)
@@ -408,6 +421,14 @@ def main() -> None:
     p_route.add_argument("--db", default="store/packsafe.seed.rl")
     p_route.add_argument("--input", required=True, help="JSON containing traveler, bags, items, routes and optional trip_date")
     p_route.set_defaults(func=cmd_route_diff)
+
+    p_impact = sub.add_parser("rule-impact", help="Compare saved trips around a sourced airline rule's effective date")
+    p_impact.add_argument("--db", default="store/packsafe.work.rl", help="Saved-trip graph (opened read-only)")
+    p_impact.add_argument("--rule-id", required=True)
+    p_impact.add_argument("--before", required=True, help="Date before the rule start (YYYY-MM-DD)")
+    p_impact.add_argument("--after", required=True, help="Date on or after the rule start (YYYY-MM-DD)")
+    p_impact.add_argument("--max-candidates", type=int, default=50, help="Maximum saved trip/traveler pairs to evaluate")
+    p_impact.set_defaults(func=cmd_rule_impact)
 
     p_discover = sub.add_parser("discover-routes", help="Evaluate invented example connections; not flight schedules")
     p_discover.add_argument("--db", default="store/packsafe.seed.rl")

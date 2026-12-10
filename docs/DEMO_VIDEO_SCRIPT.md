@@ -38,10 +38,27 @@ output is long; use a JSON viewer or search for `overall_action` and `graph_path
 its source. The Singapore Airlines policy was checked on 2026-12-10, has no
 known effective date, and may change before 2027. Approval is not guaranteed.
 
-## 3. Transit And A Safe Stop
+## 3. A Rule Takes Effect
 
-**Visual:** Open the local browser workbench. On the default example, toggle
-the Singapore baggage recheck and inspect the newly added checkpoint. Preview
+**Visual:** Run `python -m src.engine.impact_demo`. Show the 2027 effective
+date, the five-edge path, and the 120 Wh trip changing from
+`VERIFY_OFFICIAL_PORTAL` to `ban`.
+
+**Voiceover:**
+
+> "A reverse graph walk finds saved trips on the affected airline, then checks
+> their baggage against the rule on either side of its stated start date.
+> Before that date, this evidence does not establish permission."
+
+**On-screen clarification:** This example uses a temporary graph with invented
+trips. Other date-sensitive rules may also affect the overall result. This is
+not a complete version-history or causal-attribution system.
+
+## 4. Transit And A Safe Stop
+
+**Visual:** Open the local browser workbench and set the default example's
+trip date to 2026-12-10. Toggle the Singapore baggage recheck off and back on,
+then inspect the newly added checkpoint. Preview
 moving the checked spare battery to carry-on with Auto-Fix; show the remaining
 `VERIFY_OFFICIAL_PORTAL` result.
 
@@ -56,7 +73,7 @@ moving the checked spare battery to carry-on with Auto-Fix; show the remaining
 non-battery items and unresolved checks. The local checkout and hosted page
 may differ until the latter is deployed.
 
-## 4. What The Numbers Mean
+## 5. What The Numbers Mean
 
 **Visual:** Show [the FAA checkpoint report](./faa_checkpoint_report.md):
 21/58 coverage, 21/21 agreement on answered cases, 0/36 false allows under
@@ -71,7 +88,7 @@ the report's definition.
 **On-screen clarification:** A chemistry assumption was clarified after the
 first evaluation, and the engine does not model all label assumptions.
 
-## 5. Reproduce
+## 6. Reproduce
 
 **Visual:** Show the checkout, `data/rules/`, retained source snapshots, and:
 

@@ -50,6 +50,37 @@ The browser's **Route Compare** tab has a separate example with three 74 Wh
 power banks. It produces an SQ quantity ban versus a British Airways
 verification stop; the latter is not permission.
 
+### Find trips affected by a rule's start date
+
+```bash
+python -m src.engine.impact_demo
+```
+
+This creates three hypothetical trips in a temporary copy of the seed, then
+scans them read-only. For the Qantas 2027 restriction, the 120 Wh Qantas trip
+changes from `VERIFY_OFFICIAL_PORTAL` on 2026-12-31 to `ban` on 2027-01-01.
+The output traces `Traveler → Itinerary → FlightLeg → Airline → RuleTier →
+Evidence` and identifies the affected packed unit. The 74 Wh Qantas trip is
+evaluated but does not select that rule; the SQ trip is outside the carrier
+scan. No earlier Qantas permission is inferred.
+
+For trips already saved in a local graph, use:
+
+```bash
+python -m src.cli rule-impact --db store/packsafe.work.rl \
+  --rule-id qf_power_bank_carry_gt100_2027 \
+  --before 2026-12-31 --after 2027-01-01
+```
+
+The extended MCP tool `rule_impact` and the browser's **Check a policy start
+date** panel use the same approach. The browser analyzes trips in its current
+in-memory graph; create a Qantas trip with a carry-on power bank over 100 Wh
+first. Scans are limited to 50 trip/traveler pairs by default and disclose
+truncation. A rule must have exactly one direct airline and one evidence record
+with an explicitly stated effective date. Other date-sensitive rules may also change an overall
+outcome. The supplied dates are scenarios, not stored travel dates. This is
+not a complete version history or causal change attribution.
+
 ## How It Uses Relate
 
 - **Mode:** embedded, single-file Relate database (`store/packsafe.seed.rl`).
@@ -129,8 +160,8 @@ machine, depending on that client.
   inaccessible or did not expose readable policy; see
   [the source review](./docs/BATTERY_SOURCE_REVIEW.md).
 - A rule with an unknown effective date is not applied to trips before its
-  source-check date. The system does not currently maintain a complete version
-  history or a saved-trip change-impact analysis.
+  source-check date. The date-impact scan is limited to direct airline rules
+  with a stated start; complete version history is not yet modeled.
 - An installed device is not automatically a spare battery. Capacity,
   placement, state, quantity, itinerary, and relevant traveler facts matter;
   unsupported conditions or policies may still require verification.

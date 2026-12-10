@@ -4220,6 +4220,12 @@ a:hover {
   gap: 5px;
 }
 
+.rule-impact__rule {
+  flex: 1 1 280px;
+  max-width: 360px;
+  min-width: 0;
+}
+
 .route-compare__result {
   margin-top: 18px;
   padding-top: 16px;

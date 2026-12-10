@@ -19,6 +19,7 @@ from src.engine import (
     register_rule_with_evidence as engine_register_rule_with_evidence,
     resolve_items as engine_resolve_items,
     review_traveler_feedback as engine_review_traveler_feedback,
+    rule_date_impact as engine_rule_date_impact,
     rollback_learning_batch as engine_rollback_learning_batch,
     setup_trip_baggage as engine_setup_trip_baggage,
     solve_minimal_packing_fix as engine_solve_minimal_packing_fix,
@@ -253,6 +254,23 @@ def create_server(
             conn.close()
 
     if extended_tools:
+        @mcp.tool()
+        def rule_impact(
+            rule_id: str,
+            before_date: str,
+            after_date: str,
+            max_candidates: int = 50,
+        ) -> dict[str, Any]:
+            """Compare saved trips around a sourced airline rule's start date, without writing."""
+            conn = open_store(resolved_db, read_only=True)
+            try:
+                return engine_rule_date_impact(
+                    conn, rule_id=rule_id, before_date=before_date, after_date=after_date,
+                    max_candidates=max_candidates,
+                )
+            finally:
+                conn.close()
+
         @mcp.tool()
         def discover_routes(
             origin: str,

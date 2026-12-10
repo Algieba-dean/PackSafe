@@ -118,7 +118,7 @@
           </div>
           <div class="trip-bar__field">
             <label class="field-label" for="input-trip-date">Trip Date</label>
-            <input id="input-trip-date" type="date" class="text-input text-input--compact" value="2026-12-09" aria-label="Trip date" />
+            <input id="input-trip-date" type="date" class="text-input text-input--compact" value="2026-12-10" aria-label="Trip date" />
           </div>
         </div>
         <div class="manifest-toolbar__actions">
@@ -754,6 +754,36 @@
         <div id="route-diff-error" class="alert alert--error" hidden role="alert"></div>
         <div id="route-diff-result" class="route-compare__result" aria-live="polite">
           <p class="route-compare__empty">Run the sourced example, or compare the selected traveler's baggage on the routes above.</p>
+        </div>
+      </section>
+      <section class="ticket-sheet route-compare" aria-labelledby="impact-title">
+        <div class="section-header">
+          <div>
+            <h2 id="impact-title" class="section-title">Check a policy start date</h2>
+            <p class="section-desc">Compare trips currently in this browser graph before and after a sourced airline rule takes effect. Add a Qantas trip in Manifest &amp; Split-Pack to try the example.</p>
+          </div>
+        </div>
+        <form id="rule-impact-form">
+          <div class="route-compare__actions">
+            <div class="route-compare__date rule-impact__rule">
+              <label class="field-label" for="rule-impact-rule">Rule ID</label>
+              <input id="rule-impact-rule" class="text-input" value="qf_power_bank_carry_gt100_2027" required />
+            </div>
+            <div class="route-compare__date">
+              <label class="field-label" for="rule-impact-before">Before</label>
+              <input id="rule-impact-before" class="text-input" type="date" value="2026-12-31" required />
+            </div>
+            <div class="route-compare__date">
+              <label class="field-label" for="rule-impact-after">After</label>
+              <input id="rule-impact-after" class="text-input" type="date" value="2027-01-01" required />
+            </div>
+            <button id="rule-impact-run" class="btn btn--secondary" type="submit" disabled>Analyze trips</button>
+          </div>
+          <p class="meta-text">Only directly sourced airline rules with a stated effective date are supported. These dates are scenarios, not stored travel dates. Before-date verification is not permission; other rules can also change the overall outcome.</p>
+        </form>
+        <div id="rule-impact-error" class="alert alert--error" hidden role="alert"></div>
+        <div id="rule-impact-result" class="route-compare__result" aria-live="polite">
+          <p class="route-compare__empty">Analyze trips in the current browser graph. This does not alter them.</p>
         </div>
       </section>
       <section class="ticket-sheet route-compare" aria-labelledby="discovery-title">

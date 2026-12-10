@@ -27,6 +27,7 @@ import {
 import { GraphExplorer } from "./graph.js";
 import { compareRoutes } from "./route_diff.js";
 import { discoverRoutes } from "./route_discovery.js";
+import { ruleDateImpact } from "./rule_impact.js";
 
 // Binary .rl store path used only for HEAD size/reachability metadata in the UI;
 // in-browser Relate WASM hydrates the graph from DEFAULT_SEED_CYPHER_PATH (./seed/packsafe.demo.cypher).
@@ -145,6 +146,13 @@ const dom = {
   routeDiffDate: document.getElementById("route-diff-date"),
   routeDiffError: document.getElementById("route-diff-error"),
   routeDiffResult: document.getElementById("route-diff-result"),
+  ruleImpactForm: document.getElementById("rule-impact-form"),
+  ruleImpactRule: document.getElementById("rule-impact-rule"),
+  ruleImpactBefore: document.getElementById("rule-impact-before"),
+  ruleImpactAfter: document.getElementById("rule-impact-after"),
+  ruleImpactRun: document.getElementById("rule-impact-run"),
+  ruleImpactError: document.getElementById("rule-impact-error"),
+  ruleImpactResult: document.getElementById("rule-impact-result"),
   routeDiscoveryForm: document.getElementById("route-discovery-form"),
   routeDiscoveryRun: document.getElementById("route-discovery-run"),
   routeDiscoveryOrigin: document.getElementById("route-discovery-origin"),
@@ -588,11 +596,11 @@ function readRouteForm(prefix, name) {
   return { name, legs, transits };
 }
 
-function renderRoutePath(path) {
+function renderRoutePath(path, label = "Evidence path") {
   const details = document.createElement("details");
   details.className = "route-proof";
   const summary = document.createElement("summary");
-  summary.textContent = `Evidence path · ${path.relationships.length} graph edges`;
+  summary.textContent = `${label} · ${path.relationships.length} graph edges`;
   details.appendChild(summary);
   const chain = document.createElement("div");
   chain.className = "route-proof__path";
@@ -758,6 +766,56 @@ async function compareSourcedExample() {
   }
 }
 
+function analyzeRuleImpact(event) {
+  event.preventDefault();
+  setAlert(dom.ruleImpactError, "");
+  dom.ruleImpactResult.replaceChildren();
+  try {
+    if (!db || !sharedQueries) throw new Error("Wait for the graph to finish loading.");
+    const report = ruleDateImpact(executeCypher, sharedQueries, {
+      rule_id: dom.ruleImpactRule.value.trim(),
+      before_date: dom.ruleImpactBefore.value,
+      after_date: dom.ruleImpactAfter.value,
+    });
+    const result = dom.ruleImpactResult;
+    result.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = `${report.impacts.length} ${report.impacts.length === 1 ? "trip selects" : "trips select"} this rule after its start`;
+    const caveat = document.createElement("p");
+    caveat.className = "meta-text";
+    caveat.textContent = `${report.evaluated_candidates} candidate trips checked. ${report.note}` +
+      (report.truncated ? " Scan limited: more candidate trips remain." : "");
+    result.append(heading, caveat);
+    if (!report.impacts.length) {
+      const empty = document.createElement("p");
+      empty.className = "route-compare__empty";
+      empty.textContent = "No matching trips found in this scan. This does not establish that other trips are unaffected.";
+      result.appendChild(empty);
+    }
+    for (const impact of report.impacts) {
+      const section = document.createElement("section");
+      section.className = "route-result";
+      const title = document.createElement("h3");
+      title.textContent = `${impact.itinerary_name || impact.itinerary_id} · ${impact.traveler_name || impact.traveler_id}`;
+      const line = document.createElement("p");
+      line.className = "route-discovery__decision";
+      line.textContent = `${impact.before_overall} → ${impact.after_overall}`;
+      section.append(title, line);
+      for (const observation of impact.rule_observations) {
+        const detail = document.createElement("p");
+        detail.className = "meta-text";
+        const before = observation.kind === "aggregate" ? "Earlier aggregate not compared" : (observation.before_action || "No prior checkpoint match");
+        detail.textContent = `${observation.airport || "Aggregate"} · ${formatSnakeLabel(observation.checkpoint_type || observation.kind)} · ${observation.item_id || "Baggage"} · ${before} → ${observation.after_action}`;
+        section.appendChild(detail);
+      }
+      for (const path of impact.candidate_paths) section.appendChild(renderRoutePath(path.graph_path, "Candidate trip path"));
+      result.appendChild(section);
+    }
+  } catch (err) {
+    setAlert(dom.ruleImpactError, err instanceof Error ? err.message : String(err));
+  }
+}
+
 function renderDiscoveredRoutes(discovery) {
   const result = dom.routeDiscoveryResult;
   result.replaceChildren();
@@ -890,6 +948,7 @@ async function initStore() {
   dom.btnRunQuery.disabled = true;
   dom.routeDiffRun.disabled = true;
   dom.routeExample.disabled = true;
+  dom.ruleImpactRun.disabled = true;
   dom.routeDiscoveryRun.disabled = true;
   dom.btnResetWasm.disabled = true;
   dom.btnExportJson.disabled = true;
@@ -973,6 +1032,7 @@ async function initStore() {
     dom.btnRunQuery.disabled = false;
     dom.routeDiffRun.disabled = false;
     dom.routeExample.disabled = false;
+    dom.ruleImpactRun.disabled = false;
     dom.routeDiscoveryRun.disabled = false;
     dom.btnResetWasm.disabled = false;
     dom.btnExportJson.disabled = false;
@@ -3850,6 +3910,7 @@ dom.navRouteDiff.addEventListener("click", () => setMainPane("route-diff"));
 dom.navGraph.addEventListener("click", () => setMainPane("graph"));
 dom.navConsole.addEventListener("click", () => setMainPane("console"));
 dom.routeDiffForm.addEventListener("submit", compareSelectedBaggage);
+dom.ruleImpactForm.addEventListener("submit", analyzeRuleImpact);
 dom.routeDiscoveryForm.addEventListener("submit", discoverSelectedBaggage);
 dom.routeExample.addEventListener("click", compareSourcedExample);
 dom.btnRunQuery.addEventListener("click", runCurrentQuery);

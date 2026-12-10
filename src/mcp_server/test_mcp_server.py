@@ -89,6 +89,52 @@ def test_route_diff_cli_and_extended_mcp_agree(tmp_path: Path) -> None:
     assert [edge["type"] for edge in cli_path["relationships"]] == [edge["type"] for edge in mcp_path["relationships"]]
 
 
+def test_rule_impact_cli_and_extended_mcp_are_read_only(tmp_path: Path) -> None:
+    import hashlib
+
+    from src.engine import open_store, setup_trip_baggage
+
+    db_path = tmp_path / "saved_trips.rl"
+    shutil.copyfile("store/packsafe.seed.rl", db_path)
+    conn = open_store(db_path)
+    try:
+        setup_trip_baggage(
+            conn,
+            {"id": "impact_itin", "legs": [
+                {"leg_order": 1, "origin": "SYD", "destination": "SIN", "airline": "QF"}
+            ]},
+            {"id": "impact_traveler"},
+            [{"id": "impact_bag", "bag_type": "carry_on"}],
+            [{"bag_id": "impact_bag", "item_id": "power_bank_120wh", "qty": 1, "unit_value": 120}],
+        )
+    finally:
+        conn.close()
+    before = hashlib.sha256(db_path.read_bytes()).hexdigest()
+    arguments = {
+        "rule_id": "qf_power_bank_carry_gt100_2027",
+        "before_date": "2026-12-31",
+        "after_date": "2027-01-01",
+    }
+    cli = subprocess.run(
+        [sys.executable, "-m", "src.cli", "rule-impact", "--db", str(db_path),
+         "--rule-id", arguments["rule_id"], "--before", arguments["before_date"],
+         "--after", arguments["after_date"]],
+        check=True, capture_output=True, text=True,
+    )
+    cli_report = json.loads(cli.stdout)
+    server = create_server(db_path=db_path, hybrid=False, extended_tools=True)
+
+    async def run() -> dict[str, Any]:
+        return _extract_json_payload(await server.call_tool("rule_impact", arguments))
+
+    mcp_report = asyncio.run(run())
+    assert cli_report == mcp_report
+    assert [(i["before_overall"], i["after_overall"]) for i in cli_report["impacts"]] == [
+        ("VERIFY_OFFICIAL_PORTAL", "ban"),
+    ]
+    assert hashlib.sha256(db_path.read_bytes()).hexdigest() == before
+
+
 def test_route_discovery_cli_and_extended_mcp_agree(tmp_path: Path) -> None:
     db_path = tmp_path / "discovery.rl"
     shutil.copyfile("store/packsafe.seed.rl", db_path)
@@ -361,9 +407,10 @@ class TestPackSafeMCPServer:
 
         async def _run() -> None:
             tools = await ext_server.list_tools()
-            assert len(tools) == 12
+            assert len(tools) == 13
             assert "compare_routes" in {tool.name for tool in tools}
             assert "discover_routes" in {tool.name for tool in tools}
+            assert "rule_impact" in {tool.name for tool in tools}
 
             # Seed a reviewed future-dated rule (2027-06-01) directly in store and verify trip_date passthrough via MCP
             from src.engine import open_store, register_rule_with_evidence as engine_register_rule

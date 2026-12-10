@@ -380,6 +380,66 @@ def test_2027_battery_comparison_respects_effective_date_and_rolls_back(seed_con
     )
 
 
+def test_rule_date_impact_is_scoped_to_saved_trips_and_read_only(seed_conn) -> None:
+    from src.engine.rule_impact import rule_date_impact
+
+    def trip(name: str, airline: str, wh: int, bag_type: str = "carry_on") -> None:
+        setup_trip_baggage(
+            seed_conn,
+            {"id": f"impact_{name}", "legs": [
+                {"leg_order": 1, "origin": "SYD", "destination": "SIN", "airline": airline}
+            ]},
+            {"id": f"impact_trav_{name}"},
+            [{"id": f"impact_bag_{name}", "bag_type": bag_type}],
+            [{"bag_id": f"impact_bag_{name}", "item_id": "power_bank_120wh", "qty": 1, "unit_value": wh}],
+        )
+
+    trip("large", "QF", 120)
+    trip("small", "QF", 74)
+    trip("checked", "QF", 120, "checked")
+    trip("other_airline", "SQ", 120)
+    before = (
+        list(seed_conn.execute("MATCH (n) RETURN count(n) AS n"))[0]["n"],
+        list(seed_conn.execute("MATCH ()-[r]->() RETURN count(r) AS n"))[0]["n"],
+    )
+    kwargs = {
+        "rule_id": "qf_power_bank_carry_gt100_2027",
+        "before_date": "2026-12-31",
+        "after_date": "2027-01-01",
+    }
+    report = rule_date_impact(seed_conn, **kwargs)
+    assert report["evaluated_candidates"] == 3 and not report["truncated"]
+    assert [i["itinerary_id"] for i in report["impacts"]] == ["impact_large"]
+    impact = report["impacts"][0]
+    assert (impact["before_overall"], impact["after_overall"]) == (ACTION_VERIFY_OFFICIAL_PORTAL, ACTION_BAN)
+    observation = impact["rule_observations"][0]
+    assert (observation["before_action"], observation["after_action"]) == (ACTION_VERIFY_OFFICIAL_PORTAL, ACTION_BAN)
+    assert observation["after_rule_id"] == kwargs["rule_id"]
+    path = impact["candidate_paths"][0]["graph_path"]
+    assert [edge["type"] for edge in path["relationships"]] == [
+        "TAKES", "HAS_LEG", "OPERATED_BY", "ENFORCES", "BACKED_BY",
+    ]
+    assert path["nodes"][-1]["properties"]["exact_quote"] == report["evidence"]["exact_quote"]
+    assert "not proof of prior permission" in report["note"]
+    assert rule_date_impact(seed_conn, **kwargs, max_candidates=1)["truncated"]
+    for bad in [
+        {**kwargs, "before_date": "2027-01-01"},
+        {**kwargs, "before_date": "2026-02-30"},
+        {**kwargs, "before_date": "0000-12-31"},
+        {**kwargs, "after_date": "2026-12-31"},
+        {**kwargs, "rule_id": "aa_power_bank_carry_gt100"},
+        {**kwargs, "rule_id": "us_faa_spare_lithium_checked"},
+        {**kwargs, "rule_id": "nonexistent"},
+        {**kwargs, "max_candidates": 0},
+    ]:
+        with pytest.raises(ValueError):
+            rule_date_impact(seed_conn, **bad)
+    assert before == (
+        list(seed_conn.execute("MATCH (n) RETURN count(n) AS n"))[0]["n"],
+        list(seed_conn.execute("MATCH ()-[r]->() RETURN count(r) AS n"))[0]["n"],
+    )
+
+
 def test_illustrative_route_discovery_matches_full_engine_and_rolls_back(seed_conn, tmp_path, monkeypatch) -> None:
     from src.engine.route_diff import compare_routes
     from src.engine import route_discovery

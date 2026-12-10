@@ -23,6 +23,7 @@ from src.engine.engine import (
 )
 from src.engine.route_diff import compare_routes as _compare_routes_conn
 from src.engine.route_discovery import discover_routes as _discover_routes_conn
+from src.engine.rule_impact import rule_date_impact as _rule_date_impact_conn
 
 DEFAULT_DB_PATH = "store/packsafe.work.rl"
 
@@ -79,6 +80,20 @@ def discover_routes(*args: Any, **kwargs: Any) -> Any:
     return _call_with_conn(_discover_routes_conn, args, kwargs)
 
 
+def rule_date_impact(*args: Any, **kwargs: Any) -> Any:
+    """Compare saved trips around a directly sourced airline rule's start date."""
+    db_path = kwargs.pop("db_path", None)
+    if args and isinstance(args[0], relate.Connection):
+        return _rule_date_impact_conn(*args, **kwargs)
+    if "conn" in kwargs and isinstance(kwargs["conn"], relate.Connection):
+        return _rule_date_impact_conn(*args, **kwargs)
+    conn = open_store(db_path or DEFAULT_DB_PATH, read_only=True)
+    try:
+        return _rule_date_impact_conn(conn, *args, **kwargs)
+    finally:
+        conn.close()
+
+
 def apply_split_pack(*args: Any, **kwargs: Any) -> Any:
     """Split or move a packed unit using an existing connection or db_path."""
     return _call_with_conn(_apply_split_pack_conn, args, kwargs)
@@ -125,6 +140,7 @@ __all__ = [
     "register_rule_with_evidence",
     "reset_session",
     "resolve_items",
+    "rule_date_impact",
     "review_traveler_feedback",
     "rollback_learning_batch",
     "setup_trip_baggage",
