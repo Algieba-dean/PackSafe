@@ -2,12 +2,15 @@
 
 Loads raw JSON rules (data/rules/*.json) and items (data/items_catalog.json)
 directly into Python dicts without Cypher or Relate DB, and independently
-computes compliance decisions to cross-check the graph engine.
+computes a subset of decisions to cross-check the graph engine. It does not
+implement all fact predicates, conflicting-rule handling or packing constraints;
+agreement on its tested scenarios is not comprehensive semantic parity.
 """
 
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +23,6 @@ ACTION_SEVERITY = {
     "ban": 6,
 }
 
-_NON_AUTHORITATIVE_TIERS = frozenset({"baseline_template", "candidate_submission"})
 _AIRSIDE_ONLY_CATEGORIES = frozenset({"lithium_battery", "li_battery", "liquid_aerosol_gel", "liquid_aerosol", "liquid"})
 _CUSTOMS_ONLY_CATEGORIES = frozenset({"controlled_medication", "controlled_med"})
 
@@ -83,10 +85,15 @@ class PurePythonOracle:
         placement: str,
         val: float | None,
         battery_state: str | None = None,
+        is_power_bank: bool = False,
     ) -> bool:
         if rule["scope"] not in enforces_scopes:
             return False
         if rule["placement"] != placement:
+            return False
+        if rule.get("item_subtype") and (rule["item_subtype"] != "power_bank" or not is_power_bank):
+            return False
+        if rule.get("drug_schedule") or rule.get("substance_class"):
             return False
         r_state = rule.get("battery_state")
         if r_state is not None and r_state != "any":
@@ -123,7 +130,8 @@ class PurePythonOracle:
             (depth, r)
             for depth, r in rows
             if bool(r.get("verified", True))
-            and str(r.get("provenance_tier") or "primary_excerpt") not in _NON_AUTHORITATIVE_TIERS
+            and bool((r.get("evidence") or {}).get("id"))
+            and (r.get("evidence") or {}).get("provenance_tier") in {"primary_excerpt", "verified_exception"}
         ]
         if not verified_rows:
             return None
@@ -135,6 +143,22 @@ class PurePythonOracle:
             )
         )
         return verified_rows[0][1]
+
+    @staticmethod
+    def _temporal_unknown(rule: dict[str, Any], trip_date: str | None) -> bool:
+        evidence = rule.get("evidence") or {}
+        effective = str(rule.get("effective_from") or evidence.get("effective_date") or "").strip()
+        if effective in ("", "Unknown", "None"):
+            checked = str(evidence.get("last_checked_at") or "")[:10]
+            return not checked or bool(trip_date and trip_date[:10] < checked)
+        if trip_date:
+            return effective[:10] > trip_date[:10]
+        return effective[:10] > datetime.now(timezone.utc).date().isoformat()
+
+    @staticmethod
+    def _not_yet_effective(rule: dict[str, Any], trip_date: str | None) -> bool:
+        effective = str(rule.get("effective_from") or (rule.get("evidence") or {}).get("effective_date") or "")
+        return bool(trip_date and effective not in ("", "Unknown", "None") and effective[:10] > trip_date[:10])
 
     @staticmethod
     def _build_checkpoints(legs: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -213,6 +237,7 @@ class PurePythonOracle:
         legs: list[dict[str, Any]],
         bags: dict[str, str],
         packed_items: list[dict[str, Any]],
+        trip_date: str | None = None,
     ) -> dict[str, Any]:
         """Pure-Python evaluation mirroring PackSafe semantics."""
         # 1. Expand exposures (with SUB_UNIT_OF support if parent_unit_id + component_id provided)
@@ -282,7 +307,7 @@ class PurePythonOracle:
                         "reg_category": item["reg_category"],
                         "qty": qty,
                         "unit_value": val,
-                        "battery_state": item.get("battery_state") or ("spare" if item["reg_category"] == "lithium_battery" else None),
+                        "battery_state": pi.get("battery_state") or item.get("battery_state") or ("spare" if item["reg_category"] == "lithium_battery" else None),
                         "is_power_bank": is_power_bank,
                     }
                 )
@@ -307,7 +332,8 @@ class PurePythonOracle:
                             r["jurisdiction_label"] == lbl
                             and r["jurisdiction_code"] == code
                             and r["reg_category"] == exp["reg_category"]
-                            and self._rule_matches(r, cp["enforces_scopes"], cp["placement"], val, exp.get("battery_state"))
+                            and self._rule_matches(r, cp["enforces_scopes"], cp["placement"], val, exp.get("battery_state"), exp.get("is_power_bank", False))
+                            and not self._not_yet_effective(r, trip_date)
                         ):
                             # A generic baseline link does not establish airline adoption.
                             if depth == 0:
@@ -320,7 +346,8 @@ class PurePythonOracle:
                             r["jurisdiction_label"] == lbl
                             and r["jurisdiction_code"] == code
                             and r["reg_category"] == exp["reg_category"]
-                            and self._rule_matches(r, cp["enforces_scopes"], cp["placement"], val, exp.get("battery_state"))
+                            and self._rule_matches(r, cp["enforces_scopes"], cp["placement"], val, exp.get("battery_state"), exp.get("is_power_bank", False))
+                            and not self._not_yet_effective(r, trip_date)
                         ):
                             geo_matches.append((depth, r))
 
@@ -340,12 +367,16 @@ class PurePythonOracle:
                     actions.append("VERIFY_OFFICIAL_PORTAL")
                     continue
                 winner = max(candidates, key=lambda r: ACTION_SEVERITY.get(str(r["action"]), 0))
-                if carry_power_banks > 2 and exp["placement"] == "carry_on" and exp.get("is_power_bank") and winner["action"] != "ban":
+                if self._temporal_unknown(winner, trip_date):
+                    actions.append("VERIFY_OFFICIAL_PORTAL")
+                elif carry_power_banks > 2 and exp["placement"] == "carry_on" and exp.get("is_power_bank") and winner["action"] != "ban":
                     actions.append("VERIFY_OFFICIAL_PORTAL")
                 else:
                     actions.append(str(winner["action"]))
 
                 for dom_win in candidates:
+                    if self._temporal_unknown(dom_win, trip_date):
+                        continue
                     max_val = dom_win.get("max_agg_val")
                     max_qty = dom_win.get("max_qty_per_person")
                     if max_val is None and max_qty is None:

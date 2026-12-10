@@ -28,7 +28,7 @@ SEED_DB = Path("store/packsafe.seed.rl")
 TOPO = json.loads(Path("data/rules/topology.json").read_text(encoding="utf-8"))
 CATALOG = json.loads(Path("data/items_catalog.json").read_text(encoding="utf-8"))
 
-# Use curated subset of real airports/airlines/items so every generated trip is realistic
+# Sample a small topology subset; generated combinations are not flight schedules.
 _AIRPORTS = [ap["code"] for ap in TOPO["airports"][:40]]
 _AIRLINES = [al["code"] for al in TOPO["airlines"][:30]]
 _ITEMS = [
@@ -170,6 +170,28 @@ def test_graph_engine_matches_pure_python_oracle(oracle_and_conn, trip: dict[str
             f"Mismatch on legs={trip['legs']} items={trip['items']}: "
             f"graph={graph_out['overall_action']} oracle={oracle_out['overall_action']}"
         )
+
+
+@pytest.mark.parametrize(("item_id", "placement", "value", "trip_date"), [
+    ("power_bank_20000", "checked", 74, "2026-12-10"),
+    ("spare_drone_bat_77wh", "checked", 77, "2026-12-10"),
+    ("power_bank_120wh", "carry_on", 120, "2026-12-31"),
+    ("power_bank_120wh", "carry_on", 120, "2027-01-01"),
+])
+def test_oracle_respects_carrier_subtype_and_rule_date(
+    oracle_and_conn, item_id: str, placement: str, value: float, trip_date: str,
+) -> None:
+    oracle, conn = oracle_and_conn
+    legs = [{"leg_order": 1, "origin": "SIN", "destination": "SYD", "airline": "QF"}]
+    bags = [{"id": "bag_oracle_qf", "bag_type": placement}]
+    items = [{"id": "unit_oracle_qf", "bag_id": "bag_oracle_qf", "item_id": item_id,
+              "qty": 1, "unit_value": value, "battery_state": "spare"}]
+    graph = check_itinerary_compliance(conn, "itin_oracle_qf", "trav_oracle_qf", trip_date=trip_date,
+        trip_payload={"itinerary": {"id": "itin_oracle_qf", "legs": legs},
+                      "traveler": {"id": "trav_oracle_qf"}, "bags": bags, "items": items})
+    reference = oracle.evaluate("itin_oracle_qf", "trav_oracle_qf", legs,
+                                {"bag_oracle_qf": placement}, items, trip_date=trip_date)
+    assert graph["overall_action"] == reference["overall_action"]
 
 
 @settings(max_examples=15, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
