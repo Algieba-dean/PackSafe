@@ -140,6 +140,7 @@ def evaluate(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict[str, Any]:
         "source": data["source"],
         "scope": data["scope"],
         "purpose": data["purpose"],
+        "revision_note": data["revision_note"],
         "common_facts": data["common_facts"],
         "summary": _metrics(results),
         "groups": {
@@ -168,17 +169,17 @@ def write_reports(report: dict[str, Any]) -> None:
     lines = [
         "# FAA-Sourced Checkpoint Evaluation",
         "",
-        "The labels are author-derived from one FAA FAQ and frozen before these results. "
+        "The labels are author-derived from one FAA FAQ. "
         "They are not independently annotated, representative, or a blind holdout: the same source family "
         "was available during development, and product variants reuse a small set of answers.",
-        "The label commit precedes the results in repository history; Git timestamps alone do not establish "
-        "the wall-clock ordering. The source retrieval time is recorded separately.",
+        report["revision_note"] + " Git timestamps alone do not establish wall-clock ordering; "
+        "the source retrieval time is recorded separately.",
         "",
         report["scope"],
         "",
         "The 58 variants are 29 catalog items in two placements across five closely related battery "
         "groups, not 58 independent FAA questions. Vape Wh values are hypothetical case facts, "
-        "not product specifications. All cases stipulate personal use, an undamaged battery and "
+        "not product specifications. All cases stipulate lithium-ion chemistry, personal use, an undamaged battery and "
         "short-circuit protection; checked laptops are also powered off and protected from activation. "
         "The current engine does not model all these facts.",
         "",

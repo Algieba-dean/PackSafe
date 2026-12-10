@@ -1,6 +1,7 @@
 {
-  "version": 1,
-  "purpose": "Source-derived FAA checkpoint labels frozen before running PackSafe. Product variants share a few FAA answers; they are not independent annotations or a representative travel benchmark.",
+  "version": 2,
+  "purpose": "Source-derived FAA checkpoint labels. Product variants share a few FAA answers; they are not independent annotations or a representative travel benchmark.",
+  "revision_note": "Version 1 was committed before the first evaluation but omitted the lithium-ion chemistry assumption. Version 2 records that assumption after the first evaluation without changing the expected actions.",
   "source": {
     "url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
     "snapshot": "data/evidence_cache/label_faa_battery_faq_20261210.html.gz",
@@ -13,6 +14,7 @@
     "personal_use": true,
     "protected_from_damage_and_short_circuit": true,
     "quantity": 1,
+    "battery_chemistry": "lithium_ion",
     "battery_is_not_damaged_or_recalled": true,
     "installed_device_powered_off_if_checked": true
   },

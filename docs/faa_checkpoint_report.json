@@ -1,5 +1,5 @@
 {
-  "label_sha256": "ee8c8bf704dbda8847dcc87dad6f781214875592559c49b04ce7949b3b1a1784",
+  "label_sha256": "b7e71ee238b0ed47e281160555888507197c9bba3099c96693c1b11726c9f6ae",
   "seed_sha256": "31e995affe7c23c0ba42989026f55f13b43908aefe75fc4e58ae3576d704d8c9",
   "source": {
     "url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
@@ -9,11 +9,13 @@
     "label_date": "2026-12-10"
   },
   "scope": "FAA hazardous-material guidance at a hypothetical US departure checkpoint only. TSA, airline, foreign customs, travel advisories, and operating flights are not established. Allow means allowed by this FAA source under the stipulated facts, not clearance for the trip.",
-  "purpose": "Source-derived FAA checkpoint labels frozen before running PackSafe. Product variants share a few FAA answers; they are not independent annotations or a representative travel benchmark.",
+  "purpose": "Source-derived FAA checkpoint labels. Product variants share a few FAA answers; they are not independent annotations or a representative travel benchmark.",
+  "revision_note": "Version 1 was committed before the first evaluation but omitted the lithium-ion chemistry assumption. Version 2 records that assumption after the first evaluation without changing the expected actions.",
   "common_facts": {
     "personal_use": true,
     "protected_from_damage_and_short_circuit": true,
     "quantity": 1,
+    "battery_chemistry": "lithium_ion",
     "battery_is_not_damaged_or_recalled": true,
     "installed_device_powered_off_if_checked": true
   },

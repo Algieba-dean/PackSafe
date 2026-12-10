@@ -1,15 +1,15 @@
 # FAA-Sourced Checkpoint Evaluation
 
-The labels are author-derived from one FAA FAQ and frozen before these results. They are not independently annotated, representative, or a blind holdout: the same source family was available during development, and product variants reuse a small set of answers.
-The label commit precedes the results in repository history; Git timestamps alone do not establish the wall-clock ordering. The source retrieval time is recorded separately.
+The labels are author-derived from one FAA FAQ. They are not independently annotated, representative, or a blind holdout: the same source family was available during development, and product variants reuse a small set of answers.
+Version 1 was committed before the first evaluation but omitted the lithium-ion chemistry assumption. Version 2 records that assumption after the first evaluation without changing the expected actions. Git timestamps alone do not establish wall-clock ordering; the source retrieval time is recorded separately.
 
 FAA hazardous-material guidance at a hypothetical US departure checkpoint only. TSA, airline, foreign customs, travel advisories, and operating flights are not established. Allow means allowed by this FAA source under the stipulated facts, not clearance for the trip.
 
-The 58 variants are 29 catalog items in two placements across five closely related battery groups, not 58 independent FAA questions. Vape Wh values are hypothetical case facts, not product specifications. All cases stipulate personal use, an undamaged battery and short-circuit protection; checked laptops are also powered off and protected from activation. The current engine does not model all these facts.
+The 58 variants are 29 catalog items in two placements across five closely related battery groups, not 58 independent FAA questions. Vape Wh values are hypothetical case facts, not product specifications. All cases stipulate lithium-ion chemistry, personal use, an undamaged battery and short-circuit protection; checked laptops are also powered off and protected from activation. The current engine does not model all these facts.
 
 Source: https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries (retrieved 2026-12-10T07:29:25Z); retained snapshot SHA-256: `fa817217f92630b3fff8efb9765b1bf7cc9bf13b2edd0bbdaacc3ea72fa84f42`. Quote matching checks text containment, not legal interpretation or source authenticity.
 
-Frozen label file SHA-256: `ee8c8bf704dbda8847dcc87dad6f781214875592559c49b04ce7949b3b1a1784`. Seed SHA-256: `31e995affe7c23c0ba42989026f55f13b43908aefe75fc4e58ae3576d704d8c9`.
+Frozen label file SHA-256: `b7e71ee238b0ed47e281160555888507197c9bba3099c96693c1b11726c9f6ae`. Seed SHA-256: `31e995affe7c23c0ba42989026f55f13b43908aefe75fc4e58ae3576d704d8c9`.
 
 ## Results
 
