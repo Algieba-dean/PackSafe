@@ -280,22 +280,28 @@ Then open **http://localhost:8765/web/** in your browser:
 
 ### 5. Connect an External Agent via MCP (`src/mcp_server`)
 
-PackSafe exposes 5 MCP tools (`resolve_items`, `setup_trip_baggage`, `check_itinerary_compliance`, `apply_split_pack`, `register_rule_with_evidence`) and includes [SKILL.md](./SKILL.md) with agent usage instructions. For a directly packed item, `battery_state` can be `installed`, `spare`, `detached`, or `unknown`; omission uses the catalog default. Devices with components use Split-Pack instead. Pass `compact: true` to `check_itinerary_compliance` to strip `allow` entries and verbose fields (e.g., **78.7%** smaller JSON payload on the demo itinerary while keeping `decisive_edges` and `official_portals`).
+PackSafe exposes 5 core MCP tools (`resolve_items`, `setup_trip_baggage`, `check_itinerary_compliance`, `apply_split_pack`, `register_rule_with_evidence`). Enable `--extended` for six additional tools including `compare_routes` and the rollback solver. For a directly packed item, `battery_state` can be `installed`, `spare`, `detached`, or `unknown`; omission uses the catalog default. Devices with components use Split-Pack instead. Pass `compact: true` to reduce the compliance payload.
 
 **Claude Code / Cursor MCP config snippet** (adjust the workspace path to your local clone):
 
 ```json
 {
   "mcpServers": {
+    "relate-native": {
+      "command": "/path/to/relate",
+      "args": ["serve", "--mcp", "stdio", "--read-only", "--database", "/path/to/packsafe/store/packsafe.seed.rl"],
+      "env": {"DO_NOT_TRACK": "1"}
+    },
     "packsafe": {
       "command": "/path/to/packsafe/.venv/bin/python",
-      "args": ["-m", "src.mcp_server", "--db", "/path/to/packsafe/store/packsafe.work.rl"]
+      "args": ["-m", "src.mcp_server", "--db", "/path/to/packsafe/store/packsafe.work.rl", "--extended"],
+      "env": {"PYTHONPATH": "/path/to/packsafe"}
     }
   }
 }
 ```
 
-On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Hybrid vector+Fulltext fusion (`fastembed`) is enabled by default; pass `--no-hybrid` in `"args"` to run Fulltext + exact matching only.
+The native server requires Relate CLI 1.6.0 and is read-only for graph exploration; the domain server offers structured compliance decisions and may mutate its working store. On Windows, use `.venv\\Scripts\\python.exe` as `"command"`. Pass `--no-hybrid` for Fulltext + exact matching only. See [the reproducible MCP session](./docs/mcp-session.md) for both servers and a copy-safe demonstration.
 
 ---
 

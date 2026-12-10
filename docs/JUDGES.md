@@ -74,7 +74,7 @@ Full mode runs 4 checks end-to-end:
 ## 4. Key Artifacts
 
 - [README.md](../README.md) — Architecture, quick-start example, and evaluation tables
-- [docs/mcp-session.md](./mcp-session.md) — Real 5-tool MCP Agent end-to-end session (`compact=true` payload reduction)
+- [docs/mcp-session.md](./mcp-session.md) — Reproducible native and domain MCP stdio session
 - [docs/real_world_comparison.md](./real_world_comparison.md) — 24-case offline + 12-case live web-LLM comparison
 - [docs/benchmark_report.md](./benchmark_report.md) — 60-scenario disagreement analysis. The PackSafe-generated reference is not independent ground truth; earlier accuracy and significance claims are withdrawn.
 - [schema.cypher](../schema.cypher) — Explicit `IS UNIQUE` / `IS NODE KEY` / `IS NOT NULL` ontology constraints and Fulltext/Vector indexes

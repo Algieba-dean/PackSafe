@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -86,6 +87,26 @@ def test_route_diff_cli_and_extended_mcp_agree(tmp_path: Path) -> None:
     cli_path = cli_report["routes"][0]["report"]["aggregation_violations"][0]["graph_path"]
     mcp_path = mcp_report["routes"][0]["report"]["aggregation_violations"][0]["graph_path"]
     assert [edge["type"] for edge in cli_path["relationships"]] == [edge["type"] for edge in mcp_path["relationships"]]
+
+
+def test_native_and_domain_mcp_stdio() -> None:
+    executable = os.environ.get("RELATE_BIN") or shutil.which("relate")
+    if not executable:
+        pytest.skip("Relate CLI 1.6.0 is not installed")
+    version = subprocess.run([executable, "--version"], capture_output=True, text=True, check=True)
+    if "v1.6.0" not in version.stdout:
+        pytest.skip("Native MCP integration requires Relate CLI 1.6.0")
+    result = subprocess.run(
+        [sys.executable, "scripts/mcp_route_demo.py", "--relate", executable],
+        capture_output=True, text=True, check=True, timeout=60,
+    )
+    report = json.loads(result.stdout)
+    assert report["native_mcp"]["server_version"] == "1.6.0"
+    assert "read_cypher" in report["native_mcp"]["tools"]
+    assert report["native_mcp"]["rule"]["max_qty"] == 2
+    assert "Maximum of 2 power banks per passenger" in report["native_mcp"]["rule"]["quote"]
+    assert report["packsafe_mcp"]["route_actions"] == ["ban", "VERIFY_OFFICIAL_PORTAL"]
+    assert report["packsafe_mcp"]["path_relationships"] == ["ENFORCES", "BACKED_BY"]
 
 
 class TestPackSafeMCPServer:
@@ -592,5 +613,4 @@ class TestPackSafeMCPServer:
         bad_fields = bad_enum["decisions"][0]["missing_facts"]["missing_fields"]
         assert "invalid_residency_status" in bad_fields
         assert "invalid_drug_schedule" in bad_fields
-
 
