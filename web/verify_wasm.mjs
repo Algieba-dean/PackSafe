@@ -182,6 +182,9 @@ if (
 
 let sharedQueryChecks = null;
 if (sharedQueries) {
+  if (runOn(seedDb, "MATCH (a:Airline) WHERE a.code IN ['0B','1B','1T'] RETURN count(a) AS n").rows[0].n !== 0) {
+    throw new Error("Quarantined listings must not be available as airlines.");
+  }
   const qExact = runOn(seedDb, sharedQueries.resolve_item_exact, { query: "drone" });
   const qFt = runOn(seedDb, sharedQueries.resolve_item_fulltext, { query: "power bank", limit: 3 });
   const qComps = runOn(seedDb, sharedQueries.get_item_components, { item_id: qExact.rows[0]?.item_id ?? "item_drone" });

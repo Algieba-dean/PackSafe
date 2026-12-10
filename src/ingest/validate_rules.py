@@ -62,6 +62,10 @@ def _valid_jurisdictions_from_topology(topology: dict[str, Any], errors: list[st
     airports = {ap["code"] for ap in topology.get("airports", [])}
     blocs = {bl["code"] for bl in topology.get("blocs", [])}
 
+    quarantined = {al["code"] for al in topology.get("quarantined_airline_listings", [])}
+    for code in sorted(airlines & quarantined):
+        errors.append(f"Quarantined airline {code} cannot be used in topology")
+
     for al in topology.get("airlines", []):
         if al.get("baseline") not in reg_bodies:
             errors.append(f"Airline {al.get('code')} references unknown baseline RegBody: {al.get('baseline')}")

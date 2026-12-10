@@ -34,21 +34,6 @@
       "baseline": "IATA"
     },
     {
-      "code": "0B",
-      "name": "Blue Air",
-      "baseline": "IATA"
-    },
-    {
-      "code": "1B",
-      "name": "Abacus International",
-      "baseline": "IATA"
-    },
-    {
-      "code": "1T",
-      "name": "1Time Airline",
-      "baseline": "IATA"
-    },
-    {
       "code": "20",
       "name": "Air Salone",
       "baseline": "IATA"
@@ -19811,6 +19796,23 @@
       "code": "ZYL",
       "name": "Osmany International Airport",
       "country_code": "BD"
+    }
+  ],
+  "quarantined_airline_listings": [
+    {
+      "code": "0B",
+      "name": "Blue Air",
+      "reason": "Listing requires independent review before use as an operating airline."
+    },
+    {
+      "code": "1B",
+      "name": "Abacus International",
+      "reason": "Listing requires independent review before use as an operating airline."
+    },
+    {
+      "code": "1T",
+      "name": "1Time Airline",
+      "reason": "Listing requires independent review before use as an operating airline."
     }
   ],
   "seed_itinerary": {

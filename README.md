@@ -105,7 +105,7 @@ WHERE r.placement = b.bag_type
 
 ## Why Embedded Relate Instead of a Remote Neo4j Server
 
-- **Zero-Infrastructure Portability:** The entire 5,036-node / 5,304-edge knowledge graph (`5,051-node / 5,329-edge preloaded` demo cartridge) and fulltext index live inside a single portable `.rl` file. No Docker daemon, JVM heap, or Bolt credentials required.
+- **Zero-Infrastructure Portability:** The entire 5,033-node / 5,301-edge knowledge graph (`5,048-node / 5,326-edge preloaded` demo cartridge) and fulltext index live inside a single portable `.rl` file. No Docker daemon, JVM heap, or Bolt credentials required.
 - **Transactional Rollback Search:** `solve_minimal_packing_fix` tests candidate `split`/`move` mutations inside native Relate transactions (`conn.autocommit = False` + `conn.rollback()`) without mutating the user's store during preview; it reports remaining verification and approval obligations.
 - **Route Comparison:** Compare identical baggage across candidate itineraries, returning checkpoint differences and the actual matched `Airline → RuleTier → Evidence` or `Airport → Jurisdiction → RuleTier → Evidence` graph paths. Each candidate is rolled back; missing evidence remains a verification stop. The comparison does not establish that a flight is scheduled or a route is bookable.
 - **Example Route Discovery:** A QPP explores a manually invented 20-airport network, then the full engine evaluates each path in rolled-back transactions. Modeled bans are listed separately with evidence; other results are not clearance. The network is not flight data and is neither complete nor bookable.
@@ -152,7 +152,7 @@ International multi-leg trips create overlapping baggage and customs rules that 
 - **Mode:** `single file` (`store/packsafe.rl` and `store/packsafe.seed.rl`)
 - **Why this mode:**
   - **Local privacy:** Personal itineraries, prescription medications, and bag contents stay 100% on-device and are never uploaded to a remote database.
-  - **Portable graph cartridge:** A single `.rl` file bundles topology for 248 countries, 251 airlines, 3,500 airports, 181 `RuleTier`s, 640 catalog items, `(:Evidence)` nodes, and active packing state, running the same Cypher contract in Python `relate-db` and in-browser `@relate/relate-wasm`. Topology is not policy coverage.
+  - **Portable graph cartridge:** A single `.rl` file bundles topology for 248 countries, 248 airlines, 3,500 airports, 181 `RuleTier`s, 640 catalog items, `(:Evidence)` nodes, and active packing state, running the same Cypher contract in Python `relate-db` and in-browser `@relate/relate-wasm`. Topology is not policy coverage or proof that a carrier currently operates; three suspect listings are quarantined outside the graph.
 - **Schema & Ontology Constraints ([schema.cypher](./schema.cypher)):** Explicit `IS UNIQUE` / `IS NODE KEY` constraints on all 14 core labels (`RegCategory`, `Airline`, `Country`, `Airport`, `RuleTier`, `Evidence`, `Item`, `Component`, etc.), `IS NOT NULL` ontology invariants (`RuleTier.action`, `RuleTier.placement`, `Evidence.source_url`, `Evidence.quote`, `Evidence.provenance_tier`, `Transit.recheck_baggage`, `ENFORCES.scope`), plus Fulltext (`item_ft`) and 384-dim Vector (`item_vec`) indexes—executed idempotently during `src/ingest/ingest.py` and verified by `src/engine/test_graph_constraints.py`.
 - **What the graph models:**
   - **Interval-first dual-domain depth override:** Evaluates Aviation Security and Geography/Customs independently, filters half-open `RuleTier` intervals `(min_val, max_val]` first, then resolves specificity by path depth (`Airport/Airline > Country > Bloc/RegBody`) so an airline tightening `100–160Wh` never shadows IATA's `0–100Wh` baseline.
@@ -329,8 +329,8 @@ The native server requires Relate CLI 1.6.0 and is read-only for graph explorati
 
 ## Where the data lives
 
-- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`5,051` nodes / `5,329` relationships) — includes 248 countries, 251 airlines, 3,500 airports, 181 seed `RuleTier`s, 640 catalog items, a multi-leg itinerary, and explicitly synthetic learned candidates. Rebuild via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl`.
-- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — rule and catalog data, a topology itinerary, and no traveler baggage (`5,036` nodes / `5,304` edges). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl`.
+- **Preloaded demo cartridge:** [store/packsafe.rl](./store/packsafe.rl) (`5,048` nodes / `5,326` relationships) — includes 248 countries, 248 airlines, 3,500 airports, 181 seed `RuleTier`s, 640 catalog items, a multi-leg itinerary, and explicitly synthetic learned candidates. Rebuild via `python -m src.ingest.preload_demo --seed store/packsafe.seed.rl --output store/packsafe.rl`.
+- **Clean baseline seed:** [store/packsafe.seed.rl](./store/packsafe.seed.rl) — rule and catalog data, a topology itinerary, and no traveler baggage (`5,033` nodes / `5,301` edges). Rebuild via `python -m src.ingest --output store/packsafe.seed.rl`.
 - **Mutable working store:** `store/packsafe.work.rl` (`.gitignore`d) — auto-initialized from `store/packsafe.seed.rl` by `make demo`, `make eval`, and `make reset` so `store/packsafe.rl` is never mutated during local runs.
 - **Rule & item sources:** [data/rules/](./data/rules/), [data/items_catalog.json](./data/items_catalog.json), [data/eval_cases.json](./data/eval_cases.json).
 

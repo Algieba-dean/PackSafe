@@ -132,6 +132,21 @@ def test_trip_setup_respects_caller_transaction_and_rollback(seed_conn) -> None:
         seed_conn.autocommit = original
 
 
+def test_quarantined_airline_listings_are_not_routable(seed_conn) -> None:
+    for code in ("0B", "1B", "1T"):
+        assert not list(seed_conn.execute("MATCH (a:Airline {code:$code}) RETURN a.code AS code", {"code": code}))
+        with pytest.raises(ValueError):
+            setup_trip_baggage(
+                seed_conn,
+                itinerary={"id": "quarantine_test", "legs": [
+                    {"leg_order": 1, "origin": "SIN", "destination": "SYD", "airline": code}
+                ]},
+                traveler={"id": "quarantine_trav", "name": "Quarantine test"},
+                bags=[{"id": "quarantine_bag", "bag_type": "carry_on"}],
+                items=[],
+            )
+
+
 def test_route_comparison_is_rolled_back_and_cites_real_rule_path(seed_conn) -> None:
     from src.engine.engine import _compute_state_snapshot
     from src.engine.route_diff import compare_routes

@@ -63,6 +63,13 @@ and cannot govern formal decisions. Inspect the current rule files or run
 Retained excerpts and snapshot hashes support reproducibility but do not independently
 establish source authenticity, the legal applicability of an interpretation, or currency.
 
+**Airline listing quarantine:** The inherited entries for Abacus International
+(`1B`), 1Time Airline (`1T`) and Blue Air (`0B`) are retained only under
+`quarantined_airline_listings` in `data/rules/topology.json`; they are not
+selectable or routable airline nodes. This is not an assertion about current
+code ownership. The remaining topology listings have not all been independently
+reviewed and are not proof of an operating carrier or its IATA membership.
+
 **Review finding, 2026-12-10:** The GOV.UK medicine page's prior 3-month and Schedule 1
 quotations were paraphrases. Four UK evidence records now contain text matched against the
 page, SHA-256 `47aa70d695edc5b9dc6bde7d40fc679253a824c204210aceb7a1d568878ebc13`
