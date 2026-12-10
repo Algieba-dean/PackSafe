@@ -9,7 +9,7 @@ The 58 variants are 29 catalog items in two placements across five closely relat
 
 Source: https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries (retrieved 2026-12-10T07:29:25Z); retained snapshot SHA-256: `fa817217f92630b3fff8efb9765b1bf7cc9bf13b2edd0bbdaacc3ea72fa84f42`. Quote matching checks text containment, not legal interpretation or source authenticity.
 
-Frozen label file SHA-256: `b7e71ee238b0ed47e281160555888507197c9bba3099c96693c1b11726c9f6ae`. Seed SHA-256: `2a486acb10945ada79dbd7a103c92a8a30867662502ec4b05f6d161d5eb7433a`.
+Frozen label file SHA-256 (LF-normalized): `b7e71ee238b0ed47e281160555888507197c9bba3099c96693c1b11726c9f6ae`. Seed SHA-256: `2a486acb10945ada79dbd7a103c92a8a30867662502ec4b05f6d161d5eb7433a`.
 
 ## Results
 

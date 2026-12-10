@@ -51,6 +51,21 @@ def test_faa_checkpoint_report_matches_current_seed() -> None:
     assert current["groups"] == recorded["groups"]
 
 
+def test_faa_report_is_stable_with_windows_line_endings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from src.eval import faa_checkpoint_eval
+
+    label_bytes = faa_checkpoint_eval.LABELS.read_bytes().replace(b"\r\n", b"\n")
+    windows_labels = tmp_path / "windows_labels.json"
+    windows_labels.write_bytes(label_bytes.replace(b"\n", b"\r\n"))
+    monkeypatch.setattr(faa_checkpoint_eval, "LABELS", windows_labels)
+
+    current = faa_checkpoint_eval.evaluate()
+    recorded = json.loads(Path("docs/faa_checkpoint_report.json").read_text(encoding="utf-8"))
+    assert current["label_sha256"] == recorded["label_sha256"]
+    assert current["summary"] == recorded["summary"]
+    assert current["groups"] == recorded["groups"]
+
+
 class TestEvalSchema:
     def test_day2_eval_cases_validates_and_has_20_cases(self) -> None:
         cases = load_and_validate_cases("data/eval_cases.json")

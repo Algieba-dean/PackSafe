@@ -93,7 +93,7 @@ def _metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def evaluate(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict[str, Any]:
-    data, cases = load_cases()
+    data, cases = load_cases(LABELS)
     results: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory() as tmp:
         db_path = Path(tmp) / "faa-eval.rl"
@@ -135,7 +135,7 @@ def evaluate(seed_db: Path = Path("store/packsafe.seed.rl")) -> dict[str, Any]:
             conn.close()
 
     return {
-        "label_sha256": hashlib.sha256(LABELS.read_bytes()).hexdigest(),
+        "label_sha256": hashlib.sha256(LABELS.read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
         "seed_sha256": hashlib.sha256(seed_db.read_bytes()).hexdigest(),
         "source": data["source"],
         "scope": data["scope"],
@@ -187,7 +187,7 @@ def write_reports(report: dict[str, Any]) -> None:
         f"retained snapshot SHA-256: `{source['snapshot_sha256']}`. "
         "Quote matching checks text containment, not legal interpretation or source authenticity.",
         "",
-        f"Frozen label file SHA-256: `{report['label_sha256']}`. "
+        f"Frozen label file SHA-256 (LF-normalized): `{report['label_sha256']}`. "
         f"Seed SHA-256: `{report['seed_sha256']}`.",
         "",
         "## Results",
