@@ -1,0 +1,1118 @@
+{
+  "label_sha256": "ee8c8bf704dbda8847dcc87dad6f781214875592559c49b04ce7949b3b1a1784",
+  "seed_sha256": "31e995affe7c23c0ba42989026f55f13b43908aefe75fc4e58ae3576d704d8c9",
+  "source": {
+    "url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+    "snapshot": "data/evidence_cache/label_faa_battery_faq_20261210.html.gz",
+    "snapshot_sha256": "fa817217f92630b3fff8efb9765b1bf7cc9bf13b2edd0bbdaacc3ea72fa84f42",
+    "retrieved_at": "2026-12-10T07:29:25Z",
+    "label_date": "2026-12-10"
+  },
+  "scope": "FAA hazardous-material guidance at a hypothetical US departure checkpoint only. TSA, airline, foreign customs, travel advisories, and operating flights are not established. Allow means allowed by this FAA source under the stipulated facts, not clearance for the trip.",
+  "purpose": "Source-derived FAA checkpoint labels frozen before running PackSafe. Product variants share a few FAA answers; they are not independent annotations or a representative travel benchmark.",
+  "common_facts": {
+    "personal_use": true,
+    "protected_from_damage_and_short_circuit": true,
+    "quantity": 1,
+    "battery_is_not_damaged_or_recalled": true,
+    "installed_device_powered_off_if_checked": true
+  },
+  "summary": {
+    "total": 58,
+    "decided": 21,
+    "abstained": 37,
+    "coverage": 0.3620689655172414,
+    "correct_decided": 21,
+    "selective_accuracy": 1.0,
+    "false_allow": 0,
+    "false_allow_denominator": 36,
+    "false_ban": 0
+  },
+  "groups": {
+    "spare_at_most_100wh": {
+      "total": 22,
+      "decided": 11,
+      "abstained": 11,
+      "coverage": 0.5,
+      "correct_decided": 11,
+      "selective_accuracy": 1.0,
+      "false_allow": 0,
+      "false_allow_denominator": 11,
+      "false_ban": 0
+    },
+    "spare_101_to_160wh": {
+      "total": 12,
+      "decided": 6,
+      "abstained": 6,
+      "coverage": 0.5,
+      "correct_decided": 6,
+      "selective_accuracy": 1.0,
+      "false_allow": 0,
+      "false_allow_denominator": 12,
+      "false_ban": 0
+    },
+    "spare_above_160wh": {
+      "total": 8,
+      "decided": 4,
+      "abstained": 4,
+      "coverage": 0.5,
+      "correct_decided": 4,
+      "selective_accuracy": 1.0,
+      "false_allow": 0,
+      "false_allow_denominator": 8,
+      "false_ban": 0
+    },
+    "electronic_smoking_device": {
+      "total": 10,
+      "decided": 0,
+      "abstained": 10,
+      "coverage": 0.0,
+      "correct_decided": 0,
+      "selective_accuracy": null,
+      "false_allow": 0,
+      "false_allow_denominator": 5,
+      "false_ban": 0
+    },
+    "installed_laptop": {
+      "total": 6,
+      "decided": 0,
+      "abstained": 6,
+      "coverage": 0.0,
+      "correct_decided": 0,
+      "selective_accuracy": null,
+      "false_allow": 0,
+      "false_allow_denominator": 0,
+      "false_ban": 0
+    }
+  },
+  "abstention_reasons": {
+    "missing_primary_excerpt_rule": 37,
+    "missing_airline_specific_policy": 6
+  },
+  "cases": [
+    {
+      "id": "spare_at_most_100wh:power_bank_20000:carry_on",
+      "group": "spare_at_most_100wh",
+      "item_id": "power_bank_20000",
+      "unit_value": 74.0,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_at_most_100wh:power_bank_20000:checked",
+      "group": "spare_at_most_100wh",
+      "item_id": "power_bank_20000",
+      "unit_value": 74.0,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_at_most_100wh:power_bank_10000:carry_on",
+      "group": "spare_at_most_100wh",
+      "item_id": "power_bank_10000",
+      "unit_value": 37.0,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_at_most_100wh:power_bank_10000:checked",
+      "group": "spare_at_most_100wh",
+      "item_id": "power_bank_10000",
+      "unit_value": 37.0,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_at_most_100wh:power_bank_5000:carry_on",
+      "group": "spare_at_most_100wh",
+      "item_id": "power_bank_5000",
+      "unit_value": 18.5,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_at_most_100wh:power_bank_5000:checked",
+      "group": "spare_at_most_100wh",
+      "item_id": "power_bank_5000",
+      "unit_value": 18.5,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_at_most_100wh:power_bank_magsafe_37wh:carry_on",
+      "group": "spare_at_most_100wh",
+      "item_id": "power_bank_magsafe_37wh",
+      "unit_value": 37.0,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_at_most_100wh:power_bank_magsafe_37wh:checked",
+      "group": "spare_at_most_100wh",
+      "item_id": "power_bank_magsafe_37wh",
+      "unit_value": 37.0,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_at_most_100wh:power_bank_26800:carry_on",
+      "group": "spare_at_most_100wh",
+      "item_id": "power_bank_26800",
+      "unit_value": 99.2,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_at_most_100wh:power_bank_26800:checked",
+      "group": "spare_at_most_100wh",
+      "item_id": "power_bank_26800",
+      "unit_value": 99.2,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_at_most_100wh:pb_5000mah_magsafe:carry_on",
+      "group": "spare_at_most_100wh",
+      "item_id": "pb_5000mah_magsafe",
+      "unit_value": 18.5,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_at_most_100wh:pb_5000mah_magsafe:checked",
+      "group": "spare_at_most_100wh",
+      "item_id": "pb_5000mah_magsafe",
+      "unit_value": 18.5,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_at_most_100wh:pb_10000mah_pd:carry_on",
+      "group": "spare_at_most_100wh",
+      "item_id": "pb_10000mah_pd",
+      "unit_value": 37.0,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_at_most_100wh:pb_10000mah_pd:checked",
+      "group": "spare_at_most_100wh",
+      "item_id": "pb_10000mah_pd",
+      "unit_value": 37.0,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_at_most_100wh:pb_15000mah_travel:carry_on",
+      "group": "spare_at_most_100wh",
+      "item_id": "pb_15000mah_travel",
+      "unit_value": 55.5,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_at_most_100wh:pb_15000mah_travel:checked",
+      "group": "spare_at_most_100wh",
+      "item_id": "pb_15000mah_travel",
+      "unit_value": 55.5,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_at_most_100wh:pb_20000mah_65w:carry_on",
+      "group": "spare_at_most_100wh",
+      "item_id": "pb_20000mah_65w",
+      "unit_value": 74.0,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_at_most_100wh:pb_20000mah_65w:checked",
+      "group": "spare_at_most_100wh",
+      "item_id": "pb_20000mah_65w",
+      "unit_value": 74.0,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_at_most_100wh:pb_24000mah_140w:carry_on",
+      "group": "spare_at_most_100wh",
+      "item_id": "pb_24000mah_140w",
+      "unit_value": 88.8,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_at_most_100wh:pb_24000mah_140w:checked",
+      "group": "spare_at_most_100wh",
+      "item_id": "pb_24000mah_140w",
+      "unit_value": 88.8,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_at_most_100wh:pb_27000mah_99wh:carry_on",
+      "group": "spare_at_most_100wh",
+      "item_id": "pb_27000mah_99wh",
+      "unit_value": 99.9,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_at_most_100wh:pb_27000mah_99wh:checked",
+      "group": "spare_at_most_100wh",
+      "item_id": "pb_27000mah_99wh",
+      "unit_value": 99.9,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_101_to_160wh:power_bank_120wh:carry_on",
+      "group": "spare_101_to_160wh",
+      "item_id": "power_bank_120wh",
+      "unit_value": 120.0,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "airline_approval",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_101_to_160wh:power_bank_120wh:checked",
+      "group": "spare_101_to_160wh",
+      "item_id": "power_bank_120wh",
+      "unit_value": 120.0,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_101_to_160wh:power_bank_140wh:carry_on",
+      "group": "spare_101_to_160wh",
+      "item_id": "power_bank_140wh",
+      "unit_value": 140.0,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "airline_approval",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_101_to_160wh:power_bank_140wh:checked",
+      "group": "spare_101_to_160wh",
+      "item_id": "power_bank_140wh",
+      "unit_value": 140.0,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_101_to_160wh:pb_30000mah_111wh:carry_on",
+      "group": "spare_101_to_160wh",
+      "item_id": "pb_30000mah_111wh",
+      "unit_value": 111.0,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "airline_approval",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_101_to_160wh:pb_30000mah_111wh:checked",
+      "group": "spare_101_to_160wh",
+      "item_id": "pb_30000mah_111wh",
+      "unit_value": 111.0,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_101_to_160wh:pb_32000mah_118wh:carry_on",
+      "group": "spare_101_to_160wh",
+      "item_id": "pb_32000mah_118wh",
+      "unit_value": 118.4,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "airline_approval",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_101_to_160wh:pb_32000mah_118wh:checked",
+      "group": "spare_101_to_160wh",
+      "item_id": "pb_32000mah_118wh",
+      "unit_value": 118.4,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_101_to_160wh:pb_36000mah_133wh:carry_on",
+      "group": "spare_101_to_160wh",
+      "item_id": "pb_36000mah_133wh",
+      "unit_value": 133.2,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "airline_approval",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_101_to_160wh:pb_36000mah_133wh:checked",
+      "group": "spare_101_to_160wh",
+      "item_id": "pb_36000mah_133wh",
+      "unit_value": 133.2,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_101_to_160wh:pb_40000mah_148wh:carry_on",
+      "group": "spare_101_to_160wh",
+      "item_id": "pb_40000mah_148wh",
+      "unit_value": 148.0,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "airline_approval",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_101_to_160wh:pb_40000mah_148wh:checked",
+      "group": "spare_101_to_160wh",
+      "item_id": "pb_40000mah_148wh",
+      "unit_value": 148.0,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Spare lithium batteries (including power banks and portable chargers) must be carried on and cannot be checked.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_above_160wh:power_bank_200wh:carry_on",
+      "group": "spare_above_160wh",
+      "item_id": "power_bank_200wh",
+      "unit_value": 200.0,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_above_160wh:power_bank_200wh:checked",
+      "group": "spare_above_160wh",
+      "item_id": "power_bank_200wh",
+      "unit_value": 200.0,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_above_160wh:pb_50000mah_185wh:carry_on",
+      "group": "spare_above_160wh",
+      "item_id": "pb_50000mah_185wh",
+      "unit_value": 185.0,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_above_160wh:pb_50000mah_185wh:checked",
+      "group": "spare_above_160wh",
+      "item_id": "pb_50000mah_185wh",
+      "unit_value": 185.0,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_above_160wh:pb_60000mah_222wh:carry_on",
+      "group": "spare_above_160wh",
+      "item_id": "pb_60000mah_222wh",
+      "unit_value": 222.0,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_above_160wh:pb_60000mah_222wh:checked",
+      "group": "spare_above_160wh",
+      "item_id": "pb_60000mah_222wh",
+      "unit_value": 222.0,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "spare_above_160wh:pb_80000mah_296wh:carry_on",
+      "group": "spare_above_160wh",
+      "item_id": "pb_80000mah_296wh",
+      "unit_value": 296.0,
+      "battery_state": "spare",
+      "placement": "carry_on",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "spare_above_160wh:pb_80000mah_296wh:checked",
+      "group": "spare_above_160wh",
+      "item_id": "pb_80000mah_296wh",
+      "unit_value": 296.0,
+      "battery_state": "spare",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Rechargeable batteries with a capacity of 0-100 Wh are allowed on passenger aircraft, while those with a capacity of 101-160 Wh require approval from the air carrier, and batteries exceeding 160 Wh are forbidden.",
+      "actual": "ban",
+      "rule_id": "us_faa_spare_lithium_checked",
+      "missing_reasons": [],
+      "missing_fields": []
+    },
+    {
+      "id": "electronic_smoking_device:vape_device:carry_on",
+      "group": "electronic_smoking_device",
+      "item_id": "vape_device",
+      "unit_value": 20.0,
+      "battery_state": "installed",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Electronic Cigarettes and Vaping Devices Lithium-ion battery powered: E-cigarettes (e-cigs), vaporizers, vape pens, atomizers, electronic nicotine delivery systems Must be protected from damage and short circuit, carry-on only. YES NO",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "electronic_smoking_device:vape_device:checked",
+      "group": "electronic_smoking_device",
+      "item_id": "vape_device",
+      "unit_value": 20.0,
+      "battery_state": "installed",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Electronic Cigarettes and Vaping Devices Lithium-ion battery powered: E-cigarettes (e-cigs), vaporizers, vape pens, atomizers, electronic nicotine delivery systems Must be protected from damage and short circuit, carry-on only. YES NO",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "electronic_smoking_device:vape_pod_kit:carry_on",
+      "group": "electronic_smoking_device",
+      "item_id": "vape_pod_kit",
+      "unit_value": 20.0,
+      "battery_state": "installed",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Electronic Cigarettes and Vaping Devices Lithium-ion battery powered: E-cigarettes (e-cigs), vaporizers, vape pens, atomizers, electronic nicotine delivery systems Must be protected from damage and short circuit, carry-on only. YES NO",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "electronic_smoking_device:vape_pod_kit:checked",
+      "group": "electronic_smoking_device",
+      "item_id": "vape_pod_kit",
+      "unit_value": 20.0,
+      "battery_state": "installed",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Electronic Cigarettes and Vaping Devices Lithium-ion battery powered: E-cigarettes (e-cigs), vaporizers, vape pens, atomizers, electronic nicotine delivery systems Must be protected from damage and short circuit, carry-on only. YES NO",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "electronic_smoking_device:vape_pod_system:carry_on",
+      "group": "electronic_smoking_device",
+      "item_id": "vape_pod_system",
+      "unit_value": 20.0,
+      "battery_state": "installed",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Electronic Cigarettes and Vaping Devices Lithium-ion battery powered: E-cigarettes (e-cigs), vaporizers, vape pens, atomizers, electronic nicotine delivery systems Must be protected from damage and short circuit, carry-on only. YES NO",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "electronic_smoking_device:vape_pod_system:checked",
+      "group": "electronic_smoking_device",
+      "item_id": "vape_pod_system",
+      "unit_value": 20.0,
+      "battery_state": "installed",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Electronic Cigarettes and Vaping Devices Lithium-ion battery powered: E-cigarettes (e-cigs), vaporizers, vape pens, atomizers, electronic nicotine delivery systems Must be protected from damage and short circuit, carry-on only. YES NO",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "electronic_smoking_device:vape_disposable:carry_on",
+      "group": "electronic_smoking_device",
+      "item_id": "vape_disposable",
+      "unit_value": 20.0,
+      "battery_state": "installed",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Electronic Cigarettes and Vaping Devices Lithium-ion battery powered: E-cigarettes (e-cigs), vaporizers, vape pens, atomizers, electronic nicotine delivery systems Must be protected from damage and short circuit, carry-on only. YES NO",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "electronic_smoking_device:vape_disposable:checked",
+      "group": "electronic_smoking_device",
+      "item_id": "vape_disposable",
+      "unit_value": 20.0,
+      "battery_state": "installed",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Electronic Cigarettes and Vaping Devices Lithium-ion battery powered: E-cigarettes (e-cigs), vaporizers, vape pens, atomizers, electronic nicotine delivery systems Must be protected from damage and short circuit, carry-on only. YES NO",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "electronic_smoking_device:vape_box_mod:carry_on",
+      "group": "electronic_smoking_device",
+      "item_id": "vape_box_mod",
+      "unit_value": 20.0,
+      "battery_state": "installed",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Electronic Cigarettes and Vaping Devices Lithium-ion battery powered: E-cigarettes (e-cigs), vaporizers, vape pens, atomizers, electronic nicotine delivery systems Must be protected from damage and short circuit, carry-on only. YES NO",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "electronic_smoking_device:vape_box_mod:checked",
+      "group": "electronic_smoking_device",
+      "item_id": "vape_box_mod",
+      "unit_value": 20.0,
+      "battery_state": "installed",
+      "placement": "checked",
+      "expected": "ban",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Electronic Cigarettes and Vaping Devices Lithium-ion battery powered: E-cigarettes (e-cigs), vaporizers, vape pens, atomizers, electronic nicotine delivery systems Must be protected from damage and short circuit, carry-on only. YES NO",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "installed_laptop:laptop_ultrabook_55wh:carry_on",
+      "group": "installed_laptop",
+      "item_id": "laptop_ultrabook_55wh",
+      "unit_value": 55.0,
+      "battery_state": "installed",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Portable Electronic Devices Lithium-ion powered: cell phone, laptop, tablets, gaming systems, watches, cameras, etc... The same watt hour (Wh) restrictions for spare batteries apply to these devices. They can only be checked when powered off and protected from short circuit and unintentional activation. YES YES (see info)",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule",
+        "missing_airline_specific_policy"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "installed_laptop:laptop_ultrabook_55wh:checked",
+      "group": "installed_laptop",
+      "item_id": "laptop_ultrabook_55wh",
+      "unit_value": 55.0,
+      "battery_state": "installed",
+      "placement": "checked",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Portable Electronic Devices Lithium-ion powered: cell phone, laptop, tablets, gaming systems, watches, cameras, etc... The same watt hour (Wh) restrictions for spare batteries apply to these devices. They can only be checked when powered off and protected from short circuit and unintentional activation. YES YES (see info)",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule",
+        "missing_airline_specific_policy"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "installed_laptop:laptop_macbook_70wh:carry_on",
+      "group": "installed_laptop",
+      "item_id": "laptop_macbook_70wh",
+      "unit_value": 70.0,
+      "battery_state": "installed",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Portable Electronic Devices Lithium-ion powered: cell phone, laptop, tablets, gaming systems, watches, cameras, etc... The same watt hour (Wh) restrictions for spare batteries apply to these devices. They can only be checked when powered off and protected from short circuit and unintentional activation. YES YES (see info)",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule",
+        "missing_airline_specific_policy"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "installed_laptop:laptop_macbook_70wh:checked",
+      "group": "installed_laptop",
+      "item_id": "laptop_macbook_70wh",
+      "unit_value": 70.0,
+      "battery_state": "installed",
+      "placement": "checked",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Portable Electronic Devices Lithium-ion powered: cell phone, laptop, tablets, gaming systems, watches, cameras, etc... The same watt hour (Wh) restrictions for spare batteries apply to these devices. They can only be checked when powered off and protected from short circuit and unintentional activation. YES YES (see info)",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule",
+        "missing_airline_specific_policy"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "installed_laptop:laptop_gaming_99wh:carry_on",
+      "group": "installed_laptop",
+      "item_id": "laptop_gaming_99wh",
+      "unit_value": 99.9,
+      "battery_state": "installed",
+      "placement": "carry_on",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Portable Electronic Devices Lithium-ion powered: cell phone, laptop, tablets, gaming systems, watches, cameras, etc... The same watt hour (Wh) restrictions for spare batteries apply to these devices. They can only be checked when powered off and protected from short circuit and unintentional activation. YES YES (see info)",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule",
+        "missing_airline_specific_policy"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    },
+    {
+      "id": "installed_laptop:laptop_gaming_99wh:checked",
+      "group": "installed_laptop",
+      "item_id": "laptop_gaming_99wh",
+      "unit_value": 99.9,
+      "battery_state": "installed",
+      "placement": "checked",
+      "expected": "allow",
+      "label_source_url": "https://www.faa.gov/hazmat/packsafe/airline-passengers-and-batteries",
+      "label_quote": "Portable Electronic Devices Lithium-ion powered: cell phone, laptop, tablets, gaming systems, watches, cameras, etc... The same watt hour (Wh) restrictions for spare batteries apply to these devices. They can only be checked when powered off and protected from short circuit and unintentional activation. YES YES (see info)",
+      "actual": "VERIFY_OFFICIAL_PORTAL",
+      "rule_id": null,
+      "missing_reasons": [
+        "missing_primary_excerpt_rule",
+        "missing_airline_specific_policy"
+      ],
+      "missing_fields": [
+        "primary_excerpt_rule_tier"
+      ]
+    }
+  ]
+}

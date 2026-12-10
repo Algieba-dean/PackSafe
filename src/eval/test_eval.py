@@ -13,6 +13,44 @@ from src.eval.runner import format_report, run_eval
 from src.eval.schema import EvalSchemaError, load_and_validate_cases, validate_case
 
 
+def test_faa_checkpoint_labels_match_retained_source(tmp_path: Path) -> None:
+    from src.eval.faa_checkpoint_eval import load_cases
+
+    data, cases = load_cases()
+    assert len(cases) == 58
+    assert len({case["id"] for case in cases}) == len(cases)
+    assert all(case["label_source_url"] == data["source"]["url"] and case["label_quote"] for case in cases)
+    data["quotes"]["capacity"] = "This sentence is not in the FAA source."
+    tampered = tmp_path / "tampered-labels.json"
+    tampered.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match="not in the retained source"):
+        load_cases(tampered)
+
+
+def test_faa_metrics_separate_abstention_from_accuracy() -> None:
+    from src.eval.faa_checkpoint_eval import _metrics
+
+    metrics = _metrics([
+        {"expected": "allow", "actual": "VERIFY_OFFICIAL_PORTAL"},
+        {"expected": "ban", "actual": "ban"},
+        {"expected": "airline_approval", "actual": "allow"},
+    ])
+    assert metrics["decided"] == 2 and metrics["abstained"] == 1
+    assert metrics["correct_decided"] == 1 and metrics["selective_accuracy"] == 0.5
+    assert metrics["false_allow"] == 1 and metrics["false_allow_denominator"] == 2
+
+
+def test_faa_checkpoint_report_matches_current_seed() -> None:
+    from src.eval.faa_checkpoint_eval import evaluate
+
+    current = evaluate()
+    recorded = json.loads(Path("docs/faa_checkpoint_report.json").read_text(encoding="utf-8"))
+    assert current["label_sha256"] == recorded["label_sha256"]
+    assert current["seed_sha256"] == recorded["seed_sha256"]
+    assert current["summary"] == recorded["summary"]
+    assert current["groups"] == recorded["groups"]
+
+
 class TestEvalSchema:
     def test_day2_eval_cases_validates_and_has_20_cases(self) -> None:
         cases = load_and_validate_cases("data/eval_cases.json")
@@ -479,4 +517,3 @@ class TestBaselineAndOracle:
         res = cross_check_oracle_vs_graph()
         assert res["total_scenarios"] >= 5
         assert res["all_matched"], f"Oracle mismatch: {res}"
-
