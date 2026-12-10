@@ -22,8 +22,8 @@ else
   PY="python"
 fi
 
-if ! "$PY" -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
-  echo "ERROR: PackSafe requires Python 3.11 or newer; found $("$PY" --version 2>&1)." >&2
+if ! "$PY" -c 'import sys; sys.exit(sys.version_info < (3, 11) or sys.version_info.releaselevel != "final")'; then
+  echo "ERROR: PackSafe requires a stable Python 3.11 or newer (pre-releases are unsupported); found $("$PY" --version 2>&1)." >&2
   exit 1
 fi
 if ! "$PY" -c 'from importlib.metadata import version; import sys; sys.exit(version("relate-db") != "1.6.0")' 2>/dev/null; then

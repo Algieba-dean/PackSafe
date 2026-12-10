@@ -108,8 +108,10 @@ describes the graph trace, not proof of legal applicability.
 
 ## Setup And Run
 
-Requires Python 3.11+, Node.js for the WASM parity check, and network access
-for initial dependency installation. From the repository root:
+Requires a stable Python 3.11+ release (not a pre-release), Node.js for the
+WASM parity check, and network access for initial dependency installation.
+Check `python3 --version` and select a stable interpreter if needed. From the
+repository root:
 
 ```bash
 python3 -m venv .venv
