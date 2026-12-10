@@ -389,7 +389,7 @@ def ingest_items(db: relate.connection.Connection, items: list[dict[str, Any]]) 
                 "default_unit_value": item.get("default_unit_value"),
                 "source": item.get("source", "catalog_baseline"),
                 "verified": bool(item.get("verified", True)),
-                "battery_state": item.get("battery_state") or ("spare" if item.get("reg_category") == "lithium_battery" else None),
+                "battery_state": item.get("battery_state"),
                 "liquid_kind": item.get("liquid_kind"),
                 "drug_schedule": item.get("drug_schedule"),
             },

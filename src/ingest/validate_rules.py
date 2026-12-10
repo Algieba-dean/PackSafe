@@ -337,6 +337,12 @@ def validate_items_catalog(catalog_path: Path, rules_dir: Path) -> dict[str, Any
         _check_english_text(item.get("name"), f"Item {iid} name", errors)
         _check_english_text(item.get("description"), f"Item {iid} description", errors)
 
+        battery_state = item.get("battery_state")
+        if battery_state is not None and (
+            not isinstance(battery_state, str) or battery_state not in {"installed", "spare", "unknown"}
+        ):
+            errors.append(f"Item {iid} has invalid catalog battery state")
+
         kind = item.get("liquid_kind")
         if kind is not None and (
             not isinstance(kind, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", kind)

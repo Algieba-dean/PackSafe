@@ -41,6 +41,31 @@ def test_liquid_candidates_are_unverified_in_both_stores() -> None:
 
 
 class TestRuleValidation:
+    def test_unspecified_battery_state_stays_unknown(self, tmp_path: Path) -> None:
+        from src.ingest.ingest import ingest_items
+
+        db = tmp_path / "battery_state.rl"
+        shutil.copy2(SEED_DB_PATH, db)
+        conn = relate.connect(str(db))
+        item = {
+            "id": "synthetic_unspecified_battery", "name": "Test battery device",
+            "aliases": [], "category": "electronics", "description": "Battery state not specified.",
+            "reg_category": "lithium_battery",
+        }
+        try:
+            ingest_items(conn, [item])
+            row = list(conn.execute(
+                "MATCH (i:Item {id:'synthetic_unspecified_battery'}) RETURN i.battery_state AS battery_state"
+            ))[0]
+            assert row["battery_state"] is None
+        finally:
+            conn.close()
+        item["battery_state"] = "detached"
+        catalog = tmp_path / "bad-battery-catalog.json"
+        catalog.write_text(json.dumps({"items": [item]}), encoding="utf-8")
+        with pytest.raises(ValueError, match="invalid catalog battery state"):
+            validate_items_catalog(catalog, RULES_DIR)
+
     def test_reingest_rejects_stale_item_categories_without_deleting_them(self, tmp_path: Path) -> None:
         from src.ingest.ingest import ingest_items
 

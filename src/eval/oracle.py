@@ -307,7 +307,7 @@ class PurePythonOracle:
                         "reg_category": item["reg_category"],
                         "qty": qty,
                         "unit_value": val,
-                        "battery_state": pi.get("battery_state") or item.get("battery_state") or ("spare" if item["reg_category"] == "lithium_battery" else None),
+                        "battery_state": pi.get("battery_state") or item.get("battery_state"),
                         "is_power_bank": is_power_bank,
                     }
                 )

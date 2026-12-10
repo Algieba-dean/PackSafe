@@ -103,6 +103,13 @@ trip date establishes it is in force; without a date, a not-yet-effective rule
 cannot decide the case or produce a quantity violation. These Qantas-specific
 rules do not establish policies for other carriers or non-power-bank batteries.
 
+**Catalog battery states:** Direct lithium-battery catalog entries now state
+whether the modeled item is a spare battery or a device with an installed
+battery. Ingestion no longer treats the entire lithium category as spare: a
+new item without a state remains unknown and does not match a spare-only rule.
+The catalog classification describes the modeled item, not proof of a
+traveler's actual packing; explicit traveler-provided state can override it.
+
 **Review finding, 2026-12-10:** The GOV.UK medicine page's prior 3-month and Schedule 1
 quotations were paraphrases. Four UK evidence records now contain text matched against the
 page, SHA-256 `47aa70d695edc5b9dc6bde7d40fc679253a824c204210aceb7a1d568878ebc13`

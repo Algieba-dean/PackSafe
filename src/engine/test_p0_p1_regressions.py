@@ -132,6 +132,29 @@ def test_direct_battery_state_is_preserved_and_invalidates_preview(seed_conn) ->
         run("spare", "drone_dji_mavic_pro")
 
 
+def test_installed_device_does_not_match_spare_battery_rule(seed_conn) -> None:
+    def check(item_id: str) -> dict:
+        setup_trip_baggage(
+            seed_conn,
+            itinerary={"id": "device_state_itin", "legs": [
+                {"leg_order": 1, "origin": "JFK", "destination": "LHR", "airline": "CA"}
+            ]},
+            traveler={"id": "device_state_trav"},
+            bags=[{"id": "device_state_bag", "bag_type": "checked"}],
+            items=[{"bag_id": "device_state_bag", "item_id": item_id, "qty": 1}],
+        )
+        return check_itinerary_compliance(seed_conn, "device_state_itin", "device_state_trav", trip_date="2026-12-10")
+
+    for item_id in ("laptop_ultrabook_55wh", "tablet_ipad_pro_38wh", "electric_toothbrush_3wh"):
+        report = check(item_id)
+        assert report["overall_action"] == ACTION_VERIFY_OFFICIAL_PORTAL
+        assert not any(d["rule_id"] == "us_faa_spare_lithium_checked" for d in report["decisions"])
+        assert any(d["triggered_facts"]["battery_state"] == "installed" for d in report["decisions"])
+    spare = check("spare_drone_bat_77wh")
+    assert spare["overall_action"] == ACTION_BAN
+    assert any(d["rule_id"] == "us_faa_spare_lithium_checked" for d in spare["decisions"])
+
+
 def test_trip_setup_respects_caller_transaction_and_rollback(seed_conn) -> None:
     original = seed_conn.autocommit
     seed_conn.autocommit = False

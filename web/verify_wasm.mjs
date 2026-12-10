@@ -767,6 +767,21 @@ if (sharedQueries) {
       }
     }
   }
+  for (const [itemId, expected] of [
+    ["laptop_ultrabook_55wh", "VERIFY_OFFICIAL_PORTAL"],
+    ["tablet_ipad_pro_38wh", "VERIFY_OFFICIAL_PORTAL"],
+    ["spare_drone_bat_77wh", "ban"],
+  ]) {
+    const trip = createCustomTrip(execSeed, sharedQueries, {
+      legs: [{ origin: "JFK", destination: "LHR", airline: "CA" }],
+      items: [{ item_id: itemId, bag_type: "checked", qty: 1 }],
+    });
+    const report = checkItineraryCompliance(execSeed, sharedQueries, trip.itineraryId, trip.travelerId, { tripDate: "2026-12-10" });
+    if (report.overall_action !== expected ||
+        (expected === "VERIFY_OFFICIAL_PORTAL" && !report.decisions.some((d) => d.triggered_facts?.battery_state === "installed"))) {
+      throw new Error(`Catalog battery state mismatch: ${itemId} ${report.overall_action}`);
+    }
+  }
   for (const item of [
     { item_id: "spare_drone_bat_77wh", battery_state: "invalid" },
     { item_id: "drone_dji_mavic_pro", battery_state: "spare" },

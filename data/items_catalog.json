@@ -76,6 +76,7 @@
     },
     {
       "id": "power_bank_20000",
+      "battery_state": "spare",
       "name": "20000mAh Power Bank (74Wh)",
       "aliases": [
         "power bank",
@@ -92,6 +93,7 @@
     },
     {
       "id": "power_bank_120wh",
+      "battery_state": "spare",
       "name": "High-Capacity Laptop Power Bank (120Wh)",
       "aliases": [
         "120wh power bank",
@@ -107,6 +109,7 @@
     },
     {
       "id": "ebike_battery_250wh",
+      "battery_state": "spare",
       "name": "E-Bike Lithium Battery Pack (250Wh)",
       "aliases": [
         "ebike battery",
@@ -364,6 +367,7 @@
     },
     {
       "id": "spare_camera_battery_16wh",
+      "battery_state": "spare",
       "name": "Spare Camera Lithium-Ion Battery (16Wh)",
       "aliases": [
         "spare camera battery",
@@ -405,6 +409,7 @@
     },
     {
       "id": "power_bank_10000",
+      "battery_state": "spare",
       "name": "10000mAh Slim Power Bank (37Wh)",
       "aliases": [
         "slim power bank",
@@ -532,6 +537,7 @@
     },
     {
       "id": "power_bank_5000",
+      "battery_state": "spare",
       "name": "5000mAh Slim Power Bank (18.5Wh)",
       "aliases": [
         "slim power bank",
@@ -546,6 +552,7 @@
     },
     {
       "id": "power_bank_magsafe_37wh",
+      "battery_state": "spare",
       "name": "10000mAh Magnetic Power Bank (37Wh)",
       "aliases": [
         "magsafe power bank",
@@ -560,6 +567,7 @@
     },
     {
       "id": "power_bank_26800",
+      "battery_state": "spare",
       "name": "26800mAh Travel Power Bank (99.2Wh)",
       "aliases": [
         "26800mah power bank",
@@ -574,6 +582,7 @@
     },
     {
       "id": "power_bank_140wh",
+      "battery_state": "spare",
       "name": "140Wh Field Workstation Power Bank",
       "aliases": [
         "140wh battery",
@@ -588,6 +597,7 @@
     },
     {
       "id": "power_bank_200wh",
+      "battery_state": "spare",
       "name": "200Wh Portable Power Station",
       "aliases": [
         "200wh power station",
@@ -602,6 +612,7 @@
     },
     {
       "id": "laptop_ultrabook_55wh",
+      "battery_state": "installed",
       "name": "13-inch Ultrabook Laptop (55Wh)",
       "aliases": [
         "ultrabook",
@@ -616,6 +627,7 @@
     },
     {
       "id": "laptop_macbook_70wh",
+      "battery_state": "installed",
       "name": "14-inch Pro Laptop (70Wh)",
       "aliases": [
         "macbook pro",
@@ -630,6 +642,7 @@
     },
     {
       "id": "laptop_gaming_99wh",
+      "battery_state": "installed",
       "name": "16-inch Gaming Laptop (99.9Wh)",
       "aliases": [
         "gaming laptop",
@@ -644,6 +657,7 @@
     },
     {
       "id": "tablet_ipad_pro_38wh",
+      "battery_state": "installed",
       "name": "12.9-inch Pro Tablet (38Wh)",
       "aliases": [
         "ipad pro",
@@ -658,6 +672,7 @@
     },
     {
       "id": "ereader_kindle_6wh",
+      "battery_state": "installed",
       "name": "E-Ink Reader (6Wh)",
       "aliases": [
         "kindle",
@@ -672,6 +687,7 @@
     },
     {
       "id": "handheld_console_50wh",
+      "battery_state": "installed",
       "name": "Handheld Gaming Console (50Wh)",
       "aliases": [
         "steam deck",
@@ -687,6 +703,7 @@
     },
     {
       "id": "smartwatch_2wh",
+      "battery_state": "installed",
       "name": "GPS Smartwatch (2Wh)",
       "aliases": [
         "smartwatch",
@@ -702,6 +719,7 @@
     },
     {
       "id": "headphones_anc_4wh",
+      "battery_state": "installed",
       "name": "Wireless ANC Headphones (4Wh)",
       "aliases": [
         "bose headphones",
@@ -717,6 +735,7 @@
     },
     {
       "id": "earbuds_case_2wh",
+      "battery_state": "installed",
       "name": "True Wireless Earbuds & Case (2Wh)",
       "aliases": [
         "airpods",
@@ -731,6 +750,7 @@
     },
     {
       "id": "portable_monitor_30wh",
+      "battery_state": "installed",
       "name": "15-inch Battery Portable Monitor (30Wh)",
       "aliases": [
         "portable monitor",
@@ -839,6 +859,7 @@
     },
     {
       "id": "spare_cam_bat_22wh",
+      "battery_state": "spare",
       "name": "Spare Pro Camera Lithium Battery (22Wh)",
       "aliases": [
         "v-mount mini",
@@ -853,6 +874,7 @@
     },
     {
       "id": "spare_drone_bat_77wh",
+      "battery_state": "spare",
       "name": "Spare Drone Flight Battery (77Wh)",
       "aliases": [
         "mavic spare battery",
@@ -867,6 +889,7 @@
     },
     {
       "id": "cinema_vmount_150wh",
+      "battery_state": "spare",
       "name": "150Wh V-Mount Cinema Battery",
       "aliases": [
         "v-mount battery",
@@ -881,6 +904,7 @@
     },
     {
       "id": "electric_toothbrush_3wh",
+      "battery_state": "installed",
       "name": "Rechargeable Electric Toothbrush (3Wh)",
       "aliases": [
         "sonicare",
@@ -896,6 +920,7 @@
     },
     {
       "id": "portable_espresso_28wh",
+      "battery_state": "installed",
       "name": "Battery Portable Espresso Maker (28Wh)",
       "aliases": [
         "portable espresso",
@@ -933,6 +958,7 @@
     },
     {
       "id": "bluetooth_speaker_36wh",
+      "battery_state": "installed",
       "name": "Portable Bluetooth Speaker (36Wh)",
       "aliases": [
         "jbl speaker",
@@ -947,6 +973,7 @@
     },
     {
       "id": "portable_projector_45wh",
+      "battery_state": "installed",
       "name": "Mini Battery Projector (45Wh)",
       "aliases": [
         "portable projector",
@@ -1665,6 +1692,7 @@
     },
     {
       "id": "pb_5000mah_magsafe",
+      "battery_state": "spare",
       "name": "MagSafe Slim Power Bank (5000mAh / 18.5Wh)",
       "aliases": [
         "magsafe battery",
@@ -1680,6 +1708,7 @@
     },
     {
       "id": "pb_10000mah_pd",
+      "battery_state": "spare",
       "name": "USB-C PD Power Bank (10000mAh / 37Wh)",
       "aliases": [
         "10k power bank",
@@ -1695,6 +1724,7 @@
     },
     {
       "id": "pb_15000mah_travel",
+      "battery_state": "spare",
       "name": "Travel Power Bank (15000mAh / 55.5Wh)",
       "aliases": [
         "15k power bank",
@@ -1709,6 +1739,7 @@
     },
     {
       "id": "pb_20000mah_65w",
+      "battery_state": "spare",
       "name": "Laptop Power Bank 65W (20000mAh / 74Wh)",
       "aliases": [
         "20k power bank",
@@ -1724,6 +1755,7 @@
     },
     {
       "id": "pb_24000mah_140w",
+      "battery_state": "spare",
       "name": "Anker 737 Power Bank (24000mAh / 88.8Wh)",
       "aliases": [
         "anker 737",
@@ -1739,6 +1771,7 @@
     },
     {
       "id": "pb_25600mah_87w",
+      "battery_state": "spare",
       "name": "High-Capacity USB-C Power Bank (25600mAh / 94.7Wh)",
       "aliases": [
         "25600mah power bank",
@@ -1753,6 +1786,7 @@
     },
     {
       "id": "pb_27000mah_99wh",
+      "battery_state": "spare",
       "name": "Max-Carry-On Power Bank (27000mAh / 99.9Wh)",
       "aliases": [
         "99wh power bank",
@@ -1768,6 +1802,7 @@
     },
     {
       "id": "pb_30000mah_111wh",
+      "battery_state": "spare",
       "name": "Heavy Duty Power Bank (30000mAh / 111Wh)",
       "aliases": [
         "30k power bank",
@@ -1783,6 +1818,7 @@
     },
     {
       "id": "pb_32000mah_118wh",
+      "battery_state": "spare",
       "name": "Expedition Power Bank (32000mAh / 118.4Wh)",
       "aliases": [
         "32k power bank",
@@ -1797,6 +1833,7 @@
     },
     {
       "id": "pb_36000mah_133wh",
+      "battery_state": "spare",
       "name": "Solar Camping Power Bank (36000mAh / 133.2Wh)",
       "aliases": [
         "solar power bank 133wh",
@@ -1811,6 +1848,7 @@
     },
     {
       "id": "pb_40000mah_148wh",
+      "battery_state": "spare",
       "name": "Ultra-Capacity Power Station Pack (40000mAh / 148Wh)",
       "aliases": [
         "40k power bank",
@@ -1825,6 +1863,7 @@
     },
     {
       "id": "pb_50000mah_185wh",
+      "battery_state": "spare",
       "name": "Oversized Power Bank (50000mAh / 185Wh)",
       "aliases": [
         "50k power bank",
@@ -1839,6 +1878,7 @@
     },
     {
       "id": "pb_60000mah_222wh",
+      "battery_state": "spare",
       "name": "Portable Power Station (60000mAh / 222Wh)",
       "aliases": [
         "222wh power station",
@@ -1853,6 +1893,7 @@
     },
     {
       "id": "pb_80000mah_296wh",
+      "battery_state": "spare",
       "name": "Camping Power Station (80000mAh / 296Wh)",
       "aliases": [
         "296wh power station",
@@ -4276,6 +4317,7 @@
     },
     {
       "id": "pb_anker_523",
+      "battery_state": "spare",
       "name": "Anker 523 Slim PowerCore (10000mAh / 37Wh)",
       "aliases": [
         "anker 523",
@@ -4290,6 +4332,7 @@
     },
     {
       "id": "pb_anker_733",
+      "battery_state": "spare",
       "name": "Anker 733 GaNPrime PowerCore (10000mAh / 37Wh)",
       "aliases": [
         "anker 733",
@@ -4304,6 +4347,7 @@
     },
     {
       "id": "pb_anker_prime_20k",
+      "battery_state": "spare",
       "name": "Anker Prime 20000mAh Power Bank (72Wh)",
       "aliases": [
         "anker prime 20k",
@@ -4318,6 +4362,7 @@
     },
     {
       "id": "pb_anker_prime_27k",
+      "battery_state": "spare",
       "name": "Anker Prime 27650mAh Power Bank (99.5Wh)",
       "aliases": [
         "anker prime 27k",
@@ -4332,6 +4377,7 @@
     },
     {
       "id": "pb_xiaomi_10k",
+      "battery_state": "spare",
       "name": "Xiaomi Mi Power Bank 3 (10000mAh / 37Wh)",
       "aliases": [
         "xiaomi 10k",
@@ -4346,6 +4392,7 @@
     },
     {
       "id": "pb_xiaomi_20k",
+      "battery_state": "spare",
       "name": "Xiaomi Redmi Power Bank (20000mAh / 74Wh)",
       "aliases": [
         "xiaomi 20k",
@@ -4360,6 +4407,7 @@
     },
     {
       "id": "pb_baseus_20k_65w",
+      "battery_state": "spare",
       "name": "Baseus Blade 20000mAh Laptop Power Bank (74Wh)",
       "aliases": [
         "baseus 20k 65w",
@@ -4374,6 +4422,7 @@
     },
     {
       "id": "pb_baseus_30k_65w",
+      "battery_state": "spare",
       "name": "Baseus Amblight 30000mAh Power Bank (111Wh)",
       "aliases": [
         "baseus 30k 65w",
@@ -4388,6 +4437,7 @@
     },
     {
       "id": "pb_ugreen_145w_25k",
+      "battery_state": "spare",
       "name": "UGREEN 145W 25000mAh Power Bank (90Wh)",
       "aliases": [
         "ugreen 145w 25k",
@@ -4402,6 +4452,7 @@
     },
     {
       "id": "pb_shargeek_storm2",
+      "battery_state": "spare",
       "name": "Shargeek Storm 2 Liquid-Cooled Power Bank (93.5Wh)",
       "aliases": [
         "shargeek storm2",
@@ -4416,6 +4467,7 @@
     },
     {
       "id": "pb_mophie_powerstation_xl",
+      "battery_state": "spare",
       "name": "Mophie Powerstation XL (20000mAh / 74Wh)",
       "aliases": [
         "mophie powerstation xl",
@@ -4430,6 +4482,7 @@
     },
     {
       "id": "pb_belkin_boostcharge_10k",
+      "battery_state": "spare",
       "name": "Belkin BoostCharge 10000mAh Power Bank (37Wh)",
       "aliases": [
         "belkin boostcharge 10k",
@@ -4444,6 +4497,7 @@
     },
     {
       "id": "pb_nitecore_nb10000",
+      "battery_state": "spare",
       "name": "Nitecore NB10000 Ultralight Carbon Power Bank (38.5Wh)",
       "aliases": [
         "nitecore nb10000",
@@ -4458,6 +4512,7 @@
     },
     {
       "id": "pb_nitecore_nb20000",
+      "battery_state": "spare",
       "name": "Nitecore NB20000 Carbon Power Bank (77Wh)",
       "aliases": [
         "nitecore nb20000",
@@ -4472,6 +4527,7 @@
     },
     {
       "id": "pb_zendure_supertank",
+      "battery_state": "spare",
       "name": "Zendure SuperTank Pro (26800mAh / 99.2Wh)",
       "aliases": [
         "zendure supertank",
@@ -4486,6 +4542,7 @@
     },
     {
       "id": "pb_romoss_sense_8p",
+      "battery_state": "spare",
       "name": "Romoss Sense 8+ Power Bank (30000mAh / 111Wh)",
       "aliases": [
         "romoss sense 8p",
@@ -4500,6 +4557,7 @@
     },
     {
       "id": "pb_ravpower_pd_20k",
+      "battery_state": "spare",
       "name": "RAVPower PD Pioneer 20000mAh (74Wh)",
       "aliases": [
         "ravpower pd 20k",
@@ -4514,6 +4572,7 @@
     },
     {
       "id": "pb_iniu_bi_b63",
+      "battery_state": "spare",
       "name": "INIU 100W 25000mAh Power Bank (92.5Wh)",
       "aliases": [
         "iniu bi b63",
@@ -4528,6 +4587,7 @@
     },
     {
       "id": "pb_cuhk_10k_slim",
+      "battery_state": "spare",
       "name": "Cuktech 10 Power Bank (10000mAh / 36Wh)",
       "aliases": [
         "cuhk 10k slim",
@@ -4542,6 +4602,7 @@
     },
     {
       "id": "pb_cuhk_15_ultra",
+      "battery_state": "spare",
       "name": "Cuktech 15 Ultra 20000mAh (73Wh)",
       "aliases": [
         "cuhk 15 ultra",

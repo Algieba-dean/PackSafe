@@ -452,6 +452,7 @@ class MockEngineAdapter:
                         "reg_category": comp["reg_category"],
                         "qty": sq,
                         "unit_value": comp["unit_value"],
+                        "battery_state": "detached",
                     }
                 )
                 return {
@@ -601,7 +602,7 @@ class MockEngineAdapter:
                         "reg_category": reg_cat,
                         "qty": int(item.get("qty", 1)),
                         "unit_value": item.get("unit_value"),
-                        "battery_state": item.get("battery_state", "spare" if reg_cat == "lithium_battery" else None),
+                        "battery_state": item.get("battery_state") or ("spare" if item_id in self._POWER_BANK_IDS else None),
                         "unresolved_query": item.get("unresolved_query"),
                     }
                 )
@@ -796,7 +797,20 @@ class MockEngineAdapter:
                     )
             elif reg_cat == "lithium_battery":
                 wh = float(val or 0)
-                bstate = exp.get("battery_state") or "spare"
+                bstate = exp.get("battery_state")
+                if bstate not in {"installed", "spare", "detached"}:
+                    decisions.append(
+                        {
+                            "item_id": item_id,
+                            "bag_type": bag_type,
+                            "placement": bag_type,
+                            "action": "VERIFY_OFFICIAL_PORTAL",
+                            "source": "VERIFY_OFFICIAL_PORTAL",
+                            "reason": "Battery state is unknown; verify the applicable rule.",
+                            "evidence": [],
+                        }
+                    )
+                    continue
                 if bag_type == "checked":
                     if bstate == "installed":
                         decisions.append(
